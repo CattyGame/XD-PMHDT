@@ -257,24 +257,27 @@ try {
 
         $aiSmokeName = "$prefix-ai-smoke"
         try {
-            docker run -d --name $aiSmokeName -e AURA_AI_ENGINE=mock -e AURA_ALLOW_MOCK=true -e AURA_RUNTIME_MODE=TEST -p "127.0.0.1:58000:8000" $aiImg | Out-Null
+            docker run -d --name $aiSmokeName -e AURA_AI_ENGINE=mock -e AURA_ALLOW_MOCK=true -e AURA_RUNTIME_MODE=TEST -p "127.0.0.1::8000" $aiImg | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to start AI Core smoke container" }
+            $aiPortBinding = (docker port $aiSmokeName 8000/tcp | Select-Object -First 1).Trim()
+            $aiPort = ($aiPortBinding -split ':')[-1]
             $aiHealthy = $false
             for ($k = 0; $k -lt 20; $k++) {
                 try {
-                    $h = Invoke-RestMethod -Uri "http://127.0.0.1:58000/health" -TimeoutSec 3
+                    $h = Invoke-RestMethod -Uri "http://127.0.0.1:${aiPort}/health" -TimeoutSec 3
                     if ($h.status -eq "ok") { $aiHealthy = $true; break }
                 } catch {}
                 Start-Sleep -Seconds 1
             }
             if (-not $aiHealthy) { throw "AI Core smoke container did not become healthy" }
 
-            $aiSmokePy = @'
+            $aiSmokePy = @"
 import base64, json, struct, urllib.error, urllib.request, zlib
 def chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
 png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00\x00\x80\x00")) + chunk(b"IEND", b"")
 def post(mod):
-    req = urllib.request.Request("http://127.0.0.1:58000/api/v1/analyze",
+    req = urllib.request.Request("http://127.0.0.1:${aiPort}/api/v1/analyze",
         data=json.dumps({"request_id": f"w7qa-{mod}", "modality": mod, "image_base64": base64.b64encode(png).decode(), "include_mask": False, "include_overlay": False}).encode(),
         headers={"Content-Type": "application/json"}, method="POST")
     return urllib.request.urlopen(req, timeout=20)
@@ -287,7 +290,7 @@ try:
 except urllib.error.HTTPError as err:
     assert err.code == 422, err.code
 print("PASS: AI Core Fundus SUCCESS & OCT HTTP 422 rejection verified.")
-'@
+"@
             $aiSmokePy | python - 2>&1 | Tee-Object -FilePath (Join-Path $OutputDir "ai-validation.log")
             if ($LASTEXITCODE -ne 0) { throw "AI Core Fundus/OCT smoke failed" }
         }
