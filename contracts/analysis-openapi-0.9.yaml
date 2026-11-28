@@ -1379,8 +1379,8 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
-      - { name: from, in: query, required: true, description: UTC inclusive bound, schema: { type: string, format: date-time } }
-      - { name: to, in: query, required: true, description: UTC exclusive bound, schema: { type: string, format: date-time } }
+      - { name: from, in: query, required: true, description: UTC inclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, description: UTC exclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
       responses:
         '200':
           description: Clinic aggregate for [from,to); no patient-level rows.
@@ -1401,8 +1401,8 @@ paths:
       - bearerAuth: []
       description: Requires current SYSTEM_ADMIN authority. Aggregate only; no PHI.
       parameters:
-      - { name: from, in: query, required: true, description: UTC inclusive bound, schema: { type: string, format: date-time } }
-      - { name: to, in: query, required: true, description: UTC exclusive bound, schema: { type: string, format: date-time } }
+      - { name: from, in: query, required: true, description: UTC inclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, description: UTC exclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
       responses:
         '200': { description: Platform aggregate, content: { application/json: { schema: { $ref: '#/components/schemas/AnalyticsSummary' } } } }
         '400': { description: Invalid UTC interval, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -1419,8 +1419,8 @@ paths:
       description: Requires current doctor assignment authority; clinic selector is not a grant.
       parameters:
       - { name: clinicContextId, in: query, required: true, schema: { type: string, format: uuid } }
-      - { name: from, in: query, required: true, description: UTC inclusive bound, schema: { type: string, format: date-time } }
-      - { name: to, in: query, required: true, description: UTC exclusive bound, schema: { type: string, format: date-time } }
+      - { name: from, in: query, required: true, description: UTC inclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, description: UTC exclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
       responses:
         '200': { description: Aggregate for currently assigned resources, content: { application/json: { schema: { $ref: '#/components/schemas/AnalyticsSummary' } } } }
         '400': { description: Invalid selector or interval, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -1616,7 +1616,7 @@ components:
       additionalProperties: false
       required: [status, groups, unavailableReason]
       properties:
-        status: { type: string, enum: [AVAILABLE, UNAVAILABLE], description: AVAILABLE with an empty groups array means a successful summary with no paid orders in the selected window; UNAVAILABLE means the Billing source or caller scope could not be verified. }
+        status: { type: string, enum: [AVAILABLE, UNAVAILABLE], description: AVAILABLE with an empty groups array means a successful summary with no paid orders in the selected window; UNAVAILABLE means the Billing source or caller scope could not be verified, including windows longer than Billing's 366-day limit. }
         groups:
           type: array
           items: { $ref: '#/components/schemas/AnalyticsRevenueGroup' }

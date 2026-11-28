@@ -31,6 +31,8 @@ public sealed class BillingAnalyticsClient(HttpClient http) : IAnalyticsRevenueC
     private async Task<AnalyticsRevenueSummary> GetAsync(string path, AnalyticsWindow window,
         string? userBearer, CancellationToken ct)
     {
+        if (window.To - window.From > TimeSpan.FromDays(366))
+            return Unavailable("BILLING_WINDOW_UNSUPPORTED");
         if (string.IsNullOrWhiteSpace(userBearer) || userBearer.Length > 16_384
             || userBearer.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '_' or '-')))
             return Unavailable("BILLING_USER_AUTH_REQUIRED");
@@ -86,7 +88,11 @@ public sealed class BillingAnalyticsClient(HttpClient http) : IAnalyticsRevenueC
             return new AnalyticsRevenueSummary("AVAILABLE", groups, null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception error) when (error is HttpRequestException or IOException or JsonException or TaskCanceledException)
+        catch (JsonException)
+        {
+            return Unavailable("BILLING_RESPONSE_INVALID");
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or TaskCanceledException)
         {
             return Unavailable("BILLING_API_UNAVAILABLE");
         }
@@ -94,7 +100,11 @@ public sealed class BillingAnalyticsClient(HttpClient http) : IAnalyticsRevenueC
 
     private static AnalyticsRevenueSummary Unavailable(string reason) => new("UNAVAILABLE", [], reason);
     private sealed record BillingSummaryReply(DateTimeOffset From, DateTimeOffset To, IReadOnlyList<BillingMoneyGroup>? Groups);
-    private sealed record BillingMoneyGroup(string? Environment, string? Currency, long PaidOrders, decimal PaidAmount);
+    private sealed record BillingMoneyGroup(
+        [property: System.Text.Json.Serialization.JsonRequired] string? Environment,
+        [property: System.Text.Json.Serialization.JsonRequired] string? Currency,
+        [property: System.Text.Json.Serialization.JsonRequired] long PaidOrders,
+        [property: System.Text.Json.Serialization.JsonRequired] decimal PaidAmount);
 }
 
 public interface IAnalyticsSummaryCache
