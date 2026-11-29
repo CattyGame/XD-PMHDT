@@ -77,3 +77,5 @@ The final execution summary and selected logs/TRX are handed over separately wit
 | Serialized response contracts | 13 Analysis and 8 Billing/Notification samples PASS, plus 4 affected OpenAPI documents validated |
 
 The first frontend build exposed the missing exhaustive label for ADMIN_DECISION; it was fixed with a failing-then-passing rendered-inbox test and the complete 574-test suite/build rerun. Initial audit fixture errors and intermediate failed runs are not counted as product acceptance evidence.
+
+PR CI also exposed an inherited malformed flow-mapping description in the Analytics revenue OpenAPI (SCRUM-384): an unquoted comma became an unintended YAML key. The description is now quoted; response fields and runtime calculations are unchanged. Internal decision operations explicitly declare the same ServiceTokenAuth scheme as the parent Profile contract.

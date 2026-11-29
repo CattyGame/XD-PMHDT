@@ -4,10 +4,11 @@ info:
   version: 1.0.0
   description: Notification pulls durable Profile collector obligations. No user-facing account selector or email/FCM delivery claim.
 security:
-  - ServiceBearer: []
+  - ServiceTokenAuth: []
 paths:
   /internal/v1/profile/admin-decisions/pending:
     post:
+      security: [{ServiceTokenAuth: []}]
       description: Requires audience aura-profile, scope profile:notify and client_id notification-api. Returns at most 25 pending recipient obligations; response is no-store.
       responses:
         '200':
@@ -32,6 +33,7 @@ paths:
         '503': {description: Storage temporarily unavailable; obligations remain pending}
   /internal/v1/profile/admin-decisions/{eventId}/{accountId}/ack:
     post:
+      security: [{ServiceTokenAuth: []}]
       description: Same service authority as pending. Notification calls only after its inbox commit; repeated ACK is idempotent. No protected patient data.
       parameters:
         - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
@@ -53,4 +55,4 @@ paths:
         '503': {description: Storage temporarily unavailable; retry same ACK}
 components:
   securitySchemes:
-    ServiceBearer: {type: http, scheme: bearer, bearerFormat: JWT}
+    ServiceTokenAuth: {type: http, scheme: bearer, bearerFormat: JWT}
