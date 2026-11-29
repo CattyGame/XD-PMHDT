@@ -15,7 +15,7 @@ def enable(config, home):
     if not services['analysis-worker'].get('environment',{}).get('BlobStorage__ConnectionString'):
         raise ValueError('Explicit worker storage settings required before TLS conversion')
     infra=Path(__file__).resolve().parents[2]/'infra/security'
-    for name in SERVICES:
+    for name in (*SERVICES, *(('aura-web',) if 'aura-web' in services else ())):
         service=services[name]
         required=('ca.crt','ca-bundle.pem') if name=='analysis-worker' else ('server.crt','server.key','ca.crt','ca-bundle.pem')
         for file in required:
@@ -25,6 +25,10 @@ def enable(config, home):
         service.setdefault('volumes',[]).append({'type':'bind','source':str(home/name),
             'target':'/run/aura-tls','read_only':True,'bind':{'create_host_path':False}})
         env['SSL_CERT_FILE']='/run/aura-tls/ca-bundle.pem'
+        if name=='aura-web':
+            service['volumes'].append({'type':'bind','source':str(infra/'nginx_tls.conf'),
+                'target':'/etc/nginx/conf.d/default.conf','read_only':True})
+            continue
         for key,value in list(env.items()):
             if not isinstance(value,str):continue
             if key in ('ConnectionStrings__Postgres','ConnectionStrings__OutboxPublisher'):

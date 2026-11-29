@@ -6,6 +6,23 @@ import transport_tls
 
 
 class TransportTlsTests(unittest.TestCase):
+    def test_optional_web_uses_tls_for_browser_and_verified_gateway_proxy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home=Path(temporary);config=self.fixture(home)
+            config['services']['aura-web']={'volumes':[]}
+            with self.assertRaisesRegex(ValueError,'certificate'):
+                transport_tls.enable(config,home)
+            web=home/'aura-web';web.mkdir()
+            for name in ('server.crt','server.key','ca.crt','ca-bundle.pem'):
+                (web/name).write_text('test-only certificate placeholder')
+            result=transport_tls.enable(config,home)
+            mounts={v['target']:v for v in result['services']['aura-web']['volumes']}
+            self.assertTrue(mounts['/run/aura-tls']['read_only'])
+            nginx=Path(mounts['/etc/nginx/conf.d/default.conf']['source']).read_text()
+            self.assertIn('listen 8080 ssl;',nginx)
+            self.assertIn('proxy_ssl_verify on;',nginx)
+            self.assertEqual(2,nginx.count('proxy_pass https://api-gateway:8080;'))
+
     def fixture(self, folder):
         names=transport_tls.SERVICES
         for name in names:
