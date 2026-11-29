@@ -22,6 +22,7 @@ sealed class Database : IAsyncDisposable
     public NpgsqlDataSource Identity { get; }
     public NpgsqlDataSource Profile { get; }
     public NpgsqlDataSource Analysis { get; }
+    public NpgsqlDataSource Publisher { get; }
     private readonly NpgsqlDataSource _cluster;
     private readonly string _name;
 
@@ -34,6 +35,7 @@ sealed class Database : IAsyncDisposable
         connection.Options="-c role=aura_analysis_app"; Analysis=NpgsqlDataSource.Create(connection.ConnectionString);
         connection.Options="-c role=aura_notification_app"; Notification=NpgsqlDataSource.Create(connection.ConnectionString);
         connection.Options="-c role=aura_billing_app"; Billing=NpgsqlDataSource.Create(connection.ConnectionString);
+        connection.Options="-c role=aura_analysis_publisher"; Publisher=NpgsqlDataSource.Create(connection.ConnectionString);
     }
     public static async Task<Database> CreateAsync()
     {
@@ -69,7 +71,7 @@ sealed class Database : IAsyncDisposable
     }
     public async ValueTask DisposeAsync()
     {
-        await Analysis.DisposeAsync();await Identity.DisposeAsync();await Profile.DisposeAsync();await Notification.DisposeAsync();await Billing.DisposeAsync();await Admin.DisposeAsync();
+        await Publisher.DisposeAsync();await Analysis.DisposeAsync();await Identity.DisposeAsync();await Profile.DisposeAsync();await Notification.DisposeAsync();await Billing.DisposeAsync();await Admin.DisposeAsync();
         await using var cmd=_cluster.CreateCommand($"DROP DATABASE {_name} WITH (FORCE);");
         await cmd.ExecuteNonQueryAsync();await _cluster.DisposeAsync();
     }
