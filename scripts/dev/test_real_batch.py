@@ -73,13 +73,14 @@ def retry_busy_upload(operation,deadline):
     while True:
         try:return operation()
         except urllib.error.HTTPError as error:
-            if error.code not in (409,429):raise
+            if error.code not in (409,429,503):raise
             try:body=json.loads(error.read(8193))
             except (ValueError,OSError):raise error
             if not isinstance(body,dict):raise error
             problem=body.get('error',{})
             if not isinstance(problem,dict):raise error
             if problem.get('retryable') is not True or error.code==409 and problem.get('code')!='ERR_REQUEST_IN_PROGRESS':raise error
+            if error.code==503 and problem.get('code')!='ERR_NETWORK':raise error
             try:delay=float(error.headers.get('Retry-After','1'))
             except ValueError:raise error
             if not math.isfinite(delay) or not 0<delay<=60 or time.monotonic()+delay>=deadline:raise error

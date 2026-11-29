@@ -38,6 +38,24 @@ class NfrSamplesTests(unittest.TestCase):
         self.assertEqual(2,len(calls))
         with self.assertRaises(urllib.error.HTTPError):
             batch.retry_busy_upload(lambda:(_ for _ in ()).throw(busy('ERR_IDEMPOTENCY_KEY_REUSED')),batch.time.monotonic()+30)
+    def test_retryable_dependency_503_is_retried_without_changing_upload_identity(self):
+        calls=[]
+        def error(status=503,retryable=True,code='ERR_NETWORK'):
+            return urllib.error.HTTPError('http://localhost',status,'dependency',{'Retry-After':'1'},
+                io.BytesIO(json.dumps({'error':{'code':code,'retryable':retryable}}).encode()))
+        def operation():
+            calls.append('same-idempotency-key')
+            if len(calls)==1:raise error()
+            return 'accepted'
+        with patch.object(batch.time,'sleep'):
+            self.assertEqual('accepted',batch.retry_busy_upload(operation,batch.time.monotonic()+30))
+        self.assertEqual(['same-idempotency-key']*2,calls)
+        for e in [error(retryable=False),error(status=401),error(code='SERVICE_NOT_READY')]:
+            with self.assertRaises(urllib.error.HTTPError):
+                batch.retry_busy_upload(lambda:(_ for _ in ()).throw(e),batch.time.monotonic()+30)
+        with self.assertRaises(urllib.error.HTTPError):
+            batch.retry_busy_upload(lambda:(_ for _ in ()).throw(error()),batch.time.monotonic())
+
     def test_cold_is_separate_and_p95_is_nearest_rank(self):
         value=batch.latency_summary([900]+list(range(1,101)))
         self.assertEqual(900,value['coldMs'])
