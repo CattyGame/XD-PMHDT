@@ -144,11 +144,15 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run explicit synthetic Firebase and API fixtures
         run: npx playwright test --config playwright.m5-mock.config.ts
+      - name: Run TC-W7-M6-04 four-role synthetic E2E regression
+        run: npx playwright test --config playwright.w7-m6-04.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: m5-browser-failure-evidence
-          path: src/web/aura-web/test-results/m5-mock
+          path: |
+            src/web/aura-web/test-results/m5-mock
+            src/web/aura-web/test-results/w7-m6-04
           retention-days: 7
 
   react:
