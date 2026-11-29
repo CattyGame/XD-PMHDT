@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -13,6 +14,69 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import create_candidate_manifest as ccm
+
+REQUIRED_CHECKS = ccm.REQUIRED_CHECKS
+TRX_REQUIRED_CHECKS = ccm.TRX_REQUIRED_CHECKS
+
+
+def candidate_errors(root: Path, candidate: dict | None, current: dict) -> list[str]:
+    if not isinstance(candidate, dict):
+        return ["A candidate manifest with required evidence is missing."]
+    if any(not isinstance(candidate.get(key), dict) for key in ("git", "checks")) or any(
+        not isinstance(candidate.get(key), list) or not all(isinstance(row, dict) for row in candidate[key])
+        for key in ("images", "migrations", "contracts", "dependencyInputs", "modelConfiguration", "modelArtifacts")):
+        return ["Malformed candidate manifest collections."]
+    errors = []
+    identity = candidate.get("git", {})
+    if current.get("dirty") or not current.get("headSha") or identity.get("sha") != current["headSha"] or identity.get("dirty") is not False:
+        errors.append("Candidate SHA must match the clean current working tree.")
+    if candidate.get("schemaVersion") != "1.0" or candidate.get("mode") not in ("TEST", "LIVE") or candidate.get("releaseReady") is not True:
+        errors.append("Candidate manifest is not release-ready for an explicit TEST/LIVE environment.")
+    if not candidate.get("evidenceRunIds"):
+        errors.append("Candidate evidence run identity is missing.")
+
+    def verify_file(record: dict) -> bool:
+        if not isinstance(record, dict) or not isinstance(record.get("path"), str):
+            return False
+        fresh = ccm.file_record(root / record["path"], root)
+        return fresh.get("exists") is True and fresh.get("sha256") == record.get("sha256") and not fresh.get("lfsPointerOnly")
+
+    checks = candidate.get("checks", {})
+    for name in REQUIRED_CHECKS:
+        row = checks.get(name, {})
+        if not isinstance(row, dict) or row.get("status") != "PASS":
+            errors.append(f"Required check not PASS or missing: {name}.")
+            continue
+        if name in TRX_REQUIRED_CHECKS and row.get("source") != "TRX_COUNTERS":
+            errors.append(f"Required database test needs actual TRX counters: {name}.")
+            continue
+        if row.get("source") == "TRX_COUNTERS":
+            artifacts = row.get("artifacts", [])
+            if not isinstance(artifacts, list) or not artifacts or not all(verify_file(r) for r in artifacts):
+                errors.append(f"Missing or changed TRX evidence: {name}.")
+            elif ccm.overall(ccm.trx_records([root / r["path"] for r in artifacts], root)) != "PASS":
+                errors.append(f"Required TRX contains skipped/failed checks: {name}.")
+        elif row.get("source") != "OPERATOR_OR_CI_STEP_STATUS" or not verify_file(row.get("artifact")):
+            errors.append(f"Missing or changed evidence artifact: {name}.")
+
+    images = {r["component"]: r for r in candidate.get("images", []) if isinstance(r.get("component"), str)}
+    if any(images.get(name, {}).get("status") != "INSPECTED" or
+           not isinstance(images.get(name, {}).get("imageId"), str) or
+           not re.fullmatch(r"sha256:[0-9a-f]{64}", images[name]["imageId"]) for name in ccm.REQUIRED_IMAGES):
+        errors.append("Required candidate image identities are missing.")
+    if candidate.get("migrations") != ccm.migration_plan(root):
+        errors.append("Candidate migration plan differs from current source.")
+    initializer = candidate.get("initializer", {})
+    if initializer != ccm.file_record(root / "scripts/dev/Initialize-AuraDevDatabase.ps1", root):
+        errors.append("Candidate initializer differs from current source.")
+    for group in ("contracts", "dependencyInputs", "modelConfiguration", "modelArtifacts"):
+        records = candidate.get(group, [])
+        if not records or not all(verify_file(record) for record in records):
+            errors.append(f"Missing or changed candidate inputs: {group}.")
+    expected_contracts = {str(p.relative_to(root)).replace("\\", "/") for p in (root / "contracts").rglob("*") if p.is_file()}
+    if {r.get("path") for r in candidate.get("contracts", [])} != expected_contracts:
+        errors.append("Candidate contract inventory is incomplete.")
+    return errors
 
 
 def git_info(root: Path) -> dict:
@@ -30,9 +94,11 @@ def evaluate_gate(
     root: Path,
     config: dict,
     check_results: dict[str, str] | None = None,
+    candidate_manifest: dict | None = None,
 ) -> dict:
     check_results = check_results or {}
     errors: list[str] = []
+    current = git_info(root)
 
     # 1. Scope V2 & scientific/clinical invariants (never auto-close SCRUM-373, OCT remains DEFERRED)
     sci = config.get("scopeV2", {}).get("scientificGate", {})
@@ -87,6 +153,7 @@ def evaluate_gate(
     }
     if bad_checks:
         errors.append(f"Required checks not PASS (skip/fail/blocked cannot pass): {bad_checks}")
+    errors.extend(candidate_errors(root, candidate_manifest, current))
 
     # 7. Blockers & P0/P1 defects
     blockers = config.get("blockersAndGaps", [])
@@ -113,7 +180,7 @@ def evaluate_gate(
         "gate": config.get("gate"),
         "jira": config.get("jira"),
         "evaluatedAtUtc": datetime.now(timezone.utc).isoformat(),
-        "git": git_info(root),
+        "git": current,
         "entryGateStatus": entry_gate_status,
         "errors": errors,
         "openBlockers": open_blockers,
@@ -123,7 +190,7 @@ def evaluate_gate(
         "workflows": workflows,
         "roleCoverage": role_coverage,
         "invariants": invariants,
-        "checks": check_results,
+        "checks": candidate_manifest.get("checks", {}) if isinstance(candidate_manifest, dict) else check_results,
     }
 
 
@@ -133,13 +200,20 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=SCRIPT_DIR / "sprint7-entry-gate.json")
     parser.add_argument("--check", action="append", default=[], metavar="NAME=PASS|FAIL|SKIP|BLOCKED")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--candidate-manifest", type=Path, help="Manifest from create_candidate_manifest.py for this exact candidate.")
     parser.add_argument("--strict", action="store_true", help="Exit 1 unless entryGateStatus == PASS")
     args = parser.parse_args()
 
     root = args.root.resolve()
     config = json.loads(args.config.read_text(encoding="utf-8"))
     checks = ccm.pairs(args.check)
-    report = evaluate_gate(root, config, checks)
+    candidate = None
+    if args.candidate_manifest:
+        try:
+            candidate = json.loads(args.candidate_manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass  # Missing or malformed evidence must produce a failed gate, not an operator PASS.
+    report = evaluate_gate(root, config, checks, candidate)
 
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     if args.output:

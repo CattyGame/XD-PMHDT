@@ -22,7 +22,7 @@ public sealed class NotificationInboxRepository(
         await using var cmd = new NpgsqlCommand(sql, connection);
 
         cmd.Parameters.AddWithValue("account_id", command.AccountId);
-        cmd.Parameters.AddWithValue("tenant_id", command.TenantId);
+        cmd.Parameters.AddWithValue("tenant_id", (object?)command.TenantId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("event_id", command.EventId);
         cmd.Parameters.AddWithValue("analysis_id", (object?)command.AnalysisId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("type", command.Type);
@@ -84,7 +84,7 @@ public sealed class NotificationInboxRepository(
         await using (var cmd = new NpgsqlCommand(sql, connection, transaction))
         {
             cmd.Parameters.AddWithValue("account_id", command.AccountId);
-            cmd.Parameters.AddWithValue("tenant_id", command.TenantId);
+            cmd.Parameters.AddWithValue("tenant_id", (object?)command.TenantId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("event_id", command.EventId);
             cmd.Parameters.AddWithValue("analysis_id", (object?)command.AnalysisId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("type", command.Type);

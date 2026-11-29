@@ -21,7 +21,9 @@ REQUIRED_CHECKS = (
     "dotnet-build", "analysis-tests", "billing-tests", "worker-tests", "profile-security",
     "notification-tests", "frontend-tests", "ai-tests", "contract-tests", "migrations-fresh",
     "migrations-upgrade", "end-to-end", "ai-validation",
+    "m1-regression", "consultation-cross-checks", "frontend-journeys",
 )
+TRX_REQUIRED_CHECKS = ("analysis-tests", "billing-tests", "worker-tests", "m1-regression")
 
 
 def run(root: Path, *command: str) -> subprocess.CompletedProcess[str]:
@@ -30,7 +32,7 @@ def run(root: Path, *command: str) -> subprocess.CompletedProcess[str]:
 
 def file_record(path: Path, root: Path) -> dict:
     path = path.resolve()
-    name = path.relative_to(root).as_posix() if path.is_relative_to(root) else path.name
+    name = path.relative_to(root).as_posix() if path.is_relative_to(root) else path.as_posix()
     if not path.is_file():
         return {"path": name, "exists": False}
     content = path.read_bytes()
@@ -182,7 +184,8 @@ def main() -> int:
         if any(not row["exists"] for row in migrations): reasons.append("Required migration file is missing.")
         if any(row["status"] != "INSPECTED" for row in images): reasons.append("Not all required component images were inspected.")
         if any(checks[name]["status"] != "PASS" for name in REQUIRED_CHECKS): reasons.append("Required checks are missing, failed, blocked or skipped.")
-        if any(not row["exists"] or row["lfsPointerOnly"] for row in models): reasons.append("Model artifact bytes are missing or only an LFS pointer.")
+        if any(checks[name]["source"] != "TRX_COUNTERS" for name in TRX_REQUIRED_CHECKS): reasons.append("Required database checks need actual TRX counters.")
+        if not models or any(not row["exists"] or row["lfsPointerOnly"] for row in models): reasons.append("Model artifact bytes are missing or only an LFS pointer.")
         if not args.evidence_run_id: reasons.append("No evidence run identity was supplied.")
         sdk = run(root, "dotnet", "--list-sdks")
         manifest = {

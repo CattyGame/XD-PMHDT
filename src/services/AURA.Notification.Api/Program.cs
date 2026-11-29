@@ -107,6 +107,7 @@ builder.Services.Configure<RabbitMqConsumerOptions>(builder.Configuration.GetSec
 builder.Services.AddHostedService<NotificationEventConsumer>();
 builder.Services.AddHostedService<NotificationDeliveryWorker>();
 builder.Services.AddHostedService<ConsultationNotificationOutboxWorker>();
+builder.Services.AddHostedService<AdminDecisionNotificationWorker>();
 builder.Services.AddNotificationTestPush();
 
 builder.Services.AddOwnerAudit(builder.Configuration, AuditSource.Notification);

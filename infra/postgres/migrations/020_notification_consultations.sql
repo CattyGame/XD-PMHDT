@@ -11,11 +11,17 @@ $$;
 
 SET LOCAL ROLE aura_notification_migrator;
 
+-- Do not narrow the contract when replaying bootstrap after admin decision notifications exist.
+DO $$ BEGIN
+IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='notification.inbox_items'::regclass
+    AND conname='ck_notification_inbox_items_type' AND pg_get_constraintdef(oid) LIKE '%ADMIN_DECISION%') THEN
 ALTER TABLE notification.inbox_items
     DROP CONSTRAINT IF EXISTS ck_notification_inbox_items_type;
 ALTER TABLE notification.inbox_items
     ADD CONSTRAINT ck_notification_inbox_items_type
     CHECK (type IN ('ANALYSIS_COMPLETED', 'ANALYSIS_FAILED', 'PAYMENT_SUCCESS', 'CONSULTATION_MESSAGE'));
+END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS notification.consultation_conversations (
     conversation_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

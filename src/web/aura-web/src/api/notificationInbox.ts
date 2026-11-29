@@ -10,7 +10,7 @@ export type InboxNotification = Readonly<{
   eventId: string
   analysisId: string | null
   orderId?: string | null
-  type: 'ANALYSIS_COMPLETED' | 'ANALYSIS_FAILED' | 'PAYMENT_SUCCESS' | 'CONSULTATION_MESSAGE'
+  type: 'ANALYSIS_COMPLETED' | 'ANALYSIS_FAILED' | 'PAYMENT_SUCCESS' | 'CONSULTATION_MESSAGE' | 'ADMIN_DECISION'
   title: string
   isRead: boolean
   createdAt: string
@@ -54,7 +54,7 @@ function parseNotification(value: unknown): InboxNotification {
   if (!isRecord(value) ||
     typeof value.notificationId !== 'string' || !validBatchId(value.notificationId) ||
     typeof value.eventId !== 'string' || !validBatchId(value.eventId) ||
-    !['ANALYSIS_COMPLETED', 'ANALYSIS_FAILED', 'PAYMENT_SUCCESS', 'CONSULTATION_MESSAGE'].includes(String(value.type)) ||
+    !['ANALYSIS_COMPLETED', 'ANALYSIS_FAILED', 'PAYMENT_SUCCESS', 'CONSULTATION_MESSAGE', 'ADMIN_DECISION'].includes(String(value.type)) ||
     typeof value.title !== 'string' || value.title.length > 500 ||
     typeof value.isRead !== 'boolean' || !validDate(value.createdAt) ||
     (value.readAt !== null && !validDate(value.readAt)) ||
@@ -64,9 +64,12 @@ function parseNotification(value: unknown): InboxNotification {
 
   const payment = value.type === 'PAYMENT_SUCCESS'
   const consultation = value.type === 'CONSULTATION_MESSAGE'
-  const target = safeNotificationPath(value.targetPath, payment || consultation ? undefined : value.analysisId)
+  const adminDecision = value.type === 'ADMIN_DECISION'
+  const target = safeNotificationPath(value.targetPath, payment || consultation || adminDecision ? undefined : value.analysisId)
   if (!target) invalidResponse()
-  if (payment) {
+  if (adminDecision) {
+    if (value.analysisId !== null || (value.orderId !== undefined && value.orderId !== null) || target !== '/notifications') invalidResponse()
+  } else if (payment) {
     if (value.analysisId !== null || typeof value.orderId !== 'string' || !validBatchId(value.orderId) ||
         value.targetPath !== `/billing/orders/${value.orderId}`) invalidResponse()
   } else if (consultation) {

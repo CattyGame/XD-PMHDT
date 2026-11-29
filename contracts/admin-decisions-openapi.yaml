@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: AURA internal admin decision inbox delivery
+  version: 1.0.0
+  description: Notification pulls durable Profile collector obligations. No user-facing account selector or email/FCM delivery claim.
+security:
+  - ServiceBearer: []
+paths:
+  /internal/v1/profile/admin-decisions/pending:
+    post:
+      description: Requires audience aura-profile, scope profile:notify and client_id notification-api. Returns at most 25 pending recipient obligations; response is no-store.
+      responses:
+        '200':
+          description: Pending obligations, possibly empty
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 25
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [eventId, accountId, tenantId, title]
+                  properties:
+                    eventId: {type: string, format: uuid}
+                    accountId: {type: string, format: uuid}
+                    tenantId: {type: string, format: uuid, nullable: true}
+                    title:
+                      type: string
+                      enum: [Trạng thái tài khoản đã được cập nhật, Quyền tài khoản đã được cập nhật, Trạng thái phòng khám đã được cập nhật]
+        '403': {description: 'Missing/invalid/expired service JWT, wrong scope/audience/client'}
+        '503': {description: Storage temporarily unavailable; obligations remain pending}
+  /internal/v1/profile/admin-decisions/{eventId}/{accountId}/ack:
+    post:
+      description: Same service authority as pending. Notification calls only after its inbox commit; repeated ACK is idempotent. No protected patient data.
+      parameters:
+        - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: accountId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Acknowledged existing obligation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [eventId, accountId]
+                properties:
+                  eventId: {type: string, format: uuid}
+                  accountId: {type: string, format: uuid}
+        '403': {description: Invalid service authority}
+        '404': {description: No obligation with this exact recipient and event}
+        '503': {description: Storage temporarily unavailable; retry same ACK}
+components:
+  securitySchemes:
+    ServiceBearer: {type: http, scheme: bearer, bearerFormat: JWT}

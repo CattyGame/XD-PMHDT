@@ -74,6 +74,7 @@ app.Use(async (context, next) =>
 
 app.MapHealthChecks("/health");
 app.MapAuditEndpoints();
+app.MapAdminDecisionEndpoints();
 
 // 1. POST /internal/v1/profile/provision (Bảo vệ bằng Service JWT: scope profile:provision)
 app.MapPost("/internal/v1/profile/provision", async (

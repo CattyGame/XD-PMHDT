@@ -14,6 +14,7 @@ public static class AuditRegistration
         if (source == AuditSource.Profile)
         {
             services.AddSingleton<AuditProjection>();
+            services.AddSingleton<AdminDecisionStore>();
             services.AddSingleton<IAuditTransport, LocalAuditTransport>();
             services.AddHostedService<AuditProjectionRetention>();
         }

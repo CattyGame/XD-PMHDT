@@ -92,7 +92,8 @@
         ],
         "aura-profile": [
           "profile:resolve",
-          "profile:audit"
+          "profile:audit",
+          "profile:notify"
         ],
         "aura-analysis": [
           "analysis:notify"
