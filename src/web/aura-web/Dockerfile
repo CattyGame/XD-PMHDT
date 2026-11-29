@@ -13,7 +13,10 @@ RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
 USER root
-RUN apk upgrade --no-cache
+# The upstream image pins nginx and unused dynamic modules, so a generic upgrade leaves nginx unchanged.
+RUN apk del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
+    && apk add --upgrade --no-cache 'nginx>=1.30.7-r0' \
+    && apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 USER 101
