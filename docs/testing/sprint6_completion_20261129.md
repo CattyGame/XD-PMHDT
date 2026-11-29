@@ -2,6 +2,8 @@
 
 Branch: `fix/sprint6-completion`, based on `origin/develop@1e4846601bb259ae6b4ef4a738347f25f9ceaa86`. Scope: the 18 Sprint 6 issues SCRUM-380–397. No Jira transitions, merge, push or clinical-gate closure is implied by this report.
 
+Update: the component-only boundaries below describe the initial repair pass. The subsequent common TEST deployment, additional worklist fix (508 Analysis tests), production browser smoke and candidate-image binding are documented in [SCRUM-397 TEST acceptance](scrum397_test_acceptance_20261129.md). The final external SHA-bound strict gate report determines acceptance; the earlier component-only manifest is historical.
+
 ## Implemented repairs
 
 ### SCRUM-395: durable admin decision inbox

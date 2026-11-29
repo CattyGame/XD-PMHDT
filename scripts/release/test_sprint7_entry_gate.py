@@ -30,7 +30,8 @@ class Sprint7EntryGateTests(unittest.TestCase):
             "evidenceRunIds": ["unit-fixture"],
             "checks": {name: {"status": "PASS", "source": "OPERATOR_OR_CI_STEP_STATUS", "artifact": record}
                        for name in gate.REQUIRED_CHECKS},
-            "images": [{"component": name, "status": "INSPECTED", "imageId": "sha256:" + "b" * 64}
+            "images": [{"component": name, "status": "INSPECTED", "imageId": "sha256:" + "b" * 64,
+                        "sourceRevision": "a" * 40, "sourceTree": "c" * 40}
                        for name in gate.ccm.REQUIRED_IMAGES],
             "migrations": gate.ccm.migration_plan(REPO_ROOT),
             "initializer": gate.ccm.file_record(REPO_ROOT / "scripts/dev/Initialize-AuraDevDatabase.ps1", REPO_ROOT),
@@ -121,6 +122,14 @@ class Sprint7EntryGateTests(unittest.TestCase):
         self.config["blockersAndGaps"] = []
         with patch.object(gate, "git_info", return_value={"headSha": "a" * 40, "dirty": True}):
             self.assertEqual(gate.evaluate_gate(REPO_ROOT, self.config, candidate_manifest=self.candidate)["entryGateStatus"], "FAIL")
+
+    def test_unrelated_or_unlabelled_images_cannot_satisfy_candidate_identity(self) -> None:
+        self.config["blockersAndGaps"] = []
+        for revision in (None, "d" * 40):
+            candidate = copy.deepcopy(self.candidate)
+            candidate["images"][0]["sourceRevision"] = revision
+            with self.subTest(revision=revision):
+                self.assertEqual(gate.evaluate_gate(REPO_ROOT, self.config, candidate_manifest=candidate)["entryGateStatus"], "FAIL")
 
     def test_required_database_tests_cannot_be_replaced_by_an_operator_pass_log(self) -> None:
         self.config["blockersAndGaps"] = []

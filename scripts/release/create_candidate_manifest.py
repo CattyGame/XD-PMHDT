@@ -116,7 +116,9 @@ def inspect_image(root: Path, name: str, reference: str | None) -> dict:
             raise ValueError()
         return {"component": name, "reference": reference, "status": "INSPECTED",
                 "imageId": image_id, "repoDigests": row.get("RepoDigests") or [],
-                "repoTags": row.get("RepoTags") or []}
+                "repoTags": row.get("RepoTags") or [],
+                "sourceRevision": (row.get("Config", {}).get("Labels") or {}).get("org.opencontainers.image.revision"),
+                "sourceTree": (row.get("Config", {}).get("Labels") or {}).get("org.aura.source-tree")}
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, IndexError):
         return {"component": name, "reference": reference, "status": "UNAVAILABLE", "imageId": None, "repoDigests": []}
 
@@ -152,6 +154,7 @@ def main() -> int:
         sha = git.stdout.strip()
         if git.returncode or not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise ValueError("No exact Git SHA is available.")
+        tree = run(root, "git", "rev-parse", "HEAD^{tree}").stdout.strip()
         dirty = run(root, "git", "status", "--porcelain=v1", "--untracked-files=normal")
         if dirty.returncode:
             raise ValueError("Cannot establish working tree status.")
@@ -183,6 +186,8 @@ def main() -> int:
         if dirty.stdout.strip(): reasons.append("Working tree differs from the recorded Git commit.")
         if any(not row["exists"] for row in migrations): reasons.append("Required migration file is missing.")
         if any(row["status"] != "INSPECTED" for row in images): reasons.append("Not all required component images were inspected.")
+        if any(row.get("sourceRevision") != sha or row.get("sourceTree") != tree for row in images):
+            reasons.append("Image source revision/tree labels do not match this candidate.")
         if any(checks[name]["status"] != "PASS" for name in REQUIRED_CHECKS): reasons.append("Required checks are missing, failed, blocked or skipped.")
         if any(checks[name]["source"] != "TRX_COUNTERS" for name in TRX_REQUIRED_CHECKS): reasons.append("Required database checks need actual TRX counters.")
         if not models or any(not row["exists"] or row["lfsPointerOnly"] for row in models): reasons.append("Model artifact bytes are missing or only an LFS pointer.")
@@ -190,7 +195,7 @@ def main() -> int:
         sdk = run(root, "dotnet", "--list-sdks")
         manifest = {
             "schemaVersion": "1.0", "generatedAtUtc": datetime.now(timezone.utc).isoformat(),
-            "git": {"sha": sha, "dirty": bool(dirty.stdout.strip())}, "mode": args.mode,
+            "git": {"sha": sha, "tree": tree, "dirty": bool(dirty.stdout.strip())}, "mode": args.mode,
             "releaseReady": not reasons, "releaseBlockers": reasons,
             "readinessScope": "Artifact and required-evidence completeness; domain acceptance remains tied to the evidence protocols.",
             "initializer": file_record(root / "scripts/dev/Initialize-AuraDevDatabase.ps1", root),

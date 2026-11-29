@@ -64,6 +64,9 @@ def candidate_errors(root: Path, candidate: dict | None, current: dict) -> list[
            not isinstance(images.get(name, {}).get("imageId"), str) or
            not re.fullmatch(r"sha256:[0-9a-f]{64}", images[name]["imageId"]) for name in ccm.REQUIRED_IMAGES):
         errors.append("Required candidate image identities are missing.")
+    if any(images.get(name, {}).get("sourceRevision") != current.get("headSha") or
+           images.get(name, {}).get("sourceTree") != current.get("treeSha") for name in ccm.REQUIRED_IMAGES):
+        errors.append("Candidate images were not built for the current source revision/tree.")
     if candidate.get("migrations") != ccm.migration_plan(root):
         errors.append("Candidate migration plan differs from current source.")
     initializer = candidate.get("initializer", {})

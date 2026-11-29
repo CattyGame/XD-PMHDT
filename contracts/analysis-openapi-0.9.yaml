@@ -893,6 +893,12 @@ paths:
                       $ref: '#/components/schemas/Analysis'
         '403':
           description: Người dùng không phải bác sĩ
+        '401':
+          description: Cần xác thực tài khoản
+        '404':
+          description: Không tìm thấy clinic trong phạm vi được phép; không retry
+        '503':
+          description: Dịch vụ Profile tạm thời không khả dụng; có thể retry
   /api/v1/doctor/analyses/{analysisId}:
     get:
       tags:
