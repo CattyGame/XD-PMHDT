@@ -27,6 +27,10 @@ servers:
 - url: http://127.0.0.1:5005
   description: Trực tiếp Localhost Development
 paths:
+  /internal/v1/profile/admin-decisions/pending:
+    $ref: ./admin-decisions-openapi.yaml#/paths/~1internal~1v1~1profile~1admin-decisions~1pending
+  /internal/v1/profile/admin-decisions/{eventId}/{accountId}/ack:
+    $ref: ./admin-decisions-openapi.yaml#/paths/~1internal~1v1~1profile~1admin-decisions~1{eventId}~1{accountId}~1ack
   /api/v1/admin/audit-events:
     $ref: ./audit-openapi.yaml#/paths/~1api~1v1~1admin~1audit-events
   /internal/v1/profile/audit-events:

@@ -6,6 +6,12 @@
 .env
 .env.*
 .venv-handoff
+.superpowers
+.review-evidence
+datasets
+model-artifacts
+**/node_modules
+**/dist
 **/*.pem
 **/*.key
 **/*service-account*.json

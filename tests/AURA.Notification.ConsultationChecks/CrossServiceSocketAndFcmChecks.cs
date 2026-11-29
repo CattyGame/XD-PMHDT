@@ -179,6 +179,8 @@ internal static class CrossServiceSocketAndFcmChecks
             webBuilder.Services.AddSingleton<ConsultationConnectionRegistry>();
             webBuilder.Services.AddSingleton<IConsultationRealtimePublisher, ConsultationRealtimePublisher>();
             webBuilder.Services.AddSingleton<ConsultationService>();
+            webBuilder.Services.AddSingleton<IConsultationDeliveryAuthorizer, ConsultationDeliveryAuthorizer>();
+            webBuilder.Services.AddSingleton<ConsultationPushDispatcher>();
             webBuilder.Services.AddSingleton<NotificationDeliveryWorker>();
             webBuilder.Services.AddHostedService<ConsultationConnectionMonitor>();
             webBuilder.Services.AddHostedService<ConsultationNotificationOutboxWorker>();

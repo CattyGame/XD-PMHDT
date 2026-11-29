@@ -453,6 +453,9 @@ public class IdentityRepository
             await auditCmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await AuditStore.AppendAsync(connection, tx, AuditEvent.Create(AuditSource.Identity, actorAccountId,
+            AuditAction.AccountStatusChanged, AuditResource.Account, targetAccountId.ToString("D"), correlationId,
+            resourceVersion: nextVersion), cancellationToken);
         await tx.CommitAsync(cancellationToken);
 
         var updated = await GetAdminAccountByIdAsync(targetAccountId, cancellationToken, connection);

@@ -82,7 +82,8 @@ public static class BillingCatalogEndpoints
             BillingRuntimeOptions billing, CancellationToken ct) =>
         {
             context.Response.Headers.CacheControl="no-store";
-            if (!ValidOwner(ownerType,ownerId) || !ValidRange(from,to)) return Invalid(context);
+            if (ownerType != "CLINIC" || !ValidOwner(ownerType,ownerId) || from.Offset != TimeSpan.Zero
+                || to.Offset != TimeSpan.Zero || !ValidRange(from,to)) return Invalid(context);
             var rights = await auth.AuthorizeAsync(context.Request,ownerType,ownerId,false,ct);
             if (!rights.Allowed) return Error(context,rights.StatusCode,rights.Code,"Billing owner access denied.",rights.StatusCode==503);
             return Results.Ok(new { from,to,groups=await repo.OwnerSummaryAsync(ownerType,ownerId,rights.TenantId,

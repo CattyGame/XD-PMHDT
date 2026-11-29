@@ -28,6 +28,7 @@ const notificationLabels: Record<InboxNotification['type'], string> = {
   ANALYSIS_FAILED: 'Phân tích thất bại',
   PAYMENT_SUCCESS: 'Thanh toán thành công',
   CONSULTATION_MESSAGE: 'Tin nhắn tư vấn mới',
+  ADMIN_DECISION: 'Quyết định quản trị',
 }
 
 /** Mỗi phiên có state riêng; không giữ thông báo khi đổi tài khoản. */
@@ -194,7 +195,7 @@ function InboxViewer({ context }: { context: BackendContext }) {
               {notification.orderId && <p className="inbox-item-id">Order ID: <code>{notification.orderId}</code></p>}
             </div>
             <div className="inbox-item-actions">
-              <Link to={notification.targetPath}>{notification.type === 'PAYMENT_SUCCESS' ? 'Xem thanh toán' : notification.type === 'CONSULTATION_MESSAGE' ? 'Mở tư vấn' : 'Xem kết quả'}</Link>
+              <Link to={notification.targetPath}>{notification.type === 'PAYMENT_SUCCESS' ? 'Xem thanh toán' : notification.type === 'CONSULTATION_MESSAGE' ? 'Mở tư vấn' : notification.type === 'ADMIN_DECISION' ? 'Xem thông báo' : 'Xem kết quả'}</Link>
               {!notification.isRead && <button type="button"
                 disabled={markingId !== null}
                 onClick={() => { void markRead(notification.notificationId) }}>
@@ -222,7 +223,7 @@ export default function NotificationInboxPage() {
       <Link to="/">Trang chủ</Link> · <Link to="/batches">Theo dõi batch</Link>
     </nav>
     <h1>Hộp thư thông báo</h1>
-    <p>Thông báo hoàn tất hoặc thất bại của lượt phân tích võng mạc.</p>
+    <p>Thông báo phân tích, thanh toán, tư vấn và quyết định quản trị.</p>
     <InboxViewer key={`${state.context.firebaseUid}:${state.context.accountId}`} context={state.context} />
   </main>
 }

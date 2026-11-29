@@ -319,7 +319,7 @@ function AdminManagementContent({ context }: { context: BackendContext }) {
           prev.map((item) => (item.clinicId === updated.clinicId ? updated : item)),
         )
         setSuccessMsg(
-          `Đã cập nhật trạng thái cơ sở "${updated.name}" thành ${updated.status} (lưu trong DB; thông báo qua kênh trong ứng dụng, chưa gửi email do chưa cấu hình nhà cung cấp email).`,
+          `Đã cập nhật trạng thái cơ sở "${updated.name}" thành ${updated.status} (đã lưu; thông báo trong ứng dụng được chuyển qua hàng đợi, chưa gửi email do chưa cấu hình nhà cung cấp email).`,
         )
       } else if (pendingAction.kind === 'account-status') {
         const updated = await updateAdminAccountStatus(context, pendingAction.account.accountId, {
@@ -331,7 +331,7 @@ function AdminManagementContent({ context }: { context: BackendContext }) {
           prev.map((item) => (item.accountId === updated.accountId ? updated : item)),
         )
         setSuccessMsg(
-          `Đã cập nhật trạng thái tài khoản ${updated.displayName} thành ${updated.status} (lưu trong DB; thông báo trong ứng dụng).`,
+          `Đã cập nhật trạng thái tài khoản ${updated.displayName} thành ${updated.status} (đã lưu; thông báo trong ứng dụng được chuyển qua hàng đợi).`,
         )
       } else if (pendingAction.kind === 'account-roles') {
         const updated = await updateAdminAccountRoles(context, pendingAction.account.accountId, {
@@ -375,7 +375,7 @@ function AdminManagementContent({ context }: { context: BackendContext }) {
           </Link>
           <h1>Quản trị hệ thống (SuperAdmin)</h1>
           <p className="admin-subtitle">
-            Quyết định được lưu trong cơ sở dữ liệu và thông báo qua kênh trong ứng dụng (in-app). Không truy cập dữ liệu PHI bệnh nhân tại đây; email chưa được kích hoạt vì chưa cấu hình nhà cung cấp email.
+            Quyết định được lưu trong cơ sở dữ liệu; thông báo trong ứng dụng được chuyển qua hàng đợi và xuất hiện sau khi đồng bộ thành công. Không truy cập dữ liệu PHI bệnh nhân tại đây; email chưa được kích hoạt vì chưa cấu hình nhà cung cấp email.
           </p>
         </div>
         <button type="button" className="admin-btn-secondary" onClick={refreshAll}>

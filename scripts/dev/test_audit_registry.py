@@ -16,7 +16,7 @@ class AuditRegistryTests(unittest.TestCase):
         path = Path(__file__).resolve().parents[2] / 'infra/service-auth/clients.example.json'
         registry = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique)
         client = next(c for c in registry['clients'] if c['clientId'] == 'notification-api')
-        self.assertEqual(['profile:resolve', 'profile:audit'], client['allowedTargets']['aura-profile'])
+        self.assertEqual(['profile:resolve', 'profile:audit', 'profile:notify'], client['allowedTargets']['aura-profile'])
 
     def test_scope_grant_is_explicit_idempotent_and_preserves_existing_credentials(self):
         path = Path(__file__).with_name('Grant-AuditScopes.py')
@@ -39,7 +39,8 @@ class AuditRegistryTests(unittest.TestCase):
                 self.assertEqual(original['clientSecretHash'], current['clientSecretHash'])
                 self.assertEqual(original['principalId'], current['principalId'])
                 self.assertEqual(['identity:context'], current['allowedTargets']['aura-identity'])
-                self.assertEqual(['profile:resolve', 'profile:audit'], current['allowedTargets']['aura-profile'])
+                expected = ['profile:resolve', 'profile:audit'] + (['profile:notify'] if current['clientId'] == 'notification-api' else [])
+                self.assertEqual(expected, current['allowedTargets']['aura-profile'])
             changed = registry.read_bytes()
             module.grant(registry, True)
             self.assertEqual(changed, registry.read_bytes())

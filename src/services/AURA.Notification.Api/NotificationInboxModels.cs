@@ -25,7 +25,7 @@ public sealed record UnreadCountResponse(
 
 public sealed record SaveInboxItemCommand(
     Guid AccountId,
-    Guid TenantId,
+    Guid? TenantId,
     Guid EventId,
     Guid? AnalysisId,
     string Type,

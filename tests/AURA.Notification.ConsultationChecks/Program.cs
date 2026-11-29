@@ -1,16 +1,17 @@
 using AURA.Notification.ConsultationChecks;
 
 await AuthorityChecks.RunAsync();
-RuleChecks.Run();
+await RuleChecks.RunAsync();
 
 var runDatabase = args.Contains("--database", StringComparer.OrdinalIgnoreCase);
+var requirePostgres = args.Contains("--require-postgres", StringComparer.Ordinal);
 var rawConnection = Environment.GetEnvironmentVariable("AURA_NOTIFICATION_TEST_CONNECTION")
     ?? Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES");
 
-if (runDatabase && string.IsNullOrWhiteSpace(rawConnection))
+if ((runDatabase || requirePostgres) && string.IsNullOrWhiteSpace(rawConnection))
 {
     throw new InvalidOperationException(
-        "Database checks (--database) require AURA_NOTIFICATION_TEST_CONNECTION or AURA_TEST_POSTGRES.");
+        "Required consultation PostgreSQL checks need AURA_NOTIFICATION_TEST_CONNECTION or AURA_TEST_POSTGRES.");
 }
 
 if (string.IsNullOrWhiteSpace(rawConnection))
@@ -20,5 +21,6 @@ if (string.IsNullOrWhiteSpace(rawConnection))
 else
 {
     await RepositoryChecks.RunAsync(rawConnection);
-    await CrossServiceSocketAndFcmChecks.RunAsync(rawConnection);
+    if (runDatabase)
+        await CrossServiceSocketAndFcmChecks.RunAsync(rawConnection);
 }

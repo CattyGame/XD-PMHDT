@@ -106,27 +106,6 @@ paths:
         '404': {$ref: '#/components/responses/ErrorResponse'}
         '409': {$ref: '#/components/responses/ErrorResponse'}
         '503': {$ref: '#/components/responses/ErrorResponse'}
-  /api/v1/billing/summary:
-    get:
-      operationId: getOwnerBillingSummary
-      summary: Read settled payments for the current authorized wallet
-      description: Requires current BILLING_READ. Server filters tenant, owner and TEST or LIVE; groups retain separate currencies. Paid amount is a major-unit decimal, not credits or net revenue.
-      security: [{FirebaseBearer: []}]
-      parameters:
-      - {in: query, name: ownerType, required: true, schema: {type: string, enum: [ACCOUNT, CLINIC]}}
-      - {in: query, name: ownerId, required: true, schema: {type: string, format: uuid}}
-      - {in: query, name: from, required: true, schema: {type: string, format: date-time}}
-      - {in: query, name: to, required: true, schema: {type: string, format: date-time}}
-      responses:
-        '200':
-          description: Payments in inclusive from and exclusive to, at most 366 days.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/OwnerMoneySummary'}
-        '400': {$ref: '#/components/responses/ErrorResponse'}
-        '401': {$ref: '#/components/responses/ErrorResponse'}
-        '403': {$ref: '#/components/responses/ErrorResponse'}
-        '503': {$ref: '#/components/responses/ErrorResponse'}
   /api/v1/billing/orders:
     get:
       operationId: listOwnerOrders
@@ -228,6 +207,42 @@ paths:
                   items: {type: array, items: {$ref: '#/components/schemas/UsageEntry'}}
                   nextCursor: *cursorValue
                   environment: *billingEnvironment
+        '400': {$ref: '#/components/responses/ErrorResponse'}
+        '401': {$ref: '#/components/responses/ErrorResponse'}
+        '403': {$ref: '#/components/responses/ErrorResponse'}
+        '503': {$ref: '#/components/responses/ErrorResponse'}
+  /api/v1/billing/summary:
+    get:
+      operationId: getClinicBillingSummary
+      summary: Aggregate paid orders for the authorized clinic
+      description: Requires the caller's Firebase bearer and current Profile BILLING_READ authority for the requested clinic. UTC range is inclusive from and exclusive to, up to 366 days. Results use Billing's configured environment and remain grouped by currency.
+      security: [{FirebaseBearer: []}]
+      parameters:
+      - {in: query, name: ownerType, required: true, schema: {type: string, enum: [CLINIC]}}
+      - {in: query, name: ownerId, required: true, schema: {type: string, format: uuid}}
+      - {in: query, name: from, required: true, schema: {type: string, format: date-time}}
+      - {in: query, name: to, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Payment totals for the authorized clinic without patient identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, groups]
+                properties:
+                  from: {type: string, format: date-time}
+                  to: {type: string, format: date-time}
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [environment, currency, paidOrders, paidAmount]
+                      properties:
+                        environment: *billingEnvironment
+                        currency: {type: string, minLength: 3, maxLength: 3}
+                        paidOrders: {type: integer, format: int64, minimum: 0}
+                        paidAmount: {type: number, minimum: 0}
         '400': {$ref: '#/components/responses/ErrorResponse'}
         '401': {$ref: '#/components/responses/ErrorResponse'}
         '403': {$ref: '#/components/responses/ErrorResponse'}
