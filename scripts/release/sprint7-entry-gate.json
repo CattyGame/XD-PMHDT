@@ -84,8 +84,8 @@
       "code": "W6-M6-02",
       "jira": "SCRUM-395",
       "owner": "M6",
-      "status": "MERGED",
-      "evidence": "PR #107 (2ad80eb)",
+      "status": "VERIFIED",
+      "evidence": "PR #107 baseline plus current fix candidate: real Profile audit -> Notification ADMIN_DECISION inbox delivery, source event redaction, dedup/ACK and actual four-role/current-authority checks; see SCRUM-397 TEST evidence.",
       "scopeReductionPlan": "N/A - merged"
     },
     {
@@ -100,34 +100,50 @@
       "code": "W6-M1-01/02/04",
       "jira": "SCRUM-380,SCRUM-381,SCRUM-383",
       "owner": "M1",
-      "status": "PENDING_VERIFICATION",
-      "evidence": "Awaiting final integration SHA verification on develop",
+      "status": "VERIFIED",
+      "evidence": "53/53 M1 regression with actual PostgreSQL/RabbitMQ/Azurite; current TEST image build, 45-step fresh/upgrade plan, live replay/credit/role gates. NiFi/TLS drill inherited with unchanged source, not newly rerun. See docs/testing/scrum397_test_acceptance_20261129.md and the SHA-bound external candidate manifest.",
       "scopeReductionPlan": "Defer non-essential analytics export extensions to Sprint 7 defect window if core pipeline smoke passes."
     },
     {
       "code": "W6-M2-03",
       "jira": "SCRUM-386",
       "owner": "M2",
-      "status": "PENDING_VERIFICATION",
-      "evidence": "Awaiting final integration SHA verification on develop",
+      "status": "VERIFIED",
+      "evidence": "508/508 Analysis tests, 32/32 Billing, 37/37 Worker, current deployed real FUNDUS pipeline, protected PDF, admin analytics and terminal/credit invariants. See docs/testing/scrum397_test_acceptance_20261129.md and the SHA-bound external candidate manifest.",
       "scopeReductionPlan": "Retain core alert/notification inbox; defer optional alert filters."
     },
     {
       "code": "W6-M4-02/03",
       "jira": "SCRUM-392,SCRUM-388",
       "owner": "M4",
-      "status": "PENDING_VERIFICATION",
-      "evidence": "Awaiting final integration SHA verification on develop",
+      "status": "VERIFIED",
+      "evidence": "15/15 Sprint 6 AI tests, 4-cohort registry, durable HTTP rollout/restart checks; 64 image source files and 29 locked package versions verified; actual CNN/Frangi/AVR inference with available and null/reason cases. SCRUM-373 remains OPEN. See docs/testing/scrum397_test_acceptance_20261129.md and the SHA-bound external candidate manifest.",
       "scopeReductionPlan": "Keep unavailable=null+reason fallback active; never fabricate metrics."
     },
     {
       "code": "W6-M5-01/03",
       "jira": "SCRUM-393,SCRUM-389",
       "owner": "M5",
-      "status": "PENDING_VERIFICATION",
-      "evidence": "Awaiting final integration SHA verification on develop",
+      "status": "VERIFIED",
+      "evidence": "574/574 component tests and 16/16 explicitly mocked browser journeys; actual production SPA/Firebase/Gateway/Worker/DB/Grad-CAM/null-AVR/terminal-batch browser smoke passed on the TEST candidate. See docs/testing/scrum397_test_acceptance_20261129.md and the SHA-bound external candidate manifest.",
       "scopeReductionPlan": "Prioritize core doctor workspace and analytics view; defer cosmetic UI polish."
     }
   ],
-  "defects": []
+  "defects": [
+    {
+      "code": "S6-WORKLIST-404",
+      "severity": "P2",
+      "owner": "M2",
+      "status": "CLOSED",
+      "description": "Profile assignment 404 was incorrectly exposed as retryable 503; fixed shared client with four status regressions and live cross-clinic check."
+    },
+    {
+      "code": "S6-REDIS-PROGRESS-WARNING",
+      "severity": "P2",
+      "owner": "M1",
+      "status": "OPEN",
+      "description": "Item-upload child batch emits a best-effort Redis-not-initialized warning before a progress read. Authoritative DB and grouped browser status correctly reach terminal 100%; no credit/data loss observed.",
+      "scopeReductionPlan": "Keep DB-authoritative fallback; initialize child progress proactively in the next cache maintenance change."
+    }
+  ]
 }

@@ -7,6 +7,8 @@ using System.Text;
 using System.Text.Json;
 using AURA.Common.Audit;
 using AURA.Profile.Api;
+using AURA.Notification.Api;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -21,6 +23,40 @@ namespace AURA.M1.RegressionTests;
 
 public class AuditHttpTests
 {
+    [M1PostgresFact]
+    public async Task Decision_delivery_checks_service_scope_and_replays_lost_ack_without_duplicate_inbox()
+    {
+        await using var db = await Database.CreateAsync();
+        await using var rig = await Rig.Start(db);
+        var recipient = Guid.NewGuid();
+        var e = AuditEvent.Create(AuditSource.Identity, Guid.NewGuid(), AuditAction.AccountStatusChanged,
+            AuditResource.Account, recipient.ToString("D"), "decision-http", resourceVersion: 2);
+        await new AuditProjection(db.Profile).AcceptAsync(e, default);
+        await new AuditProjection(db.Profile).AcceptAsync(e, default);
+        foreach (var token in new string?[] {null, rig.Token(scope:"profile:resolve",client:"notification-api"),
+            rig.Token(scope:"profile:notify",client:"billing-api"), rig.Token(scope:"profile:notify",client:"notification-api",audience:"aura-identity"),
+            rig.Token(scope:"profile:notify",client:"notification-api",expired:true)})
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/internal/v1/profile/admin-decisions/pending");
+            if (token is not null) request.Headers.Authorization = new("Bearer", token);
+            using var denied = await rig.Client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        }
+        var bridge = new DecisionBridge(rig) { LoseAck = true };
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>
+        { ["ServiceAuth:ClientId"]="notification-api", ["ServiceAuth:ClientSecret"]="fixture-only" }).Build();
+        var inbox = new NotificationInboxRepository(db.Notification, NullLogger<NotificationInboxRepository>.Instance);
+        var worker = new AdminDecisionNotificationWorker(new NotificationAuthorityClient(bridge, config), inbox, NullLogger<AdminDecisionNotificationWorker>.Instance);
+        await Assert.ThrowsAsync<HttpRequestException>(() => worker.DispatchOnceAsync(default));
+        Assert.Single(await new AdminDecisionStore(db.Profile).PendingAsync(default));
+        Assert.Single((await inbox.GetInboxAsync(recipient, 20, null, false, default)).Items);
+        Assert.Equal(1, await worker.DispatchOnceAsync(default));
+        Assert.Equal(0, await worker.DispatchOnceAsync(default));
+        var row = Assert.Single((await inbox.GetInboxAsync(recipient, 20, null, false, default)).Items);
+        Assert.Equal("ADMIN_DECISION", row.Type); Assert.Equal("/notifications", row.TargetPath); Assert.Null(row.AnalysisId);
+        Assert.Empty((await inbox.GetInboxAsync(Guid.NewGuid(), 20, null, false, default)).Items);
+        Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM notification.inbox_items WHERE event_id=$1", e.EventId));
+    }
     [M1PostgresFact]
     public async Task Actual_http_transport_requires_a_matching_committed_receipt()
     {
@@ -121,9 +157,9 @@ public class AuditHttpTests
                 ["ServiceAuth:ClientId"]="profile-api",["ServiceAuth:ClientSecret"]="test-only-not-a-real-secret"
             });
             b.Services.AddSingleton(db.Profile);
-            b.Services.AddSingleton<AuditProjection>(); b.Services.AddSingleton<ServiceTokenValidator>();
+            b.Services.AddSingleton<AuditProjection>(); b.Services.AddSingleton<AdminDecisionStore>(); b.Services.AddSingleton<ServiceTokenValidator>();
             b.Services.AddSingleton<UserIdentityResolver>(); b.Services.AddSingleton<IHttpClientFactory>(new Clients(r.Identity));
-            r.App=b.Build();r.App.MapAuditEndpoints();await r.App.StartAsync();r.Client=r.App.GetTestClient();return r;
+            r.App=b.Build();r.App.MapAuditEndpoints();r.App.MapAdminDecisionEndpoints();await r.App.StartAsync();r.Client=r.App.GetTestClient();return r;
         }
         public string Token(string audience="aura-profile",string scope="profile:audit",string client="billing-api",bool expired=false)
         {
@@ -137,6 +173,21 @@ public class AuditHttpTests
     }
     private sealed class Clients(IdentityFixture identity):IHttpClientFactory
     {public HttpClient CreateClient(string name)=>new(identity,false){BaseAddress=new Uri("https://identity.fixture"),Timeout=TimeSpan.FromSeconds(2)};}
+    private sealed class DecisionBridge(Rig rig) : HttpMessageHandler, IHttpClientFactory
+    {
+        public bool LoseAck;
+        public HttpClient CreateClient(string name) => new(this, false) { BaseAddress = new Uri("https://decision.fixture") };
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("service-tokens"))
+                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { accessToken=rig.Token(scope:"profile:notify",client:"notification-api") }) };
+            if (LoseAck && request.RequestUri.AbsolutePath.EndsWith("/ack"))
+            { LoseAck=false; throw new HttpRequestException("test-only lost ACK request"); }
+            using var forwarded = new HttpRequestMessage(request.Method, request.RequestUri.PathAndQuery) { Content = JsonContent.Create(new { }) };
+            forwarded.Headers.Authorization = request.Headers.Authorization;
+            return await rig.Client.SendAsync(forwarded, ct);
+        }
+    }
     private sealed class TransportClients(Rig rig):IHttpClientFactory
     {
         public bool BadReceipt;

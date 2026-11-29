@@ -8,7 +8,7 @@ namespace AURA.Common.Audit;
 
 public enum AuditSource { Identity, Profile, Analysis, Billing, Notification }
 public enum AuditAction { ImageRead, ReportDownload, RoleChanged, PriceChanged, ClinicStatusChanged, NotificationRead,
-    MembershipInvited, MembershipGranted, MembershipRevoked, NotificationTemplateChanged, AiConfigChanged }
+    MembershipInvited, MembershipGranted, MembershipRevoked, NotificationTemplateChanged, AiConfigChanged, AccountStatusChanged }
 public enum AuditResource { Image, Report, Account, Package, Clinic, Membership, NotificationTemplate, AiConfig }
 public enum AuditOutcome { Authorized, Succeeded, Denied, Failed }
 

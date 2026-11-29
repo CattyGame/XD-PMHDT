@@ -26,6 +26,7 @@ export function safeAnalysisPath(path: unknown, analysisId?: unknown): string | 
 }
 
 export function safeNotificationPath(path: unknown, analysisId?: unknown): string | null {
+  if (path === '/notifications' && analysisId === undefined) return path;
   if (typeof path !== 'string') return null
   const [route, query, ...extra] = path.split('?')
   if (extra.length || !notificationRoute.test(route)) return null

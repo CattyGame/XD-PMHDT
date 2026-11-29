@@ -369,3 +369,16 @@ Một bài test NotificationSettings từng thất bại khi chạy toàn bộ n
 - Chưa xác nhận quy trình Upload → Backend → AI → Database hoàn chỉnh.
 - Kiểm tra MIME, dung lượng và độ phân giải phía Frontend không thay thế kiểm tra nội dung và chất lượng ảnh ở Backend.
 - Kết quả phân tích minh họa không dùng để chẩn đoán y khoa.
+
+### Image web cho candidate TEST
+
+Build từ thư mục này bằng `docker build -t aura-web:test .`, truyền năm build args
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
+`VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` từ cấu hình web Firebase.
+Đây là cấu hình client công khai; không truyền service account, private key hoặc token.
+Truyền thêm public `VITE_FIREBASE_VAPID_KEY` khi bật đăng ký Web Push.
+Container chạy Nginx không đặc quyền trên cổng 8080, cùng network với service
+`api-gateway:8080`; API và SignalR được proxy cùng origin. Các route SPA hỗ trợ reload.
+Image production không bật MSW. Khi tạo manifest phát hành, thêm labels
+`org.opencontainers.image.revision=<Git SHA>` và `org.aura.source-tree=<Git tree SHA>`
+trong bước build cho tất cả image của candidate. Gate từ chối image thiếu hoặc sai labels.

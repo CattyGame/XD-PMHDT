@@ -127,6 +127,7 @@ paths:
                           - ANALYSIS_FAILED
                           - PAYMENT_SUCCESS
                           - CONSULTATION_MESSAGE
+                          - ADMIN_DECISION
                         title:
                           type: string
                         isRead:
@@ -141,13 +142,22 @@ paths:
                           format: date-time
                         targetPath:
                           type: string
-                          pattern: '^/(?:(?:analyses|batches)/[0-9a-fA-F-]{36}(?:\?clinicContextId=[0-9a-fA-F-]{36})?|billing/orders/[0-9a-fA-F-]{36}|consultations/[0-9a-fA-F-]{36})$'
+                          pattern: '^/(?:(?:analyses|batches)/[0-9a-fA-F-]{36}(?:\?clinicContextId=[0-9a-fA-F-]{36})?|billing/orders/[0-9a-fA-F-]{36}|consultations/[0-9a-fA-F-]{36}|notifications)$'
                         orderId:
                           type:
                           - string
                           - 'null'
                           format: uuid
                       allOf:
+                      - if:
+                          properties:
+                            type:
+                              const: ADMIN_DECISION
+                        then:
+                          properties:
+                            analysisId: {type: 'null'}
+                            orderId: {type: 'null'}
+                            targetPath: {const: /notifications}
                       - if:
                           properties:
                             type:

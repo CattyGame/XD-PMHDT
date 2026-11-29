@@ -34,6 +34,7 @@ public sealed class AuditProjection(NpgsqlDataSource database)
             project.Parameters.AddWithValue(e.Source.ToString()); project.Parameters.AddWithValue(e.EventId);
             project.Parameters.AddWithValue(e.OccurredAt); project.Parameters.AddWithValue(JsonSerializer.Serialize(e, AuditJson.Options));
             await project.ExecuteNonQueryAsync(ct);
+            await AdminDecisionStore.EnqueueAsync(connection, tx, e, ct);
         }
         await tx.CommitAsync(ct);
     }

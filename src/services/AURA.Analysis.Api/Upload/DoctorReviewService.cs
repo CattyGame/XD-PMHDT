@@ -120,6 +120,8 @@ public sealed class ProfileDoctorAssignmentClient(IHttpClientFactory clients) : 
                 throw new UploadFailure(401, "ERR_UNAUTHORIZED", "Cần token người dùng hợp lệ.");
             if (response.StatusCode == HttpStatusCode.Forbidden)
                 throw new UploadFailure(403, "ERR_FORBIDDEN", "Không có quyền xem danh sách phân công.");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                throw new UploadFailure(404, "ERR_NOT_FOUND", "Không tìm thấy phòng khám.");
             if (response.StatusCode != HttpStatusCode.OK)
                 throw UploadFailure.Dependency("Profile assignments");
             if (response.Content.Headers.ContentLength is > 262144)

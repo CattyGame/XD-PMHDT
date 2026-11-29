@@ -135,6 +135,7 @@ jobs:
           python3 -m unittest discover -s scripts/dev -p test_m1_harnesses.py
           python3 -m unittest discover -s scripts/dev -p test_audit_registry.py
           python3 -m unittest discover -s scripts/dev -p test_camera_flow.py
+          python3 -m unittest discover -s scripts/release -p test_sprint7_entry_gate.py
 
       - name: Required Analysis, Billing and Worker tests including PostgreSQL
         id: tests
@@ -242,6 +243,7 @@ jobs:
             --trx "analysis-tests=$RUNNER_TEMP/adr005/results/analysis" \
             --trx "billing-tests=$RUNNER_TEMP/adr005/results/billing" \
             --trx "worker-tests=$RUNNER_TEMP/adr005/results/worker" \
+            --trx "m1-regression=$RUNNER_TEMP/adr005/results/m1" \
             --check "dotnet-build=$(check_status "$BUILD_RESULT")" --evidence "dotnet-build=$RUNNER_TEMP/adr005/build.log" \
             --check "migrations-fresh=$(check_status "$FRESH_RESULT")" --evidence "migrations-fresh=$RUNNER_TEMP/adr005/migrations-fresh.log" \
             --check "migrations-upgrade=$(check_status "$UPGRADE_RESULT")" --evidence "migrations-upgrade=$RUNNER_TEMP/adr005/migrations-upgrade.log" \
