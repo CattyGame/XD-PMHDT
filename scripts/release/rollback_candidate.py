@@ -1,6 +1,7 @@
 """Guarded TEST fixture application rollback. Never downgrade schema, restore data, or delete volumes."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -47,10 +48,12 @@ def plan(current_path,target_path):
 
 def authenticated_probe(args):
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'dev'))
-    from test_real_batch import firebase_token,request
+    from test_real_batch import request
+    token=os.environ.get('AURA_TEST_FIREBASE_TOKEN')
+    if not token:raise ValueError('Explicit Firebase token required')
     path='/api/v1/analyses/'+str(uuid.UUID(args.analysis_id))
     if args.clinic_context_id:path+='?clinicContextId='+str(uuid.UUID(args.clinic_context_id))
-    return request(args.url.rstrip('/'),firebase_token(),path)
+    return request(args.url.rstrip('/'),token,path)
 
 
 def execute(args,run=subprocess.run,clock=time.monotonic,probe=authenticated_probe):

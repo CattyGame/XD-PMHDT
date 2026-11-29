@@ -68,7 +68,7 @@ Hai gói draft có thể dùng để diễn tập **fixture riêng**, nhưng kh�
 Fixture phải có project tên `aura-m1-s8-*`; mọi container thuộc đúng project và nhãn `aura.fixture` đã khai báo. Chỉ dùng 13 service trong inventory. Compose private được resolve ngoài Git, credentials không đưa vào argv. Admission phải được ngưng và job đang chạy phải hoàn tất/đối soát trước khi chạy lệnh; không tự sửa job hoặc credit để vượt guard.
 
 ```powershell
-$env:AURA_TEST_FIREBASE_TOKEN_FILE = '<file token test riêng ngoài Git>'
+$env:AURA_TEST_FIREBASE_TOKEN = (Get-Content -Raw -LiteralPath '<firebase-session.json riêng ngoài Git>' | ConvertFrom-Json).idToken
 $env:SSL_CERT_FILE = '<CA bundle thật của fixture nếu dùng HTTPS>'
 python scripts/release/rollback_candidate.py `
   --current '<current-candidate.zip>' --target '<previous-candidate.zip>' `
@@ -78,6 +78,7 @@ python scripts/release/rollback_candidate.py `
   --url https://127.0.0.1:<Gateway-port-thật> `
   --analysis-id '<ID kết quả native COMPLETED đã được cấp quyền>' `
   --output '<file evidence mới ngoài Git>' --execute
+Remove-Item Env:\AURA_TEST_FIREBASE_TOKEN
 ```
 
 Nếu kết quả thuộc phòng khám, thêm `--clinic-context-id`. Probe chỉ đi tới Gateway loopback/port của fixture, từ chối redirect, giữ CA/hostname verification. Kết quả phải khớp analysis ID, COMPLETED, `isMock=false`; không tạo một response giả để làm probe PASS.

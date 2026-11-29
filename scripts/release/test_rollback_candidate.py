@@ -1,10 +1,12 @@
 """Guard tests with software fixtures; no clinical or live release acceptance is implied."""
 import copy
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 import subprocess
 import unittest
+from unittest.mock import patch
 
 import create_candidate_manifest as ccm
 import release_candidate as rc
@@ -50,6 +52,15 @@ class RollbackTests(unittest.TestCase):
         return subprocess.CompletedProcess(cmd,0,data,'')
 
     def probe(self,args):return {'analysisId':args.analysis_id,'processingStatus':'COMPLETED','result':{'isMock':False}}
+
+    def test_default_probe_uses_existing_real_batch_token_contract(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'dev'))
+        import test_real_batch
+        with patch.dict(os.environ,{'AURA_TEST_FIREBASE_TOKEN':'unit-only'}), patch.object(test_real_batch,'request',return_value=self.probe(self.args)) as request:
+            self.assertEqual(self.probe(self.args),rb.authenticated_probe(self.args))
+            request.assert_called_once_with(self.args.url,'unit-only','/api/v1/analyses/'+self.args.analysis_id)
+        with patch.dict(os.environ,{},clear=True),self.assertRaises(ValueError):rb.authenticated_probe(self.args)
 
     def test_compatible_immutable_app_plan_does_not_downgrade_schema_or_infra(self):
         plan=rb.plan(self.current,self.target)
