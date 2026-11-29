@@ -2,6 +2,7 @@
 import argparse
 import concurrent.futures
 import hashlib
+from functools import lru_cache
 import json
 import math
 import os
@@ -87,6 +88,12 @@ def retry_busy_upload(operation,deadline):
             time.sleep(delay)
 
 
+@lru_cache(maxsize=1)
+def verified_tls_context(cafile, capath):
+    # Freeze trust-store loading for a harness run; restart the harness after changing CA file contents.
+    return ssl.create_default_context(cafile=cafile or None, capath=capath or None)
+
+
 def request(base, token, path, method="GET", body=None, content_type="application/json", key=None):
     headers = {"Authorization": "Bearer " + token, "Content-Type": content_type}
     if key:
@@ -96,7 +103,8 @@ def request(base, token, path, method="GET", body=None, content_type="applicatio
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args):
             return None
-    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    context = verified_tls_context(os.getenv('SSL_CERT_FILE'), os.getenv('SSL_CERT_DIR'))
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
     with opener.open(req, timeout=120) as response:
         content = response.read()
         return json.loads(content) if content else None

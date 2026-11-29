@@ -28,6 +28,13 @@ def measure(base, ids, workers, count, warmup, read=request):
                 if value.get('analysisId')!=identity:raise ValueError('Resource mismatch')
             except Exception as ex:
                 error={'httpStatus':ex.code if isinstance(ex,urllib.error.HTTPError) else None,'type':type(ex).__name__}
+                if isinstance(ex,urllib.error.HTTPError):
+                    try:
+                        payload=json.loads(ex.read(8193));problem=payload.get('error',{})
+                        code=problem.get('code') if isinstance(problem,dict) else None
+                        if isinstance(code,str) and 0<len(code)<=64 and all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789' for c in code):
+                            error.update(errorCode=code,retryable=problem.get('retryable') is True)
+                    except (ValueError,OSError,AttributeError,TypeError):pass
             elapsed=(time.perf_counter()-start)*1000
             if cold is None:cold=elapsed
             if n<warmup:

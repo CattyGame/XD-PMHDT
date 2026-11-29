@@ -14,6 +14,40 @@ import test_real_batch as batch
 
 
 class LiveGateTests(unittest.TestCase):
+    def test_https_reuses_verified_trust_context_but_never_redirects_bearer(self):
+        batch.verified_tls_context.cache_clear()
+        self.addCleanup(batch.verified_tls_context.cache_clear)
+        contexts=[];handlers=[]
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self):return b'{"ok":true}'
+        class Opener:
+            def open(self,req,timeout):return Response()
+        def build(*items):
+            handlers.extend(items);return Opener()
+        def context(*args,**kwargs):
+            value=object();contexts.append((kwargs,value));return value
+        with patch.dict(os.environ,{'SSL_CERT_FILE':'fixture-ca.pem','SSL_CERT_DIR':''}), \
+             patch.object(batch.ssl,'create_default_context',side_effect=context), \
+             patch.object(batch.urllib.request,'HTTPSHandler'), \
+             patch.object(batch.urllib.request,'build_opener',side_effect=build):
+            for _ in range(3):self.assertEqual({'ok':True},batch.request('https://localhost','unit-only','/health'))
+            self.assertEqual(1,len(contexts),'Trust-store setup must not be charged on every warm request')
+            self.assertEqual('fixture-ca.pem',contexts[0][0]['cafile'])
+            redirect=next(h for h in handlers if isinstance(h,batch.urllib.request.HTTPRedirectHandler))
+            self.assertIsNone(redirect.redirect_request(None,None,None,None,None,None))
+            os.environ['SSL_CERT_FILE']='changed-ca.pem'
+            batch.request('https://localhost','unit-only','/health')
+            self.assertEqual(2,len(contexts),'Changing the configured CA must construct a new verified context')
+
+    def test_reused_tls_context_still_verifies_certificate_and_hostname(self):
+        batch.verified_tls_context.cache_clear()
+        self.addCleanup(batch.verified_tls_context.cache_clear)
+        context=batch.verified_tls_context(None,None)
+        self.assertEqual(batch.ssl.CERT_REQUIRED,context.verify_mode)
+        self.assertTrue(context.check_hostname)
+
     def test_scope_upgrade_preserves_credentials_and_is_idempotent(self):
         spec = importlib.util.spec_from_file_location("grant", Path(__file__).with_name("Grant-NotificationBillingScope.py"))
         module = importlib.util.module_from_spec(spec)
