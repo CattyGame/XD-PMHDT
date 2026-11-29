@@ -10,14 +10,30 @@ import urllib.error
 import urllib.parse
 import uuid
 
-from test_real_batch import request, save_evidence
+from test_real_batch import request, save_evidence, firebase_token
 
 
-def require_fixture(container, expected_label, inspect):
+def require_fixture(container, expected_label, inspect, label_key="aura.acceptance"):
     obj=json.loads(inspect(['docker','inspect',container]))[0]
-    if not expected_label or obj['Config'].get('Labels',{}).get('aura.acceptance')!=expected_label:
+    if not expected_label or obj['Config'].get('Labels',{}).get(label_key)!=expected_label:
         raise ValueError('Refusing to interrupt a container outside the explicit acceptance fixture')
     return obj['Id']
+
+
+def fixture_origin(value):
+    origin=urllib.parse.urlsplit(value)
+    if (origin.scheme not in ('http','https') or origin.hostname not in ['localhost','127.0.0.1'] or origin.path not in ['', '/']
+            or origin.username or origin.query or origin.fragment):
+        raise ValueError('Fault drill requires an explicit loopback fixture origin')
+    return origin
+
+
+def redis_command(container, tls_ca=None):
+    command=['docker','exec']
+    if os.environ.get('REDISCLI_AUTH'):command+=['--env','REDISCLI_AUTH']
+    command += [container,'redis-cli']
+    if tls_ca:command += ['-h','redis','--tls','--cacert',tls_ca,'--sni','redis']
+    return command
 
 
 def main():
@@ -25,18 +41,16 @@ def main():
     parser.add_argument('--url',required=True)
     parser.add_argument('--batch-id',type=uuid.UUID,required=True)
     parser.add_argument('--fixture-label',required=True)
+    parser.add_argument('--fixture-label-key',choices=['aura.acceptance','aura.fixture'],default='aura.acceptance')
+    parser.add_argument('--redis-tls-ca',help='Explicit CA path inside the labelled Redis container; password uses REDISCLI_AUTH')
     for service in ['postgres','redis','rabbitmq']:parser.add_argument('--'+service,required=True)
     parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args();origin=urllib.parse.urlsplit(args.url)
-    if (origin.scheme!='http' or origin.hostname not in ['localhost','127.0.0.1'] or origin.path not in ['', '/']
-            or origin.username or origin.query or origin.fragment):
-        raise ValueError('Fault drill requires an explicit loopback fixture origin')
-    token=os.environ['AURA_TEST_FIREBASE_TOKEN']
+    args=parser.parse_args();origin=fixture_origin(args.url)
     def docker(command):return subprocess.check_output(command,text=True,stderr=subprocess.PIPE)
-    services={name:require_fixture(getattr(args,name),args.fixture_label,docker) for name in ['redis','rabbitmq','postgres']}
+    services={name:require_fixture(getattr(args,name),args.fixture_label,docker,args.fixture_label_key) for name in ['redis','rabbitmq','postgres']}
     if len(set(services.values()))!=3:raise ValueError('Expected three independent dependencies')
     path='/api/v1/batches/'+str(args.batch_id)
-    def read():return request(args.url.rstrip('/'),token,path)
+    def read():return request(args.url.rstrip('/'),firebase_token(),path)
     def recovered():
         deadline=time.monotonic()+120
         while True:
@@ -69,10 +83,11 @@ def main():
                 entry['recoverySeconds']=time.monotonic()-started
                 evidence['checks'].append(entry)
                 save_evidence(args.output,evidence)
-        docker(['docker','exec',services['redis'],'redis-cli','FLUSHDB'])
+        redis=redis_command(services['redis'],args.redis_tls_ca)
+        docker(redis+['FLUSHDB'])
         evidence['afterCacheDeletion']=recovered()
         # Match the deployed namespace rather than accepting a healthy-but-empty cache.
-        keys=docker(['docker','exec',services['redis'],'redis-cli','--scan','--pattern','*'+str(args.batch_id)+'*']).splitlines()
+        keys=docker(redis+['--scan','--pattern','*'+str(args.batch_id)+'*']).splitlines()
         evidence['rebuiltCacheKeyCount']=len(keys)
         if not keys:raise AssertionError('PostgreSQL read did not rebuild the deleted batch cache')
         evidence['status']='PASS'

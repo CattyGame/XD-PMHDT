@@ -36,6 +36,7 @@ function Get-AuraAtRestEvidence {
         }
     }
     $rows = @($rows)
+    if ($rows.Count -eq 0) { throw 'At least one explicit storage drive is required.' }
     [pscustomobject]@{
         schemaVersion = 1
         collectedAtUtc = [DateTime]::UtcNow.ToString('o')

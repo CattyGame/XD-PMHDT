@@ -38,6 +38,25 @@ jobs:
             ${{ runner.temp }}/ai-image-security.json
             ${{ runner.temp }}/ai-image-tests.log
           if-no-files-found: error
+  web-image-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build and scan the current web runtime
+        run: |
+          docker build --pull -t aura-web:sprint7-candidate src/web/aura-web
+          image_id=$(docker image inspect aura-web:sprint7-candidate --format '{{.Id}}')
+          python scripts/release/security_gate.py --source . --image "$image_id" --output "$RUNNER_TEMP/web-image-security.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-image-security-${{ github.sha }}
+          path: ${{ runner.temp }}/web-image-security.json
+          if-no-files-found: error
   source-security:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -57,6 +76,8 @@ jobs:
           python -m unittest discover -s scripts/dev -p test_m1_harnesses.py
           python -m unittest discover -s scripts/dev -p test_reader_capacity_controls.py
           python -m unittest discover -s scripts/dev -p test_dependency_recovery_controls.py
+          python -m unittest discover -s scripts/dev -p test_transport_tls.py
+          pwsh -NoProfile -File scripts/release/Test-AuraAtRestEncryption.Checks.ps1
       - name: Audit NuGet including transitive dependencies
         run: |
           dotnet restore AURA.sln

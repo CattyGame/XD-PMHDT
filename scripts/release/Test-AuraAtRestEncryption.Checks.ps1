@@ -32,4 +32,7 @@ $script:Conversion = 1; $script:UnavailableDrive = 'D:'; Assert-Status 'NOT_TEST
 $invalidDenied = $false
 try { Get-AuraAtRestEvidence -Drives @('D:\data') | Out-Null } catch { $invalidDenied = $true }
 if (-not $invalidDenied) { throw 'Invalid drive accepted' }
+$emptyDenied = $false
+try { Get-AuraAtRestEvidence | Out-Null } catch { $emptyDenied = $true }
+if (-not $emptyDenied) { throw 'Omitted drive list accepted' }
 Write-Output 'PASS: AES-256, AES-128 rejection, suspended protection, incomplete conversion, access denied and invalid drive; CIM methods are test doubles.'

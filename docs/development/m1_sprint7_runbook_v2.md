@@ -128,3 +128,12 @@ Profile giữ nguyên port của service nhưng đổi protocol: AMQP TLS trên 
 PostgreSQL dùng TLS tối thiểu 1.2, TCP không TLS bị HBA từ chối, các pool dùng `VerifyFull` cùng CA đã provision. Notification bật `NotificationDatabase__UseTls=true` và `NotificationDatabase__RootCertificate`; mặc định Development cũ vẫn giữ nguyên. Theo [Npgsql](https://www.npgsql.org/doc/security.html), `VerifyFull` kiểm cả độ tin cậy certificate và hostname. Lệnh operator trong container vẫn dùng Unix socket, không phải một đường TCP plaintext.
 
 Chỉ nghiệm thu sau handshake thật, ca CA lạ/hostname sai/TLS cũ/plaintext bị từ chối và một luồng có xác thực đọc/ghi dữ liệu thật. Unit test hoặc Compose render PASS chưa đủ. Diễn tập phải lưu cấu hình rollback bên ngoài Git, không dùng `down -v`, không reset dữ liệu. AES-256 của volume là gate riêng; TLS hoặc backup AES-256 không thay cho bằng chứng này.
+
+
+## Ghi chú tích hợp với Sprint6 (29/11/2026)
+
+- Nếu cấu hình có `aura-web`, provision thêm thư mục certificate `aura-web` với SAN đúng tên/loopback. `transport_tls.py` bật HTTPS Nginx và xác minh CA/hostname khi proxy API/SignalR tới gateway. Private key phải đọc được bởi UID101 của image web, với quyền tối thiểu phù hợp; không cấp quyền đọc rộng để chữa lỗi startup.
+- Giữ public Azurite Development ở đúng allowlist port10000. Kiểm tra `Storage__PublicBlobEndpoint` và cổng loopback thực tế sau khi tạo fixture; đợi API healthy trước khi bắt đầu admission.
+- Các harness fault/reader mặc định kiểm nhãn `aura.acceptance`. Fixture dùng nhãn `aura.fixture` phải truyền rõ `--fixture-label-key aura.fixture` cùng `--fixture-label` đúng giá trị. Chúng không tự đoán/chấp nhận container lạ.
+- Fault drill hỗ trợ loopback HTTP/HTTPS. Với Redis TLS, truyền `--redis-tls-ca /run/aura-tls/ca.crt`; đưa mật khẩu qua biến môi trường `REDISCLI_AUTH`, không qua argv. Firebase test token có thể đọc từ `AURA_TEST_FIREBASE_TOKEN_FILE`. Chỉ FLUSHDB/stop/start trong fixture đã được kiểm nhãn; source dữ liệu nhóm không thuộc phạm vi.
+- [Hướng dẫn AES-256 cho máy hiện tại](m1_sprint7_aes256_operator_handoff.md) và bộ thu `scripts/release/Test-AuraAtRestEncryption.ps1` không thay đổi cipher. Windows collector cần quyền quản trị trên máy thật; kiểm thử tự động dùng CIM test doubles chỉ kiểm logic, không chứng nhận mã hóa.

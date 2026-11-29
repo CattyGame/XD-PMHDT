@@ -12,6 +12,7 @@ import urllib.error
 import uuid
 
 from test_real_batch import firebase_token, request, save_evidence
+from test_dependency_recovery import require_fixture
 
 
 def measure(base, ids, workers, count, warmup, read=request):
@@ -50,14 +51,13 @@ def main():
     parser.add_argument('--url',required=True);parser.add_argument('--analysis-ids',type=Path,required=True)
     parser.add_argument('--postgres-container',required=True);parser.add_argument('--fixture-label',required=True)
     parser.add_argument('--database',required=True)
+    parser.add_argument('--fixture-label-key',choices=['aura.acceptance','aura.fixture'],default='aura.acceptance')
     parser.add_argument('--readers',type=int,default=20);parser.add_argument('--requests-per-reader',type=int,default=100)
     parser.add_argument('--warmup-per-reader',type=int,default=10);parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     evidence={'status':'NOT_TESTED','populationKind':'SYNTHETIC_METADATA_FIXTURE'}
     try:
-        state=json.loads(subprocess.check_output(['docker','inspect',args.postgres_container]))[0]
-        if state.get('Config',{}).get('Labels',{}).get('aura.acceptance')!=args.fixture_label:
-            raise ValueError('Wrong disposable fixture')
+        require_fixture(args.postgres_container,args.fixture_label,subprocess.check_output,args.fixture_label_key)
         population=subprocess.check_output(['docker','exec',args.postgres_container,'psql','-X','-U','aura_dev',
             '-d',args.database,'-At','-c','SELECT (SELECT count(*) FROM identity.accounts),(SELECT count(*) FROM analysis.images);'],text=True)
         users,analyses=map(int,population.strip().split('|'))
