@@ -12,6 +12,12 @@
 
 - Service identity JWT: đã có issuer và consumer trong mã nguồn. Luồng local dùng registry/key được cấu hình đã có bằng chứng runtime; các nhánh lỗi cấu hình và phạm vi chưa kiểm thử vẫn cần nghiệm thu riêng.
 
+## Phạm vi lịch sử và phần được thay thế
+
+Nội dung và kết quả local bên dưới ghi lại baseline Sprint 2 ngày 23/10/2026, không mô tả toàn bộ candidate Sprint 8. [ADR-005 D2](ADR-005-shared-design-decisions-d1-d6.md#d2--identity-clinic-context-role-và-resource-authorization) thay đường browser đọc PHI bằng SAS trực tiếp: browser dùng authenticated bytes proxy kiểm quyền hiện hành; SAS chỉ dùng nội bộ. Các lựa chọn private Blob và tách DB roles vẫn giữ.
+
+Tên external volume, thời hạn SAS và các fallback identity/key được nêu bên dưới thuộc lịch sử, không là hướng dẫn bật fallback trong cấu hình hiện tại. Profile bàn giao dùng tài nguyên owned/pinned theo [SAD](../design/sad_v1.0.md) và [runbook cài TEST](../development/m1_sprint8_fresh_install_runbook.md); cấm suy ra đã nghiệm thu production từ các kết quả Sprint 2.
+
 ## Bối cảnh
 
 Ảnh võng mạc và kết quả phân tích cần được lưu riêng tư.

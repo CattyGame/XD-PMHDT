@@ -4,6 +4,10 @@
 **Jira:** [SCRUM-404](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-404), W7-M2-03.
 **Scope:** NFR-17 modularity and NFR-21 REST service boundaries; current backend implementation only.
 
+## Sprint 8 documentation correction (30/11/2026)
+
+The original review and Jira states below remain historical. SCRUM-417 corrects the financial ERD against `004_billing_business_schema.sql`: wallet identity is `(owner_type, owner_id, environment)`; ledger delta is `amount`. CAPTURE has zero spendable delta because RESERVE already debited it. This documentation correction adds no database migration or new M2 acceptance. See the current [SAD 4+1](sad_v1.0.md) and [M1 acceptance checklist](../testing/w8_m1_architecture_acceptance.md).
+
 ## Finding and disposition
 
 The Sprint 7 entry manifest at `scripts/release/sprint7-entry-gate.json` has an empty `defects` array. A Jira query for open `Bug` issues in project `SCRUM` returned no issues. This audit therefore found no registered P0/P1 backend defect to reproduce or close. No production-code or database change is made for SCRUM-404; inventing a defect would make the severity report misleading.
@@ -143,7 +147,9 @@ erDiagram
     }
     BILLING_WALLET {
         uuid id PK
-        uuid tenant_id
+        string owner_type
+        uuid owner_id
+        string environment
         int balance
     }
     BILLING_RESERVATION {
@@ -157,7 +163,7 @@ erDiagram
         uuid id PK
         uuid reservation_id FK
         string entry_type
-        int units
+        int amount
     }
     BILLING_SETTLEMENT_INBOX {
         uuid event_id PK
@@ -344,7 +350,7 @@ sequenceDiagram
     Profile-->>API: allowed/denied
     API->>ADB: compare version and append review
     alt stale or simultaneous baseVersion
-        ADB-->>API: conflict (409); keep existing review
+        ADB-->>API: conflict (409), keep existing review
     else current baseVersion
         ADB-->>API: new immutable review version
     end
