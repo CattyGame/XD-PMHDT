@@ -19,6 +19,7 @@ FUNDUS + Sandbox/TEST + explicit unavailable. UI/batch/review/report phục vụ
 - Rollback TEST dừng/restart app images và kiểm actual identity, readiness, protected DB fingerprints; giữ volumes/ledger/history. [Evidence SCRUM-416](../development/m1_sprint8_scrum416_rollback_20261129.md).
 - Cài TEST vào volumes mới; runtime roles, broker topology, private Blob, Firebase Identity/Profile, native upload/AI/PDF. Không nhận ngầm volume cũ; không log token/private config. [Evidence SCRUM-427](../development/m1_sprint8_scrum427_rehearsal_20261130.md), [operator runbook](../development/m1_sprint8_fresh_install_runbook.md).
 - [SAD 4+1](../design/sad_v1.0.md), [ADR-005](../adr/ADR-005-shared-design-decisions-d1-d6.md) và OOP/source mapping thay các mô tả framework/kiến trúc cũ trong README.
+- [Smoke SCRUM-428](../testing/m1_sprint8_scrum428_rehearsal_20261130.md): driver khóa candidate của fixture đã cài, ảnh lỗi không có tác dụng tài chính, Worker stop/start recovery, protected PDF/Blob và durable settlement/inbox; xem [runbook](../testing/m1_sprint8_smoke_runbook.md). Không rebuild application images hoặc coi đây là fresh-machine proof.
 
 ## Model/config đã đóng băng cho phép thử
 

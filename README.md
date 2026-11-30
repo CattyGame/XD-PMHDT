@@ -10,6 +10,8 @@ Bản bàn giao M1 Sprint 8 đang ở nhánh `feat/m1-sprint8`, draft [PR124](ht
 2. Dùng [runbook cài TEST vào môi trường mới](docs/development/m1_sprint8_fresh_install_runbook.md), kiểm candidate/image/model/config/migration hashes và chuẩn bị secrets qua kênh private. Không có tài khoản/mật khẩu mặc định để đưa vào README.
 3. Dùng [runbook release/rollback](docs/development/m1_sprint8_release_runbook.md) khi thay candidate; không xóa volumes hoặc rewrite ledger.
 
+Sau cài có thể chạy [smoke nghiệp vụ SCRUM-428](docs/testing/m1_sprint8_smoke_runbook.md); [lượt TEST ngày30/11](docs/testing/m1_sprint8_scrum428_rehearsal_20261130.md) đã kiểm ảnh lỗi, Worker recovery, protected download và settlement/inbox. Đây là smoke trên fixture cũ, không thay nghiệm thu máy sạch.
+
 Lượt cài ngày 30/11 trên host có sẵn Docker/images, với volumes mới và một worker: **136,547 giây**, native sample non-mock và protected PDF. Chưa có bằng chứng máy/VM sạch, người nhận khác hoặc cold download/load. Xem [giới hạn phép thử SCRUM-427](docs/development/m1_sprint8_scrum427_rehearsal_20261130.md). Candidate vẫn `releaseReady=false`.
 
 ## Kiến trúc và công nghệ
