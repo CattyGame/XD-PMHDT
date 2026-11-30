@@ -20,6 +20,7 @@ FUNDUS + Sandbox/TEST + explicit unavailable. UI/batch/review/report phục vụ
 - Cài TEST vào volumes mới; runtime roles, broker topology, private Blob, Firebase Identity/Profile, native upload/AI/PDF. Không nhận ngầm volume cũ; không log token/private config. [Evidence SCRUM-427](../development/m1_sprint8_scrum427_rehearsal_20261130.md), [operator runbook](../development/m1_sprint8_fresh_install_runbook.md).
 - [SAD 4+1](../design/sad_v1.0.md), [ADR-005](../adr/ADR-005-shared-design-decisions-d1-d6.md) và OOP/source mapping thay các mô tả framework/kiến trúc cũ trong README.
 - [Smoke SCRUM-428](../testing/m1_sprint8_scrum428_rehearsal_20261130.md): driver khóa candidate của fixture đã cài, ảnh lỗi không có tác dụng tài chính, Worker stop/start recovery, protected PDF/Blob và durable settlement/inbox; xem [runbook](../testing/m1_sprint8_smoke_runbook.md). Không rebuild application images hoặc coi đây là fresh-machine proof.
+- [Demo SCRUM-422](../testing/m1_sprint8_scrum422_rehearsal_20261130.md): real Firebase/Sandbox API success/replay/failure và ledger đã đối soát; [runbook hai phiên](../testing/m1_sprint8_demo_runbook.md) tách DEV diagnostic, FCM accepted/device receipt/click và recording. Hai phiên/thiết bị và operator replay chưa xác nhận; [handoff status](../development/m1_sprint8_handoff_status_20261130.md) giữ các gate chưa đạt.
 
 ## Model/config đã đóng băng cho phép thử
 
