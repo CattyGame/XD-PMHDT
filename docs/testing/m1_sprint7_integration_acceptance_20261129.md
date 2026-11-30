@@ -69,7 +69,9 @@ PostgreSQL xác nhận cả ba lượt có đúng 100 job, mỗi ảnh một job
 
 Tổng cộng **143 occurrence (135 High, 8 Critical), 106 ID khác nhau**. Đây là kết quả scanner theo exact image ID, chưa phải chứng minh mọi CVE khai thác được trong profile này. Chưa có exception về exploitability được người có thẩm quyền chấp nhận. Giữ FAIL đến khi nâng/vá image, đánh giá đường khai thác, quét lại và diễn tập tương thích; không tự bỏ cảnh báo để nghiệm thu. Không thay âm thầm image đã được benchmark bằng tag mới.
 
-## AES-256 và giới hạn bàn giao
+## AES-256 và giới hạn bàn giao — lịch sử 29/11
+
+**Sửa đổi 30/11/2026:** người dùng chuyển yêu cầu sang XTS-AES 128; chấp nhận XTS-AES 256 đã có. [Tiêu chí và lệnh thu hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) thay thế yêu cầu nâng Windows/đổi cipher bên dưới. Output C/D cũ phù hợp cipher mới tại lúc thu; cần evidence quản trị và mapping storage trên target để nghiệm thu. Không sửa 143 cảnh báo scan hoặc số đo hiệu năng thành PASS.
 
 Người dùng giữ nguyên AES-256 theo SRS, chưa có Windows Pro và đã yêu cầu tạm giữ gate chưa đạt. Chứng cứ operator trước đó là C/D `XTS-AES 128`, Protection On; collector không có quyền admin trả `NOT_TESTED`. Chưa nâng Windows, mua license, giải mã hay đổi cipher. Xem [hướng dẫn operator](../development/m1_sprint7_aes256_operator_handoff.md).
 

@@ -1,4 +1,6 @@
-# SCRUM-398 — hoàn tất bằng chứng AES-256
+# SCRUM-398 — lịch sử phương án AES-256 (đã được thay thế)
+
+**Cập nhật 30/11/2026:** người dùng chuyển yêu cầu volume sang **XTS-AES 128**, chấp nhận cả XTS-AES 256. Dùng [tiêu chí và lệnh thu bằng chứng hiện hành](../requirements/nfr9_xts128_amendment_20261130.md). Không cần nâng Windows hoặc giải mã/mã hóa lại để đáp ứng yêu cầu mới. Phần bên dưới chỉ bảo lưu lịch sử quyết định trước sửa đổi, không phải các bước bắt buộc hiện hành.
 
 Yêu cầu giữ nguyên: AES-256 at rest theo SRS NFR-9. Không dùng ngoại lệ AES-128, không coi mã hóa backup là mã hóa volume đang phục vụ.
 

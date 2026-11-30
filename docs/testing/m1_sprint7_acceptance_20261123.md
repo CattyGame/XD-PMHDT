@@ -2,6 +2,8 @@
 
 Nhánh `feat/m1-sprint7-completion`, PR #112. Commit mã nguồn được kiểm thử: `03021e3f1873de2129588c02da79f9fc5c52296e`. Chưa merge `develop`; chưa chuyển Jira sang Done. Đây là fixture nghiên cứu/Sandbox TEST, không phải chứng nhận triển khai production hoặc nghiệm thu khoa học SCRUM-373.
 
+**Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256. Các nhận xét AES-256 dưới đây giữ nguyên theo tiêu chí lúc đo; chưa phải kết quả thu mới trên target và không đóng scan/TLS/hiệu năng.
+
 **Kết luận: chưa đủ điều kiện nghiệm thu toàn bộ M1 Sprint 7.** Phần ngày 23/11 dưới đây được bảo lưu như lịch sử; cập nhật 24/11 ở cuối ghi nhận profile TLS mới, RAM quan sát dưới 80% nhưng resolver và AES-256 vẫn chưa đạt. Không dùng kết quả mới để xóa các lần FAIL cũ.
 
 | Task | Kết quả đã có | Điều kiện còn thiếu |

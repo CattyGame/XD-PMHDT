@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Test-AuraAtRestEncryption.ps1"
-$script:Method = 7
+$script:Method = 6
 $script:Conversion = 1
 $script:Percent = 100
 $script:Protection = 1
@@ -25,8 +25,13 @@ function Assert-Status($Expected) {
     if (($evidence | ConvertTo-Json -Depth 5) -match 'RecoveryPassword|KeyProtector') { throw 'Sensitive field exported' }
 }
 Assert-Status 'PASS'
-$script:Method = 6; Assert-Status 'FAIL' # XTS-AES 128 is not an exception.
-$script:Method = 7; $script:Protection = 0; Assert-Status 'FAIL'
+$script:Method = 7; Assert-Status 'PASS' # Stronger XTS cipher remains supported.
+foreach ($unsupported in @(0, 1, 2, 3, 4, 5, 8)) {
+    $script:Method = $unsupported; Assert-Status 'FAIL'
+}
+$script:Method = 6; $script:Protection = 0; Assert-Status 'FAIL'
+$script:Protection = 1; $script:Percent = 99; Assert-Status 'FAIL'
+$script:Percent = 100
 $script:Protection = 1; $script:Conversion = 2; Assert-Status 'FAIL' # Rounded 100% is insufficient.
 $script:Conversion = 1; $script:UnavailableDrive = 'D:'; Assert-Status 'NOT_TESTED'
 $invalidDenied = $false
@@ -35,4 +40,4 @@ if (-not $invalidDenied) { throw 'Invalid drive accepted' }
 $emptyDenied = $false
 try { Get-AuraAtRestEvidence | Out-Null } catch { $emptyDenied = $true }
 if (-not $emptyDenied) { throw 'Omitted drive list accepted' }
-Write-Output 'PASS: AES-256, AES-128 rejection, suspended protection, incomplete conversion, access denied and invalid drive; CIM methods are test doubles.'
+Write-Output 'PASS: XTS-AES 128/256, unsupported cipher rejection, suspended protection, incomplete conversion, access denied and invalid drive; CIM methods are test doubles.'

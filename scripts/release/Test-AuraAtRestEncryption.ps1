@@ -20,7 +20,7 @@ function Get-AuraAtRestEvidence {
                 throw 'BitLocker query failed.'
             }
             # WMI enum values differ from manage-bde/FVE registry policy values.
-            $pass = $method.EncryptionMethod -in @(2, 4, 7) -and $conversion.ConversionStatus -eq 1 `
+            $pass = $method.EncryptionMethod -in @(6, 7) -and $conversion.ConversionStatus -eq 1 `
                 -and $conversion.EncryptionPercentage -eq 100 -and $protection.ProtectionStatus -eq 1
             [pscustomobject]@{
                 mountPoint = $drive.ToUpperInvariant()
@@ -38,11 +38,11 @@ function Get-AuraAtRestEvidence {
     $rows = @($rows)
     if ($rows.Count -eq 0) { throw 'At least one explicit storage drive is required.' }
     [pscustomobject]@{
-        schemaVersion = 1
+        schemaVersion = 2
         collectedAtUtc = [DateTime]::UtcNow.ToString('o')
         status = $(if ($rows.status -contains 'FAIL') { 'FAIL' }
             elseif ($rows.status -contains 'NOT_TESTED') { 'NOT_TESTED' } else { 'PASS' })
-        requirement = 'AES-256 at rest, fully encrypted and Protection On for every declared storage drive'
+        requirement = 'XTS-AES 128 minimum at rest (XTS-AES 256 accepted), fully encrypted and Protection On for every declared storage drive; approved 2026-11-30'
         scope = 'Windows volume queries only; separately bind Docker/data/backup/secret paths to these drives. Not a TLS or application acceptance.'
         volumes = $rows
     }

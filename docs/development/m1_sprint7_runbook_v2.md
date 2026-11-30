@@ -1,5 +1,7 @@
 # M1 Sprint 7 — runbook v2
 
+**Sửa đổi 30/11/2026:** yêu cầu volume hiện hành là **XTS-AES 128/256**, 100%, Protection On; xem [NFR-9 sửa đổi và hướng dẫn thu evidence](../requirements/nfr9_xts128_amendment_20261130.md). Các nhận xét chưa đạt AES-256 bên dưới là lịch sử trước quyết định mới; scan, TLS và hiệu năng vẫn độc lập, chưa tự nghiệm thu.
+
 Jira thật: SCRUM-398 (security), 399 (DR), 400 (capacity), 401 (resilience). Không dùng mã từ kế hoạch cũ để thay quyết định trên Jira. Profile này dùng nghiên cứu/Sandbox TEST, không phải triển khai lâm sàng hay thanh toán production.
 
 ## Cập nhật ngày 24/11/2026
@@ -136,4 +138,4 @@ Chỉ nghiệm thu sau handshake thật, ca CA lạ/hostname sai/TLS cũ/plainte
 - Giữ public Azurite Development ở đúng allowlist port10000. Kiểm tra `Storage__PublicBlobEndpoint` và cổng loopback thực tế sau khi tạo fixture; đợi API healthy trước khi bắt đầu admission.
 - Các harness fault/reader mặc định kiểm nhãn `aura.acceptance`. Fixture dùng nhãn `aura.fixture` phải truyền rõ `--fixture-label-key aura.fixture` cùng `--fixture-label` đúng giá trị. Chúng không tự đoán/chấp nhận container lạ.
 - Fault drill hỗ trợ loopback HTTP/HTTPS. Với Redis TLS, truyền `--redis-tls-ca /run/aura-tls/ca.crt`; đưa mật khẩu qua biến môi trường `REDISCLI_AUTH`, không qua argv. Firebase test token có thể đọc từ `AURA_TEST_FIREBASE_TOKEN_FILE`. Chỉ FLUSHDB/stop/start trong fixture đã được kiểm nhãn; source dữ liệu nhóm không thuộc phạm vi.
-- [Hướng dẫn AES-256 cho máy hiện tại](m1_sprint7_aes256_operator_handoff.md) và bộ thu `scripts/release/Test-AuraAtRestEncryption.ps1` không thay đổi cipher. Windows collector cần quyền quản trị trên máy thật; kiểm thử tự động dùng CIM test doubles chỉ kiểm logic, không chứng nhận mã hóa.
+- [Hướng dẫn XTS-AES 128/256 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) và bộ thu `scripts/release/Test-AuraAtRestEncryption.ps1` không thay đổi cipher. Windows collector cần quyền quản trị trên máy thật; kiểm thử tự động dùng CIM test doubles chỉ kiểm logic, không chứng nhận mã hóa.
