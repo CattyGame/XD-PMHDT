@@ -1,0 +1,296 @@
+openapi: 3.1.0
+info:
+  title: AURA AI Core Analysis API
+  version: 1.4.0
+  description: >-
+    AI Core contract v1.4.0 adds opt-in APTOS DR full-FOV pad384 alongside HRF crop224. Preserves research-only risk boundaries. Includes vectorized Frangi v0.2
+    inference (< 1.8s on 999x960 CPU), Vessel Tortuosity Index, Heuristic Risk
+    Assessment (LOW/MODERATE/HIGH with mandatory medical disclaimer), and
+    end-to-end X-Correlation-Id distributed tracing header propagation across
+    all success and error responses. OCT modality remains rejected with HTTP 422
+    UNSUPPORTED_MODALITY pending Sprint 6 GPU pipeline onboarding.
+servers:
+- url: http://ai-core:8000
+paths:
+  /api/v1/analyze:
+    post:
+      operationId: analyzeRetina
+      security:
+      - serviceBearer: []
+      parameters:
+      - $ref: '#/components/parameters/XCorrelationIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ai-request-1.4.schema.json
+      responses:
+        '200':
+          description: >-
+            Valid retinal vessel segmentation response with vessel_density,
+            tortuosity_index and branching_points. Opt-in integrated research adds
+            AVR/DR and declared Grad-CAM coordinates; risk stays unavailable.
+            Non-integrated profiles retain their previous risk behavior.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-response-1.4.schema.json
+        '400':
+          description: Invalid Base64 or corrupted/unsupported image payload
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+        '401':
+          description: Missing, expired, or invalid RS256 service JWT token
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+        '403':
+          description: Insufficient audience or scope on RS256 service JWT
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+        '422':
+          description: LOW_QUALITY_IMAGE, UNSUPPORTED_MODALITY (e.g. OCT), or schema error
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+        '429':
+          description: RESEARCH_MODEL_BUSY; shared inference slot occupied when optional research artifacts are configured. Retry with backoff.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+            Retry-After:
+              schema: {type: integer, minimum: 1}
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+        '500':
+          description: Internal inference runtime failure
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+        '503':
+          description: Service not ready (missing Frangi config or RS256 public key)
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+  /health:
+    get:
+      operationId: getHealth
+      parameters:
+      - $ref: '#/components/parameters/XCorrelationIdParam'
+      responses:
+        '200':
+          description: Liveness probe only
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+  /ready:
+    get:
+      operationId: getReady
+      parameters:
+      - $ref: '#/components/parameters/XCorrelationIdParam'
+      responses:
+        '200':
+          description: Real Frangi configuration and RS256 public signing key loaded
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+        '503':
+          description: Not ready
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: ai-error.schema.json
+  /internal/v1/ai/config:
+    get:
+      operationId: getInternalAiConfig
+      summary: Read authoritative persistent AI runtime manifest view (internal serviceBearer ai:config, analysis-api only)
+      security:
+      - serviceBearer: []
+      parameters:
+      - $ref: '#/components/parameters/XCorrelationIdParam'
+      responses:
+        '200':
+          description: Active persisted AI runtime manifest state
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalAiConfigView'
+        '401': { description: Missing/invalid RS256 service JWT }
+        '403': { description: Wrong scope/client (requires ai:config for analysis-api) }
+        '503': { description: Runtime config authority corrupted or service auth not ready }
+    put:
+      operationId: putInternalAiConfig
+      summary: Smoke-verify candidate manifest, atomically persist state, and switch active runtime config (idempotent replay on lost ACK)
+      security:
+      - serviceBearer: []
+      parameters:
+      - $ref: '#/components/parameters/XCorrelationIdParam'
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalAiConfigChange'
+      responses:
+        '200':
+          description: Activated AI runtime manifest view
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/XCorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalAiConfigView'
+        '400': { description: Validation error or forbidden path/URL field }
+        '401': { description: Missing/invalid RS256 service JWT }
+        '403': { description: Wrong scope/client }
+        '404': { description: Unknown artifactManifestId }
+        '409': { description: "Stale expectedVersion, SHA-256 mismatch, or Idempotency-Key conflict" }
+        '503': { description: Candidate smoke check or atomic persistence failed; active config unchanged }
+  /internal/v1/ai/config/rollback:
+    post:
+      operationId: rollbackInternalAiConfig
+      summary: Smoke-verify and atomically restore immediately preceding verified manifest state
+      security:
+      - serviceBearer: []
+      parameters:
+      - $ref: '#/components/parameters/XCorrelationIdParam'
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalAiConfigRollback'
+      responses:
+        '200':
+          description: Rolled back AI runtime manifest view
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalAiConfigView'
+        '400': { description: Invalid rollback payload }
+        '401': { description: Missing/invalid RS256 service JWT }
+        '403': { description: Wrong scope/client }
+        '409': { description: Stale expectedVersion or no previous version }
+        '503': { description: Rollback smoke check or atomic persistence failed }
+  /internal/v1/ai/config/commands/{idempotencyKey}:
+    get:
+      operationId: getInternalAiConfigCommandReceipt
+      summary: Look up committed receipt by Idempotency-Key for Analysis API reconciliation
+      security:
+      - serviceBearer: []
+      parameters:
+      - $ref: '#/components/parameters/XCorrelationIdParam'
+      - name: idempotencyKey
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200':
+          description: Original committed receipt for the idempotent config command
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalAiConfigView'
+        '401': { description: Missing/invalid RS256 service JWT }
+        '403': { description: Wrong scope/client }
+        '404': { description: Command key not committed on AI Core }
+        '503': { description: Runtime config authority corrupted or unavailable }
+components:
+  securitySchemes:
+    serviceBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    XCorrelationIdParam:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: >-
+        Distributed tracing correlation identifier propagated from Gateway /
+        Analysis API / Worker. Echoed verbatim when supplied; auto-generated as
+        UUIDv4 when omitted.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+  headers:
+    XCorrelationId:
+      description: Echoed or newly generated distributed tracing correlation identifier.
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  schemas:
+    InternalAiConfigView:
+      type: object
+      additionalProperties: true
+      required: [artifactManifestId, thresholdConfigSha256, version, activatedAt]
+      properties:
+        artifactManifestId: { type: string, format: uuid }
+        thresholdConfigSha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        version: { type: integer, minimum: 1 }
+        activatedAt: { type: string, format: date-time }
+    InternalAiConfigChange:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, artifactManifestId, thresholdConfigSha256, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+        artifactManifestId: { type: string, format: uuid }
+        thresholdConfigSha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        reason: { type: string, minLength: 1, maxLength: 1000 }
+    InternalAiConfigRollback:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 1, maxLength: 1000 }

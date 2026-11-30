@@ -32,7 +32,7 @@ def pipeline(monkeypatch, tmp_path):
         path.write_bytes(b"synthetic-unit-test-artifact")
         monkeypatch.setenv(key,str(path))
         monkeypatch.setenv("AURA_AVR_MODEL_SHA256" if key.endswith("PATH") else "AURA_DR_CNN_SHA256",hashlib.sha256(path.read_bytes()).hexdigest())
-    monkeypatch.setattr(integration,"process_frangi_analysis",lambda *a,**k:baseline())
+    monkeypatch.setattr(integration,"process_frangi_analysis",lambda *a,**k:baseline().model_copy(update={'config_version':k['config'].config_version}))
     monkeypatch.setattr(avr_model,"load_avr_model",lambda path,digest:{"sha256":digest})
     digest=hashlib.sha256(b"synthetic-unit-test-artifact").hexdigest()
     avr={"measurement_available":True,"avr":0.67,"crae_px":13.4,"crve_px":20.0,
@@ -149,3 +149,87 @@ def test_primary_route_selects_integrated_processor_only_when_explicit(monkeypat
     assert main.analyze_retina(request,FrangiRuntimeConfig())=="INTEGRATED"
     monkeypatch.delenv("AURA_INTEGRATED_RESEARCH_ENABLED")
     assert main.analyze_retina(request,FrangiRuntimeConfig())=="BASELINE"
+
+
+def test_aptos_profile_selects_candidate_and_rolls_back_to_hrf(pipeline, monkeypatch):
+    from app.services import dr_aptos_service
+    integration, request, avr = pipeline
+    monkeypatch.setenv('AURA_DR_APTOS_CHECKPOINT', __file__)
+    digest = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    monkeypatch.setenv('AURA_DR_APTOS_SHA256', digest)
+    calls = []
+    def candidate(rgb, path, expected):
+        calls.append((path, expected))
+        return dict(probability_dr=.83, model_version='resnet34-aptos-test', checkpoint_sha256=digest,
+            explainability=dict(method='GRAD_CAM', geometry='FUNDUS_FOV_PAD_384_V1', overlay_base64_png='pad384'))
+    monkeypatch.setattr(dr_aptos_service, 'screen_dr_aptos', candidate)
+    monkeypatch.setenv('AURA_INTEGRATED_DR_MODEL', 'aptos_a')
+    avr.update(measurement_available=False, avr=None, crae_px=None, crve_px=None, unavailable_reason='INCOMPLETE_ZONE_B')
+    result = integration.process_integrated_analysis(request, FrangiRuntimeConfig())
+    assert result.research.dr.probability_dr == .83 and calls == [(__file__, digest)]
+    assert result.research.dr.gradcam_geometry == 'FUNDUS_FOV_PAD_384_V1'
+    assert result.segmentation.gradcam_base64 == 'pad384'
+    assert result.config_version.endswith('-integrated-research-aptos-a-v1')
+    assert result.metrics.av_ratio is None and result.risk_available is False
+    assert '384' in result.limitations and all('224' not in w.message for w in result.warnings)
+    payload = result.model_dump(mode='json')
+    root = Path(__file__).resolve().parents[3] / 'contracts'
+    jsonschema.validate(payload, json.loads((root/'ai-response-1.4.schema.json').read_text()))
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(payload, json.loads((root/'ai-response-1.3.schema.json').read_text()))
+    monkeypatch.setenv('AURA_INTEGRATED_DR_MODEL', 'hrf')
+    rollback = integration.process_integrated_analysis(request, FrangiRuntimeConfig())
+    assert rollback.research.dr.probability_dr == .61 and len(calls) == 1
+    assert rollback.research.dr.gradcam_geometry == 'IMAGENET_CENTER_CROP_224'
+
+
+def test_unknown_integrated_dr_profile_fails_closed(pipeline, monkeypatch):
+    integration, _, _ = pipeline
+    monkeypatch.setenv('AURA_INTEGRATED_DR_MODEL', 'aptos_typo')
+    with pytest.raises(integration.IntegratedModelUnavailable):
+        integration.configured_artifacts()
+
+
+def test_bad_candidate_hash_never_falls_back_to_hrf(pipeline, monkeypatch):
+    integration, request, _ = pipeline
+    monkeypatch.setenv('AURA_INTEGRATED_DR_MODEL', 'aptos_a')
+    monkeypatch.setenv('AURA_DR_APTOS_CHECKPOINT', __file__)
+    monkeypatch.setenv('AURA_DR_APTOS_SHA256', '0'*64)
+    with pytest.raises(integration.IntegratedModelUnavailable):
+        integration.process_integrated_analysis(request, FrangiRuntimeConfig())
+
+
+def test_manifest_smoke_uses_selected_dr_profile(monkeypatch):
+    from app.services import integrated_inference as integration, runtime_registry
+    monkeypatch.setenv('AURA_INTEGRATED_RESEARCH_ENABLED', 'true')
+    monkeypatch.setenv('AURA_INTEGRATED_DR_MODEL', 'aptos_a')
+    config = FrangiRuntimeConfig()
+    monkeypatch.setattr(integration, 'verify_integrated_runtime', lambda config, image: baseline().model_copy(
+        update=dict(model_version=config.model_version, config_version=config.config_version+'-integrated-research-aptos-a-v1')))
+    runtime_registry.default_smoke_runner(config)
+
+
+def test_warm_key_changes_when_dr_profile_changes_even_with_same_paths(monkeypatch):
+    from app import main
+    config = FrangiRuntimeConfig()
+    monkeypatch.setattr(main, 'load_frangi_config', lambda: config)
+    artifacts = ('avr.json', 'a'*64, 'dr.pt', 'b'*64)
+    monkeypatch.setenv('AURA_INTEGRATED_DR_MODEL', 'hrf')
+    old = main._current_warm_key(config, artifacts)
+    monkeypatch.setenv('AURA_INTEGRATED_DR_MODEL', 'aptos_a')
+    assert old != main._current_warm_key(config, artifacts)
+
+
+def test_research_deployment_selects_a_with_explicit_hrf_rollback_and_verified_mounts():
+    import yaml
+    root = Path(__file__).resolve().parents[3]
+    service = yaml.safe_load((root/'compose.research-integrated.yaml').read_text())['services']['ai-core']
+    env = service['environment']
+    assert env['AURA_INTEGRATED_DR_MODEL'] == '${AURA_INTEGRATED_DR_MODEL:-aptos_a}'
+    assert env['AURA_DR_APTOS_SHA256'] == '25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494'
+    assert env['AURA_DR_CNN_CHECKPOINT'] == '/run/aura-dr/model.pt'
+    mounts = {item['target']: item for item in service['volumes']}
+    assert set(mounts) == {'/run/aura-dr/model.pt', '/run/aura-dr-aptos/model.pt'}
+    assert all(item['read_only'] and item['bind']['create_host_path'] is False for item in mounts.values())
+    candidate = yaml.safe_load((root/'compose.research-aptos-candidate.yaml').read_text())
+    assert 'AURA_INTEGRATED_DR_MODEL' not in candidate['services']['ai-core']['environment']

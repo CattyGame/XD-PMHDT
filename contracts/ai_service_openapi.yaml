@@ -3,13 +3,13 @@ openapi: 3.0.3
 info:
   title: AURA AI Analysis Service API
   description: >
-    AI API nội bộ của AURA (Sprint 3 Contract 1.3.0). Runtime mặc định chạy
+    AI API nội bộ của AURA (Sprint 3 Contract 1.4.0). Runtime mặc định chạy
     thuật toán phân vùng mạch máu võng mạc Frangi v0.2 thật theo cấu hình cố định
     trong config/ai-frangi.yaml và xác thực RS256 Service JWT fail-closed.
     Mặc định phân vùng không đánh giá rủi ro (risk_available=false,
     risk_assessment=null, status=WARNING kèm RISK_UNAVAILABLE).
     WARNING có kết quả hợp lệ không tự đồng nghĩa LOW_QUALITY. Cấu hình1.3 có thể bật chỉ báo hình thái heuristic density/tortuosity với disclaimer; không phải CNN, Grad-CAM hoặc phép đo AVR. Mock chỉ bật bằng AURA_AI_ENGINE=mock, AURA_ALLOW_MOCK=true, AURA_RUNTIME_MODE=TEST/DEMO; thiếu key không tự bật mock.
-  version: 1.3.0
+  version: 1.4.0
   contact:
     name: Dao Duy Quan (M4 Lead)
     email: quandd2937@ut.edu.vn
@@ -27,6 +27,8 @@ tags:
     description: Kiểm tra kết nối nền tảng
   - name: Analysis
     description: Phân vùng mạch máu võng mạc FUNDUS thực tế bằng Frangi v0.2
+  - name: Research
+    description: Optional authenticated research candidates; no clinical risk or default promotion.
 
 paths:
   /health:
@@ -65,7 +67,7 @@ paths:
                 status: ready
                 service: AURA.AiCore
                 version: 0.2.0
-                api_version: 1.3.0
+                api_version: 1.4.0
                 engine: frangi
                 model_version: frangi-v0.2
                 config_version: s3-frangi-1.0.0
@@ -106,7 +108,7 @@ paths:
       tags: [Analysis]
       summary: Nhận ảnh FUNDUS Base64 và thực thi phân vùng mạch máu Frangi v0.2 thật
       description: |
-        Endpoint nội bộ dành cho Analysis Worker (Sprint 3 Contract 1.3.0).
+        Endpoint nội bộ dành cho Analysis Worker (Sprint 3 Contract 1.4.0).
 
         - Yêu cầu xác thực RS256 Service JWT (`iss=aura-identity-s3-v1`, `aud=aura-ai`, `scope=ai:analyze`, `client_id=analysis-worker`).
         - Nhận ảnh PNG hoặc JPEG dưới dạng Base64 trần (không nhận data URL), giới hạn 10 MiB và 16.000.000 pixel.
@@ -270,6 +272,196 @@ paths:
                 details: null
                 timestamp: '2026-10-28T02:00:00Z'
 
+  /api/v1/research/dr-candidate:
+    post:
+      tags: [Research]
+      summary: Opt-in APTOS A binary candidate with padded384 Grad-CAM; default disabled
+      description: >
+        Requires AURA_DR_APTOS_CANDIDATE_ENABLED=true and a verified candidate artifact.
+        Separate opt-in research route; integrated1.4 also supports APTOS pad384 through explicit profile selection.
+        NO_DR is not healthy or low clinical risk. Uses shared bounded admission and image quality gates.
+      operationId: research_dr_candidate_api_v1_research_dr_candidate_post
+      security:
+        - serviceBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+      responses:
+        '200':
+          description: Binary research score and Grad-CAM in padded384 coordinates; never clinical risk.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request_id, status, risk_available, task, probability_dr, checkpoint_sha256, explainability]
+                properties:
+                  request_id: {type: string, format: uuid}
+                  status: {type: string, enum: [RESEARCH_ONLY]}
+                  risk_available: {type: boolean, enum: [false]}
+                  task: {type: string, enum: [dr_vs_no_dr]}
+                  probability_dr: {type: number, minimum: 0, maximum: 1}
+                  checkpoint_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+                  explainability:
+                    type: object
+                    required: [method, geometry, overlay_base64_png]
+                    properties:
+                      method: {type: string, enum: [GRAD_CAM]}
+                      geometry: {type: string, enum: [FUNDUS_FOV_PAD_384_V1]}
+                      overlay_base64_png: {type: string}
+        '400':
+          description: Invalid image or request identifier.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '401':
+          description: Missing or invalid service JWT.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '403':
+          description: Insufficient service token scope.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '422':
+          description: Invalid request, non-null patient_id, unsupported modality or low image quality.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Shared research inference slot is busy.
+          headers:
+            Retry-After:
+              schema: {type: integer, minimum: 1}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '503':
+          description: Candidate disabled, dependencies absent, or artifact unavailable/invalid.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+
+  /api/v1/research/dr-screening:
+    post:
+      tags:
+      - Research
+      summary: Selected binary ResNet34 (APTOS A default, explicit HRF rollback); not
+        clinical grading
+      description: Uses the selected DR profile. APTOS A is the default; hrf is explicit
+        rollback. Missing or invalid artifacts fail closed, never fall back to legacy/mock.
+        NO_DR is not healthy or low clinical risk.
+      operationId: research_dr_screening_api_v1_research_dr_screening_post
+      security:
+      - serviceBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+      responses:
+        '200':
+          description: Binary research score and Grad-CAM in padded384 coordinates;
+            never clinical risk.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - request_id
+                - status
+                - risk_available
+                - task
+                - probability_dr
+                - checkpoint_sha256
+                - explainability
+                properties:
+                  request_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - RESEARCH_ONLY
+                  risk_available:
+                    type: boolean
+                    enum:
+                    - false
+                  task:
+                    type: string
+                    enum:
+                    - dr_vs_no_dr
+                  probability_dr:
+                    type: number
+                    minimum: 0
+                    maximum: 1
+                  checkpoint_sha256:
+                    type: string
+                    pattern: ^[a-f0-9]{64}$
+                  explainability:
+                    type: object
+                    required:
+                    - method
+                    - geometry
+                    - overlay_base64_png
+                    properties:
+                      method:
+                        type: string
+                        enum:
+                        - GRAD_CAM
+                      geometry:
+                        type: string
+                        enum:
+                        - FUNDUS_FOV_PAD_384_V1
+                      overlay_base64_png:
+                        type: string
+        '400':
+          description: Invalid image or request identifier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid service JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient service token scope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid request, non-null patient_id, unsupported modality or
+            low image quality.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Shared research inference slot is busy.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Candidate disabled, dependencies absent, or artifact unavailable/invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     serviceBearer:
@@ -332,7 +524,7 @@ components:
           example: 0.2.0
         api_version:
           type: string
-          example: 1.3.0
+          example: 1.4.0
         engine:
           type: string
           example: frangi
@@ -539,7 +731,7 @@ components:
         gradcam_base64:
           type: string
           minLength: 4
-          description: DR Grad-CAM overlay in ImageNet center-crop coordinates (224x224).
+          description: DR Grad-CAM overlay in declared research.dr.gradcam_geometry (HRF crop224 or APTOS pad384); never native lesion coordinates.
 
     AnalysisWarning:
       type: object
@@ -734,7 +926,7 @@ components:
           title: Gradcam Method
           type: string
         gradcam_geometry:
-          enum: [IMAGENET_CENTER_CROP_224]
+          enum: [IMAGENET_CENTER_CROP_224, FUNDUS_FOV_PAD_384_V1]
           title: Gradcam Geometry
           type: string
       required:

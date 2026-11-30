@@ -57,6 +57,8 @@ from .services.mock_service import (
 from .services.integrated_inference import (
     IntegratedModelUnavailable,
     configured_artifacts,
+    integrated_dr_profile,
+    integrated_config_suffix,
     process_integrated_analysis,
     verify_integrated_runtime,
 )
@@ -67,7 +69,7 @@ _ORIGINAL_LOAD_FRANGI_CONFIG = load_frangi_config
 APP_START_TIME = time.time()
 SERVICE_NAME = "AURA.AiCore"
 VERSION = "0.2.0"
-API_VERSION = "1.3.0"
+API_VERSION = "1.4.0"
 HTTP_COUNTS = Counter()
 HTTP_SECONDS = Counter()
 CNN_SLOT = BoundedSemaphore(1)
@@ -86,8 +88,8 @@ def _current_warm_key(frangi_config: FrangiRuntimeConfig, artifacts: Tuple[str, 
     avr_path, avr_sha, dr_path, dr_sha = artifacts
     if load_frangi_config is _ORIGINAL_LOAD_FRANGI_CONFIG:
         snap = RUNTIME_REGISTRY.get_active_snapshot()
-        return (snap.version, snap.artifact_manifest_id, snap.threshold_config_sha256, avr_path, avr_sha, dr_path, dr_sha)
-    return (0, "override", frangi_config.config_version, avr_path, avr_sha, dr_path, dr_sha)
+        return (snap.version, snap.artifact_manifest_id, snap.threshold_config_sha256 + integrated_config_suffix(), avr_path, avr_sha, dr_path, dr_sha)
+    return (0, "override", frangi_config.config_version + integrated_config_suffix(), avr_path, avr_sha, dr_path, dr_sha)
 
 
 def _mark_integrated_warm(frangi_config: FrangiRuntimeConfig) -> None:
@@ -126,7 +128,7 @@ service_bearer_scheme = HTTPBearer(
 app = FastAPI(
     title="AURA AI Analysis Service API",
     description=(
-        "AI API nội bộ của AURA (Contract 1.3.0). Runtime mặc định chạy "
+        "AI API nội bộ của AURA (Contract 1.4.0). Runtime mặc định chạy "
         "thuật toán phân vùng mạch máu võng mạc Frangi v0.2 thật theo cấu hình cố định "
         "trong config/ai-frangi.yaml và xác thực RS256 Service JWT fail-closed. "
         "Phân vùng Frangi chưa cung cấp đánh giá rủi ro lâm sàng (risk_available=false, "
@@ -477,7 +479,7 @@ def ready():
         engine=frangi_config.engine,
         model_version=frangi_config.model_version,
         config_version=frangi_config.config_version + (
-            "-integrated-research-v1" if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true" else ""),
+            integrated_config_suffix() if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true" else ""),
         threshold_version=frangi_config.threshold_version,
         jwt_verification_ready=True,
         timestamp=utc_timestamp_z(),
@@ -801,14 +803,38 @@ def run_research_inference(request, config, path, digest, inference):
 
 
 @app.post("/api/v1/research/dr-screening", tags=["Research"],
-          summary="Experimental HRF binary ResNet34 with gradient Grad-CAM; not clinical grading")
+          summary="Selected binary ResNet34 (APTOS A default, explicit HRF rollback); not clinical grading")
 def research_dr_screening(request: AnalysisRequest,
                           config: Optional[FrangiRuntimeConfig] = Depends(verify_runtime_and_auth)):
+    try:
+        aptos = integrated_dr_profile() == 'aptos_a'
+    except IntegratedModelUnavailable as error:
+        raise HTTPException(503, detail={"error_code": "RESEARCH_MODEL_UNAVAILABLE", "message": str(error)}) from error
+
     def infer(rgb, path, digest):
+        if aptos:
+            from .services.dr_aptos_service import screen_dr_aptos
+            return screen_dr_aptos(rgb, path, digest)
         from .services.dr_cnn_service import screen_dr_cnn
         return screen_dr_cnn(rgb, path, digest)
-    return run_research_inference(request, config, os.getenv("AURA_DR_CNN_CHECKPOINT"),
-                                  os.getenv("AURA_DR_CNN_SHA256"), infer)
+    keys = ('AURA_DR_APTOS_CHECKPOINT', 'AURA_DR_APTOS_SHA256') if aptos else ('AURA_DR_CNN_CHECKPOINT', 'AURA_DR_CNN_SHA256')
+    return run_research_inference(request, config, os.getenv(keys[0]), os.getenv(keys[1]), infer)
+
+
+@app.post("/api/v1/research/dr-candidate", tags=["Research"],
+          summary="Opt-in APTOS A binary candidate with padded384 Grad-CAM; default disabled")
+def research_dr_candidate(request: AnalysisRequest,
+                          config: Optional[FrangiRuntimeConfig] = Depends(verify_runtime_and_auth)):
+    if os.getenv('AURA_DR_APTOS_CANDIDATE_ENABLED', 'false').strip().lower() != 'true':
+        raise HTTPException(503, detail={"error_code": "RESEARCH_CANDIDATE_DISABLED",
+                            "message": "APTOS candidate is disabled; the existing research model is unchanged."})
+
+    def infer(rgb, path, digest):
+        from .services.dr_aptos_service import screen_dr_aptos
+        return screen_dr_aptos(rgb, path, digest)
+
+    return run_research_inference(request, config, os.getenv('AURA_DR_APTOS_CHECKPOINT'),
+                                  os.getenv('AURA_DR_APTOS_SHA256'), infer)
 
 
 @app.post("/api/v1/research/avr", tags=["Research"],

@@ -61,7 +61,7 @@ def test_mock_requires_all_three_explicit_settings(isolated_environment):
 
 def test_runtime_version_and_capabilities_are_truthful():
     with TestClient(app) as client:
-        assert client.get("/openapi.json").json()["info"]["version"] == "1.3.0"
+        assert client.get("/openapi.json").json()["info"]["version"] == "1.4.0"
         capabilities = client.get("/").json()["capabilities"]
         assert capabilities["segmentation_algorithm"] == "FRANGI_VESSEL_SEGMENTATION"
         assert capabilities["dr_cnn_available"] is False

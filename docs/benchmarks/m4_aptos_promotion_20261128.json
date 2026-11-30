@@ -1,0 +1,461 @@
+{
+  "passed": true,
+  "baseline": {
+    "scope": "LAST_INTEGRATED_DEPLOYMENT_CONTAINER_AND_READONLY_VOLUME",
+    "container": "aura-m1-s7-27115aee-ai-core-1",
+    "container_state_at_inspection": "STOPPED",
+    "checkpoint_path": "/models/dr.pt",
+    "volume": "aura-m1-s7-27115aee-verified-models",
+    "configured_sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+    "actual_volume_sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+    "matches_paired_baseline": true,
+    "historical_sprint8_registry_sha256": "8c9114c54f1b06300081bb82b80a0ea3a10e3d035232e1c5f3570b2db42df8f7",
+    "historical_registry_rewritten": false
+  },
+  "scope": "LOCAL_RESEARCH_SOFTWARE_PROMOTION_NOT_CLINICAL_CERTIFICATION",
+  "batch_id": "2a50def0-24db-bc01-741e-74b5c0a3cfc5",
+  "cases": [
+    {
+      "case_id": "IM000001",
+      "processing_ms": 112772.02,
+      "avr_available": true
+    },
+    {
+      "case_id": "IM000004",
+      "processing_ms": 79781.69,
+      "avr_available": true
+    },
+    {
+      "case_id": "IM000024",
+      "processing_ms": 75865.12,
+      "avr_available": false
+    },
+    {
+      "case_id": "IM000135",
+      "processing_ms": 72920.45,
+      "avr_available": true
+    },
+    {
+      "case_id": "IM000136",
+      "processing_ms": 73122.67,
+      "avr_available": true
+    },
+    {
+      "case_id": "IM000168",
+      "processing_ms": 70749.35,
+      "avr_available": true
+    },
+    {
+      "case_id": "IM000189",
+      "processing_ms": 70924.39,
+      "avr_available": true
+    },
+    {
+      "case_id": "IM000209",
+      "processing_ms": 69877.43,
+      "avr_available": false
+    },
+    {
+      "case_id": "IM000210",
+      "processing_ms": 68145.99,
+      "avr_available": true
+    },
+    {
+      "case_id": "IM000333",
+      "processing_ms": 68346.7,
+      "avr_available": false
+    },
+    {
+      "case_id": "IM000389",
+      "processing_ms": 66809.73,
+      "avr_available": false
+    }
+  ],
+  "low_quality_case": "IM001031",
+  "performance": {
+    "first_native_ms": 112772.02,
+    "readiness_already_warmed": true,
+    "warm_n": 10,
+    "p95_method": "NEAREST_RANK",
+    "warm_p95_ms": 79781.69,
+    "gate_p95_ms": 180000,
+    "worker_timeout_ms": 240000,
+    "one_worker": true,
+    "queue_seconds_max": 843.056863,
+    "queue_wait_excluded_from_inference_p95": true
+  },
+  "db": {
+    "images": 12,
+    "results": 11,
+    "annotations": 44,
+    "duplicate_results": 0,
+    "job_max_attempt": 1,
+    "running": 0,
+    "retries": 0,
+    "jobs": [
+      {
+        "id": "7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 3.648934
+      },
+      {
+        "id": "6bd245f8-0624-5b38-8e73-12b5d997cb08",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 117.590805
+      },
+      {
+        "id": "1b8b0125-806f-57d4-a829-9a221e4d83df",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 198.594576
+      },
+      {
+        "id": "8d305bdf-3d7e-5f13-bdfd-657b6e3ed241",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 276.016647
+      },
+      {
+        "id": "53387e3c-1a28-57ea-b8a7-40280c225ec5",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 349.654616
+      },
+      {
+        "id": "813085a3-f6d3-51f6-9af6-a837efc77015",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 424.398126
+      },
+      {
+        "id": "3d24f764-4379-5e9e-b7c9-0ec849bb1adf",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 495.740089
+      },
+      {
+        "id": "de5857b2-994e-5572-8915-dc0a00144e52",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 567.990097
+      },
+      {
+        "id": "e29c73a9-5639-5ea4-b3bd-77657231e14d",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 638.491158
+      },
+      {
+        "id": "db9e694e-1c29-54c9-a759-838b73bdd76f",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 706.932155
+      },
+      {
+        "id": "283e6c25-ad50-52a2-a524-2f4da33cea5e",
+        "processing_status": "COMPLETED",
+        "attempt_no": 1,
+        "status": "SUCCEEDED",
+        "error_code": null,
+        "queued_seconds": 775.66914
+      },
+      {
+        "id": "f4f97e6c-e1d4-5cd5-9fff-7646829e703e",
+        "processing_status": "LOW_QUALITY",
+        "attempt_no": 1,
+        "status": "FAILED",
+        "error_code": "ERR_IMAGE_LOW_QUALITY",
+        "queued_seconds": 843.056863
+      }
+    ]
+  },
+  "browser": {
+    "passed": true,
+    "real_firebase_signin": true,
+    "api_mocked": false,
+    "source_case": "IM000001",
+    "analysis_id": "7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8",
+    "model_geometry": "FUNDUS_FOV_PAD_384_V1",
+    "heatmap_native_width": 384,
+    "clinical_risk_displayed": false,
+    "api_events": [
+      {
+        "path": "/api/v1/identity/bootstrap",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/profiles/me",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/65454cfe-3878-5440-b56c-da4ebd1c72a3/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/f5f782c9-b1dc-4621-9fbb-341bc06a8bec/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/ae721914-ee9e-4e94-8a8b-8d2e117dc152/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/4f45005e-c6c5-474f-85a2-69203e839f1e/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/cbbd86b0-94ec-4d3c-b64c-af54b8b565b3/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/65454cfe-3878-5440-b56c-da4ebd1c72a3/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/f5f782c9-b1dc-4621-9fbb-341bc06a8bec/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/ae721914-ee9e-4e94-8a8b-8d2e117dc152/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/4f45005e-c6c5-474f-85a2-69203e839f1e/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/cbbd86b0-94ec-4d3c-b64c-af54b8b565b3/content",
+        "status": 200
+      }
+    ]
+  },
+  "no_timeout_retry_oom": true,
+  "private_heatmap_without_auth_401": true,
+  "artifacts_unchanged": true,
+  "promotion_authorized_by_user": true,
+  "promoted": true,
+  "selected_default": "aptos_a",
+  "rollback_profile": "hrf",
+  "promotion_scope": "REPOSITORY_INTEGRATED_RESEARCH_COMPOSE_AND_VERIFIED_LOCAL_STACK_NOT_CLINICAL_OR_SHARED_DEPLOYMENT",
+  "browser_missing_avr": {
+    "passed": true,
+    "real_firebase_signin": true,
+    "api_mocked": false,
+    "source_case": "IM000024",
+    "analysis_id": "1b8b0125-806f-57d4-a829-9a221e4d83df",
+    "model_geometry": "FUNDUS_FOV_PAD_384_V1",
+    "heatmap_native_width": 384,
+    "clinical_risk_displayed": false,
+    "api_events": [
+      {
+        "path": "/api/v1/identity/bootstrap",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/profiles/me",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/c0ab03db-81d0-577c-8e10-e41bbdafc83f/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/ff334c97-9954-48a0-80e8-9e89bb58d811/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/8ea113a7-f197-4369-b551-7128559eee34/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/8915f76f-958a-427a-8f82-95d6be5bd2cf/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/cc1dff4b-5303-43d6-95bf-75583683316f/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/c0ab03db-81d0-577c-8e10-e41bbdafc83f/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/ff334c97-9954-48a0-80e8-9e89bb58d811/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/8ea113a7-f197-4369-b551-7128559eee34/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/8915f76f-958a-427a-8f82-95d6be5bd2cf/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/1b8b0125-806f-57d4-a829-9a221e4d83df/files/cc1dff4b-5303-43d6-95bf-75583683316f/content",
+        "status": 200
+      }
+    ]
+  },
+  "browser_batch_final": {
+    "batch_final_100_percent": true,
+    "passed": true,
+    "real_firebase_signin": true,
+    "api_mocked": false,
+    "source_case": "IM000001",
+    "analysis_id": "7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8",
+    "model_geometry": "FUNDUS_FOV_PAD_384_V1",
+    "heatmap_native_width": 384,
+    "clinical_risk_displayed": false,
+    "api_events": [
+      {
+        "path": "/api/v1/identity/bootstrap",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/profiles/me",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/65454cfe-3878-5440-b56c-da4ebd1c72a3/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/f5f782c9-b1dc-4621-9fbb-341bc06a8bec/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/4f45005e-c6c5-474f-85a2-69203e839f1e/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/cbbd86b0-94ec-4d3c-b64c-af54b8b565b3/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/ae721914-ee9e-4e94-8a8b-8d2e117dc152/access",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/65454cfe-3878-5440-b56c-da4ebd1c72a3/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/f5f782c9-b1dc-4621-9fbb-341bc06a8bec/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/4f45005e-c6c5-474f-85a2-69203e839f1e/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/cbbd86b0-94ec-4d3c-b64c-af54b8b565b3/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/analyses/7dd1648f-07e1-5d2a-b1e1-012b1e3fc8c8/files/ae721914-ee9e-4e94-8a8b-8d2e117dc152/content",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/identity/bootstrap",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/profiles/me",
+        "status": 200
+      },
+      {
+        "path": "/api/v1/batches/2a50def0-24db-bc01-741e-74b5c0a3cfc5",
+        "status": 200
+      }
+    ]
+  },
+  "compose_checks": [
+    {
+      "profile": "DEFAULT_APTOS_A",
+      "compose_valid": true,
+      "verified_readonly_mounts": true,
+      "timeout_seconds": 240
+    },
+    {
+      "profile": "hrf",
+      "compose_valid": true,
+      "verified_readonly_mounts": true,
+      "timeout_seconds": 240
+    }
+  ],
+  "tests": {
+    "integrated_profile_tests_passed": 18,
+    "web_and_worker_source_unchanged_from_verified_efcc8b0": true,
+    "final_python_regression_passed": 25,
+    "final_python_regression_scope": [
+      "test_integrated_inference",
+      "test_mixed_profile_admission",
+      "test_schemas"
+    ],
+    "sandbox_http_test_interrupted_and_rerun_outside_sandbox": true
+  },
+  "resources": {
+    "sampling_scope": "SAMPLED_DURING_BATCH_AFTER_FIRST_TWO_COMPLETIONS_NOT_CONTINUOUS_PEAK",
+    "sample_count": 96,
+    "maximum_sampled_mib": {
+      "aura-aptos-rollout-20261128-ai-core-1": 1138.688,
+      "aura-aptos-rollout-20261128-analysis-worker-1": 153.1
+    },
+    "continuous_peak_measured": false
+  },
+  "runtime_fixture_notes": [
+    "Redis progress cache emitted missing-initialization warnings; PostgreSQL canonical batch progress and browser final100% verified. No fixture cache warning is counted as a model inference failure.",
+    "Initial setup issuer mismatch corrected in isolated Compose; registry/key files unchanged.",
+    "Harness assertions corrected for optional missing result on LOW_QUALITY and image_id column; existing batch was verified read-only without re-uploading or changing outputs."
+  ],
+  "config_sha256": {
+    "compose.research-integrated.yaml": "d79d5b7c59a6fa9f308f9c62149bb069370a8c3ab2e0cdfba65ada0bc14c54f7",
+    "compose.research-aptos-candidate.yaml": "28e047d8ca95087da3d1b9960c597438a0bf962b05747ab47cf499e4bc01dea7"
+  },
+  "full_stack_new_test_patient_data_only": true,
+  "real_payment_tested": false,
+  "patient_independence": "NOT_ESTABLISHED",
+  "iowa_bias_gate_changed": false,
+  "fixture_post_acceptance": {
+    "containers_stopped": true,
+    "frontend_stopped": true,
+    "volumes_preserved": true,
+    "checkpoints_preserved": true,
+    "shared_deployment_modified": false
+  }
+}

@@ -103,7 +103,7 @@ def test_runtime_openapi_documents_warnings(client):
     response = client.get("/openapi.json")
     assert response.status_code == 200
     schema = response.json()
-    assert schema["info"]["version"] == "1.3.0"
+    assert schema["info"]["version"] == "1.4.0"
     schemas = schema["components"]["schemas"]
     response_properties = schemas["AnalysisResponse"]["properties"]
     assert "warnings" in response_properties
