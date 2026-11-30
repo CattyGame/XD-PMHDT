@@ -29,3 +29,13 @@ User decision: use the verified APTOS A checkpoint as the system DR default, ret
 - Verification: full Python 315 passed / 3 skipped after isolated rerun (first parallel performance attempt failed; unchanged isolated Frangi test passed). Four additional default/contract tests passed. Worker 54 passed / 6 integration skips; API/PDF 487 passed / 29 integration skips; web 577 passed / 3 optional wire replay skips; web production build and OpenAPI1.4 sync passed.
 - Startup guard rejects missing deployment before starting any legacy container. Native demo launcher now uses the reviewed Compose deployment and supports explicit rollback.
 - Remaining before rollout acceptance: build immutable images, source/hash verification, fresh source/image scan, real deployed A/HRF/A + queued analysis and persisted annotations; evidence and final commit/PR status.
+
+## Completion — 01/12/2026
+
+- Local TEST project `aura-resnet34-a` is running with A default, source678dc86. Actual TLS/Identity JWT A→HRF→A and corrupt-hash503 checks passed. Normal DR endpoint selects A.
+- Fresh Firebase fixture and two public native images traversed upload/broker/worker/DB/private Blob: one completed A result, one quality rejection; credit capture/release reconciled. Old-patient duplicate uploads preserve historical provenance. No fabricated clinical labels.
+- Actual protected REST/4 PNGs (heatmap384), legacy224 read compatibility,66 AI source-file hashes and deployed web parser asset verified. Two actual REST→TypeScript replay tests passed.
+- Four changed images/source scan PASS with0 blockers/exceptions. See `docs/benchmarks/resnet34_a_rollout_20261201.json` for exact scope.
+- TEST CA/leaves expired during rollout and were renewed only in the rollout copy; original PKI and Windows trust store unchanged. Browser may require trusting the supplied public TEST CA; no interactive browser session claimed.
+- Start with `scripts/dev/Start-AuraDemo.ps1`; explicit `-DrModel hrf` is rollback, default returns A. Use only the reviewed current Compose and wait for in-flight work before changing profiles.
+- Original volumes/checkpoints/history retained. RRWNet unchanged. Develop/cloud/load-p95/Iowa acceptance are not implied by this deployment.
