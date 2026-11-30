@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Package and rollback guards
+      - name: Package rollback and fresh-install guards
         run: python -m unittest discover -s scripts/release -p "test_*candidate.py"
       - name: Retain existing manifest entry guards
         run: python -m unittest discover -s scripts/release -p test_sprint7_entry_gate.py
