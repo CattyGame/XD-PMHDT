@@ -2,6 +2,8 @@
 
 **Sửa đổi 30/11/2026:** yêu cầu volume hiện hành là **XTS-AES 128/256**, 100%, Protection On; xem [NFR-9 sửa đổi và hướng dẫn thu evidence](../requirements/nfr9_xts128_amendment_20261130.md). Các nhận xét chưa đạt AES-256 bên dưới là lịch sử trước quyết định mới; scan, TLS và hiệu năng vẫn độc lập, chưa tự nghiệm thu.
 
+**Candidate bảo mật 30/11:** dùng [profile hạ tầng đã ghim image](../../infra/security/README.md), thêm `-f compose.security.yaml` cuối danh sách file sau khi build/load và kiểm hash đủ bốn image. Chỉ áp dụng lên bản sao volume TEST đã xác nhận ownership. Các lệnh/kết quả 23–29/11 bên dưới vẫn mô tả image lịch sử; không tự biến thành bằng chứng của image mới.
+
 Jira thật: SCRUM-398 (security), 399 (DR), 400 (capacity), 401 (resilience). Không dùng mã từ kế hoạch cũ để thay quyết định trên Jira. Profile này dùng nghiên cứu/Sandbox TEST, không phải triển khai lâm sàng hay thanh toán production.
 
 ## Cập nhật ngày 24/11/2026

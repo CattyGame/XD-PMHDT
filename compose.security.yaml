@@ -1,0 +1,14 @@
+# SCRUM-398 TEST candidate: local patched images must be built/loaded and hash-verified first.
+services:
+  postgres:
+    image: sha256:c1d1e4c06060f11091f246ffc31603e982ef52a6946e49ff6572dd4c8f2b4c81
+    pull_policy: never
+  redis:
+    image: sha256:f09541a722b28364eb22500fdbdd4b1ec78d18482a5db95291ff714369909142
+    pull_policy: never
+  azurite:
+    image: sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+    pull_policy: never
+  rabbitmq:
+    image: sha256:e65f02835cd4c3d2160e5b983e2212be11432b1b4b59602f466e07cec5431e94
+    pull_policy: never
