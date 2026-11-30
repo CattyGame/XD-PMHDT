@@ -1,0 +1,132 @@
+name: M1 Sprint 7 security
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: m1-sprint7-security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  infrastructure-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: postgres
+            dockerfile: infra/security/images/postgres.Dockerfile
+          - service: redis
+            dockerfile: infra/security/images/redis.Dockerfile
+          - service: rabbitmq
+            image: rabbitmq@sha256:e65f02835cd4c3d2160e5b983e2212be11432b1b4b59602f466e07cec5431e94
+          - service: azurite
+            image: mcr.microsoft.com/azure-storage/azurite@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build or pull the explicit infrastructure candidate
+        run: |
+          if [ -n '${{ matrix.dockerfile }}' ]; then
+            docker build --provenance=false -f '${{ matrix.dockerfile }}' -t aura-security:${{ matrix.service }} .
+            image_id=$(docker image inspect aura-security:${{ matrix.service }} --format '{{.Id}}')
+          else
+            docker pull '${{ matrix.image }}'
+            image_id=$(docker image inspect '${{ matrix.image }}' --format '{{.Id}}')
+          fi
+          echo "AURA_SCAN_IMAGE=$image_id" >> "$GITHUB_ENV"
+      - name: Scan source and exact infrastructure image without waivers
+        run: python scripts/release/security_gate.py --source . --image "$AURA_SCAN_IMAGE" --output "$RUNNER_TEMP/infrastructure-security.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: infrastructure-security-${{ matrix.service }}-${{ github.sha }}
+          path: ${{ runner.temp }}/infrastructure-security.json
+          if-no-files-found: error
+  research-image-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build the actual research image without embedding model weights or secrets
+        run: docker build --pull --build-arg INSTALL_RESEARCH_CNN=true -t aura-ai:sprint7-candidate src/ai-core
+      - name: Research image regression (independent expert dataset gates are separate)
+        run: |
+          docker run --rm --cpus 2 --memory 3g --workdir /repo/src/ai-core \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/repo,readonly" \
+            --entrypoint sh aura-ai:sprint7-candidate -c \
+            'python -c "import torch, torchvision, safetensors, onnxruntime" && pip install --quiet --target /tmp/testlibs -c requirements.lock -r requirements-dev.txt && PYTHONPATH=/repo/src/ai-core:/tmp/testlibs python -m pytest tests -q -rs -p no:cacheprovider' \
+            | tee "$RUNNER_TEMP/ai-image-tests.log"
+      - name: Scan the exact built image ID
+        run: |
+          image_id=$(docker image inspect aura-ai:sprint7-candidate --format '{{.Id}}')
+          python scripts/release/security_gate.py --source . --image "$image_id" --output "$RUNNER_TEMP/ai-image-security.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-image-security-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ai-image-security.json
+            ${{ runner.temp }}/ai-image-tests.log
+          if-no-files-found: error
+  web-image-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build and scan the current web runtime
+        run: |
+          docker build --pull -t aura-web:sprint7-candidate src/web/aura-web
+          image_id=$(docker image inspect aura-web:sprint7-candidate --format '{{.Id}}')
+          python scripts/release/security_gate.py --source . --image "$image_id" --output "$RUNNER_TEMP/web-image-security.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-image-security-${{ github.sha }}
+          path: ${{ runner.temp }}/web-image-security.json
+          if-no-files-found: error
+  source-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Security and capacity gate controls
+        run: |
+          python -m unittest discover -s scripts/release -p test_security_gate.py
+          python -m unittest discover -s scripts/dev -p test_capacity_budget.py
+          python -m unittest discover -s scripts/dev -p test_nfr_samples.py
+          python -m unittest discover -s scripts/dev -p test_m1_harnesses.py
+          python -m unittest discover -s scripts/dev -p test_reader_capacity_controls.py
+          python -m unittest discover -s scripts/dev -p test_dependency_recovery_controls.py
+          python -m unittest discover -s scripts/dev -p test_transport_tls.py
+          pwsh -NoProfile -File scripts/release/Test-AuraAtRestEncryption.Checks.ps1
+      - name: Audit NuGet including transitive dependencies
+        run: |
+          dotnet restore AURA.sln
+          dotnet list AURA.sln package --vulnerable --include-transitive --format json > "$RUNNER_TEMP/nuget-vulnerabilities.json"
+      - name: Scan current source and lockfiles
+        run: python scripts/release/security_gate.py --source . --nuget-report "$RUNNER_TEMP/nuget-vulnerabilities.json" --output "$RUNNER_TEMP/m1-security.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m1-security-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/m1-security.json
+            ${{ runner.temp }}/nuget-vulnerabilities.json
+          if-no-files-found: error

@@ -506,11 +506,11 @@ Không dùng mock, thời gian build hoặc thời gian test suite làm số đo
 - Kết quả kỳ vọng/gate: Đề xuất read p95 <3s, server error <1%, không cross-tenant leak; số Clinic/workload và ngưỡng suy giảm phải được xác nhận trước gate. Đây là tải thiết kế, chưa là kết quả.
 - Báo cáo: environment/SHA, mẫu số, cửa sổ đo, kết quả thực, giới hạn và owner theo mục 10; quyền/integrity P0, gate vận hành P1.
 
-### TC-NFR-09 — NFR-9: AES-256 khi lưu, TLS 1.2+ khi truyền
+### TC-NFR-09 — NFR-9: volume XTS-AES 128/256, TLS 1.2+ khi truyền
 
 - Tiền điều kiện/dữ liệu: Môi trường mục tiêu gồm DB/file/backup, key store và endpoint HTTPS; canary token/PII giả.
-- Các bước/phép đo: Kiểm cấu hình AES-256 at rest toàn bộ phạm vi; thử khóa sai/sửa ciphertext; kiểm TLS handshake từ chối <1.2; tìm canary trong DB/log/backup; kiểm rotate/access khóa.
-- Kết quả kỳ vọng/gate: AES-256 khi lưu và TLS >=1.2 khi truyền; không có canary dạng rõ ngoài phạm vi cho phép. Token AES-GCM PASS chỉ bao phủ token, localhost HTTP không đạt TLS mục tiêu.
+- Các bước/phép đo: Theo [sửa đổi 30/11/2026](../requirements/nfr9_xts128_amendment_20261130.md), kiểm volume XTS-AES 128/256 hoàn tất 100%, Protection On và bảng đường dẫn → volume toàn bộ phạm vi; thử khóa sai/sửa ciphertext; kiểm TLS handshake từ chối <1.2; tìm canary trong DB/log/backup; kiểm rotate/access khóa. Backup/token AES-256 giữ nguyên.
+- Kết quả kỳ vọng/gate: Volume XTS-AES 128/256 và TLS >=1.2; không có canary dạng rõ ngoài phạm vi cho phép. Thiếu quyền/evidence không là PASS. Token AES-GCM PASS chỉ bao phủ token, localhost HTTP không đạt TLS mục tiêu. Không sửa kết quả lịch sử theo tiêu chí mới.
 - Báo cáo: environment/SHA, mẫu số, cửa sổ đo, kết quả thực, giới hạn và owner theo mục 10; quyền/integrity P0, gate vận hành P1.
 
 ### TC-NFR-10 — NFR-10: Bảo vệ dữ liệu y tế

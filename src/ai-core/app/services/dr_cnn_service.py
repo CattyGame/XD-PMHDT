@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 from functools import lru_cache
 from pathlib import Path
+from copy import deepcopy
 
 import numpy as np
 from PIL import Image
@@ -11,7 +12,7 @@ from PIL import Image
 from .dr_screening_service import render_saliency_overlay_b64
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=1)
 def _load_verified_dr_model(resolved_path: str, verified_digest: str):
     """Cache verified immutable ResNet34 weights by (path, verified_sha256) to avoid per-request reload churn."""
     _ = verified_digest
@@ -67,7 +68,7 @@ def screen_dr_cnn(rgb: np.ndarray, checkpoint_path: str, expected_sha256: str):
         "status": "RESEARCH_ONLY", "risk_available": False,
         "task": "hrf_dr_vs_healthy", "probability_dr": probability,
         "model_version": f"resnet34-{digest[:16]}", "checkpoint_sha256": digest,
-        "model_metadata": metadata,
+        "model_metadata": deepcopy(metadata),
         "explainability": {"method": "GRAD_CAM", "target": "DR_LOGIT",
                            "geometry": "IMAGENET_CENTER_CROP_224", "heatmap": heatmap.tolist(),
                            "overlay_base64_png": render_saliency_overlay_b64(crop, heatmap)},

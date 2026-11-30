@@ -194,7 +194,7 @@ Kết quả nghiệm thu phải có môi trường, cách đo và bằng chứng
 | NFR-6 | Backup tự động ít nhất một lần mỗi ngày; cần kiểm chứng khả năng phục hồi. |
 | NFR-7 | Kiến trúc cho phép horizontal scaling các AI microservice. |
 | NFR-8 | Hỗ trợ nhiều Clinic và hàng nghìn User mà không suy giảm ngoài ngưỡng được thống nhất trong test plan. |
-| NFR-9 | Dữ liệu bệnh nhân được mã hóa khi lưu và truyền, với yêu cầu AES-256 và TLS 1.2 trở lên. |
+| NFR-9 | Dữ liệu bệnh nhân được mã hóa khi lưu trên volume XTS-AES 128 (chấp nhận XTS-AES 256) và TLS 1.2 trở lên khi truyền. Sửa đổi được người dùng chấp thuận 30/11/2026; backup AES-256/token AES-256-GCM giữ nguyên. Xem [biên bản thay đổi](nfr9_xts128_amendment_20261130.md). |
 | NFR-10 | Áp dụng thực hành bảo vệ dữ liệu y tế HIPAA-like và yêu cầu pháp luật địa phương phù hợp. Không tự tuyên bố chứng nhận tuân thủ. |
 | NFR-11 | Dữ liệu nhạy cảm phải được ẩn danh trước khi sử dụng cho retraining. |
 | NFR-12 | Kiểm soát truy cập theo RBAC cho Admin, Clinic, Doctor và User; kết hợp tenant và quyền trên tài nguyên. |
