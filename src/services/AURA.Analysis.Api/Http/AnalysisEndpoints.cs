@@ -172,6 +172,18 @@ public static class AnalysisEndpoints
             return Results.Json(await c.RequestServices.GetRequiredService<InternalResolversService>().ResolveNotificationContextAsync(
                 request,c.RequestAborted),UploadJson.Options);
         }));
+        app.MapPost("/internal/v1/analysis/privacy/export",(HttpContext c,AURA.Analysis.Api.Privacy.AnalysisPrivacyCommandRequest request)=>Handle(c,async()=>
+        {
+            ServiceAuthValidator.RequireServiceScope(c.Request,"analysis:privacy");
+            return Results.Json(await c.RequestServices.GetRequiredService<AURA.Analysis.Api.Privacy.IAnalysisPrivacyService>().ExportAsync(
+                request.AccountId,request.RequestId,c.RequestAborted),UploadJson.Options);
+        }));
+        app.MapPost("/internal/v1/analysis/privacy/erase",(HttpContext c,AURA.Analysis.Api.Privacy.AnalysisPrivacyCommandRequest request)=>Handle(c,async()=>
+        {
+            ServiceAuthValidator.RequireServiceScope(c.Request,"analysis:privacy");
+            return Results.Json(await c.RequestServices.GetRequiredService<AURA.Analysis.Api.Privacy.IAnalysisPrivacyService>().EraseAsync(
+                request.AccountId,request.RequestId,c.RequestAborted),UploadJson.Options);
+        }));
         app.MapGet("/api/v1/admin/ai/config",(Func<HttpContext,Task<IResult>>)((HttpContext c)=>Handle(c,async()=>
         {
             await AdminUser(c);

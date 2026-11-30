@@ -101,6 +101,7 @@ builder.Services.AddHostedService<StaleReservationReconciliationWorker>();
 builder.Services.AddSingleton<ServiceTokenValidator>();
 builder.Services.AddSingleton<SystemAdminAuthorizer>();
 builder.Services.AddSingleton<BillingHistoryRepository>();
+builder.Services.AddSingleton<IBillingPrivacyService, BillingPrivacyService>();
 builder.Services.AddSingleton<ProfileAccessClient>();
 builder.Services.AddSingleton<AnalysisSettlementResolverClient>();
 builder.Services.AddSingleton<SettlementInboxRepository>();
@@ -350,6 +351,28 @@ app.MapPost("/internal/v1/billing/notification-context/resolve", async Task<IRes
     var resolved = await events.ResolveAsync(request, ct);
     return resolved is null ? BillingError(context, 404, "ERR_NOT_FOUND", "Payment event not applicable.") : Results.Ok(resolved);
 }).WithName("ResolvePaymentNotificationContext").WithTags("Billing Internal");
+
+app.MapPost("/internal/v1/billing/privacy/export", async Task<IResult> (
+    BillingPrivacyCommandRequest request, HttpContext context, ServiceTokenValidator tokens,
+    IBillingPrivacyService privacyService, CancellationToken ct) =>
+{
+    var token = await tokens.ValidateAsync(context.Request, "billing:privacy", "profile-api", ct);
+    if (!token.Succeeded) return BillingError(context, token.StatusCode, token.Code, token.Message, token.Retryable);
+    if (request.AccountId == Guid.Empty || request.RequestId == Guid.Empty)
+        return BillingError(context, 400, "ERR_VALIDATION", "Valid accountId and requestId are required.");
+    return Results.Ok(await privacyService.ExportAsync(request.AccountId, request.RequestId, ct));
+}).WithName("ExportBillingPrivacyData").WithTags("Billing Internal");
+
+app.MapPost("/internal/v1/billing/privacy/erase", async Task<IResult> (
+    BillingPrivacyCommandRequest request, HttpContext context, ServiceTokenValidator tokens,
+    IBillingPrivacyService privacyService, CancellationToken ct) =>
+{
+    var token = await tokens.ValidateAsync(context.Request, "billing:privacy", "profile-api", ct);
+    if (!token.Succeeded) return BillingError(context, token.StatusCode, token.Code, token.Message, token.Retryable);
+    if (request.AccountId == Guid.Empty || request.RequestId == Guid.Empty)
+        return BillingError(context, 400, "ERR_VALIDATION", "Valid accountId and requestId are required.");
+    return Results.Ok(await privacyService.EraseAsync(request.AccountId, request.RequestId, ct));
+}).WithName("EraseBillingPrivacyData").WithTags("Billing Internal");
 
 app.MapPost("/api/v1/billing/payments/callback", async Task<IResult> (
     PaymentCallbackPayload payload,

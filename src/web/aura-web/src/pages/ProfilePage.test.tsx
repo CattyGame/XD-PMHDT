@@ -165,4 +165,55 @@ describe('ProfilePage (TC-W6-M6-02)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tải lại hồ sơ mới nhất' }))
     await waitFor(() => expect(screen.getByText('v5')).toBeTruthy())
   })
+
+  it('TC-W7-M6-03: submits self privacy export/erase request and renders retentionReasons', async () => {
+    const requestId = '55555555-5555-4555-8555-555555555555'
+    fetchMock.mockResolvedValueOnce(
+      json({
+        accountId,
+        displayName: 'Nguyễn Văn A',
+        phone: null,
+        patientId,
+        personalTenantId: tenantId,
+        profileVersion: 1,
+        email: 'a@example.test',
+      }),
+    )
+
+    renderPage()
+
+    await screen.findByText(/không phải chứng nhận tuân thủ pháp lý HIPAA\/GDPR/i)
+
+    fireEvent.change(screen.getByLabelText('Loại yêu cầu'), {
+      target: { value: 'ERASE' },
+    })
+    fireEvent.change(screen.getByLabelText('Lý do yêu cầu *'), {
+      target: { value: 'Xóa dữ liệu cá nhân' },
+    })
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          requestId,
+          status: 'PENDING',
+          retentionReasons: [],
+          statusUrl: `/api/v1/privacy/requests/${requestId}`,
+        },
+        202,
+      ),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu quyền riêng tư' }))
+    await screen.findByText('PENDING')
+
+    fetchMock.mockResolvedValueOnce(
+      json({
+        requestId,
+        status: 'PARTIAL',
+        retentionReasons: ['BILLING_LEDGER_RETENTION', 'AUDIT_LOG_RETENTION'],
+        statusUrl: `/api/v1/privacy/requests/${requestId}`,
+      }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra trạng thái' }))
+    await screen.findByText('PARTIAL')
+    expect(screen.getByText(/BILLING_LEDGER_RETENTION, AUDIT_LOG_RETENTION/)).toBeTruthy()
+  })
 })

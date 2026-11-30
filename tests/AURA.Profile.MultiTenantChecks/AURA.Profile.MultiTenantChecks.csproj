@@ -24,6 +24,12 @@
     <Compile Include="../../src/services/AURA.Profile.Api/UserIdentityResolver.cs" Link="UserIdentityResolver.cs" />
     <Compile Include="../../src/services/AURA.Profile.Api/ProfilePublicMembershipEndpoints.cs" Link="ProfilePublicMembershipEndpoints.cs" />
     <Compile Include="../../src/services/AURA.Profile.Api/ProfilePatientEndpoints.cs" Link="ProfilePatientEndpoints.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/Privacy/PrivacyModels.cs" Link="Privacy/PrivacyModels.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/Privacy/IPrivacyStore.cs" Link="Privacy/IPrivacyStore.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/Privacy/HttpPrivacyOwnerClient.cs" Link="Privacy/HttpPrivacyOwnerClient.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/Privacy/PrivacyOrchestrator.cs" Link="Privacy/PrivacyOrchestrator.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/Privacy/PrivacyEndpoints.cs" Link="Privacy/PrivacyEndpoints.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/Privacy/PostgresPrivacyStore.cs" Link="Privacy/PostgresPrivacyStore.cs" />
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/common/AURA.Common.Audit/AURA.Common.Audit.csproj" /></ItemGroup>
 </Project>

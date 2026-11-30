@@ -67,7 +67,14 @@
           "identity:context"
         ],
         "aura-analysis": [
-          "analysis:binding"
+          "analysis:binding",
+          "analysis:privacy"
+        ],
+        "aura-billing": [
+          "billing:privacy"
+        ],
+        "aura-notification": [
+          "notification:privacy"
         ]
       }
     },
