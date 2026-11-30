@@ -1,5 +1,7 @@
 # M1 Sprint 7 — đối soát tích hợp ngày 29/11/2026
 
+**Cập nhật 30/11:** [candidate security mới](m1_sprint7_security_remediation_20261130.md) đạt quét source/dependency và 13 image, 0 blocker/exception; 661 native test và TLS/data compatibility đạt. Mapping C/D đã có; encryption hiện NOT_TESTED chờ JSON quản trị, Jira thiếu scope ghi. Bảng 29/11 bên dưới bảo lưu kết quả image lịch sử; không dùng nó để bỏ qua hoặc suy PASS cho image khác.
+
 **Kết luận hiện tại: chưa nghiệm thu toàn bộ Sprint 7.** Nhánh `fix/m1-sprint7-integration`, [draft PR 123](https://github.com/CattyGame/XD-PMHDT/pull/123), chưa merge `develop`, chưa chuyển Jira Done. Không hạ tiêu chí để đổi kết quả FAIL thành PASS.
 
 ## Phạm vi và phiên bản

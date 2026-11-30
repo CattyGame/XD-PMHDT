@@ -27,6 +27,8 @@ Output người vận hành đã gửi cho C/D ghi XTS-AES 128, 100%, Protection
 
 SCRUM-398 vẫn cần nghiệm thu evidence at-rest đúng target, TLS và scan cùng candidate. 143 finding High/Critical của bốn image hạ tầng trong báo cáo 29/11 vẫn là tồn đọng lịch sử cần sửa/quét lại hoặc đánh giá ngoại lệ có căn cứ; không tự biến mất khi đổi cipher. Không tự chuyển task Done.
 
+**Đối soát tiếp 30/11:** [candidate hạ tầng mới](../testing/m1_sprint7_security_remediation_20261130.md) đã vá/quét source, dependencies và 13 image đạt 0 blocker/exception, kèm TLS/tương thích dữ liệu. Kết quả này áp dụng cho image mới được ghim; không sửa báo cáo image cũ. Storage mapping C/D đã xác minh, JSON mã hóa quản trị hiện còn thiếu nên encryption vẫn NOT_TESTED.
+
 ## Đối soát thay đổi
 
 - Kiểm thử CIM test doubles: XTS-AES 128/256 được chấp nhận; cipher ngoài profile, mã hóa 99%, protection tắt, conversion chưa hoàn tất bị từ chối; thiếu quyền trả NOT_TESTED; đường dẫn không phải ký tự ổ bị từ chối. Đã chạy RED trên logic cũ, GREEN sau sửa.

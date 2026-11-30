@@ -32,4 +32,6 @@ docker compose -f compose.yaml -f compose.dev.yaml -f compose.adr005.yaml -f com
 
 Use copied, owned TEST volumes for the first run. Keep old image IDs and source volumes. RabbitMQ minor-version upgrades may migrate stored state: **do not downgrade 4.4 onto a volume already upgraded by 4.4**. Roll back the complete old TEST image/snapshot set; do not overwrite shared live data or discard post-snapshot transactions. No `down -v`, image prune or volume prune is part of this procedure.
 
+Before provisioning RabbitMQ users/topology, wait for `rabbitmq-diagnostics -q check_running`; `ping` alone can succeed before the broker app is ready. Pass credentials through the private provisioning flow and suppress/redact error argv. Refresh inspected dynamic host ports after container restart; do not assume the previous ephemeral port is retained.
+
 The inspected storage target uses Docker's D-drive VHDX for named volumes/writable layers/logs and C-drive bind mounts for secrets/certificates/configuration. [NFR-9](../../docs/requirements/nfr9_xts128_amendment_20261130.md) still requires current administrator evidence for both C/D, 100% conversion and Protection On. A clean Trivy report does not establish at-rest protection or clinical readiness.
