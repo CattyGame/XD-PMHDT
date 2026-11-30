@@ -192,7 +192,7 @@ internal static class W7M601MultiTenantAuditChecks
                 $"Clinic {c.Index}: Search never leaks Clinic {other.Index} patient");
 
             var listOther = await repository.GetClinicPatientsForActorAsync(c.AdminId, other.ClinicId, null, null, 20, 0, default);
-            Verify(listOther.Success && listOther.Response!.TotalCount == 0,
+            Verify(!listOther.Success && listOther.ErrorCode == "ERR_FORBIDDEN" && listOther.Response is null,
                 $"Clinic {c.Index}: Admin cannot list Clinic {other.Index} patients");
 
             // 2. STAFF medical_history redaction
@@ -202,8 +202,8 @@ internal static class W7M601MultiTenantAuditChecks
 
             // 3. SYSTEM_ADMIN no wildcard PHI
             var sysAdminRead = await repository.ResolveClinicAccessAsync(systemAdmin, c.ClinicId, "REGISTRY_READ");
-            Verify(!sysAdminRead.Allowed && sysAdminRead.Reason == "ADMIN_NO_PHI_WILDCARD",
-                $"Clinic {c.Index}: SYSTEM_ADMIN denied REGISTRY_READ (ADMIN_NO_PHI_WILDCARD)");
+            Verify(!sysAdminRead.Allowed && sysAdminRead.Reason == "NOT_A_MEMBER",
+                $"Clinic {c.Index}: SYSTEM_ADMIN denied REGISTRY_READ (no wildcard PHI)");
 
             var sysAdminExport = await repository.ResolveOperationAuthorityAsync(
                 new(systemAdmin, "RESEARCH_EXPORT", ClinicId: c.ClinicId, Purpose: "Audit check"));
