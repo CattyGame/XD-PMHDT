@@ -47,7 +47,7 @@ Chi tiết lỗi cài R1/R2, lần sửa và evidence đều giữ trong báo c�
 ## Gate còn mở và rollback
 
 - **SCRUM-416 / SCRUM-427:** diễn tập có bằng chứng nhưng phụ thuộc/release acceptance chưa chốt; cần người nhận dùng [fresh-install runbook](../development/m1_sprint8_fresh_install_runbook.md).
-- **AES-256:** máy hiện tại XTS-AES 128 chưa đạt SRS; người dùng giữ gate chưa đạt. Không thay đổi mã hóa/Windows trong công việc tài liệu.
+- **At-rest:** [sửa đổi được người dùng chấp thuận 30/11](../requirements/nfr9_xts128_amendment_20261130.md) chuyển yêu cầu volume sang XTS-AES 128, chấp nhận XTS-AES 256. Output C/D cũ phù hợp cipher mới; collector mới vẫn `NOT_TESTED` vì thiếu quyền quản trị, cần mapping storage/evidence target. Không cần nâng Windows hoặc đổi cipher; backup/token AES-256 giữ nguyên.
 - **Hiệu năng Sprint 7:** resolver p95 khoảng8,4–8,6ms so với mục tiêu5ms; lượt bốn worker khoảng22,37s so với20s là số đo trước đây, chưa có phép đo mới ở task này.
 - **Security:** 143 finding High/Critical của image inventory trước chưa có waiver/closure; tài liệu này không thay một fresh vulnerability scan cho image candidate.
 - **SCRUM-373:** Iowa bias/scientific acceptance độc lập còn mở; không gọi validation metric hoặc smoke inference là chứng nhận lâm sàng.

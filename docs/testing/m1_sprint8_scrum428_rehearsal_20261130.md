@@ -1,5 +1,7 @@
 # SCRUM-428 — đối soát smoke TEST ngày 30/11/2026
 
+**Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
+
 **Kết quả smoke thật: PASS, 64,984 giây. Chưa là nghiệm thu release/SCRUM-428 Done.** [Runbook](m1_sprint8_smoke_runbook.md), [driver](../../scripts/dev/smoke_candidate.py), [guard tests](../../scripts/release/test_smoke_candidate.py).
 
 ## Identity và phạm vi thực thi

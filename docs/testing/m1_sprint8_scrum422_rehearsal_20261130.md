@@ -1,5 +1,7 @@
 # SCRUM-422 — Sandbox receipts và chuẩn bị demo ngày30/11/2026
 
+**Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
+
 **Sandbox API/ledger: PASS. Hai phiên UI, thiết bị FCM và người khác diễn lại: chưa xác nhận. Không tự chuyển SCRUM-422 Done.** [Runbook](m1_sprint8_demo_runbook.md), [receipt template](m1_sprint8_demo_receipts.template.json).
 
 ## Baseline / loại bằng chứng

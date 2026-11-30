@@ -86,4 +86,4 @@ Các runbook Sprint 2–3 dưới đây là tài liệu theo thời điểm; th�
 - [RTM v0.1](docs/requirements/requirements_traceability_matrix_v0.1.md), [M4 RTM](docs/testing/w8_m4_rtm_and_acceptance_verification.md). Gói SRS/RTM v0.2 bên ngoài chưa có trong checkout để đối chiếu toàn bộ.
 - [Analysis OpenAPI 0.9](contracts/analysis-openapi-0.9.yaml), [AI OpenAPI 1.3](contracts/ai-openapi-1.3.yaml).
 
-Gate AES-256, hiệu năng, security Sprint 7 và máy sạch/người nhận khác vẫn cần bằng chứng riêng. Không đổi trạng thái Jira Done hoặc coi các gate này đạt chỉ vì tài liệu/CI đã cập nhật.
+Gate at-rest theo [sửa đổi XTS-AES 128 ngày 30/11](docs/requirements/nfr9_xts128_amendment_20261130.md), hiệu năng, security Sprint 7 và máy sạch/người nhận khác vẫn cần bằng chứng riêng. Không đổi trạng thái Jira Done hoặc coi các gate này đạt chỉ vì tài liệu/CI đã cập nhật.

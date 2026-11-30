@@ -142,7 +142,7 @@ flowchart TB
 
 NiFi/camera và reporting DB ở [infra/sprint3](../../infra/sprint3) là profile lịch sử/tùy chọn, **không nằm trong 13 service đã cài thử**. Observability overlay [compose.monitoring.yaml](../../compose.monitoring.yaml) cũng không được bật trong lượt đo đó. Không gọi DB reporting của demo cũ là business source of truth hoặc khẳng định toàn bộ monitoring đã được thử trong RC.
 
-Private Blob chứa originals/annotations/reports; DB chỉ metadata/hash/version. Runtime DB roles không là owner/migrator; secrets/tokens/service account không đóng gói công khai. XTS-AES 128 trên host hiện tại chưa đáp ứng gate AES-256 SRS; sơ đồ private storage không là chứng nhận mã hóa at rest.
+Private Blob chứa originals/annotations/reports; DB chỉ metadata/hash/version. Runtime DB roles không là owner/migrator; secrets/tokens/service account không đóng gói công khai. Theo [sửa đổi 30/11](../requirements/nfr9_xts128_amendment_20261130.md), volume XTS-AES 128/256 được chấp nhận khi hoàn tất 100% và Protection On; vẫn cần evidence quản trị và mapping storage. Sơ đồ private storage không là chứng nhận mã hóa at rest.
 
 ## +1. Scenario view — hành vi người dùng và failure/recovery
 
@@ -159,4 +159,4 @@ Private Blob chứa originals/annotations/reports; DB chỉ metadata/hash/versio
 
 [TC-W8-M1-03 và checklist D1–D6](../testing/w8_m1_architecture_acceptance.md) ghi phạm vi kiểm được và các bằng chứng liên quan. [RTM v0.1](../requirements/requirements_traceability_matrix_v0.1.md) và [M4 RTM](../testing/w8_m4_rtm_and_acceptance_verification.md) được liên kết để tránh tự đổi toàn bộ FR/NFR thành PASS. SRS/RTM v0.2 của gói chốt bên ngoài chưa có trong checkout này: không tự tái tạo nội dung hoặc tuyên bố đồng bộ hoàn chỉnh.
 
-**SCRUM-417 chưa tự Done:** phụ thuộc SCRUM-416 và review của nhóm vẫn còn; SCRUM-427 cần máy sạch/người nhận khác, các gate AES-256, hiệu năng, security và SCRUM-373 độc lập vẫn mở. Các số đo cài/rollback chỉ đúng candidate và fixture đã nêu; không gia hạn hay che việc lịch bàn giao Jira ban đầu đã qua.
+**SCRUM-417 chưa tự Done:** phụ thuộc SCRUM-416 và review của nhóm vẫn còn; SCRUM-427 cần máy sạch/người nhận khác, các gate evidence at-rest XTS-AES 128/256, hiệu năng, security và SCRUM-373 độc lập vẫn mở. Các số đo cài/rollback chỉ đúng candidate và fixture đã nêu; không gia hạn hay che việc lịch bàn giao Jira ban đầu đã qua.

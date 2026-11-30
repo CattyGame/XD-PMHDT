@@ -1,5 +1,7 @@
 # SCRUM-416 — diễn tập rollback TEST ngày 29/11/2026
 
+**Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
+
 Kết quả thực thi: **PASS, 32,671 giây < 300 giây**. Đây là bằng chứng thay/restart image trên fixture riêng, chưa phải nghiệm thu toàn bộ release hoặc SCRUM-416.
 
 ## Artifact và phạm vi

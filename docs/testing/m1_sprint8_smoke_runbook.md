@@ -1,5 +1,7 @@
 # SCRUM-428 — smoke nghiệp vụ trên candidate TEST
 
+**Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
+
 Phạm vi: đúng candidate đã cài thành công bằng SCRUM-427, một Worker và fixture TEST sở hữu riêng. Smoke không chứng nhận máy sạch, kiểm thử tải, thanh toán LIVE, giao nhận FCM ngoài môi trường hoặc độ chính xác lâm sàng. Prerequisite SCRUM-427 và SCRUM-418 phải được nhóm nghiệm thu riêng trước khi đóng task.
 
 ## Điều kiện và vật liệu

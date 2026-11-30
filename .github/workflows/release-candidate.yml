@@ -22,6 +22,9 @@ jobs:
         run: python -m unittest discover -s scripts/release -p "test_*candidate.py"
       - name: Retain existing manifest entry guards
         run: python -m unittest discover -s scripts/release -p test_sprint7_entry_gate.py
+      - name: Approved XTS-AES volume policy controls (CIM test doubles)
+        shell: pwsh
+        run: ./scripts/release/Test-AuraAtRestEncryption.Checks.ps1
       - name: A real incomplete candidate must remain draft
         shell: python
         run: |

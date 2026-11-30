@@ -491,7 +491,7 @@
 
 ### 🟡 M1 — NGUYỄN TRƯƠNG HẬU (Bảo Mật, Diễn Tập DR & Đo Đạc NFR Hạ Tầng)
 * **`SCRUM-398` (`W7-M1-01` · P0 · 8h · Epic E11 `SCRUM-271`)**: **Kiểm toán Bảo mật & Quét Lỗ hổng Toàn Stack (Full-Stack Security Audit)**:  
-  * *Phải làm sao*: Quét dependencies bằng Trivy, cấu hình TLS/HTTPS trên Gateway và cấu hình mã hóa tĩnh AES-256 trên PostgreSQL/Azurite. Bảo vệ file khóa `aura-dev-service-account.json`. (AC: Không còn lỗi High/Critical, Secret không lọt vào Git).
+  * *Phải làm sao*: Quét dependencies bằng Trivy, cấu hình TLS/HTTPS trên Gateway và xác minh mã hóa volume chứa PostgreSQL/Azurite bằng XTS-AES 128/256, hoàn tất 100%, Protection On theo [sửa đổi NFR-9 ngày 30/11/2026](../requirements/nfr9_xts128_amendment_20261130.md). Bảo vệ file khóa `aura-dev-service-account.json`. (AC: Không còn lỗi High/Critical, Secret không lọt vào Git).
 * **`SCRUM-399` (`W7-M1-02` · P0 · 10h · Epic E1 `SCRUM-261`)**: **Kiểm tra Backup, Restore & Diễn tập Phục hồi Thảm họa (Disaster Recovery Drill)**:  
   * *Phải làm sao*: Chạy `Backup-AuraDatabase.ps1`, xóa sạch container và chạy `Restore-AuraDatabase.ps1` phục hồi từ zero. Đo đạc RTO và RPO. (AC: RTO $< 12$ phút đáp ứng NFR-4, RPO $= 0$).
 * **`SCRUM-400` (`W7-M1-03` · P1 · 6h · Epic E1 `SCRUM-261`)**: **Sửa Lỗi Hạ tầng, Tinh chỉnh Connection Pool & Chốt Runbook v2.0**:  

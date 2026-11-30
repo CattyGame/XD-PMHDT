@@ -1,5 +1,7 @@
 # M1 Sprint 8 — SCRUM-416: candidate và rollback ứng dụng
 
+**Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
+
 Phạm vi môn học: **TEST, FUNDUS, thanh toán Sandbox, AVR thiếu giữ null + reason**. SCRUM-373 tiếp tục mở. Nhánh `feat/m1-sprint8` bắt đầu từ `develop@c50988b`; không đưa nhánh Sprint 7 chưa merge vào candidate một cách ngầm định.
 
 ## 1. Trạng thái triển khai và điều kiện nghiệm thu

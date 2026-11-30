@@ -17,6 +17,6 @@ Nhánh `feat/m1-sprint8`, draft [PR124](https://github.com/CattyGame/XD-PMHDT/pu
 1. Team review và nghiệp vụ hiện có có thể tiếp tục trên candidate đã khóa; chỉ đánh dấu đúng phạm vi bằng chứng, không auto-close Jira hoặc merge develop.
 2. Người nhận chạy [fresh-install runbook](m1_sprint8_fresh_install_runbook.md) trên môi trường sạch; installer trên host cũ/new volumes không thay bước này.
 3. Hai phiên/tài khoản cùng operator thực hiện [demo runbook](../testing/m1_sprint8_demo_runbook.md); receipt FCM/device/click phải thuộc chính SHA/profile của lượt đó.
-4. Gate AES-256 theo SRS, latency/capacity, security findings Sprint7 và SCRUM-373 còn độc lập; Sprint7 đang tạm dừng theo yêu cầu. Không tự mua/nâng Windows, thay mã hóa, promote checkpoint Kaggle hoặc sửa số đo để vượt gate.
+4. [Sửa đổi 30/11](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, 100%, Protection On. Evidence quản trị/mapping storage còn cần xác minh; latency/capacity, security findings Sprint7 và SCRUM-373 vẫn độc lập. Sprint7 đang tạm dừng ngoài sửa đổi cipher này. Không tự mua/nâng Windows, thay mã hóa, promote checkpoint Kaggle hoặc sửa số đo để vượt gate.
 
 Source ứng dụng thực tế đã chạy vẫn `1f559e8a7f1e7403a42e4798800e38b3e58b07d0`, tree `160838239f9d02df6f58d9b740b0faaf0ffe68f3`; host tools/docs có commit riêng ghi trong PR/evidence. Candidate `releaseReady=false`. Xem [release notes](../releases/m1_sprint8_research_candidate_20261130.md) và [SAD](../design/sad_v1.0.md). Tác giả tự review; không có reviewer độc lập.

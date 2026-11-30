@@ -1,5 +1,7 @@
 # SCRUM-422 — kịch bản demo Sandbox / Chat / FCM
 
+**Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
+
 **TC-W8-M1-05 · M1 phối hợp M5/M6 · ngày30/11/2026.** Dùng UI/API hiện có; không thêm đăng nhập mock hoặc giả trạng thái hoàn thành. [Receipt template](m1_sprint8_demo_receipts.template.json) và [bằng chứng đã chạy/phần còn thiếu](m1_sprint8_scrum422_rehearsal_20261130.md).
 
 ## 1. Chuẩn bị trước buổi diễn
