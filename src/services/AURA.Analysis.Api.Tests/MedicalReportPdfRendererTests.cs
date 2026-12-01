@@ -91,8 +91,10 @@ public sealed class MedicalReportPdfRendererTests
         SaveArtifact(measured?"integrated-avr.pdf":"integrated-null-avr.pdf",pdf);
     }
 
-    [Fact]
-    public void Integrated_research_report_renders_artifact_hashes_when_present()
+    [Theory]
+    [InlineData("IMAGENET_CENTER_CROP_224")]
+    [InlineData("FUNDUS_FOV_PAD_384_V1")]
+    public void Integrated_research_report_renders_artifact_hashes_when_present(string geometry)
     {
         var id = Guid.NewGuid();
         var research = JsonSerializer.SerializeToElement(new
@@ -112,7 +114,7 @@ public sealed class MedicalReportPdfRendererTests
                 model_version = "resnet34-hrf-v1",
                 checkpoint_sha256 = new string('b', 64),
                 gradcam_method = "GRAD_CAM",
-                gradcam_geometry = "IMAGENET_CENTER_CROP_224"
+                gradcam_geometry = geometry
             }
         });
         var data = new MedicalReportPdfData(Guid.NewGuid(), id, Guid.NewGuid(), Guid.NewGuid(), null, null,
@@ -124,6 +126,7 @@ public sealed class MedicalReportPdfRendererTests
         var pdf = MedicalReportPdfRenderer.Render(data);
         Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdf, 0, 8));
         Assert.True(pdf.Length < MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact(geometry == "FUNDUS_FOV_PAD_384_V1" ? "aptos-pad384.pdf" : "hrf-crop224.pdf", pdf);
     }
 
     private static void SaveArtifact(string name, byte[] bytes)

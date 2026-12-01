@@ -211,8 +211,8 @@ def test_w7_m4_02_concurrency_backpressure_returns_429_with_retry_after(tmp_path
     f_dr.write_bytes(b"dr")
     monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(f_avr))
     monkeypatch.setenv("AURA_AVR_MODEL_SHA256", hashlib.sha256(b"avr").hexdigest())
-    monkeypatch.setenv("AURA_DR_CNN_CHECKPOINT", str(f_dr))
-    monkeypatch.setenv("AURA_DR_CNN_SHA256", hashlib.sha256(b"dr").hexdigest())
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(f_dr))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", hashlib.sha256(b"dr").hexdigest())
 
     assert main_module.CNN_SLOT.acquire(blocking=False) is True
     try:
@@ -367,8 +367,8 @@ def test_w7_m4_03_corrupted_or_mismatched_artifact_fails_closed(tmp_path: Path, 
     monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
     monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
     monkeypatch.setenv("AURA_AVR_MODEL_SHA256", hashlib.sha256(b"avr-bytes").hexdigest())
-    monkeypatch.setenv("AURA_DR_CNN_CHECKPOINT", str(dr_file))
-    monkeypatch.setenv("AURA_DR_CNN_SHA256", "0" * 64)  # mismatch
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", "0" * 64)  # mismatch
 
     with TestClient(app) as client:
         resp = client.post(

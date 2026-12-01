@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
-import AnalysisDemoPanel from './components/AnalysisDemoPanel'
 import NotificationSettings from './components/NotificationSettings'
 import FcmDemoPanel from './components/FcmDemoPanel'
 import { useNavigate } from 'react-router-dom'
@@ -913,7 +912,6 @@ async function handleLogout() {
 
           {renderPageContent()}
 
-          <AnalysisDemoPanel />
           <NotificationSettings />
           <FcmDemoPanel />
 

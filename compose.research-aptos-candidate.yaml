@@ -1,0 +1,16 @@
+# Optional trial: isolated route plus explicit integrated DR selection (default HRF).
+services:
+  ai-core:
+    build:
+      args:
+        INSTALL_RESEARCH_CNN: "true"
+    environment:
+      AURA_DR_APTOS_CANDIDATE_ENABLED: "${AURA_DR_APTOS_CANDIDATE_ENABLED:-false}"
+      AURA_DR_APTOS_CHECKPOINT: /run/aura-dr-aptos/model.pt
+      AURA_DR_APTOS_SHA256: "${AURA_DR_APTOS_SHA256:?Set the verified candidate SHA-256}"
+    volumes:
+      - type: bind
+        source: "${AURA_DR_APTOS_CHECKPOINT_FILE:?Set the candidate checkpoint file}"
+        target: /run/aura-dr-aptos/model.pt
+        read_only: true
+        bind: {create_host_path: false}

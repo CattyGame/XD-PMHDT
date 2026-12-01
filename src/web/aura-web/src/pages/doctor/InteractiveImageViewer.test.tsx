@@ -34,4 +34,14 @@ describe('SCRUM-354: InteractiveImageViewer', () => {
     expect(original.parentElement).not.toBe(crop.parentElement)
     expect((screen.getByRole('slider') as HTMLInputElement).disabled).toBe(true)
   })
+
+  it('renders padded384 separately with its actual coordinates instead of stretching to native', () => {
+    render(<InteractiveImageViewer originalUrl="blob:original" layers={{ heatmap: 'blob:pad384' }}
+      gradcamGeometry="FUNDUS_FOV_PAD_384_V1" />)
+    const original = screen.getByRole('img', { name: 'Ảnh võng mạc gốc' })
+    const padded = screen.getByRole('img', { name: 'Grad-CAM · khung đệm 384 × 384' })
+    expect(original.parentElement).not.toBe(padded.parentElement)
+    expect((screen.getByLabelText('Lớp phủ mạch máu') as HTMLInputElement).disabled).toBe(true)
+    expect(screen.getByText(/giữ toàn trường ảnh.*384/)).toBeTruthy()
+  })
 })

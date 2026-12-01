@@ -80,10 +80,10 @@ def default_smoke_runner(candidate: FrangiRuntimeConfig) -> None:
     """Execute real end-to-end segmentation (and integrated AVR+DR load/infer when enabled) against candidate."""
     smoke_b64 = _default_smoke_image_b64()
     if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true":
-        from .integrated_inference import verify_integrated_runtime
+        from .integrated_inference import verify_integrated_runtime, integrated_config_suffix
 
         response = verify_integrated_runtime(candidate, smoke_b64)
-        expected_cfg = f"{candidate.config_version}-integrated-research-v1"
+        expected_cfg = candidate.config_version + integrated_config_suffix()
         if response.model_version != candidate.model_version or response.config_version != expected_cfg:
             raise ValueError("Integrated candidate smoke response drifted from manifest metadata.")
         return

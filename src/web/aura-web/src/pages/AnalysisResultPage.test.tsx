@@ -66,21 +66,22 @@ describe('Kết quả AVR chưa khả dụng', () => {
     expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()
   })
 
-  it('shows independent DR output and crop provenance while AVR is unavailable', async () => {
+  it.each(['IMAGENET_CENTER_CROP_224', 'FUNDUS_FOV_PAD_384_V1'])('shows DR output with correct %s provenance while AVR is unavailable', async (geometry) => {
     mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!, research: {
       avr: { measurement_available: false, avr: null, crae_px: null, crve_px: null,
         unavailable_reason: 'INCOMPLETE_ZONE_B', model_version: 'avr-v8', model_sha256: 'a'.repeat(64) },
       dr: { probability_dr: 0.61, model_version: 'resnet34', checkpoint_sha256: 'b'.repeat(64),
-        gradcam_method: 'GRAD_CAM', gradcam_geometry: 'IMAGENET_CENTER_CROP_224' },
+        gradcam_method: 'GRAD_CAM', gradcam_geometry: geometry },
     } } })
     show(); await settle()
     const research = screen.getByRole('region', { name: 'Kết quả AI nghiên cứu' })
     expect(research.textContent).toContain('61.0%')
     expect(research.textContent).toContain('resnet34')
-    expect(research.textContent).toContain('224×224')
+    expect(research.textContent).toContain(geometry === 'FUNDUS_FOV_PAD_384_V1' ? '384×384' : '224×224')
+    if (geometry === 'FUNDUS_FOV_PAD_384_V1') expect(research.textContent).not.toContain('224×224')
     expect(research.textContent).toContain('INCOMPLETE_ZONE_B')
     expect(research.textContent).toContain('GRAD_CAM')
-    expect(research.textContent).toContain('IMAGENET_CENTER_CROP_224')
+    expect(research.textContent).toContain(geometry)
     expect(research.textContent).toContain('a'.repeat(64))
     expect(research.textContent).toContain('b'.repeat(64))
     expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()

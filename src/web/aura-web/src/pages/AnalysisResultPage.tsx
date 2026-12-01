@@ -26,7 +26,7 @@ const fileLabels: Record<FileRef['kind'], string> = {
   original: 'Ảnh võng mạc gốc',
   mask: 'Mask phân vùng mạch máu',
   overlay: 'Ảnh phủ overlay',
-  heatmap: 'Grad-CAM DR — crop 224×224',
+  heatmap: 'Grad-CAM DR — khung đầu vào mô hình',
   annotated: 'Phân vùng động/tĩnh mạch trên ảnh gốc',
 }
 const processingLabels: Record<string, string> = {
@@ -253,7 +253,10 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
         {!result.research.avr.measurement_available && <p>Lý do chưa có AVR: {result.research.avr.unavailable_reason}</p>}
         <p><strong>DR nhị phân:</strong> {result.research.dr.model_version} (<code>{result.research.dr.checkpoint_sha256}</code>)</p>
         <p>Xác suất DR do mô hình nghiên cứu ước lượng: {(result.research.dr.probability_dr * 100).toFixed(1)}%</p>
-        <p>Phương pháp giải thích: {result.research.dr.gradcam_method} ({result.research.dr.gradcam_geometry}) — resize cạnh ngắn 256 rồi crop vùng trung tâm 224×224, không phải bản đồ tổn thương trên toàn ảnh gốc.</p>
+        <p>Phương pháp giải thích: {result.research.dr.gradcam_method} ({result.research.dr.gradcam_geometry}) — {result.research.dr.gradcam_geometry === 'FUNDUS_FOV_PAD_384_V1'
+          ? 'giữ toàn trường ảnh, thêm đệm vuông rồi resize 384×384'
+          : 'resize cạnh ngắn 256 rồi crop vùng trung tâm 224×224'}, không phải bản đồ tổn thương trên toàn ảnh gốc.</p>
+        <p>Không DR không đồng nghĩa mắt khỏe hoặc nguy cơ thấp; điểm mô hình chưa được hiệu chỉnh xác suất.</p>
         <p>Kết quả này không phân độ ICDR và không thay thế kết luận lâm sàng.</p>
       </section>}
       {result.riskAvailable
