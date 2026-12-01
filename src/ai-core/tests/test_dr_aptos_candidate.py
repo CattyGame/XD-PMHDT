@@ -10,7 +10,8 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 import pytest
-import torch
+torch = pytest.importorskip('torch')
+pytest.importorskip('torchvision')
 from torchvision.models import resnet34
 from torchvision import transforms
 from fastapi.testclient import TestClient
