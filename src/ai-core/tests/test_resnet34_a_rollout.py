@@ -14,7 +14,7 @@ def test_default_dr_profile_is_selected_aptos_a(monkeypatch):
 
 def test_normal_dr_endpoint_contract_declares_selected_default():
     root = Path(__file__).resolve().parents[3]
-    contract = json.loads((root / 'contracts/ai_service_openapi.json').read_text())
+    contract = json.loads((root / 'contracts/ai_service_openapi.json').read_text(encoding='utf-8'))
     path = '/api/v1/research/dr-screening'
     assert path in contract['paths'], 'Selected DR endpoint is missing from the active contract'
     assert 'APTOS A default' in contract['paths'][path]['post']['summary']

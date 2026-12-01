@@ -54,6 +54,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 V2_REPORT_PATH = REPO_ROOT / "docs" / "benchmarks" / "v2_evaluation_report_s7.json"
 PERF_PROFILE_PATH = REPO_ROOT / "docs" / "benchmarks" / "w7_latency_ram_profile_v1.0.json"
 HANDOVER_DOC_PATH = REPO_ROOT / "docs" / "ai" / "w7_m4_research_limitations_handover.md"
+EVAL_INVENTORY_DOC_PATH = REPO_ROOT / "docs" / "ai" / "w7_m4_v2_evaluation_inventory.md"
 
 
 def _auth_headers(monkeypatch) -> Dict[str, str]:
@@ -435,6 +436,10 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
     assert HANDOVER_DOC_PATH.is_file(), f"Missing handover document: {HANDOVER_DOC_PATH}"
     text = HANDOVER_DOC_PATH.read_text(encoding="utf-8")
     for required in (
+        "FUNDUS_FOV_PAD_384_V1",
+        "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+        "resnet34_a_only.md",
+        "w7_m4_v2_evaluation_inventory.md",
         "IMAGENET_CENTER_CROP_224",
         "Resize(shorter_edge=256)",
         "CenterCrop(224x224)",
@@ -444,5 +449,81 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
         "AVR_UNAVAILABLE",
         "notIcdrGrading",
         "clinicalValidation",
+        "expert_confirmed",
     ):
         assert required in text, f"Handover doc missing required disclosure: {required}"
+
+    assert EVAL_INVENTORY_DOC_PATH.is_file(), f"Missing evaluation inventory doc: {EVAL_INVENTORY_DOC_PATH}"
+    inv_text = EVAL_INVENTORY_DOC_PATH.read_text(encoding="utf-8")
+    for required in (
+        "ACTIVE SERVING",
+        "RETIRED / HISTORICAL",
+        "FUNDUS_FOV_PAD_384_V1",
+        "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+        "SCRUM-373 = OPEN_NOT_PASSED",
+        "NOT_TESTED_MISSING_EXTERNAL_DATASET",
+        "NOT_TESTED_DOCKER_OFF_COORDINATE_WITH_M1",
+        "v2_evaluation_report_s7.json",
+        "w7_latency_ram_profile_v1.0.json",
+    ):
+        assert required in inv_text, f"Evaluation inventory doc missing required disclosure: {required}"
+
+
+def test_w7_m4_03_utf8_contract_reads_and_deny_controls_enforced(monkeypatch):
+    tests_dir = REPO_ROOT / "src" / "ai-core" / "tests"
+    for rel_name in (
+        "test_dr_aptos_candidate.py",
+        "test_resnet34_a_rollout.py",
+        "test_integrated_inference.py",
+        "test_avr_validation_calibration.py",
+    ):
+        src = (tests_dir / rel_name).read_text(encoding="utf-8")
+        assert ".read_text()" not in src, (
+            f"{rel_name} contains bare .read_text() without explicit encoding='utf-8' (fails on Windows cp1252)."
+        )
+
+    # Deny controls: missing JWT -> 401; wrong scope -> 403
+    keypair = generate_deterministic_rsa_keypair(seed=20261201, bits=2048)
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false")
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+
+    now = int(time.time())
+    wrong_scope_token = sign_rs256_jwt(
+        keypair,
+        header={"alg": "RS256", "typ": "JWT", "kid": keypair.key_id},
+        payload={
+            "iss": DEFAULT_ISSUER,
+            "aud": DEFAULT_AUDIENCE,
+            "sub": VALID_SUB,
+            "client_id": EXPECTED_CLIENT_ID,
+            "scope": "ai:read-only",
+            "iat": now,
+            "nbf": now,
+            "exp": now + 300,
+        },
+    )
+    sample_body = {"request_id": str(uuid.uuid4()), "image_base64": make_synthetic_fundus_png_b64()}
+    with TestClient(app) as client:
+        r_unauth = client.post("/api/v1/analyze", json=sample_body)
+        assert r_unauth.status_code == 401
+        r_forbidden = client.post(
+            "/api/v1/analyze",
+            headers={"Authorization": f"Bearer {wrong_scope_token}"},
+            json=sample_body,
+        )
+        assert r_forbidden.status_code == 403
+
+
+def test_w7_m4_02_cgroup_memory_helper_reports_honest_status():
+    cg = perf_bench.read_container_cgroup_memory_mb()
+    assert isinstance(cg.get("inContainerCgroup"), bool)
+    if cg["inContainerCgroup"]:
+        assert cg["status"] == "MEASURED_CGROUP_V2"
+    else:
+        assert cg["status"] == "NOT_MEASURED_HOST_NO_CONTAINER_CGROUP"
+        assert cg["peakMb"] is None

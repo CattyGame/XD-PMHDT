@@ -131,9 +131,9 @@ def test_candidate_http_admission_and_phi(configured_frangi_v13_env,s4_bearer_he
 
 def test_candidate_optional_path_preserves_legacy_geometry_contract():
     root=Path(__file__).resolve().parents[3]
-    schema=json.loads((root/'contracts/ai-response-1.3.schema.json').read_text())
+    schema=json.loads((root/'contracts/ai-response-1.3.schema.json').read_text(encoding='utf-8'))
     assert 'FUNDUS_FOV_PAD_384_V1' not in json.dumps(schema)
-    contract=json.loads((root/'contracts/ai_service_openapi.json').read_text())
+    contract=json.loads((root/'contracts/ai_service_openapi.json').read_text(encoding='utf-8'))
     assert '/api/v1/research/dr-candidate' in contract['paths']
     assert '/api/v1/research/dr-candidate' in app.openapi()['paths']
 

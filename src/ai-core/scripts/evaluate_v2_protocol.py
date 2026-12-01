@@ -174,7 +174,7 @@ def evaluate_chase_db1(root: Path = REPO_ROOT) -> Dict[str, Any]:
         "measured": 0,
         "unavailable": denominator,
         "coverage": 0.0,
-        "reproduceCommand": "PYTHONPATH=src/ai-core python src/ai-core/scripts/evaluate_v2_protocol.py --output docs/benchmarks/v2_evaluation_report_s7.json",
+        "reproduceCommand": "PYTHONPATH=src/ai-core python src/ai-core/scripts/evaluate_v2_protocol.py --output docs/benchmarks/v2_evaluation_report_aptos_a.json",
     }
 
     missing_files = [
@@ -274,7 +274,7 @@ def evaluate_hrf_dr(
         "measured": 0,
         "unavailable": denominator,
         "coverage": 0.0,
-        "reproduceCommand": "PYTHONPATH=src/ai-core python src/ai-core/scripts/evaluate_v2_protocol.py --output docs/benchmarks/v2_evaluation_report_s7.json",
+        "reproduceCommand": "PYTHONPATH=src/ai-core python src/ai-core/scripts/evaluate_v2_protocol.py --output docs/benchmarks/v2_evaluation_report_aptos_a.json",
     }
 
     if not checkpoint_path.is_file():
@@ -520,8 +520,8 @@ def build_report(root: Path = REPO_ROOT, checkpoint_path: Path = DEFAULT_DR_CHEC
         "pinnedManifestSha256": pinned_manifests,
         "cohorts": cohorts,
         "reproduceCommands": {
-            "generateReport": "PYTHONPATH=src/ai-core python src/ai-core/scripts/evaluate_v2_protocol.py --output docs/benchmarks/v2_evaluation_report_s7.json",
-            "verifyReport": "python src/ai-core/scripts/evaluate_v2_protocol.py --verify docs/benchmarks/v2_evaluation_report_s7.json",
+            "generateReport": "PYTHONPATH=src/ai-core python src/ai-core/scripts/evaluate_v2_protocol.py --output docs/benchmarks/v2_evaluation_report_aptos_a.json",
+            "verifyHistoricalS7Report": "python src/ai-core/scripts/evaluate_v2_protocol.py --verify docs/benchmarks/v2_evaluation_report_s7.json",
             "verifyModelCardRegistry": "python src/ai-core/scripts/verify_model_card_v2_registry.py",
         },
     }
