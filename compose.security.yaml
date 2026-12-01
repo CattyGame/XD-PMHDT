@@ -1,0 +1,41 @@
+# SCRUM-398 TEST candidate: exact local images must be built/loaded and verified first.
+services:
+  ai-core:
+    image: sha256:638da0816519281962b0da2361e7ce899584d4c45f361e1246764b4c6ef1895c
+    pull_policy: never
+  analysis-api:
+    image: sha256:15ca3b1c2af37850436f9008aeae116534925be2c784130553c27dc35faf2e2e
+    pull_policy: never
+  analysis-worker:
+    image: sha256:d44a05e677edc9b91ccf1e1b1dcb602b4d443884f37bbabfe82aa6a63fb9bcbf
+    pull_policy: never
+  api-gateway:
+    image: sha256:d49bc9e1627d216b453b7b474309cb9cadc5fce75bcddc46554216fef1a0a966
+    pull_policy: never
+  aura-web:
+    image: sha256:9c8e0b1847d647b57b3b988e24b65f0338f0a034bebc51d5b631e2084e64600e
+    pull_policy: never
+  azurite:
+    image: sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+    pull_policy: never
+  billing-api:
+    image: sha256:f110019eadcd3db77b470bb3c5b07021f46b973b4acadcca57ed9617d9931992
+    pull_policy: never
+  identity-api:
+    image: sha256:d10cb1cfae3014d85856c7b802a7282778435fc36b9294f68f9b4eda75f92286
+    pull_policy: never
+  notification-api:
+    image: sha256:ca86a3a6c94cf12ba4c1895d0b49a7c19b36c783ad420556e3c9a53b446d071a
+    pull_policy: never
+  postgres:
+    image: sha256:d01b98510819e6aaf8cc999bcf1a515fc39958a8b99687c1c28a1eacee4523bf
+    pull_policy: never
+  profile-api:
+    image: sha256:db9821987507eacc279a7cf31180480b5942717edcf88d73a0e16c84a5fe0b59
+    pull_policy: never
+  rabbitmq:
+    image: sha256:9a4f56434a658779cbc6ff86e58dbc78daaa1317ea49bcbf736e5fc8c11cbf1b
+    pull_policy: never
+  redis:
+    image: sha256:f09541a722b28364eb22500fdbdd4b1ec78d18482a5db95291ff714369909142
+    pull_policy: never
