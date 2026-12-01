@@ -101,7 +101,7 @@ public static class AiResultValidator
             if (response.RiskAvailable || !avrValid || a!.Avr != response.Metrics.AvRatio || string.IsNullOrWhiteSpace(a.ModelVersion) || !Hash(a.ModelSha256)
                 || d is null || d.ProbabilityDr is not (>= 0 and <= 1) || !double.IsFinite(d.ProbabilityDr.Value)
                 || string.IsNullOrWhiteSpace(d.ModelVersion) || !Hash(d.CheckpointSha256)
-                || d.GradcamMethod != "GRAD_CAM" || d.GradcamGeometry != "IMAGENET_CENTER_CROP_224"
+                || d.GradcamMethod != "GRAD_CAM" || d.GradcamGeometry is not ("IMAGENET_CENTER_CROP_224" or "FUNDUS_FOV_PAD_384_V1")
                 || string.IsNullOrWhiteSpace(response.Segmentation.GradcamBase64))
                 return new ValidationOutcome { IsValid = false, ErrorCode = "ERR_AI_OUTPUT_INVALID",
                     ErrorMessage = "Invalid integrated research metadata or AVR measurement invariants." };

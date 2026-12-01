@@ -74,6 +74,21 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+it('loads the APTOS384 heatmap and labels its separate coordinate frame', async () => {
+  mocks.detail.mockResolvedValue({ ...data, result: { ...data.result,
+    riskAvailable: false, riskLevel: null,
+    annotations: [{ fileId: '60000000-0000-4000-8000-000000000007', kind: 'heatmap' }],
+    research: {
+      avr: { avr: null, unavailable_reason: 'INCOMPLETE_ZONE_B', model_version: 'avr-v8' },
+      dr: { model_version: 'resnet34-aptos', gradcam_geometry: 'FUNDUS_FOV_PAD_384_V1' },
+    },
+  } })
+  start(); await openDetail()
+  expect(await screen.findByRole('img', { name: 'Grad-CAM · khung đệm 384 × 384' })).toBeTruthy()
+  expect(mocks.file).toHaveBeenCalledWith(expect.anything(), clinicId, analysisId,
+    '60000000-0000-4000-8000-000000000007', expect.anything())
+})
+
 describe('SCRUM-354: Doctor workspace', () => {
   it('mở worklist qua clinicContextId, xác nhận kết quả và cập nhật ngay trạng thái', async () => {
     start(); await openDetail()

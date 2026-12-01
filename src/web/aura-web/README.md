@@ -1,3 +1,7 @@
+# Cấu hình hiện hành (01/12/2026)
+
+ResNet34 A là model DR hiện hành. Đã bỏ MSW bootstrap, `mockServiceWorker.js` và panel AI demo; `VITE_ENABLE_MOCK=true` không còn tạo kết quả AI giả trên giao diện. Các ví dụ mock và số liệu kiểm thử có ngày cũ bên dưới chỉ là hồ sơ phát triển lịch sử. Xem [cấu hình AI hiện hành](../../../docs/ai/resnet34_a_only.md).
+
 # Hiện trạng M5 sau 8L / thay đổi 8M (25/10/2026)
 
 Luồng cá nhân dùng Firebase + backend context đã được xác nhận; giao diện minh họa có đường dẫn riêng. Phần tài liệu lịch sử phía dưới không thay thế mô tả hiện tại ở mục này.

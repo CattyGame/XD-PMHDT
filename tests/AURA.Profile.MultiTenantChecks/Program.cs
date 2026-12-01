@@ -739,6 +739,7 @@ Console.WriteLine($"Model checks: {passed}/38 PASS; not HTTP/DB security accepta
 Console.WriteLine("====================================================================");
 
 await AuthorityChecks.RunAsync();
+await W7M601MultiTenantAuditChecks.RunAsync();
 await W7M603PrivacyChecks.RunAsync();
 if(args.Contains("--database"))
 {

@@ -1,9 +1,11 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import styles from './doctor.module.css'
+import type { ResearchResults } from '../../api/analysisResult'
 
 type Props = {
   originalUrl: string | null
   layers: Partial<Record<LayerKind, string>>
+  gradcamGeometry?: ResearchResults['dr']['gradcam_geometry']
 }
 
 export const layerLabels = {
@@ -15,7 +17,9 @@ export const layerLabels = {
 export type LayerKind = keyof typeof layerLabels
 
 /** Chỉ hiển thị ảnh API cấp quyền; không dùng ảnh võng mạc mẫu trong quy trình thật. */
-export default function InteractiveImageViewer({ originalUrl, layers }: Props) {
+export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeometry }: Props) {
+  const padded = gradcamGeometry === 'FUNDUS_FOV_PAD_384_V1'
+  const labels = { ...layerLabels, heatmap: padded ? 'Grad-CAM · khung đệm 384 × 384' : layerLabels.heatmap }
   const [zoom, setZoom] = useState(1)
   const [angle, setAngle] = useState(0)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -50,7 +54,7 @@ export default function InteractiveImageViewer({ originalUrl, layers }: Props) {
   const transformation = { transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom}) rotate(${angle}deg)` }
   const originalImage = <img src={originalUrl ?? undefined} alt="Ảnh võng mạc gốc" draggable={false}
     className={styles.retinaImage} referrerPolicy="no-referrer" />
-  const vesselImage = kind && activeUrl ? <img src={activeUrl} alt={layerLabels[kind]} draggable={false}
+  const vesselImage = kind && activeUrl ? <img src={activeUrl} alt={labels[kind]} draggable={false}
     className={styles.retinaImage} referrerPolicy="no-referrer" /> : null
 
   return <section className={styles.viewer} aria-label="Khung xem ảnh tương tác">
@@ -60,7 +64,7 @@ export default function InteractiveImageViewer({ originalUrl, layers }: Props) {
     </div>
     {kinds.length > 0 && <label className={styles.notesLabel}>Lớp ảnh
       <select value={kind} onChange={event => setSelectedLayer(event.target.value as LayerKind)}>
-        {kinds.map(value => <option key={value} value={value}>{layerLabels[value]}</option>)}
+        {kinds.map(value => <option key={value} value={value}>{labels[value]}</option>)}
       </select>
     </label>}
     <div className={styles.toolbar} aria-label="Công cụ ảnh">
@@ -94,7 +98,7 @@ export default function InteractiveImageViewer({ originalUrl, layers }: Props) {
           </div>
         </div>
         {separate && vesselImage && <div>
-          <p className={styles.imageLabel}>{layerLabels[kind]}</p>
+          <p className={styles.imageLabel}>{labels[kind]}</p>
           <div className={styles.viewport} onPointerDown={startDrag} onPointerMove={moveDrag}
             onPointerUp={endDrag} onPointerCancel={endDrag} aria-label="Kéo rê ảnh mạch máu">
             <div className={styles.imageLayers} style={transformation}>{vesselImage}</div>
@@ -102,7 +106,9 @@ export default function InteractiveImageViewer({ originalUrl, layers }: Props) {
         </div>}
       </div>}
     <p className={styles.hint}>Nhấn giữ chuột và kéo để di chuyển ảnh. Ảnh và kết luận AI chỉ dùng hỗ trợ bác sĩ, không thay thế chẩn đoán lâm sàng.</p>
-    {isCrop && <p className={styles.hint}>Grad-CAM hiển thị trên ảnh cắt giữa sau khi thu cạnh ngắn về 256 px. Màu biểu thị vùng ảnh ảnh hưởng đến mô hình phân loại DR nhị phân.</p>}
+    {isCrop && <p className={styles.hint}>{padded
+      ? 'Grad-CAM giữ toàn trường ảnh, thêm đệm vuông rồi thu về 384×384; hiển thị riêng, không kéo giãn lên ảnh gốc.'
+      : 'Grad-CAM hiển thị trên ảnh cắt giữa sau khi thu cạnh ngắn về 256 px.'} Màu biểu thị vùng ảnh ảnh hưởng đến mô hình phân loại DR nhị phân.</p>}
     {!activeUrl && <p className={styles.hint}>Chưa có lớp ảnh để phủ hoặc so sánh.</p>}
   </section>
 }

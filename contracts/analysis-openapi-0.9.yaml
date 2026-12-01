@@ -2093,7 +2093,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FileRef'
-          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses a 224x224 ImageNet center crop, not native coordinates.
+          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses declared crop224 or full-FOV pad384 coordinates, never native lesion coordinates.
         configVersion:
           type: string
           description: Phiên bản cấu hình/ngưỡng áp dụng (NFR-23, ADR-008)
@@ -2805,7 +2805,7 @@ components:
           title: Gradcam Method
           type: string
         gradcam_geometry:
-          enum: [IMAGENET_CENTER_CROP_224]
+          enum: [IMAGENET_CENTER_CROP_224, FUNDUS_FOV_PAD_384_V1]
           title: Gradcam Geometry
           type: string
       required:

@@ -3,7 +3,7 @@
 > **Mã đề tài**: `SP26SE025`  
 > **Dự án**: AURA (Automated Retinal Vascular Health Screening Platform)  
 > **Repository**: `XD-PMHDT` · **Jira Project**: `SCRUM`  
-> **Trạng thái hiện tại**: Hoàn tất 100% Sprint 3 (21/21 Tasks `SCRUM-317`–`SCRUM-337`) · Đang triển khai Sprint 4 MVP (`SCRUM-338`–`SCRUM-361`).
+> **Cấu hình AI nghiên cứu hiện hành (01/12/2026)**: ResNet34 APTOS A là mặc định DR/Không DR; RRWNet RITE hiện hành được giữ nguyên. Đã gỡ đường chạy AI mock và ResNet34 HRF; chỉ giữ ResNet34 A cho DR. [Cấu hình AI hiện hành](docs/ai/resnet34_a_only.md). Các báo cáo Sprint/registry cũ là snapshot lịch sử, không xác định model đang được phục vụ.
 
 ---
 
@@ -39,7 +39,7 @@ flowchart TD
         Billing["Billing API (Port 5002)<br/>Credit Ledger, Packages & Reservations"]
         Notification["Notification API (Port 5003)<br/>Inbox Events & FCM Web Push"]
         Worker["Analysis Worker (.NET 10)<br/>RabbitMQ Quorum Consumer & Orchestrator"]
-        AiCore["AI Core API (Python 3.12, FastAPI)<br/>Port 8000<br/>Frangi 2D Segmentation & Risk Model"]
+        AiCore["AI Core API (Python 3.12, FastAPI)<br/>Port 8000<br/>Frangi, RRWNet & ResNet34 A — Research"]
     end
 
     subgraph PersistenceLayer ["4. Data & Messaging Infrastructure"]
@@ -99,7 +99,7 @@ flowchart TD
 | **Profile API** | ASP.NET Core (.NET 10), EF Core | Quản lý đa tổ chức (Multi-tenant Clinics), phân công bác sĩ, danh bạ bệnh nhân. |
 | **Analysis API** | ASP.NET Core (.NET 10), EF Core, Npgsql | Tiếp nhận lượt upload, kiểm tra tệp nhị phân, lưu trữ đợt phân tích (Outbox Pattern). |
 | **Analysis Worker** | .NET 10 Worker Service, RabbitMQ.Client | Tiêu thụ thông điệp hàng đợi Quorum Queue, tải ảnh từ Blob, gọi AI Core, ghi nhận kết quả. |
-| **AI Core** | Python 3.12, FastAPI, OpenCV, NumPy, SciPy | Phân vùng mạch máu bằng bộ lọc Frangi 2D, trích xuất đặc trưng hình thái, tính toán rủi ro. |
+| **AI Core** | Python 3.12, FastAPI, OpenCV, NumPy, SciPy, PyTorch | Frangi/kiểm tra chất lượng ảnh, RRWNet/AVR nghiên cứu, ResNet34 A DR/Không DR và Grad-CAM. Không suy NO_DR hoặc AVR thiếu thành nguy cơ thấp. |
 | **Billing API** | ASP.NET Core (.NET 10), EF Core | Quản lý số dư Credit, đặt trước (Reservation), thanh quyết toán Idempotent, gói cước Clinic. |
 | **Notification API**| ASP.NET Core (.NET 10), RabbitMQ Consumer | Hộp thư thông báo (Notification Inbox), tiếp nhận sự kiện hoàn tất phân tích, gửi FCM Push. |
 | **Camera Ingestion**| Apache NiFi 1.27, Groovy Scripting | Hấp thụ ảnh từ camera y tế, phát hiện xung đột SHA-256, cách ly ảnh hỏng, tự thử lại có giới hạn. |

@@ -1,0 +1,176 @@
+{
+  "image": "aura-ai-m4:aptos-integration-20261128",
+  "network": "127.0.0.1:18184",
+  "input_image_sha256": "d43e64dac8793f12bcfa4919706f98ba72ac5e44c5befe31a09ed05da4ba0408",
+  "input_source": "PUBLIC_AVRDB_IM006105_SOFTWARE_SMOKE_NOT_ACCURACY_TEST",
+  "limits": {
+    "cpus": 2,
+    "memory_mib": 2048
+  },
+  "baseline_sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+  "candidate_sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+  "avr_runtime_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa",
+  "profiles": [
+    {
+      "profile": "hrf",
+      "ready_status": 200,
+      "analysis_status": 200,
+      "ready_warm_ms": 31212.48,
+      "analysis_ms": 67400.49,
+      "dr": {
+        "probability_dr": 0.5134328603744507,
+        "model_version": "resnet34-fa7a72d4019d340d",
+        "checkpoint_sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+        "gradcam_method": "GRAD_CAM",
+        "gradcam_geometry": "IMAGENET_CENTER_CROP_224"
+      },
+      "avr": {
+        "measurement_available": false,
+        "avr": null,
+        "crae_px": null,
+        "crve_px": null,
+        "unavailable_reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+        "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+        "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+      },
+      "is_mock": false,
+      "risk_available": false,
+      "container_memory": "702.9MiB / 2GiB",
+      "config_version": "s45-frangi-1.3.0-integrated-research-v1"
+    },
+    {
+      "profile": "aptos_a",
+      "ready_status": 200,
+      "analysis_status": 200,
+      "ready_warm_ms": 35311.9,
+      "analysis_ms": 73852.83,
+      "dr": {
+        "probability_dr": 1.0,
+        "model_version": "resnet34-aptos-25e2fb41f73539e9",
+        "checkpoint_sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+        "gradcam_method": "GRAD_CAM",
+        "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1"
+      },
+      "avr": {
+        "measurement_available": false,
+        "avr": null,
+        "crae_px": null,
+        "crve_px": null,
+        "unavailable_reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+        "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+        "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+      },
+      "is_mock": false,
+      "risk_available": false,
+      "container_memory": "754.9MiB / 2GiB",
+      "config_version": "s45-frangi-1.3.0-integrated-research-aptos-a-v1"
+    },
+    {
+      "profile": "hrf_rollback",
+      "ready_status": 200,
+      "analysis_status": 200,
+      "ready_warm_ms": 30223.91,
+      "analysis_ms": 65772.48,
+      "dr": {
+        "probability_dr": 0.5134328603744507,
+        "model_version": "resnet34-fa7a72d4019d340d",
+        "checkpoint_sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+        "gradcam_method": "GRAD_CAM",
+        "gradcam_geometry": "IMAGENET_CENTER_CROP_224"
+      },
+      "avr": {
+        "measurement_available": false,
+        "avr": null,
+        "crae_px": null,
+        "crve_px": null,
+        "unavailable_reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+        "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+        "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+      },
+      "is_mock": false,
+      "risk_available": false,
+      "container_memory": "556.6MiB / 2GiB",
+      "config_version": "s45-frangi-1.3.0-integrated-research-v1"
+    },
+    {
+      "profile": "aptos_bad_hash",
+      "ready_status": 503,
+      "analysis_status": 503,
+      "error_code": "RESEARCH_MODEL_UNAVAILABLE",
+      "fallback_used": false
+    }
+  ],
+  "rollback_exact": true,
+  "runtime_promoted": false,
+  "scope": "ISOLATED_REAL_MODEL_HTTP_SMOKE_NOT_FULL_BROKER_DB_UI_E2E",
+  "date_local": "2026-11-28",
+  "api_contract": "1.4.0",
+  "historical_contract_1_3_preserved": true,
+  "container_dependencies": {
+    "python": "3.12.15",
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "onnxruntime": "1.31.1",
+    "safetensors": "0.8.0"
+  },
+  "container_image_id": "sha256:1ba00e93504b84eb1629ccc5a40e1ebcfa650117b15a684bb061c7bdd8da961f",
+  "source_sha256": {
+    "app/main.py": "ed2403480fc93a5666a07ce66099ec81dd42a4cf033560b4a45a65f9c24106ec",
+    "app/schemas/analysis.py": "427fc2a6c176cdb721f6440d44c24e28a87832588087632f569ffcfc2b3e511f",
+    "app/services/integrated_inference.py": "5eb034da19901891b0b4c4a9631f9396ab82b45b69fdae95054a1e7f175aef7d",
+    "app/services/runtime_registry.py": "593a6d0d86ed0953bbde720aedfb20cf7f2b52234a9df35f695711df9190d947",
+    "app/services/dr_aptos_service.py": "84dce790a9db1f214891c7a29f0b16bc03d96b686cb03c59f1b8a81f58098ece"
+  },
+  "dotnet_real_wire_replay": [
+    {
+      "profile": "hrf",
+      "worker_valid": true,
+      "png_width": 224,
+      "png_height": 224,
+      "rest_geometry": "IMAGENET_CENTER_CROP_224",
+      "risk_available": false
+    },
+    {
+      "profile": "aptos_a",
+      "worker_valid": true,
+      "png_width": 384,
+      "png_height": 384,
+      "rest_geometry": "FUNDUS_FOV_PAD_384_V1",
+      "risk_available": false
+    },
+    {
+      "profile": "hrf_rollback",
+      "worker_valid": true,
+      "png_width": 224,
+      "png_height": 224,
+      "rest_geometry": "IMAGENET_CENTER_CROP_224",
+      "risk_available": false
+    }
+  ],
+  "tests": {
+    "python_passed": 90,
+    "web_unit_passed": 55,
+    "web_real_wire_passed": 3,
+    "worker_passed": 38,
+    "worker_postgresql_skipped": 5,
+    "api_pdf_passed": 24,
+    "web_build_exit": 0,
+    "web_lint_exit": 0,
+    "web_lint_existing_warnings": true
+  },
+  "checks": {
+    "actual_responses_match_schema1_4": true,
+    "actual_responses_preserve_risk_avr_null": true,
+    "auth_missing_401": true,
+    "phi_black_and_blurred_native_422": true,
+    "corrupted_hash_ready_and_inference_503": true,
+    "pdf384_and224_text_and_render_verified": true,
+    "trial_containers_removed": true,
+    "brokers_database_browser_e2e_executed": false,
+    "clean_dependency_image_build_tested": false,
+    "latency_is_single_image_not_p95": true,
+    "memory_is_post_response_sample_not_peak": true,
+    "baseline_registry_identity_resolved": false
+  },
+  "paired_archive_sha256": "09fe4006ccf91e47da21de04153c940253334a248b6d9feda7ada5b145e811b8"
+}

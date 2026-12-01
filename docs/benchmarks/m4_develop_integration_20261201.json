@@ -1,0 +1,51 @@
+{
+  "status": "PASS_LOCAL_PRE_MERGE",
+  "baseDevelop": "c1fbf5310380fa5bbaacb10df7d3d0cf3f0d9550",
+  "testedCodeCommit": "e2734a6fb12b426bbce415241105d4a5bd4643ae",
+  "sources": {
+    "feat/m4-resnet34-a-rollout": [
+      "678dc860c0471a59fe695a0e2274de2ca10dce1f",
+      "0b1c14523a9540c34fa2a9d5f5f559afa5e39810"
+    ],
+    "fix/m4-remove-retired-ai": [
+      "6f0e85f73003a365378be5430a96c0d8bba97325",
+      "445cbdd62fe475e76a7f84c59bb10d78e1b751aa"
+    ]
+  },
+  "method": "Cherry-pick -x only four M4 commits, then merge integration branch into develop; excluded 38 unrelated M1 Sprint7 commits",
+  "conflictResolution": "Preserved develop BoundedSemaphore admission; selected APTOS env keys; removed retired HRF files",
+  "extraFix": "Optional CNN test imports use pytest.importorskip, matching baseline CI without torch",
+  "checks": {
+    "pythonPassed": 282,
+    "pythonSkipped": 3,
+    "dotnet": {
+      "worker": {
+        "total": 43,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 5
+      },
+      "analysis-api": {
+        "total": 513,
+        "passed": 485,
+        "failed": 0,
+        "skipped": 28
+      }
+    },
+    "webPassed": 565,
+    "webSkipped": 5,
+    "storedRestReplayPassed": 2,
+    "browserM5SyntheticPassed": 18,
+    "browserM6FourRoleSyntheticPassed": 4,
+    "productionBuild": "PASS",
+    "openapiSync": "PASS",
+    "lint": "PASS_WITH_WARNINGS",
+    "optionalCnnBaselineCollection": "PASS_267_TESTS",
+    "installedNodePackagesMatchTargetLock": true
+  },
+  "limitations": [
+    "Git integration only; existing TEST image deployment kept unchanged",
+    "No new clinical, Iowa, resource or security certification",
+    "PostgreSQL/external-service integration tests skipped where fixtures absent; 22 browser E2E tests use explicit synthetic routed APIs"
+  ]
+}
