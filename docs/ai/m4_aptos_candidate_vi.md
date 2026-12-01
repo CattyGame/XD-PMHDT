@@ -1,3 +1,5 @@
+> **Đã thay thế ngày 01/12/2026:** đây là hồ sơ triển khai/thử nghiệm lịch sử. Mock và ResNet34 HRF đã được gỡ khỏi runtime; không dùng hướng dẫn rollback HRF bên dưới. Xem [cấu hình hiện hành](../ai/resnet34_a_only.md).
+
 # APTOS A: so sánh baseline và tích hợp nghiên cứu có rollback
 
 Nhánh đồng bộ hiện hành `feat/m4-resnet34-a-rollout`; nguồn tích hợp M4 từ `feat/m4-resnet34-aptos-candidate`. Sau ba gate phần mềm ngày28/11/2026, A được chọn làm mặc định **trong cấu hình tích hợp nghiên cứu** `compose.research-integrated.yaml`; không sửa RRWNet/AVR và không đóng gate SCRUM-373. Không DR không đồng nghĩa mắt khỏe hay nguy cơ thấp. Sau đồng bộ 30/11, code mặc định A khi thiếu selector; HRF chỉ qua lựa chọn rollback rõ ràng. Các deployment/nhánh chưa nhận thay đổi không tự chuyển sang A.

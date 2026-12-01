@@ -224,7 +224,7 @@ def acceptance(image, artifacts, output, inspire_root=None,soak_seconds=0,dr_che
         dr_arguments=[]
         if dr_checkpoint is not None:
             dr_arguments=['--mount',f'type=bind,source={dr_checkpoint.resolve().as_posix()},target=/dr/model.pt,readonly',
-                '-e','AURA_DR_CNN_CHECKPOINT=/dr/model.pt','-e','AURA_DR_CNN_SHA256='+hashlib.sha256(dr_checkpoint.read_bytes()).hexdigest()]
+                '-e','AURA_DR_APTOS_CHECKPOINT=/dr/model.pt','-e','AURA_DR_APTOS_SHA256='+hashlib.sha256(dr_checkpoint.read_bytes()).hexdigest()]
         docker('run', '--detach', '--name', name, '--label', 'aura.acceptance=s373', '--cpus', '4', '--memory', '2g',
                '--pids-limit', '128', '--read-only', '--tmpfs', '/tmp:rw,size=128m', '--publish', f'127.0.0.1:{port}:8000',
                '--mount', f'type=bind,source={artifacts.resolve().as_posix()},target=/models,readonly',

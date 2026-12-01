@@ -9,6 +9,8 @@ from PIL import Image
 from fastapi.testclient import TestClient
 
 from app.main import app
+from tests.test_frangi_sprint4 import configured_frangi_v13_env, s4_rsa_keypair, s4_bearer_headers
+from tests.test_frangi_sprint3 import make_synthetic_fundus_png_b64
 from app.schemas import (
     AnalysisMode,
     AnalysisRequest,
@@ -153,45 +155,46 @@ def test_runtime_openapi_schema_matches_contract():
         assert s in schemas, f"Missing schema {s} in runtime OpenAPI"
 
 
-def test_api_real_calls_conform_to_error_and_response_schemas(monkeypatch):
-    monkeypatch.setenv("AURA_RUNTIME_MODE", "TEST")
-    monkeypatch.setenv("AURA_AI_ENGINE", "mock")
-    monkeypatch.setenv("AURA_ALLOW_MOCK", "true")
-    valid_b64 = create_tiny_png_base64()
+def test_api_real_calls_conform_to_error_and_response_schemas(configured_frangi_v13_env, s4_bearer_headers):
+    valid_b64 = make_synthetic_fundus_png_b64()
+    request_id = '58685092-7782-5bb6-b147-1b73c6047edd'
+
+    def post(body):
+        return client.post('/api/v1/analyze', json=body, headers=s4_bearer_headers)
 
     # 1. Success 200 conforms to AnalysisResponse
     ok_payload = {
-        "request_id": "req_verify_200",
+        "request_id": request_id,
         "image_base64": valid_b64,
         "modality": "FUNDUS",
         "mode": "retina_vessels",
     }
-    resp = client.post("/api/v1/analyze", json=ok_payload)
+    resp = post(ok_payload)
     assert resp.status_code == 200
     analysis_obj = AnalysisResponse(**resp.json())
-    assert analysis_obj.status == AnalysisStatus.SUCCESS
-    assert analysis_obj.is_mock is True
+    assert analysis_obj.status in (AnalysisStatus.SUCCESS, AnalysisStatus.WARNING)
+    assert analysis_obj.is_mock is False
 
     # 2. 400 Bad Request conforms to ErrorResponse
-    bad_img_resp = client.post("/api/v1/analyze", json={"request_id": "req_400", "image_base64": ""})
+    bad_img_resp = post({"request_id": request_id, "image_base64": ""})
     assert bad_img_resp.status_code == 400
     err_400 = ErrorResponse(**bad_img_resp.json())
     assert err_400.error_code == "INVALID_IMAGE_PAYLOAD"
 
     # 3. 422 Unsupported Modality conforms to ErrorResponse
-    oct_resp = client.post("/api/v1/analyze", json={"request_id": "req_422", "image_base64": valid_b64, "modality": "OCT"})
+    oct_resp = post({"request_id": request_id, "image_base64": valid_b64, "modality": "OCT"})
     assert oct_resp.status_code == 422
     err_422_oct = ErrorResponse(**oct_resp.json())
     assert err_422_oct.error_code == "UNSUPPORTED_MODALITY"
 
     # 4. 422 Unsupported Mode conforms to ErrorResponse
-    mode_resp = client.post("/api/v1/analyze", json={"request_id": "req_422_mode", "image_base64": valid_b64, "mode": "iris_biometrics"})
+    mode_resp = post({"request_id": request_id, "image_base64": valid_b64, "mode": "iris_biometrics"})
     assert mode_resp.status_code == 422
     err_422_mode = ErrorResponse(**mode_resp.json())
     assert err_422_mode.error_code == "UNSUPPORTED_MODE"
 
     # 5. 422 Schema Validation Error conforms to ErrorResponse
-    invalid_schema_resp = client.post("/api/v1/analyze", json={"mode": "retina_vessels"})
+    invalid_schema_resp = post({"mode": "retina_vessels"})
     assert invalid_schema_resp.status_code == 422
     err_schema = ErrorResponse(**invalid_schema_resp.json())
     assert err_schema.error_code == "SCHEMA_VALIDATION_ERROR"

@@ -3,7 +3,7 @@
 > **Mã đề tài**: `SP26SE025`  
 > **Dự án**: AURA (Automated Retinal Vascular Health Screening Platform)  
 > **Repository**: `XD-PMHDT` · **Jira Project**: `SCRUM`  
-> **Cấu hình AI nghiên cứu hiện hành (01/12/2026)**: ResNet34 APTOS A là mặc định DR/Không DR; RRWNet RITE hiện hành được giữ nguyên. [Hồ sơ triển khai và rollback](docs/development/resnet34_a_rollout_20261130.md). Các báo cáo Sprint/registry cũ là snapshot lịch sử, không xác định model đang được phục vụ.
+> **Cấu hình AI nghiên cứu hiện hành (01/12/2026)**: ResNet34 APTOS A là mặc định DR/Không DR; RRWNet RITE hiện hành được giữ nguyên. Đã gỡ đường chạy AI mock và ResNet34 HRF; chỉ giữ ResNet34 A cho DR. [Cấu hình AI hiện hành](docs/ai/resnet34_a_only.md). Các báo cáo Sprint/registry cũ là snapshot lịch sử, không xác định model đang được phục vụ.
 
 ---
 

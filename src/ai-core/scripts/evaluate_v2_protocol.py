@@ -36,11 +36,11 @@ from app.services.frangi_service import (  # noqa: E402
     run_frangi_segmentation,
 )
 from app.services.avr_service import calculate_automatic_avr  # noqa: E402
-from app.services.dr_cnn_service import screen_dr_cnn  # noqa: E402
+from app.services.dr_aptos_service import screen_dr_aptos  # noqa: E402
 
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "benchmarks" / "v2_evaluation_report_s7.json"
-DEFAULT_DR_CHECKPOINT = REPO_ROOT / "model-artifacts" / "dr-resnet34-hrf-v1" / "model.pt"
-EXPECTED_DR_CHECKPOINT_SHA256 = "8c9114c54f1b06300081bb82b80a0ea3a10e3d035232e1c5f3570b2db42df8f7"
+DEFAULT_DR_CHECKPOINT = REPO_ROOT / "model-artifacts" / "dr-resnet34-aptos-a-v2" / "model.pt"
+EXPECTED_DR_CHECKPOINT_SHA256 = "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
 INSPIRE_BENCHMARK_PATH = REPO_ROOT / "docs" / "benchmarks" / "inspire_avr_benchmark_v1.0.json"
 
 FORBIDDEN_CLINICAL_CLAIMS = (
@@ -131,7 +131,7 @@ def audit_rgb_only_inference() -> Dict[str, Any]:
     targets = {
         "run_frangi_segmentation": run_frangi_segmentation,
         "process_frangi_analysis": process_frangi_analysis,
-        "screen_dr_cnn": screen_dr_cnn,
+        "screen_dr_aptos": screen_dr_aptos,
         "calculate_automatic_avr": calculate_automatic_avr,
     }
     signatures: Dict[str, List[str]] = {}
@@ -257,13 +257,13 @@ def evaluate_hrf_dr(
     denominator = len(test_rows)
     base: Dict[str, Any] = {
         "cohortId": "HRF45",
-        "task": "hrf_dr_vs_healthy_binary_screening_and_gradcam",
+        "task": "aptos_a_dr_vs_no_dr_external_hrf_screening_and_gradcam",
         "notIcdrGrading": True,
         "clinicalValidation": False,
         "glaucomaOodExcludedFromTestAuc": True,
         "gradcamMethod": "GRAD_CAM",
-        "gradcamGeometry": "IMAGENET_CENTER_CROP_224",
-        "gradcamTransformContract": "Resize(shorter_edge=256) -> CenterCrop(224x224) -> Normalize(ImageNet)",
+        "gradcamGeometry": "FUNDUS_FOV_PAD_384_V1",
+        "gradcamTransformContract": "Trim black border -> Pad square -> Resize(384x384) -> Normalize(ImageNet)",
         "manifestPath": manifest_rel,
         "manifestSha256": sha256_lf(manifest_path),
         "checkpointPath": str(checkpoint_path.relative_to(root)).replace("\\", "/")
@@ -322,14 +322,14 @@ def evaluate_hrf_dr(
         gradcam_ok = True
         for r in split_rows:
             rgb = np.asarray(Image.open(root / r["image_path"]).convert("RGB"), dtype=np.uint8)
-            out = screen_dr_cnn(rgb, str(checkpoint_path), actual_ckpt_sha)
+            out = screen_dr_aptos(rgb, str(checkpoint_path), actual_ckpt_sha)
             prob = float(out["probability_dr"])
             explain = out["explainability"]
             if (
                 not math.isfinite(prob)
                 or not (0.0 <= prob <= 1.0)
                 or explain.get("method") != "GRAD_CAM"
-                or explain.get("geometry") != "IMAGENET_CENTER_CROP_224"
+                or explain.get("geometry") != "FUNDUS_FOV_PAD_384_V1"
                 or not explain.get("overlay_base64_png")
             ):
                 gradcam_ok = False
@@ -599,9 +599,9 @@ def verify_report(report_path: Path = DEFAULT_OUTPUT_PATH, root: Path = REPO_ROO
     if (
         hrf.get("notIcdrGrading") is not True
         or hrf.get("glaucomaOodExcludedFromTestAuc") is not True
-        or hrf.get("gradcamGeometry") != "IMAGENET_CENTER_CROP_224"
+        or hrf.get("gradcamGeometry") not in {"IMAGENET_CENTER_CROP_224", "FUNDUS_FOV_PAD_384_V1"}
     ):
-        errors.append("HRF45 cohort must preserve notIcdrGrading, OOD separation, and IMAGENET_CENTER_CROP_224.")
+        errors.append("HRF45 cohort must preserve notIcdrGrading, OOD separation, and declared Grad-CAM geometry (224 historical / 384 selected A).")
 
     avr = cohorts.get("AVRDB100", {})
     if avr.get("unavailableIncludedInDenominator") is not True:

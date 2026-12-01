@@ -5,7 +5,7 @@ import uuid
 from PIL import Image
 from fastapi.testclient import TestClient
 
-from app.main import app, is_explicit_mock_mode
+from app.main import app
 from app.schemas.analysis import AnalysisRequest
 from app.services.frangi_service import FrangiRuntimeConfig, LowQualityImageError, process_frangi_analysis
 
@@ -22,7 +22,6 @@ def isolated_environment(monkeypatch):
 
 
 def test_missing_engine_and_key_never_enable_mock(isolated_environment):
-    assert is_explicit_mock_mode() is False
     with TestClient(app) as client:
         assert client.get("/ready").status_code == 503
         response = client.post("/api/v1/analyze", json={})
@@ -35,7 +34,6 @@ def test_mock_is_blocked_outside_explicit_test_or_demo(isolated_environment, mod
     isolated_environment.setenv("AURA_AI_ENGINE", "mock")
     isolated_environment.setenv("AURA_ALLOW_MOCK", "true")
     isolated_environment.setenv("AURA_RUNTIME_MODE", mode)
-    assert is_explicit_mock_mode() is False
     with TestClient(app) as client:
         response = client.post("/api/v1/analyze", json={})
         assert response.status_code == 503
@@ -46,17 +44,16 @@ def test_test_environment_alone_does_not_bypass_auth(isolated_environment, allow
     isolated_environment.setenv("AURA_AI_ENGINE", "mock")
     isolated_environment.setenv("AURA_ALLOW_MOCK", allow)
     isolated_environment.setenv("AURA_RUNTIME_MODE", "TEST")
-    assert is_explicit_mock_mode() is False
 
 
-def test_mock_requires_all_three_explicit_settings(isolated_environment):
+def test_retired_mock_settings_remain_blocked(isolated_environment):
     isolated_environment.setenv("AURA_AI_ENGINE", "mock")
     isolated_environment.setenv("AURA_ALLOW_MOCK", "true")
     isolated_environment.setenv("AURA_RUNTIME_MODE", "TEST")
-    assert is_explicit_mock_mode() is True
-    # Mock is never healthy for production readiness even when test inference is enabled.
+    # Even legacy TEST settings cannot enable retired inference.
     with TestClient(app) as client:
         assert client.get("/ready").status_code == 503
+        assert client.post("/api/v1/analyze", json={}).status_code == 503
 
 
 def test_runtime_version_and_capabilities_are_truthful():
@@ -85,8 +82,9 @@ def test_real_pipeline_black_image_abstains_before_segmentation_or_risk(monkeypa
 def test_oct_modality_canonical_rejection_code(monkeypatch):
     """Verify SCRUM-352 canonical boundary: modality='OCT' fails with 422 UNSUPPORTED_MODALITY."""
     monkeypatch.setenv("AURA_RUNTIME_MODE", "TEST")
-    monkeypatch.setenv("AURA_AI_ENGINE", "mock")
-    monkeypatch.setenv("AURA_ALLOW_MOCK", "true")
+    from app.main import verify_runtime_and_auth
+    app.dependency_overrides[verify_runtime_and_auth] = lambda: FrangiRuntimeConfig()
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
 
     buffer = io.BytesIO()
     Image.new("RGB", (64, 48), color=(80, 40, 20)).save(buffer, format="PNG")
@@ -106,6 +104,7 @@ def test_oct_modality_canonical_rejection_code(monkeypatch):
         assert payload["error_code"] == "UNSUPPORTED_MODALITY"
         assert "OCT" in payload["message"]
         assert "FUNDUS" in payload["details"]["supported_modalities"]
+    app.dependency_overrides.clear()
 
 
 def test_service_jwt_fails_closed_when_auth_configured(monkeypatch):

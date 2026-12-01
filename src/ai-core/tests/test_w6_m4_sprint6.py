@@ -90,7 +90,7 @@ def _base_response_payload() -> Dict[str, Any]:
         "is_mock": False,
         "risk_available": False,
         "model_version": "frangi-v0.2",
-        "config_version": "s3-frangi-1.0.0-integrated-research-v1",
+        "config_version": "s3-frangi-1.0.0-integrated-research-aptos-a-v1",
         "threshold_version": "frangi-threshold-0.02-v1",
         "processing_time_ms": 12.5,
         "image_info": {"width": 160, "height": 160, "channels": 3, "eye_side": "unknown", "modality": "FUNDUS"},
@@ -109,10 +109,10 @@ def _base_response_payload() -> Dict[str, Any]:
             },
             "dr": {
                 "probability_dr": 0.61,
-                "model_version": "resnet34-hrf-v1",
+                "model_version": "resnet34-aptos-test",
                 "checkpoint_sha256": "b" * 64,
                 "gradcam_method": "GRAD_CAM",
-                "gradcam_geometry": "IMAGENET_CENTER_CROP_224",
+                "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1",
             },
         },
         "warnings": [{"code": "AVR_UNAVAILABLE", "message": "AVR unavailable"}],
@@ -131,8 +131,8 @@ def _fake_artifact_files(tmp_path: Path, monkeypatch) -> tuple[str, str]:
     monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
     monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
     monkeypatch.setenv("AURA_AVR_MODEL_SHA256", avr_sha)
-    monkeypatch.setenv("AURA_DR_CNN_CHECKPOINT", str(dr_file))
-    monkeypatch.setenv("AURA_DR_CNN_SHA256", dr_sha)
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", dr_sha)
     return avr_sha, dr_sha
 
 
@@ -194,14 +194,14 @@ def test_w6_m4_01_integrated_avr_unavailable_preserves_independent_dr_output(tmp
         "D",
         (),
         {
-            "screen_dr_cnn": staticmethod(
+            "screen_dr_aptos": staticmethod(
                 lambda rgb, p, s: {
                     "probability_dr": 0.73,
-                    "model_version": "resnet34-hrf-v1",
+                    "model_version": "resnet34-aptos-test",
                     "checkpoint_sha256": dr_sha,
                     "explainability": {
                         "method": "GRAD_CAM",
-                        "geometry": "IMAGENET_CENTER_CROP_224",
+                        "geometry": "FUNDUS_FOV_PAD_384_V1",
                         "overlay_base64_png": TINY_PNG_B64,
                     },
                 }
@@ -210,7 +210,7 @@ def test_w6_m4_01_integrated_avr_unavailable_preserves_independent_dr_output(tmp
     )
     monkeypatch.setitem(sys.modules, "app.services.avr_model", fake_avr_mod)
     monkeypatch.setitem(sys.modules, "app.services.avr_service", fake_avr_svc)
-    monkeypatch.setitem(sys.modules, "app.services.dr_cnn_service", fake_dr_svc)
+    monkeypatch.setitem(sys.modules, "app.services.dr_aptos_service", fake_dr_svc)
 
     cfg = resolve_active_frangi_config()
     req = AnalysisRequest(request_id=str(uuid.uuid4()), image_base64=make_synthetic_fundus_png_b64())
@@ -225,7 +225,7 @@ def test_w6_m4_01_integrated_avr_unavailable_preserves_independent_dr_output(tmp
     assert resp.research.avr.avr is None
     assert resp.research.avr.unavailable_reason == "INSUFFICIENT_SIX_VESSEL_SETS"
     assert resp.research.dr.probability_dr == pytest.approx(0.73)
-    assert resp.research.dr.gradcam_geometry == "IMAGENET_CENTER_CROP_224"
+    assert resp.research.dr.gradcam_geometry == "FUNDUS_FOV_PAD_384_V1"
     warning_codes = {w.code for w in resp.warnings}
     assert {"AVR_UNAVAILABLE", "RESEARCH_RESULTS"} <= warning_codes
 
@@ -601,8 +601,8 @@ def test_w6_m4_f1_integrated_smoke_and_ready_reject_corrupt_or_wrong_arch_artifa
     monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
     monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
     monkeypatch.setenv("AURA_AVR_MODEL_SHA256", hashlib.sha256(avr_file.read_bytes()).hexdigest())
-    monkeypatch.setenv("AURA_DR_CNN_CHECKPOINT", str(dr_file))
-    monkeypatch.setenv("AURA_DR_CNN_SHA256", hashlib.sha256(dr_file.read_bytes()).hexdigest())
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", hashlib.sha256(dr_file.read_bytes()).hexdigest())
     monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
     monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
     monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
@@ -654,7 +654,7 @@ def test_w6_m4_f1_integrated_smoke_and_ready_reject_corrupt_or_wrong_arch_artifa
             {
                 "request_id": request.request_id,
                 "model_version": config.model_version,
-                "config_version": f"{config.config_version}-integrated-research-v1",
+                "config_version": f"{config.config_version}-integrated-research-aptos-a-v1",
                 "threshold_version": config.threshold_version,
                 "risk_available": False,
                 "risk_assessment": None,
@@ -679,7 +679,7 @@ def test_w6_m4_f1_integrated_smoke_and_ready_reject_corrupt_or_wrong_arch_artifa
                         "model_version": "resnet34-test",
                         "checkpoint_sha256": hashlib.sha256(dr_file.read_bytes()).hexdigest(),
                         "gradcam_method": "GRAD_CAM",
-                        "gradcam_geometry": "IMAGENET_CENTER_CROP_224",
+                        "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1",
                     },
                 },
             }
@@ -778,8 +778,8 @@ def test_w6_m4_r2_readiness_respects_cnn_slot_and_caches_warm_by_snapshot(monkey
     monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
     monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
     monkeypatch.setenv("AURA_AVR_MODEL_SHA256", avr_sha)
-    monkeypatch.setenv("AURA_DR_CNN_CHECKPOINT", str(dr_file))
-    monkeypatch.setenv("AURA_DR_CNN_SHA256", dr_sha)
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", dr_sha)
     monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
     monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
     monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
@@ -795,7 +795,7 @@ def test_w6_m4_r2_readiness_respects_cnn_slot_and_caches_warm_by_snapshot(monkey
             {
                 "request_id": request.request_id,
                 "model_version": config.model_version,
-                "config_version": f"{config.config_version}-integrated-research-v1",
+                "config_version": f"{config.config_version}-integrated-research-aptos-a-v1",
                 "threshold_version": config.threshold_version,
                 "risk_available": False,
                 "risk_assessment": None,
@@ -820,7 +820,7 @@ def test_w6_m4_r2_readiness_respects_cnn_slot_and_caches_warm_by_snapshot(monkey
                         "model_version": "resnet34-test",
                         "checkpoint_sha256": dr_sha,
                         "gradcam_method": "GRAD_CAM",
-                        "gradcam_geometry": "IMAGENET_CENTER_CROP_224",
+                        "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1",
                     },
                 },
             }
@@ -908,8 +908,8 @@ def test_w6_m4_r3_01_replay_does_not_mark_warm_cache_for_unverified_artifacts(mo
     monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
     monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
     monkeypatch.setenv("AURA_AVR_MODEL_SHA256", hashlib.sha256(avr_file.read_bytes()).hexdigest())
-    monkeypatch.setenv("AURA_DR_CNN_CHECKPOINT", str(dr_file))
-    monkeypatch.setenv("AURA_DR_CNN_SHA256", hashlib.sha256(dr_file.read_bytes()).hexdigest())
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", hashlib.sha256(dr_file.read_bytes()).hexdigest())
 
     reg2 = RuntimeManifestRegistry(state_path=state_file)
     monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", reg2)

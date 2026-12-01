@@ -1,4 +1,4 @@
-"""Opt-in APTOS A research inference; independent of the legacy HRF224 contract."""
+"""Selected ResNet34 A inference with verified APTOS preprocessing and Grad-CAM."""
 from functools import lru_cache
 from copy import deepcopy
 import hashlib
@@ -8,10 +8,25 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .dr_cnn_service import gradient_cam
 from .dr_screening_service import render_saliency_overlay_b64
 
 GEOMETRY = 'FUNDUS_FOV_PAD_384_V1'
+
+
+def gradient_cam(model, tensor):
+    import torch
+
+    activations = []
+    hook = model.layer4.register_forward_hook(lambda _m, _i, output: activations.append(output))
+    try:
+        with torch.enable_grad():
+            logits = model(tensor.requires_grad_(True))
+            gradients = torch.autograd.grad(logits[0, 0], activations[0])[0]
+            cam = (gradients.mean(dim=(2, 3), keepdim=True) * activations[0]).sum(dim=1).relu()[0]
+            cam = cam / cam.max().clamp_min(1e-12)
+        return float(torch.sigmoid(logits[0, 0]).detach()), cam.detach().cpu().numpy()
+    finally:
+        hook.remove()
 
 
 def prepare_aptos_image(rgb):

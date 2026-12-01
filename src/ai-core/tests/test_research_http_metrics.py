@@ -17,8 +17,8 @@ def payload():
 
 
 def test_research_requires_auth_and_explicit_artifact(configured_frangi_v13_env, s4_bearer_headers, monkeypatch):
-    monkeypatch.delenv('AURA_DR_CNN_CHECKPOINT', raising=False)
-    monkeypatch.delenv('AURA_DR_CNN_SHA256', raising=False)
+    monkeypatch.delenv('AURA_DR_APTOS_CHECKPOINT', raising=False)
+    monkeypatch.delenv('AURA_DR_APTOS_SHA256', raising=False)
     with TestClient(app) as client:
         assert client.post('/api/v1/research/dr-screening', json=payload()).status_code == 401
         response = client.post('/api/v1/research/dr-screening', json=payload(), headers={**s4_bearer_headers, 'X-Correlation-Id': 'cnn-unavailable'})
@@ -27,9 +27,9 @@ def test_research_requires_auth_and_explicit_artifact(configured_frangi_v13_env,
 
 
 def test_research_quality_gate_and_real_service_dispatch(configured_frangi_v13_env, s4_bearer_headers, monkeypatch):
-    monkeypatch.setenv('AURA_DR_CNN_CHECKPOINT', 'verified.pt')
-    monkeypatch.setenv('AURA_DR_CNN_SHA256', 'a' * 64)
-    with TestClient(app) as client, patch('app.services.dr_cnn_service.screen_dr_cnn', return_value={'status': 'RESEARCH_ONLY', 'risk_available': False}) as service:
+    monkeypatch.setenv('AURA_DR_APTOS_CHECKPOINT', 'verified.pt')
+    monkeypatch.setenv('AURA_DR_APTOS_SHA256', 'a' * 64)
+    with TestClient(app) as client, patch('app.services.dr_aptos_service.screen_dr_aptos', return_value={'status': 'RESEARCH_ONLY', 'risk_available': False}) as service:
         response = client.post('/api/v1/research/dr-screening', json=payload(), headers=s4_bearer_headers)
         assert response.status_code == 200
         service.assert_called_once()
@@ -61,8 +61,8 @@ def test_metrics_count_actual_requests_and_bound_unknown_paths():
 
 
 def test_research_admission_rejects_busy_before_decoding(configured_frangi_v13_env, s4_bearer_headers, monkeypatch):
-    monkeypatch.setenv('AURA_DR_CNN_CHECKPOINT', 'verified.pt')
-    monkeypatch.setenv('AURA_DR_CNN_SHA256', 'a' * 64)
+    monkeypatch.setenv('AURA_DR_APTOS_CHECKPOINT', 'verified.pt')
+    monkeypatch.setenv('AURA_DR_APTOS_SHA256', 'a' * 64)
     assert CNN_SLOT.acquire(blocking=False)
     try:
         with TestClient(app) as client, patch('app.main.decode_and_validate_fundus_image') as decode:

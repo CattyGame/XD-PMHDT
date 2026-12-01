@@ -56,8 +56,8 @@ from tests.test_frangi_sprint3 import (  # noqa: E402
 )
 
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "benchmarks" / "w7_latency_ram_profile_v1.0.json"
-DEFAULT_DR_CHECKPOINT = REPO_ROOT / "model-artifacts" / "dr-resnet34-hrf-v1" / "model.pt"
-EXPECTED_DR_CHECKPOINT_SHA256 = "8c9114c54f1b06300081bb82b80a0ea3a10e3d035232e1c5f3570b2db42df8f7"
+DEFAULT_DR_CHECKPOINT = REPO_ROOT / "model-artifacts" / "dr-resnet34-aptos-a-v2" / "model.pt"
+EXPECTED_DR_CHECKPOINT_SHA256 = "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
 SRS_HARD_SLA_P95_MS = 20000.0
 STRETCH_TARGET_P95_MS = 1500.0
 
@@ -272,7 +272,7 @@ def benchmark_dr_cnn_optional(root: Path = REPO_ROOT, checkpoint: Path = DEFAULT
         }
     try:
         import torch  # noqa: F401
-        from app.services.dr_cnn_service import _load_verified_dr_model, screen_dr_cnn
+        from app.services.dr_aptos_service import _load_verified_aptos_model, screen_dr_aptos
     except ImportError as exc:
         return {
             "status": "NOT_TESTED_MISSING_TORCH",
@@ -287,12 +287,12 @@ def benchmark_dr_cnn_optional(root: Path = REPO_ROOT, checkpoint: Path = DEFAULT
         }
 
     rgb = np.asarray(Image.open(hrf_sample).convert("RGB"), dtype=np.uint8)
-    _load_verified_dr_model.cache_clear()
+    _load_verified_aptos_model.cache_clear()
     gc.collect()
     rss_before = current_rss_mb()
 
     t0 = time.perf_counter()
-    cold_out = screen_dr_cnn(rgb, str(checkpoint), actual_sha)
+    cold_out = screen_dr_aptos(rgb, str(checkpoint), actual_sha)
     cold_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     cold_heat = np.asarray(cold_out["explainability"]["heatmap"], dtype=np.float64).ravel()
 
@@ -301,7 +301,7 @@ def benchmark_dr_cnn_optional(root: Path = REPO_ROOT, checkpoint: Path = DEFAULT
     min_gradcam_cos = 1.0
     for _ in range(3):
         ts = time.perf_counter()
-        out = screen_dr_cnn(rgb, str(checkpoint), actual_sha)
+        out = screen_dr_aptos(rgb, str(checkpoint), actual_sha)
         warm_latencies.append(round((time.perf_counter() - ts) * 1000.0, 2))
         warm_probs.append(float(out["probability_dr"]))
         heat = np.asarray(out["explainability"]["heatmap"], dtype=np.float64).ravel()

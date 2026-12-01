@@ -8,7 +8,7 @@ info:
     trong config/ai-frangi.yaml và xác thực RS256 Service JWT fail-closed.
     Mặc định phân vùng không đánh giá rủi ro (risk_available=false,
     risk_assessment=null, status=WARNING kèm RISK_UNAVAILABLE).
-    WARNING có kết quả hợp lệ không tự đồng nghĩa LOW_QUALITY. Cấu hình1.3 có thể bật chỉ báo hình thái heuristic density/tortuosity với disclaimer; không phải CNN, Grad-CAM hoặc phép đo AVR. Mock chỉ bật bằng AURA_AI_ENGINE=mock, AURA_ALLOW_MOCK=true, AURA_RUNTIME_MODE=TEST/DEMO; thiếu key không tự bật mock.
+    WARNING có kết quả hợp lệ không tự đồng nghĩa LOW_QUALITY. Cấu hình1.3 có thể bật chỉ báo hình thái heuristic density/tortuosity với disclaimer; không phải CNN, Grad-CAM hoặc phép đo AVR. Mock inference đã được gỡ bỏ; cấu hình mock cũ bị từ chối và thiếu key không bỏ qua xác thực.
   version: 1.4.0
   contact:
     name: Dao Duy Quan (M4 Lead)
@@ -349,10 +349,10 @@ paths:
     post:
       tags:
       - Research
-      summary: Selected binary ResNet34 (APTOS A default, explicit HRF rollback); not
+      summary: Selected binary ResNet34 (APTOS A default and only DR model); not
         clinical grading
-      description: Uses the selected DR profile. APTOS A is the default; hrf is explicit
-        rollback. Missing or invalid artifacts fail closed, never fall back to legacy/mock.
+      description: Uses only the selected APTOS A profile. Retired HRF and mock inference
+        are unavailable. Missing or invalid artifacts fail closed.
         NO_DR is not healthy or low clinical risk.
       operationId: research_dr_screening_api_v1_research_dr_screening_post
       security:

@@ -137,14 +137,11 @@ def test_candidate_optional_path_preserves_legacy_geometry_contract():
     assert '/api/v1/research/dr-candidate' in app.openapi()['paths']
 
 
-def test_exported_candidate_and_baseline_http_rollback(configured_frangi_v13_env,s4_bearer_headers,monkeypatch):
+def test_exported_a_serves_both_dr_endpoints(configured_frangi_v13_env,s4_bearer_headers,monkeypatch):
     candidate=Path(os.getenv('AURA_TEST_APTOS_ARTIFACT','missing-artifact'))
-    baseline=Path(os.getenv('AURA_TEST_HRF_ARTIFACT','missing-artifact'))
-    if not candidate.is_file() or not baseline.is_file():pytest.skip('Optional actual exported artifacts are not configured.')
+    if not candidate.is_file():pytest.skip('Optional actual exported A artifact is not configured.')
     candidate_sha=hashlib.sha256(candidate.read_bytes()).hexdigest()
-    baseline_sha=hashlib.sha256(baseline.read_bytes()).hexdigest()
     assert candidate_sha=='25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494'
-    monkeypatch.setenv('AURA_DR_CNN_CHECKPOINT',str(baseline));monkeypatch.setenv('AURA_DR_CNN_SHA256',baseline_sha)
     monkeypatch.setenv('AURA_DR_APTOS_CHECKPOINT',str(candidate));monkeypatch.setenv('AURA_DR_APTOS_SHA256',candidate_sha)
     monkeypatch.delenv('AURA_DR_APTOS_CANDIDATE_ENABLED',raising=False)
     torch.set_num_threads(2)
@@ -163,4 +160,4 @@ def test_exported_candidate_and_baseline_http_rollback(configured_frangi_v13_env
         assert after.status_code==200
         assert before.json()['probability_dr']==after.json()['probability_dr']
         assert before.json()['model_version']==after.json()['model_version']
-        assert after.json()['checkpoint_sha256']==baseline_sha
+        assert after.json()['checkpoint_sha256']==candidate_sha

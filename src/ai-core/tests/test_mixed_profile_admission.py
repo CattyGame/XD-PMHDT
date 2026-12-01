@@ -38,7 +38,7 @@ def test_research_profile_frangi_shares_the_cnn_slot_and_releases_on_error(monke
 
 def test_baseline_without_research_does_not_serialize_frangi(monkeypatch):
     monkeypatch.setenv('AURA_AI_ENGINE','frangi')
-    for key in ('AURA_AVR_MODEL_PATH','AURA_AVR_MODEL_SHA256','AURA_DR_CNN_CHECKPOINT','AURA_DR_CNN_SHA256'):
+    for key in ('AURA_AVR_MODEL_PATH','AURA_AVR_MODEL_SHA256','AURA_DR_APTOS_CHECKPOINT','AURA_DR_APTOS_SHA256'):
         monkeypatch.delenv(key,raising=False)
     monkeypatch.setattr(main,'process_frangi_analysis',lambda *args,**kwargs:'BASELINE')
     with main.CNN_SLOT:

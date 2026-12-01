@@ -1,3 +1,5 @@
+> **Đã thay thế ngày 01/12/2026:** hồ sơ lịch sử; mock và ResNet34 HRF đã được gỡ khỏi runtime. Xem [cấu hình hiện hành](../ai/resnet34_a_only.md).
+
 # ResNet34 A rollout — 30/11/2026
 
 User decision: use the verified APTOS A checkpoint as the system DR default, retain HRF for explicit rollback. This extends the approved M4 integration (69a481d, efcc8b0, 143574f) into the M1 integration branch and deployment. It does not promote RRWNet V4 or claim clinical approval.
