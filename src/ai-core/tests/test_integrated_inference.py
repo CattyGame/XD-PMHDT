@@ -174,9 +174,9 @@ def test_aptos_profile_preserves_geometry_and_null_avr(pipeline, monkeypatch):
     assert '384' in result.limitations and all('224' not in w.message for w in result.warnings)
     payload = result.model_dump(mode='json')
     root = Path(__file__).resolve().parents[3] / 'contracts'
-    jsonschema.validate(payload, json.loads((root/'ai-response-1.4.schema.json').read_text()))
+    jsonschema.validate(payload, json.loads((root/'ai-response-1.4.schema.json').read_text(encoding='utf-8')))
     with pytest.raises(jsonschema.ValidationError):
-        jsonschema.validate(payload, json.loads((root/'ai-response-1.3.schema.json').read_text()))
+        jsonschema.validate(payload, json.loads((root/'ai-response-1.3.schema.json').read_text(encoding='utf-8')))
 
 
 def test_unknown_integrated_dr_profile_fails_closed(pipeline, monkeypatch):

@@ -142,10 +142,57 @@ def client():
 # ==============================================================================
 
 
+def test_vectorized_frangi_mask_equivalence_zero_pixel_drift():
+    """Pure correctness parity test (independent of host CPU contention/timing)."""
+    with MANIFEST_CSV.open(encoding="utf-8-sig", newline="") as f:
+        test_rows = [r for r in csv.DictReader(f) if r["split"] == "test"]
+    assert len(test_rows) == 6
+
+    cfg = load_frangi_config(AI_CORE_DIR / "config" / "ai-frangi-v1.3.yaml")
+    img_path = CHASE_RAW_DIR / Path(test_rows[0]["image"]).name
+    assert img_path.is_file(), f"Missing CHASE_DB1 test image: {img_path}"
+    with Image.open(img_path) as pil_img:
+        rgb = np.asarray(pil_img.convert("RGB"), dtype=np.uint8)
+
+    interior = estimate_prediction_region(rgb, config=cfg)
+    green = rgb[:, :, 1].astype(np.float64) / float(cfg.scale)
+    green_smoothed = skimage_gaussian(
+        green,
+        sigma=cfg.gaussian_sigma,
+        preserve_range=True,
+        mode="nearest",
+    )
+    ref_resp = skimage_frangi(
+        green_smoothed,
+        sigmas=list(cfg.sigmas),
+        alpha=cfg.alpha,
+        beta=cfg.beta,
+        gamma=cfg.gamma,
+        black_ridges=cfg.black_ridges,
+        mode=cfg.boundary_mode,
+    )
+    ref_resp[~interior] = 0.0
+    ref_mask = (ref_resp / float(ref_resp.max())) >= cfg.threshold
+    opt_mask, _ = run_frangi_segmentation(rgb, interior=interior, config=cfg)
+
+    mismatched_pixels = int(np.count_nonzero(ref_mask ^ opt_mask))
+    assert mismatched_pixels == 0
+    mask_b64, _ = encode_mask_and_overlay_png(rgb, opt_mask)
+    decoded_mask = np.asarray(
+        Image.open(io.BytesIO(base64.b64decode(mask_b64))),
+        dtype=np.uint8,
+    )
+    assert np.array_equal(decoded_mask > 0, opt_mask)
+
+
 def test_vectorized_frangi_matches_baseline_100_percent_and_under_1800ms():
     if os.getenv("AURA_FRANGI_PERF_CHILD") != "1":
-        # Measure the baseline runtime independently of optional ML libraries loaded by other tests.
+        # Measure the Frangi-only micro-benchmark in an isolated process with deterministic
+        # default thread caps (avoiding OpenMP/BLAS oversubscription from concurrent suites)
+        # while honoring any explicit thread profile provided by the caller.
         environment = {**os.environ, "AURA_FRANGI_PERF_CHILD": "1"}
+        for thread_var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+            environment.setdefault(thread_var, "2")
         result = subprocess.run(
             [sys.executable, "-m", "pytest", f"{Path(__file__).resolve()}::test_vectorized_frangi_matches_baseline_100_percent_and_under_1800ms", "-q"],
             cwd=REPO_ROOT, env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180,
@@ -219,8 +266,13 @@ def test_vectorized_frangi_matches_baseline_100_percent_and_under_1800ms():
         assert decoded_overlay.shape == (960, 999, 3)
 
     mean_latency_ms = float(np.mean(latencies_ms))
+    thread_summary = {
+        k: os.getenv(k) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+    }
     assert mean_latency_ms < 1800.0, (
-        f"Mean Frangi segmentation latency {mean_latency_ms:.1f}ms exceeded 1800ms SLA!"
+        f"Frangi-only mean segmentation latency {mean_latency_ms:.1f}ms exceeded 1800ms micro-benchmark gate "
+        f"(distinct from SRS 20s warm p95 SLA; per_image_ms={[round(x, 1) for x in latencies_ms]}, "
+        f"threads={thread_summary})."
     )
 
 

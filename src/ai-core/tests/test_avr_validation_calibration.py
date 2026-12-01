@@ -98,11 +98,11 @@ def test_calibration_verification_rejects_test_leakage_and_arbitrary_thresholds(
 
 def test_artifact_export_preserves_baseline_and_refuses_existing_destination(tmp_path,monkeypatch):
     baseline=tmp_path/'baseline';baseline.mkdir()
-    model=baseline/'runtime.json';model.write_text(json.dumps({'vessel_threshold':.5}))
+    model=baseline/'runtime.json';model.write_text(json.dumps({'vessel_threshold':.5}),encoding='utf-8')
     for name in ('model.safetensors','lunetv2_odc.onnx','WEIGHTS_LICENSE_CC_BY_NC_4.0.txt'):
         (baseline/name).write_bytes(name.encode())
     report=tmp_path/'calibration.json';report.write_text(json.dumps(dict(selected_threshold=.1,base_model_sha256='base-digest',
-        manifest_sha256=AVRDB_MANIFEST_SHA256,validation_cases=sorted(CALIBRATION_CASES))))
+        manifest_sha256=AVRDB_MANIFEST_SHA256,validation_cases=sorted(CALIBRATION_CASES))),encoding='utf-8')
     verified=[]
     monkeypatch.setattr(calibration,'load_avr_model',lambda path,digest:verified.append((path,digest)))
     destination=tmp_path/'calibrated'
@@ -111,7 +111,7 @@ def test_artifact_export_preserves_baseline_and_refuses_existing_destination(tmp
     assert exported['manifest_sha256']==AVRDB_MANIFEST_SHA256 and exported['vessel_threshold']==.1
     assert exported['calibration_sha256']==hashlib.sha256(report.read_bytes()).hexdigest()
     assert len(verified)==2 and verified[-1][1]==digest
-    assert json.loads(model.read_text())['vessel_threshold']==.5
+    assert json.loads(model.read_text(encoding='utf-8'))['vessel_threshold']==.5
     with pytest.raises(FileExistsError):calibration.export_artifact(model,'base-digest',report,destination)
     with pytest.raises(ValueError,match='different baseline'):calibration.export_artifact(model,'wrong-digest',report,tmp_path/'wrong')
     assert not (tmp_path/'wrong').exists()
