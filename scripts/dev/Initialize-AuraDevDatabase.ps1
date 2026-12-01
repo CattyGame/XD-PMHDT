@@ -51,6 +51,8 @@ $migrations = @(
     "infra/postgres/migrations/018_billing_payment_outbox.sql",
     "infra/postgres/migrations/020_notification_consultations.sql",
     "infra/postgres/migrations/analysis/013_ai_config_commands.sql",
+    "infra/postgres/migrations/024_privacy_requests_and_tombstones.sql",
+    "infra/postgres/migrations/analysis/014_analysis_privacy_tombstones.sql",
     "infra/postgres/migrations/019_shared_audit.sql",
     "infra/postgres/migrations/020_camera_clinic_binding.sql",
     "infra/postgres/migrations/021_versioned_catalog_and_push_templates.sql",

@@ -101,6 +101,8 @@ builder.Services.AddSignalR().AddStackExchangeRedis(RequiredConfiguration("Conne
 });
 builder.Services.AddSingleton<INotificationContextResolver,NotificationContextResolver>();
 builder.Services.AddSingleton<IAccountResolver, AccountResolver>();
+builder.Services.AddSingleton<NotificationServiceTokenValidator>();
+builder.Services.AddSingleton<INotificationPrivacyService, NotificationPrivacyService>();
 builder.Services.AddSingleton<IFcmClient, FirebaseAdminFcmClient>();
 builder.Services.AddSingleton<ConsultationPushDispatcher>();
 builder.Services.Configure<RabbitMqConsumerOptions>(builder.Configuration.GetSection(RabbitMqConsumerOptions.SectionName));
@@ -565,6 +567,29 @@ app.UseRateLimiter();
 app.MapNotificationTestPush();
 app.MapConsultationEndpoints();
 app.MapHub<ConsultationHub>("/hubs/consultations");
+
+app.MapPost("/internal/v1/notification/privacy/export", async Task<IResult> (
+    NotificationPrivacyCommandRequest request, HttpContext context,
+    NotificationServiceTokenValidator tokens, INotificationPrivacyService privacyService, CancellationToken ct) =>
+{
+    var auth = await tokens.ValidateAsync(context.Request, "notification:privacy", "profile-api", ct);
+    if (!auth.Succeeded) return ApiError(context, auth.StatusCode, auth.Code, auth.Message, auth.StatusCode == 503);
+    if (request.AccountId == Guid.Empty || request.RequestId == Guid.Empty)
+        return ApiError(context, 400, "ERR_VALIDATION", "Valid accountId and requestId are required.", false);
+    return Results.Ok(await privacyService.ExportAsync(request.AccountId, request.RequestId, ct));
+});
+
+app.MapPost("/internal/v1/notification/privacy/erase", async Task<IResult> (
+    NotificationPrivacyCommandRequest request, HttpContext context,
+    NotificationServiceTokenValidator tokens, INotificationPrivacyService privacyService, CancellationToken ct) =>
+{
+    var auth = await tokens.ValidateAsync(context.Request, "notification:privacy", "profile-api", ct);
+    if (!auth.Succeeded) return ApiError(context, auth.StatusCode, auth.Code, auth.Message, auth.StatusCode == 503);
+    if (request.AccountId == Guid.Empty || request.RequestId == Guid.Empty)
+        return ApiError(context, 400, "ERR_VALIDATION", "Valid accountId and requestId are required.", false);
+    return Results.Ok(await privacyService.EraseAsync(request.AccountId, request.RequestId, ct));
+});
+
 app.Run();
 
 string RequiredConfiguration(string name)

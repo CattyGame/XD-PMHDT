@@ -124,3 +124,84 @@ export async function updateMyProfile(
   const payload: unknown = await response.json().catch(() => null)
   return parseUserProfile(payload)
 }
+
+export type PrivacyRequestKind = 'ACCESS_EXPORT' | 'ERASE'
+export type PrivacyRequestStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'PARTIAL' | 'REJECTED'
+
+export type PrivacyReceipt = Readonly<{
+  requestId: string
+  status: PrivacyRequestStatus
+  retentionReasons: readonly string[]
+  statusUrl: string
+}>
+
+function parsePrivacyReceipt(payload: unknown): PrivacyReceipt {
+  if (
+    !isRecord(payload) ||
+    typeof payload.requestId !== 'string' ||
+    !validBatchId(payload.requestId) ||
+    typeof payload.status !== 'string' ||
+    !['PENDING', 'PROCESSING', 'COMPLETED', 'PARTIAL', 'REJECTED'].includes(payload.status) ||
+    !Array.isArray(payload.retentionReasons) ||
+    payload.retentionReasons.some((item) => typeof item !== 'string') ||
+    typeof payload.statusUrl !== 'string'
+  ) {
+    invalidResponse()
+  }
+
+  return {
+    requestId: payload.requestId,
+    status: payload.status as PrivacyRequestStatus,
+    retentionReasons: payload.retentionReasons as string[],
+    statusUrl: payload.statusUrl,
+  }
+}
+
+export async function createPrivacyRequest(
+  context: BackendContext,
+  kind: PrivacyRequestKind,
+  reason: string,
+  idempotencyKey?: string,
+  signal?: AbortSignal,
+): Promise<PrivacyReceipt> {
+  const cleanReason = reason.trim()
+  if (!cleanReason || cleanReason.length > 1000) {
+    throw new AnalysisResultError(400, 'ERR_VALIDATION')
+  }
+
+  const headers: Record<string, string> = {}
+  if (idempotencyKey?.trim()) {
+    headers['Idempotency-Key'] = idempotencyKey.trim()
+  }
+
+  const response = await authorizedApiResponse(
+    '/api/v1/privacy/requests',
+    context,
+    signal,
+    'POST',
+    JSON.stringify({ kind, reason: cleanReason }),
+    15_000,
+    headers,
+  )
+  if (response.status !== 202 && response.status !== 200) invalidResponse()
+  const payload: unknown = await response.json().catch(() => null)
+  return parsePrivacyReceipt(payload)
+}
+
+export async function getPrivacyRequest(
+  context: BackendContext,
+  requestId: string,
+  signal?: AbortSignal,
+): Promise<PrivacyReceipt> {
+  if (!validBatchId(requestId)) {
+    throw new AnalysisResultError(400, 'ERR_VALIDATION')
+  }
+  const response = await authorizedApiResponse(
+    `/api/v1/privacy/requests/${encodeURIComponent(requestId)}`,
+    context,
+    signal,
+  )
+  if (response.status !== 200) invalidResponse()
+  const payload: unknown = await response.json().catch(() => null)
+  return parsePrivacyReceipt(payload)
+}

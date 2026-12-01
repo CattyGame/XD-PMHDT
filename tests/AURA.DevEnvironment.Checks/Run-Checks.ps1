@@ -117,7 +117,8 @@ try {
     $global:AuraM1EnvironmentCheckState.emptyAt = -1
 
     $plan = @(& $initialize -PlanOnly)
-    Assert-Check ($plan.Count -eq 45) "Migration plan includes versioned catalog, admin decision notifications and forward-only audit hardening"
+    Assert-Check ($plan.Count -eq 47) "Migration plan includes versioned catalog, admin decision notifications, privacy tombstones and forward-only audit hardening"
+    Assert-Check (($plan -contains "infra/postgres/migrations/024_privacy_requests_and_tombstones.sql") -and ($plan -contains "infra/postgres/migrations/analysis/014_analysis_privacy_tombstones.sql")) "Privacy requests and tombstones migrations are included"
     Assert-Check ($plan -contains "infra/postgres/migrations/020_notification_consultations.sql") "Integrated consultation persistence is provisioned before shared audit grants"
     Assert-Check ($plan[0] -eq "infra/postgres/migrations/001_notification_devices.sql") "Notification schema is bootstrapped first"
     Assert-Check ($plan[2] -eq "infra/postgres/migrations/002_identity_and_profile.sql") "Identity/Profile migration is included"
