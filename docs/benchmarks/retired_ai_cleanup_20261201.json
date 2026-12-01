@@ -1,0 +1,220 @@
+{
+  "status": "PASS_LOCAL_TEST_RETIREMENT",
+  "branch": "fix/m4-remove-retired-ai",
+  "sourceCommit": "6f0e85f73003a365378be5430a96c0d8bba97325",
+  "selectedModel": {
+    "probability_dr": 1.0,
+    "model_version": "resnet34-aptos-25e2fb41f73539e9",
+    "checkpoint_sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+    "gradcam_method": "GRAD_CAM",
+    "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1"
+  },
+  "images": {
+    "ai-core": "sha256:938ca9cfb879dea9565cbad7540d22862bb792cc639838fe2e62dd457c58b129",
+    "aura-web": "sha256:33c31acba1e5e6a79063d5b720f9b52df74b9d17d52bfb9a70da7d508670f792"
+  },
+  "live": {
+    "status": "PASS",
+    "sourceCommit": "6f0e85f73003a365378be5430a96c0d8bba97325",
+    "ready": 200,
+    "realInference": 200,
+    "missingAuth": 401,
+    "dr": {
+      "probability_dr": 1.0,
+      "model_version": "resnet34-aptos-25e2fb41f73539e9",
+      "checkpoint_sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+      "gradcam_method": "GRAD_CAM",
+      "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1"
+    },
+    "gradcam": [
+      384,
+      384
+    ],
+    "mock": false,
+    "riskAvailable": false,
+    "avr": null,
+    "rrwnetUnchanged": true,
+    "wallSecondsIncludingToken": 21.799,
+    "retired": {
+      "retiredModulesAbsent": true,
+      "mockDenied": true,
+      "hrfDenied": true
+    },
+    "web": {
+      "mockWorkerAbsent": true
+    },
+    "webServedBuildMatches": true,
+    "image": "sha256:938ca9cfb879dea9565cbad7540d22862bb792cc639838fe2e62dd457c58b129",
+    "oldEnvAbsent": true,
+    "oldMountAbsent": true,
+    "oom": false,
+    "interactiveBrowserTested": false
+  },
+  "hostRemoval": {
+    "removed": [
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-hrf-v1\\model.pt",
+        "bytes": 85282507,
+        "sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-aptos-a-v2\\integrated-hrf.env",
+        "bytes": 997,
+        "sha256": "ac0846b758f6260a72790d5333140dc33beba4ed8b523451f0746a7a93dfdad1"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\blend-1.pt",
+        "bytes": 85274123,
+        "sha256": "1e8329cdd4ad26b757f74ff947a07e4af81365f23ffa5d0e02857b4c28bbe303"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\blend-2.pt",
+        "bytes": 85274123,
+        "sha256": "1a615ff441c5b14128a12e93d403742dae636ae3e138091a6f04708d9963a5e2"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\blend-3.pt",
+        "bytes": 85274123,
+        "sha256": "da8b15a0885831c147a9aed0f3ec6e40bc71030409dfcec2b5ee664fd1b862d7"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\blend-1.env",
+        "bytes": 181,
+        "sha256": "09816c9dc650c9590e7bd801a6843ee0f181451ecb8159afbe093fd5b309b2ab"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\blend-2.env",
+        "bytes": 181,
+        "sha256": "596390a1c2b4b0fac0723c77df24b812828f8ff6b9cdbd4a88ac1db32eb6d9da"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\blend-3.env",
+        "bytes": 181,
+        "sha256": "0aa96489b7f1140237a33c474fa66f9116003335a26f588377bceb1ef1b75ddf"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\baseline.env",
+        "bytes": 165,
+        "sha256": "b74165a750f5659fd135a186a68921780dbe870f8e80644eb858a63768a5cf78"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128\\candidate.env",
+        "bytes": 239,
+        "sha256": "abf4ad6c5af29daacf1972e7acf760884efcccf0fc5f5c0ce07a68f68d5993fe"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\blend-1.pt",
+        "bytes": 85274123,
+        "sha256": "1e8329cdd4ad26b757f74ff947a07e4af81365f23ffa5d0e02857b4c28bbe303"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\blend-2.pt",
+        "bytes": 85274123,
+        "sha256": "1a615ff441c5b14128a12e93d403742dae636ae3e138091a6f04708d9963a5e2"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\blend-3.pt",
+        "bytes": 85274123,
+        "sha256": "da8b15a0885831c147a9aed0f3ec6e40bc71030409dfcec2b5ee664fd1b862d7"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\blend-1.env",
+        "bytes": 184,
+        "sha256": "60176ec2a38bda057e67e4dd712ad7fee3c1c1db235f51dc4123c4a068fc5b89"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\blend-2.env",
+        "bytes": 184,
+        "sha256": "f65784ccd212016c64d0a491aba02864f73e456de4587ac177f4728f8245e3de"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\blend-3.env",
+        "bytes": 184,
+        "sha256": "1b08782718ef41251d804c423c44b9bcbc5aae7b068e0fb333e74140a7c78c72"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\baseline.env",
+        "bytes": 165,
+        "sha256": "b74165a750f5659fd135a186a68921780dbe870f8e80644eb858a63768a5cf78"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r2\\candidate.env",
+        "bytes": 239,
+        "sha256": "abf4ad6c5af29daacf1972e7acf760884efcccf0fc5f5c0ce07a68f68d5993fe"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\blend-1.pt",
+        "bytes": 85274123,
+        "sha256": "1e8329cdd4ad26b757f74ff947a07e4af81365f23ffa5d0e02857b4c28bbe303"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\blend-2.pt",
+        "bytes": 85274123,
+        "sha256": "1a615ff441c5b14128a12e93d403742dae636ae3e138091a6f04708d9963a5e2"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\blend-3.pt",
+        "bytes": 85274123,
+        "sha256": "da8b15a0885831c147a9aed0f3ec6e40bc71030409dfcec2b5ee664fd1b862d7"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\blend-1.env",
+        "bytes": 184,
+        "sha256": "846291c12b61f8e109432796f8ca2d2e71cf06d0c1623b54acb49f30c9088319"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\blend-2.env",
+        "bytes": 184,
+        "sha256": "cb949779f3d41860f85edbb9b8ba0820af29c9c6b7c73bc9d8eeaf4af22249f1"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\blend-3.env",
+        "bytes": 184,
+        "sha256": "763a01b8540a809f8a074bb19fb5c87756b560cb7e9c66b7d9a67ed562ce96bd"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\baseline.env",
+        "bytes": 165,
+        "sha256": "b74165a750f5659fd135a186a68921780dbe870f8e80644eb858a63768a5cf78"
+      },
+      {
+        "path": "D:\\XD-PMHDT\\model-artifacts\\dr-resnet34-combination-20261128-r3\\candidate.env",
+        "bytes": 239,
+        "sha256": "abf4ad6c5af29daacf1972e7acf760884efcccf0fc5f5c0ce07a68f68d5993fe"
+      }
+    ],
+    "selectedAUnchanged": true,
+    "totalBytes": 852753470.0
+  },
+  "volumeRemoval": {
+    "removed": "dr/model.pt",
+    "sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+    "bytes": 85282507,
+    "remaining_pt": [
+      "aptos/model.pt"
+    ],
+    "selectedAUnchanged": true
+  },
+  "regression": {
+    "pythonPassed": 291,
+    "pythonSkipped": 3,
+    "webPassed": 565,
+    "webSkipped": 5,
+    "webBuild": "PASS",
+    "openapiSync": "PASS"
+  },
+  "preserved": [
+    "RRWNet/OD/Frangi",
+    "patient analysis history and historical 224px read support",
+    "datasets",
+    "historical benchmark evidence",
+    "Git history",
+    "other worktrees and original backup volumes"
+  ],
+  "limitations": [
+    "Local TEST only; develop not merged",
+    "No interactive browser login or fresh security/load/p95 certification",
+    "No HRF rollback available in the current deployment",
+    "Obsolete browser-mock e2e harnesses are not current runtime acceptance evidence"
+  ]
+}

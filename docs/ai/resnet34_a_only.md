@@ -12,3 +12,7 @@ Cập nhật 01/12/2026 theo yêu cầu loại bỏ AI mock và ResNet34 cũ.
 Khởi động Docker Desktop, sau đó chạy `scripts/dev/Start-AuraDemo.ps1` từ checkout này với private Compose đã cập nhật. Web TEST: `https://127.0.0.1:5320`.
 
 Xóa đường suy luận cũ cũng đồng nghĩa deployment này không còn rollback sang HRF. Muốn chạy lại một bản lịch sử cần khôi phục riêng mã nguồn và artifact tương ứng; không ghi đè kết quả bệnh nhân cũ.
+
+## Verification
+
+Python: 291 passed / 3 skipped; web: 565 passed / 5 skipped. Real TLS/JWT inference, A SHA/384px geometry, missing-auth401 and retired-path denial passed. See [cleanup evidence](../benchmarks/retired_ai_cleanup_20261201.json).
