@@ -893,6 +893,12 @@ paths:
                       $ref: '#/components/schemas/Analysis'
         '403':
           description: Người dùng không phải bác sĩ
+        '401':
+          description: Cần xác thực tài khoản
+        '404':
+          description: Không tìm thấy clinic trong phạm vi được phép; không retry
+        '503':
+          description: Dịch vụ Profile tạm thời không khả dụng; có thể retry
   /api/v1/doctor/analyses/{analysisId}:
     get:
       tags:
@@ -993,6 +999,60 @@ paths:
           description: Service token không hợp lệ
         '403':
           description: Thiếu scope analysis:notify
+  /internal/v1/analysis/privacy/export:
+    post:
+      tags:
+      - Analyses
+      operationId: exportAnalysisPrivacyData
+      summary: Internal privacy export for own account (scope analysis:privacy)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, requestId]
+              properties:
+                accountId:
+                  type: string
+                  format: uuid
+                requestId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Exported own analysis metadata
+        '401':
+          description: Service token không hợp lệ
+        '403':
+          description: Thiếu scope analysis:privacy
+  /internal/v1/analysis/privacy/erase:
+    post:
+      tags:
+      - Analyses
+      operationId: eraseAnalysisPrivacyData
+      summary: Internal privacy erase for own account (scope analysis:privacy)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, requestId]
+              properties:
+                accountId:
+                  type: string
+                  format: uuid
+                requestId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Erased owned blobs/reports/caches and recorded tombstone
+        '401':
+          description: Service token không hợp lệ
+        '403':
+          description: Thiếu scope analysis:privacy
   /api/v1/analyses/batches:
     post:
       tags:
@@ -1379,8 +1439,8 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
-      - { name: from, in: query, required: true, description: UTC inclusive bound, schema: { type: string, format: date-time } }
-      - { name: to, in: query, required: true, description: UTC exclusive bound, schema: { type: string, format: date-time } }
+      - { name: from, in: query, required: true, description: UTC inclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, description: UTC exclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
       responses:
         '200':
           description: Clinic aggregate for [from,to); no patient-level rows.
@@ -1401,8 +1461,8 @@ paths:
       - bearerAuth: []
       description: Requires current SYSTEM_ADMIN authority. Aggregate only; no PHI.
       parameters:
-      - { name: from, in: query, required: true, description: UTC inclusive bound, schema: { type: string, format: date-time } }
-      - { name: to, in: query, required: true, description: UTC exclusive bound, schema: { type: string, format: date-time } }
+      - { name: from, in: query, required: true, description: UTC inclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, description: UTC exclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
       responses:
         '200': { description: Platform aggregate, content: { application/json: { schema: { $ref: '#/components/schemas/AnalyticsSummary' } } } }
         '400': { description: Invalid UTC interval, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -1419,8 +1479,8 @@ paths:
       description: Requires current doctor assignment authority; clinic selector is not a grant.
       parameters:
       - { name: clinicContextId, in: query, required: true, schema: { type: string, format: uuid } }
-      - { name: from, in: query, required: true, description: UTC inclusive bound, schema: { type: string, format: date-time } }
-      - { name: to, in: query, required: true, description: UTC exclusive bound, schema: { type: string, format: date-time } }
+      - { name: from, in: query, required: true, description: UTC inclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, description: UTC exclusive bound; Billing revenue is unavailable for windows longer than 366 days, schema: { type: string, format: date-time } }
       responses:
         '200': { description: Aggregate for currently assigned resources, content: { application/json: { schema: { $ref: '#/components/schemas/AnalyticsSummary' } } } }
         '400': { description: Invalid selector or interval, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -1467,6 +1527,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          description: AI Core runtime config authority unavailable; fail closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     put:
       tags:
       - Analyses
@@ -1474,6 +1540,12 @@ paths:
       summary: Validate and atomically activate a verified server-side AI artifact manifest (SYSTEM_ADMIN only)
       security:
       - bearerAuth: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema: { type: string, minLength: 1, maxLength: 128 }
+        description: Optional idempotency token preventing double increment on lost-ACK retries.
       requestBody:
         required: true
         content:
@@ -1593,17 +1665,18 @@ components:
     AnalyticsRevenueGroup:
       type: object
       additionalProperties: false
-      required: [currency, environment, amount]
+      required: [currency, environment, paidOrders, amount]
       properties:
         currency: { type: string, minLength: 3, maxLength: 3 }
         environment: { type: string, enum: [TEST, LIVE] }
+        paidOrders: { type: integer, format: int64, minimum: 0 }
         amount: { type: number }
     AnalyticsRevenueSummary:
       type: object
       additionalProperties: false
       required: [status, groups, unavailableReason]
       properties:
-        status: { type: string, enum: [AVAILABLE, UNAVAILABLE] }
+        status: { type: string, enum: [AVAILABLE, UNAVAILABLE], description: "AVAILABLE with an empty groups array means a successful summary with no paid orders in the selected window; UNAVAILABLE means the Billing source or caller scope could not be verified, including windows longer than Billing's 366-day limit." }
         groups:
           type: array
           items: { $ref: '#/components/schemas/AnalyticsRevenueGroup' }
@@ -2020,7 +2093,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FileRef'
-          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses a 224x224 ImageNet center crop, not native coordinates.
+          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses declared crop224 or full-FOV pad384 coordinates, never native lesion coordinates.
         configVersion:
           type: string
           description: Phiên bản cấu hình/ngưỡng áp dụng (NFR-23, ADR-008)
@@ -2732,7 +2805,7 @@ components:
           title: Gradcam Method
           type: string
         gradcam_geometry:
-          enum: [IMAGENET_CENTER_CROP_224]
+          enum: [IMAGENET_CENTER_CROP_224, FUNDUS_FOV_PAD_384_V1]
           title: Gradcam Geometry
           type: string
       required:

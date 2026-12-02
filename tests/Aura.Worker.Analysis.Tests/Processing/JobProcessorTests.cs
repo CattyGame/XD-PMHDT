@@ -78,12 +78,15 @@ public class JobProcessorTests
     }
 
     [Theory]
-    [InlineData(null, false, false)]
-    [InlineData(0.672, false, false)]
-    [InlineData(null, true, false)]
-    [InlineData(0.672, true, false)]
-    [InlineData(null, true, true)]
-    public async Task AC1_Annotations_AreValidatedBeforeCanonicalCommit(double? avRatio, bool integrated, bool invalidCrop)
+    [InlineData(null, false, false, 224)]
+    [InlineData(0.672, false, false, 224)]
+    [InlineData(null, true, false, 224)]
+    [InlineData(0.672, true, false, 224)]
+    [InlineData(null, true, true, 224)]
+    [InlineData(null, true, false, 384)]
+    [InlineData(0.672, true, false, 384)]
+    [InlineData(null, true, true, 384)]
+    public async Task AC1_Annotations_AreValidatedBeforeCanonicalCommit(double? avRatio, bool integrated, bool invalidCrop, int gradcamSize)
     {
         // Arrange
         var tenantId = Guid.NewGuid();
@@ -162,11 +165,13 @@ public class JobProcessorTests
                     UnavailableReason = avRatio is null ? "INSUFFICIENT_SIX_VESSEL_SETS" : null,
                     ModelVersion = "avr-v8", ModelSha256 = new string('a',64) },
                 Dr = new AiDrResearch { ProbabilityDr = 0.61, ModelVersion = "resnet34", CheckpointSha256 = new string('b',64),
-                    GradcamMethod = "GRAD_CAM", GradcamGeometry = "IMAGENET_CENTER_CROP_224" }
+                    GradcamMethod = "GRAD_CAM", GradcamGeometry = gradcamSize == 384 ? "FUNDUS_FOV_PAD_384_V1" : "IMAGENET_CENTER_CROP_224" }
             };
             validAiResponse.Segmentation.AvOverlayBase64 = validAiResponse.Segmentation.OverlayBase64;
             validAiResponse.Segmentation.GradcamBase64 = "iVBORw0KGgoAAAANSUhEUgAAAOAAAADgCAAAAAA/RjU9AAAASElEQVR42u3BMQEAAADCoPVPbQo/oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICXAcTgAAGGKhurAAAAAElFTkSuQmCC";
-            if (invalidCrop) validAiResponse.Segmentation.GradcamBase64 = validAiResponse.Segmentation.OverlayBase64;
+            var crop224 = validAiResponse.Segmentation.GradcamBase64;
+            if (gradcamSize == 384) validAiResponse.Segmentation.GradcamBase64 = "iVBORw0KGgoAAAANSUhEUgAAAYAAAAGACAAAAACBrOpjAAAAp0lEQVR4nO3QAQ0AAADCoPdP7ewBESgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4wQZ4AAVc5lBMAAAAASUVORK5CYII=";
+            if (invalidCrop) validAiResponse.Segmentation.GradcamBase64 = gradcamSize == 384 ? crop224 : validAiResponse.Segmentation.OverlayBase64;
         }
 
         _aiMock.Setup(a => a.AnalyzeAsync(It.IsAny<AiAnalyzeRequest>(), It.IsAny<CancellationToken>()))
@@ -214,7 +219,7 @@ public class JobProcessorTests
         _blobMock.Verify(b => b.UploadAnnotationAsync(It.Is<string>(s => s.Contains("mask")), It.IsAny<byte[]>(), "image/png", It.IsAny<CancellationToken>()), Times.Once);
         _blobMock.Verify(b => b.UploadAnnotationAsync(It.Is<string>(s => s.Contains("overlay")), It.IsAny<byte[]>(), "image/png", It.IsAny<CancellationToken>()), Times.Once);
         _analysisRepoMock.Verify(r => r.CommitSuccessAsync(analysisId, It.Is<JobLease>(l => l.JobId == jobId), It.IsAny<string>(), It.Is<IReadOnlyList<AnnotationDescriptor>>(a => a.Count == (integrated ? 4 : 2)
-            && a.All(x => x.SizeBytes != 2048 && x.Width == (x.Type == "HEATMAP" ? 224 : 1))), It.Is<OutboxRecord>(o => o.EventType == "analysis.completed"), It.IsAny<CancellationToken>()), Times.Once);
+            && a.All(x => x.SizeBytes != 2048 && x.Width == (x.Type == "HEATMAP" ? gradcamSize : 1))), It.Is<OutboxRecord>(o => o.EventType == "analysis.completed"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

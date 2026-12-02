@@ -62,7 +62,10 @@ try {
     $adminClinics = $gateway.ReverseProxy.Routes.'profile-admin-clinics'
     Assert-Check ($adminClinics.ClusterId -eq 'profile-cluster' -and $adminClinics.Match.Path -eq '/api/v1/admin/clinics' -and $adminClinics.Match.Methods -contains 'GET') 'Admin clinic listing is routed through Gateway to Profile'
     $adminAudit = $gateway.ReverseProxy.Routes.'profile-admin-audit'
-    Assert-Check ($adminAudit.ClusterId -eq 'profile-cluster' -and $adminAudit.Match.Path -eq '/api/v1/admin/audit-events' -and $adminAudit.Match.Methods -contains 'GET') 'Admin audit log is routed through Gateway to Profile'
+    $adminAuditRoutes = @($gateway.ReverseProxy.Routes.PSObject.Properties.Value | Where-Object {
+        $_.Match.Path -eq '/api/v1/admin/audit-events' -and (-not $_.Match.Methods -or $_.Match.Methods -contains 'GET')
+    })
+    Assert-Check ($adminAuditRoutes.Count -eq 1 -and $adminAudit.ClusterId -eq 'profile-cluster' -and $adminAudit.Match.Path -eq '/api/v1/admin/audit-events' -and $adminAudit.Match.Methods -contains 'GET') 'Exactly one Gateway route forwards admin audit reads to Profile'
     $profileProgram = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/services/AURA.Profile.Api/Program.cs') -Raw
     Assert-Check ($profileProgram.Contains('app.MapAuditEndpoints();') -and -not $profileProgram.Contains('app.MapGet("/api/v1/admin/audit-events"')) 'One canonical shared audit handler replaces the legacy route'
     $consultationDoctors = $gateway.ReverseProxy.Routes.'profile-consultation-doctors'
@@ -114,7 +117,8 @@ try {
     $global:AuraM1EnvironmentCheckState.emptyAt = -1
 
     $plan = @(& $initialize -PlanOnly)
-    Assert-Check ($plan.Count -eq 43) "Migration plan includes the restricted outbox publisher role"
+    Assert-Check ($plan.Count -eq 48) "Migration plan includes versioned catalog, admin decision notifications, privacy tombstones and forward-only audit hardening"
+    Assert-Check (($plan -contains "infra/postgres/migrations/024_privacy_requests_and_tombstones.sql") -and ($plan -contains "infra/postgres/migrations/analysis/014_analysis_privacy_tombstones.sql")) "Privacy requests and tombstones migrations are included"
     Assert-Check ($plan -contains "infra/postgres/migrations/020_notification_consultations.sql") "Integrated consultation persistence is provisioned before shared audit grants"
     Assert-Check ($plan[0] -eq "infra/postgres/migrations/001_notification_devices.sql") "Notification schema is bootstrapped first"
     Assert-Check ($plan[2] -eq "infra/postgres/migrations/002_identity_and_profile.sql") "Identity/Profile migration is included"
@@ -137,10 +141,12 @@ try {
     Assert-Check ($plan[28] -eq "infra/postgres/migrations/011_clinic_patients_and_assignments.sql") "Clinic patients and doctor assignments extension follow clinic lifecycle"
     Assert-Check ($plan[33] -eq "infra/postgres/migrations/002_service_database_roles.sql" -and $plan[34] -eq "infra/postgres/migrations/015_runtime_boundary_hardening.sql" -and $plan[35] -eq "infra/postgres/migrations/016_billing_event_compatibility.sql") "Final blanket grants are followed by ADR005 append-only and runtime boundary hardening"
     Assert-Check ($plan[36] -eq "infra/postgres/migrations/017_notification_payment_and_delivery_jobs.sql" -and $plan[37] -eq "infra/postgres/migrations/018_billing_payment_outbox.sql") "Durable notification delivery precedes the canonical payment outbox"
-    Assert-Check ($plan[-4] -eq "infra/postgres/migrations/019_shared_audit.sql" -and
-        $plan[-3] -eq "infra/postgres/migrations/020_camera_clinic_binding.sql" -and
-        $plan[-2] -eq "infra/postgres/migrations/021_versioned_catalog_and_push_templates.sql" -and
-        $plan[-1] -eq "infra/postgres/migrations/022_outbox_publisher_role.sql") "Audit, camera, catalog and publisher permissions follow all legacy blanket grants"
+    Assert-Check ($plan[-6] -eq "infra/postgres/migrations/019_shared_audit.sql" -and
+        $plan[-5] -eq "infra/postgres/migrations/020_camera_clinic_binding.sql" -and
+        $plan[-4] -eq "infra/postgres/migrations/021_versioned_catalog_and_push_templates.sql" -and
+        $plan[-3] -eq "infra/postgres/migrations/023_admin_decision_notifications.sql" -and
+        $plan[-2] -eq "infra/postgres/migrations/022_outbox_publisher_role.sql" -and
+        $plan[-1] -eq "infra/postgres/migrations/022_release_runtime_audit_hardening.sql") "Audit, camera, catalog and forward-only audit hardening follow all legacy blanket grants"
 
     $global:AuraM1EnvironmentCheckState.dockerCalls = New-Object System.Collections.Generic.List[string]
     $global:AuraM1EnvironmentCheckState.failOnCall = -1
@@ -161,6 +167,11 @@ try {
     Assert-Check ($global:AuraM1EnvironmentCheckState.dockerCalls.Count -eq $plan.Count + 1) "Migration runner invokes config validation and every planned migration"
     Assert-Check ($OutputEncoding -eq $originalEncoding) "Migration runner restores pipeline encoding"
     Assert-Check (@($global:AuraM1EnvironmentCheckState.dockerCalls | Where-Object { $_ -like '*ALTER ROLE*' }).Count -eq 0) "Default migration run preserves existing passwords/logins"
+    $global:AuraM1EnvironmentCheckState.dockerCalls.Clear()
+    & $initialize -EnvFile ".env.example" -ConfigureRuntimeLogins
+    $loginCalls = @($global:AuraM1EnvironmentCheckState.dockerCalls | Where-Object { $_ -like '*ALTER ROLE*LOGIN*' })
+    Assert-Check ($loginCalls.Count -eq 6) "Runtime login setup includes all five service roles and the dedicated publisher"
+    Assert-Check (@($loginCalls | Where-Object { $_ -like '*aura_analysis_publisher LOGIN*' }).Count -eq 1) "Fresh outbox publisher can be enabled for login"
     $global:AuraM1EnvironmentCheckState.dockerCalls.Clear()
     $global:AuraM1EnvironmentCheckState.failOnCall = 4
     $failed = $false

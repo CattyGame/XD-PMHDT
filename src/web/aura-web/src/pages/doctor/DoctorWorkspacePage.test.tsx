@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import DoctorWorkspacePage from './DoctorWorkspacePage'
 
 const clinicId = '10000000-0000-4000-8000-000000000001'
@@ -16,7 +16,7 @@ const data = {
     disclaimer: 'Chỉ hỗ trợ' },
 }
 const mocks = vi.hoisted(() => ({
-  worklist: vi.fn(), detail: vi.fn(), save: vi.fn(), file: vi.fn(), content: vi.fn(),
+  worklist: vi.fn(), detail: vi.fn(), save: vi.fn(), file: vi.fn(), content: vi.fn(), decode: vi.fn(), closeBitmap: vi.fn(),
   context: { accountId: '70000000-0000-4000-8000-000000000007',
     firebaseUid: 'doctor', patientId: '80000000-0000-4000-8000-000000000008',
     personalTenantId: '90000000-0000-4000-8000-000000000009',
@@ -43,10 +43,27 @@ async function openDetail() {
   fireEvent.click(screen.getByRole('button', { name: 'Mở chi tiết' }))
   await screen.findByRole('heading', { name: 'Kết luận của bác sĩ' })
 }
+// jsdom has no native dialog lifecycle. Playwright exercises modal focus and Escape.
+const dialogPrototype = HTMLDialogElement.prototype
+const needsDialogStub = typeof dialogPrototype.showModal !== 'function'
+beforeAll(() => {
+  if (!needsDialogStub) return
+  Object.defineProperties(dialogPrototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false } },
+  })
+})
+afterAll(() => {
+  if (!needsDialogStub) return
+  Reflect.deleteProperty(dialogPrototype, 'showModal')
+  Reflect.deleteProperty(dialogPrototype, 'close')
+})
 beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:private-doctor-fixture')
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+  vi.stubGlobal('createImageBitmap', mocks.decode)
+  mocks.decode.mockResolvedValue({ close: mocks.closeBitmap })
   mocks.content.mockResolvedValue(new Blob(['synthetic image'], { type: 'image/png' }))
   mocks.worklist.mockResolvedValue([data])
   mocks.detail.mockResolvedValue(data)
@@ -55,7 +72,22 @@ beforeEach(() => {
   mocks.save.mockResolvedValue({ reviewId: 'a0000000-0000-4000-8000-00000000000a', analysisId,
     version: 2, isApproved: true })
 })
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+it('loads the APTOS384 heatmap and labels its separate coordinate frame', async () => {
+  mocks.detail.mockResolvedValue({ ...data, result: { ...data.result,
+    riskAvailable: false, riskLevel: null,
+    annotations: [{ fileId: '60000000-0000-4000-8000-000000000007', kind: 'heatmap' }],
+    research: {
+      avr: { avr: null, unavailable_reason: 'INCOMPLETE_ZONE_B', model_version: 'avr-v8' },
+      dr: { model_version: 'resnet34-aptos', gradcam_geometry: 'FUNDUS_FOV_PAD_384_V1' },
+    },
+  } })
+  start(); await openDetail()
+  expect(await screen.findByRole('img', { name: 'Grad-CAM · khung đệm 384 × 384' })).toBeTruthy()
+  expect(mocks.file).toHaveBeenCalledWith(expect.anything(), clinicId, analysisId,
+    '60000000-0000-4000-8000-000000000007', expect.anything())
+})
 
 describe('SCRUM-354: Doctor workspace', () => {
   it('mở worklist qua clinicContextId, xác nhận kết quả và cập nhật ngay trạng thái', async () => {
@@ -128,6 +160,37 @@ it('fetches protected bytes and revokes object URLs when the selected case chang
   expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
 })
 
+it('checks decoding before exposing an original or overlay through an object URL', async () => {
+  const original = new Blob(['original fixture'], { type: 'image/png' })
+  const corrupt = new Blob(['corrupt layer fixture'], { type: 'image/png' })
+  mocks.content.mockResolvedValueOnce(original).mockResolvedValueOnce(corrupt)
+  mocks.decode.mockImplementation(async (blob: Blob) => {
+    if (blob === corrupt) throw new DOMException('Image cannot be decoded', 'InvalidStateError')
+    return { close: mocks.closeBitmap }
+  })
+  start(); await openDetail()
+  expect((await screen.findByRole('alert')).textContent).toContain('Chưa tải được lớp ảnh')
+  expect(mocks.decode).toHaveBeenCalledWith(corrupt)
+  expect(mocks.closeBitmap).toHaveBeenCalledOnce()
+  expect(URL.createObjectURL).toHaveBeenCalledExactlyOnceWith(original)
+  expect(mocks.closeBitmap.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(URL.createObjectURL).mock.invocationCallOrder[0])
+})
+
+it('clears the detail loading state when a new worklist aborts the detail request', async () => {
+  mocks.detail.mockImplementationOnce(() => new Promise(() => {}))
+  start()
+  fireEvent.click(await screen.findByRole('button', { name: 'Mở chi tiết' }))
+  expect(screen.getByText('Đang tải chi tiết ca...')).toBeTruthy()
+  const signal: AbortSignal = mocks.detail.mock.calls[0][3]
+
+  fireEvent.click(screen.getByRole('button', { name: 'Tải worklist' }))
+  await screen.findByRole('button', { name: 'Mở chi tiết' })
+
+  expect(signal.aborted).toBe(true)
+  expect(screen.queryByText('Đang tải chi tiết ca...')).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Chi tiết ca chụp' })).toBeNull()
+})
+
 it('keeps the current in-memory draft after a transient save failure', async () => {
   const { DoctorApiError } = await import('../../api/doctorReview')
   mocks.save.mockRejectedValue(new DoctorApiError(503, 'ERR_UNAVAILABLE'))
@@ -138,4 +201,15 @@ it('keeps the current in-memory draft after a transient save failure', async () 
   await screen.findByRole('alert')
   expect((notes as HTMLTextAreaElement).value).toBe('Synthetic draft')
   expect(screen.getByRole('region', { name: 'Chi tiết ca chụp' })).toBeTruthy()
+})
+
+
+it('keeps the mock label visible while allowing feedback for a versioned synthetic result', async () => {
+  mocks.detail.mockResolvedValue({ ...data, result: { ...data.result, isMock: true,
+    resultId: '50000000-0000-4000-8000-000000000005', modelVersion: 'synthetic-fixture-v1' } })
+  start(); await openDetail()
+  expect(screen.getByText('Kết quả AI được backend đánh dấu là mô phỏng.')).toBeTruthy()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nhận xét về kết quả AI' }),
+    { target: { value: 'Synthetic fixture only' } })
+  expect((screen.getByRole('button', { name: 'Gửi phản hồi AI' }) as HTMLButtonElement).disabled).toBe(false)
 })

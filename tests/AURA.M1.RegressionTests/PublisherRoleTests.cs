@@ -9,8 +9,7 @@ public class PublisherRoleTests
     public async Task Fresh_install_provisions_publisher_without_granting_business_or_payload_writes()
     {
         await using var db=await Database.CreateAsync();
-        var cs=new NpgsqlConnectionStringBuilder(db.Admin.ConnectionString){Options="-c role=aura_analysis_publisher"};
-        await using var publisher=NpgsqlDataSource.Create(cs.ConnectionString);
+        var publisher=db.Publisher;
         await using(var query=publisher.CreateCommand("SELECT id,claim_generation FROM analysis.outbox_events LIMIT 0"))
             await query.ExecuteNonQueryAsync();
         await using(var claim=publisher.CreateCommand("UPDATE analysis.outbox_events SET claim_generation=claim_generation+1,locked_until=now() WHERE false"))

@@ -1,12 +1,18 @@
 """Opt-in application pipeline; research measurements never become clinical risk."""
-import os
+import base64
 import hashlib
+import io
+import os
+import pickle
 import re
 import time
+import uuid
 from pathlib import Path
 from dataclasses import replace
 
-from ..schemas.analysis import AnalysisResponse
+from PIL import Image, ImageDraw
+
+from ..schemas.analysis import AnalysisRequest, AnalysisResponse
 from .frangi_service import process_frangi_analysis, decode_and_validate_fundus_image
 
 
@@ -14,9 +20,23 @@ class IntegratedModelUnavailable(RuntimeError):
     pass
 
 
+def integrated_dr_profile():
+    profile = os.getenv('AURA_INTEGRATED_DR_MODEL', 'aptos_a').strip().lower()
+    if profile != 'aptos_a':
+        raise IntegratedModelUnavailable('Only the selected ResNet34 A profile aptos_a is supported.')
+    return profile
+
+
+def integrated_config_suffix():
+    integrated_dr_profile()
+    return '-integrated-research-aptos-a-v1'
+
+
 def configured_artifacts():
+    integrated_dr_profile()
+    dr_keys = ('AURA_DR_APTOS_CHECKPOINT', 'AURA_DR_APTOS_SHA256')
     values = tuple(os.getenv(key, "").strip() for key in (
-        "AURA_AVR_MODEL_PATH", "AURA_AVR_MODEL_SHA256", "AURA_DR_CNN_CHECKPOINT", "AURA_DR_CNN_SHA256"))
+        'AURA_AVR_MODEL_PATH', 'AURA_AVR_MODEL_SHA256', *dr_keys))
     avr_path, avr_sha, dr_path, dr_sha = values
     if (not avr_path or not dr_path or not re.fullmatch(r"[a-f0-9]{64}", avr_sha)
             or not re.fullmatch(r"[a-f0-9]{64}", dr_sha)
@@ -37,17 +57,17 @@ def process_integrated_analysis(request, config):
     avr_path, avr_sha, dr_path, dr_sha = configured_artifacts()
     # Finish Frangi first so its large temporary arrays do not coexist with neural inference.
     research_config = replace(config, risk_available=False,
-        config_version=config.config_version + "-integrated-research-v1")
+        config_version=config.config_version + integrated_config_suffix())
     response = process_frangi_analysis(request, config=research_config)
     rgb, _, _ = decode_and_validate_fundus_image(request.image_base64, config)
     try:
         from .avr_model import load_avr_model
         from .avr_service import calculate_automatic_avr
-        from .dr_cnn_service import screen_dr_cnn
+        from .dr_aptos_service import screen_dr_aptos
 
         avr = calculate_automatic_avr(rgb, load_avr_model(avr_path, avr_sha),
                                       generate_visualization=True, include_masks=False)
-        dr = screen_dr_cnn(rgb, dr_path, dr_sha)
+        dr = screen_dr_aptos(rgb, dr_path, dr_sha)
         if avr["model_sha256"] != avr_sha or dr["checkpoint_sha256"] != dr_sha:
             raise ValueError("Research result does not match the configured artifact.")
         payload = response.model_dump()
@@ -65,11 +85,54 @@ def process_integrated_analysis(request, config):
         if not avr["measurement_available"]:
             payload["warnings"].append({"code": "AVR_UNAVAILABLE",
                 "message": "Chưa đủ điều kiện tính AVR: " + avr["unavailable_reason"]})
+        geometry = 'khung đệm 384×384 giữ toàn trường ảnh'
         payload["warnings"].append({"code": "RESEARCH_RESULTS", "message":
-            "AVR và DR là kết quả nghiên cứu. Grad-CAM dùng crop 224×224, không phải mask tổn thương trên toàn ảnh."})
+            f"AVR và DR là kết quả nghiên cứu. Grad-CAM dùng {geometry}, không phải mask tổn thương trên toàn ảnh."})
         payload["status"] = "WARNING"
-        payload["limitations"] += " Native-pixel AVR V8 and binary HRF DR/Grad-CAM research; no clinical validation or ICDR grading."
+        payload["limitations"] += (
+            ' Native-pixel AVR V8 and binary APTOS DR/Grad-CAM pad384 research; NO_DR is not healthy or low risk; no clinical validation or ICDR grading.')
         payload["processing_time_ms"] = round((time.perf_counter() - started) * 1000, 2)
         return AnalysisResponse.model_validate(payload)
-    except (ImportError, OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError) as error:
+    except (ImportError, OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError, EOFError, pickle.UnpicklingError) as error:
         raise IntegratedModelUnavailable("Verified integrated research inference is unavailable.") from error
+
+
+def _default_integrated_smoke_b64() -> str:
+    image = Image.new("RGB", (128, 128), color=(0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((14, 14, 114, 114), fill=(150, 95, 75))
+    draw.line((32, 64, 96, 64), fill=(40, 22, 18), width=3)
+    draw.line((64, 30, 64, 98), fill=(35, 20, 16), width=3)
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def verify_integrated_runtime(config, smoke_image_b64: str | None = None) -> AnalysisResponse:
+    """Verify AVR/DR artifacts deserialize, validate architecture, and infer end-to-end."""
+    configured_artifacts()
+    request = AnalysisRequest(
+        request_id=str(uuid.uuid4()),
+        patient_id=None,
+        image_base64=smoke_image_b64 or _default_integrated_smoke_b64(),
+    )
+    try:
+        response = process_integrated_analysis(request, config)
+    except IntegratedModelUnavailable:
+        raise
+    except Exception as error:
+        raise IntegratedModelUnavailable(f"Integrated research smoke inference failed: {error}") from error
+
+    if (
+        response.research is None
+        or response.research.avr is None
+        or response.research.dr is None
+        or response.risk_available is not False
+        or response.risk_assessment is not None
+        or response.segmentation is None
+        or not response.segmentation.mask_base64
+        or not response.segmentation.overlay_base64
+        or not response.segmentation.gradcam_base64
+    ):
+        raise IntegratedModelUnavailable("Integrated smoke output is incomplete or violates clinical risk boundaries.")
+    return response

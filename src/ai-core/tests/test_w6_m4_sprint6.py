@@ -90,7 +90,7 @@ def _base_response_payload() -> Dict[str, Any]:
         "is_mock": False,
         "risk_available": False,
         "model_version": "frangi-v0.2",
-        "config_version": "s3-frangi-1.0.0-integrated-research-v1",
+        "config_version": "s3-frangi-1.0.0-integrated-research-aptos-a-v1",
         "threshold_version": "frangi-threshold-0.02-v1",
         "processing_time_ms": 12.5,
         "image_info": {"width": 160, "height": 160, "channels": 3, "eye_side": "unknown", "modality": "FUNDUS"},
@@ -109,10 +109,10 @@ def _base_response_payload() -> Dict[str, Any]:
             },
             "dr": {
                 "probability_dr": 0.61,
-                "model_version": "resnet34-hrf-v1",
+                "model_version": "resnet34-aptos-test",
                 "checkpoint_sha256": "b" * 64,
                 "gradcam_method": "GRAD_CAM",
-                "gradcam_geometry": "IMAGENET_CENTER_CROP_224",
+                "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1",
             },
         },
         "warnings": [{"code": "AVR_UNAVAILABLE", "message": "AVR unavailable"}],
@@ -131,8 +131,8 @@ def _fake_artifact_files(tmp_path: Path, monkeypatch) -> tuple[str, str]:
     monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
     monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
     monkeypatch.setenv("AURA_AVR_MODEL_SHA256", avr_sha)
-    monkeypatch.setenv("AURA_DR_CNN_CHECKPOINT", str(dr_file))
-    monkeypatch.setenv("AURA_DR_CNN_SHA256", dr_sha)
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", dr_sha)
     return avr_sha, dr_sha
 
 
@@ -194,14 +194,14 @@ def test_w6_m4_01_integrated_avr_unavailable_preserves_independent_dr_output(tmp
         "D",
         (),
         {
-            "screen_dr_cnn": staticmethod(
+            "screen_dr_aptos": staticmethod(
                 lambda rgb, p, s: {
                     "probability_dr": 0.73,
-                    "model_version": "resnet34-hrf-v1",
+                    "model_version": "resnet34-aptos-test",
                     "checkpoint_sha256": dr_sha,
                     "explainability": {
                         "method": "GRAD_CAM",
-                        "geometry": "IMAGENET_CENTER_CROP_224",
+                        "geometry": "FUNDUS_FOV_PAD_384_V1",
                         "overlay_base64_png": TINY_PNG_B64,
                     },
                 }
@@ -210,7 +210,7 @@ def test_w6_m4_01_integrated_avr_unavailable_preserves_independent_dr_output(tmp
     )
     monkeypatch.setitem(sys.modules, "app.services.avr_model", fake_avr_mod)
     monkeypatch.setitem(sys.modules, "app.services.avr_service", fake_avr_svc)
-    monkeypatch.setitem(sys.modules, "app.services.dr_cnn_service", fake_dr_svc)
+    monkeypatch.setitem(sys.modules, "app.services.dr_aptos_service", fake_dr_svc)
 
     cfg = resolve_active_frangi_config()
     req = AnalysisRequest(request_id=str(uuid.uuid4()), image_base64=make_synthetic_fundus_png_b64())
@@ -225,7 +225,7 @@ def test_w6_m4_01_integrated_avr_unavailable_preserves_independent_dr_output(tmp
     assert resp.research.avr.avr is None
     assert resp.research.avr.unavailable_reason == "INSUFFICIENT_SIX_VESSEL_SETS"
     assert resp.research.dr.probability_dr == pytest.approx(0.73)
-    assert resp.research.dr.gradcam_geometry == "IMAGENET_CENTER_CROP_224"
+    assert resp.research.dr.gradcam_geometry == "FUNDUS_FOV_PAD_384_V1"
     warning_codes = {w.code for w in resp.warnings}
     assert {"AVR_UNAVAILABLE", "RESEARCH_RESULTS"} <= warning_codes
 
@@ -393,3 +393,572 @@ def test_w6_m4_03_docs_remove_stale_mock_claim_and_include_v2_sections():
     assert "16. Cập nhật Dataset Registry & Protocol Đo V2" in dataset_card
     assert "7. Model Card V2 Addendum" in model_card
     assert "OPEN_NOT_PASSED" in model_card and "OPEN_NOT_PASSED" in dataset_card
+
+
+def _config_headers(keypair, client_id: str = "analysis-api", scope: str = "ai:config") -> Dict[str, str]:
+    now = int(time.time())
+    token = sign_rs256_jwt(
+        keypair,
+        header={"alg": "RS256", "typ": "JWT", "kid": keypair.key_id},
+        payload={
+            "iss": DEFAULT_ISSUER,
+            "aud": DEFAULT_AUDIENCE,
+            "sub": VALID_SUB,
+            "client_id": client_id,
+            "scope": scope,
+            "iat": now,
+            "nbf": now,
+            "exp": now + 300,
+        },
+    )
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_w6_m4_04_internal_config_auth_enforces_401_403_and_allows_analysis_api_scope(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261126, bits=2048)
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+    registry = RuntimeManifestRegistry(state_path=tmp_path / "runtime-state.json")
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", registry)
+
+    client = TestClient(app)
+    assert client.get("/internal/v1/ai/config").status_code == 401
+    # Worker scope (ai:analyze) and worker client_id must both fail 403 on internal config endpoint
+    worker_headers = _config_headers(keypair, client_id=EXPECTED_CLIENT_ID, scope=DEFAULT_REQUIRED_SCOPE)
+    assert client.get("/internal/v1/ai/config", headers=worker_headers).status_code == 403
+    wrong_client_headers = _config_headers(keypair, client_id=EXPECTED_CLIENT_ID, scope="ai:config")
+    assert client.get("/internal/v1/ai/config", headers=wrong_client_headers).status_code == 403
+
+    admin_client_headers = _config_headers(keypair, client_id="analysis-api", scope="ai:config")
+    ok_resp = client.get("/internal/v1/ai/config", headers=admin_client_headers)
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["version"] == 1
+
+
+def test_w6_m4_05_put_changes_real_inference_even_with_env_override_and_persists_restart(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261127, bits=2048)
+    state_file = tmp_path / "runtime-state.json"
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+    # Simulate stale env var present on container: once admin promotes v1.3, env must NOT override active state
+    monkeypatch.setenv("AURA_FRANGI_CONFIG_PATH", str(AI_CORE_DIR / "config" / "ai-frangi.yaml"))
+
+    registry = RuntimeManifestRegistry(state_path=state_file)
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", registry)
+    client = TestClient(app)
+
+    cfg_headers = _config_headers(keypair, client_id="analysis-api", scope="ai:config")
+    analyze_headers = _config_headers(keypair, client_id=EXPECTED_CLIENT_ID, scope=DEFAULT_REQUIRED_SCOPE)
+
+    baseline_req = {
+        "request_id": str(uuid.uuid4()),
+        "patient_id": None,
+        "modality": "FUNDUS",
+        "mode": "retina_vessels",
+        "image_base64": make_synthetic_fundus_png_b64(),
+        "include_mask": True,
+        "include_overlay": True,
+    }
+    base_resp = client.post("/api/v1/analyze", json=baseline_req, headers=analyze_headers)
+    assert base_resp.status_code == 200
+    assert base_resp.json()["config_version"] == "s3-frangi-1.0.0"
+
+    v13_sha = "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087"
+    v13_id = "11111111-1111-4111-8111-111111110405"
+    inflight_snapshot = registry.get_active_snapshot()
+
+    put_resp = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": v13_id,
+            "thresholdConfigSha256": v13_sha,
+            "reason": "live promote v1.3",
+        },
+        headers={**cfg_headers, "Idempotency-Key": "idem-promote-1"},
+    )
+    assert put_resp.status_code == 200
+    assert put_resp.json()["version"] == 2
+    assert put_resp.json()["artifactManifestId"] == v13_id
+
+    # In-flight pinned snapshot keeps baseline config while new inference uses promoted v1.3
+    assert inflight_snapshot.config.config_version == "s3-frangi-1.0.0"
+    v13_req = {**baseline_req, "request_id": str(uuid.uuid4())}
+    v13_resp = client.post("/api/v1/analyze", json=v13_req, headers=analyze_headers)
+    assert v13_resp.status_code == 200
+    assert v13_resp.json()["config_version"] == "s45-frangi-1.3.0"
+    assert v13_resp.json()["risk_available"] is True
+
+    # Lost-ACK replay with both Idempotency-Key and expectedVersion=1 (without key) returns version=2 without bumping
+    replay_with_key = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": v13_id,
+            "thresholdConfigSha256": v13_sha,
+            "reason": "live promote v1.3",
+        },
+        headers={**cfg_headers, "Idempotency-Key": "idem-promote-1"},
+    )
+    assert replay_with_key.status_code == 200
+    assert replay_with_key.json()["version"] == 2
+
+    replay_no_key = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": v13_id,
+            "thresholdConfigSha256": v13_sha,
+            "reason": "live promote v1.3",
+        },
+        headers=cfg_headers,
+    )
+    assert replay_no_key.status_code == 200
+    assert replay_no_key.json()["version"] == 2
+
+    # Different payload on stale expectedVersion=1 fails 409
+    stale_diff = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": v13_id,
+            "thresholdConfigSha256": v13_sha,
+            "reason": "different command",
+        },
+        headers=cfg_headers,
+    )
+    assert stale_diff.status_code == 409
+
+    # Recreated registry instance (process restart simulation) preserves v2 and allows rollback to v3
+    restarted = RuntimeManifestRegistry(state_path=state_file)
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", restarted)
+    assert restarted.get_active_snapshot().version == 2
+    assert restarted.get_active_snapshot().config.config_version == "s45-frangi-1.3.0"
+
+    rb_resp = client.post(
+        "/internal/v1/ai/config/rollback",
+        json={"expectedVersion": 2, "reason": "rollback after restart"},
+        headers=cfg_headers,
+    )
+    assert rb_resp.status_code == 200
+    assert rb_resp.json()["version"] == 3
+    assert resolve_active_frangi_config().config_version == "s3-frangi-1.0.0"
+
+
+def test_w6_m4_06_corrupted_state_and_integrated_smoke_failure_fail_closed_503(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261128, bits=2048)
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+
+    corrupt_path = tmp_path / "corrupt-state.json"
+    corrupt_path.write_text('{"schemaVersion": "1.0", "current": {"version": -1}}', encoding="utf-8")
+    corrupt_reg = RuntimeManifestRegistry(state_path=corrupt_path)
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", corrupt_reg)
+
+    client = TestClient(app)
+    assert client.get("/ready").status_code == 503
+    assert client.get("/internal/v1/ai/config", headers=_config_headers(keypair)).status_code == 503
+
+    # Integrated mode smoke verification fails closed 503 when artifacts are missing/invalid
+    good_reg = RuntimeManifestRegistry(state_path=tmp_path / "good-state.json")
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", good_reg)
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
+    monkeypatch.delenv("AURA_AVR_MODEL_PATH", raising=False)
+    with pytest.raises(RuntimeManifestError) as err:
+        good_reg.activate_manifest(
+            {
+                "expectedVersion": 1,
+                "artifactManifestId": "11111111-1111-4111-8111-111111110405",
+                "thresholdConfigSha256": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+                "reason": "missing integrated artifacts",
+            },
+            smoke_runner=default_smoke_runner,
+        )
+    assert err.value.status_code == 503
+    assert good_reg.get_active_snapshot().version == 1
+
+
+def test_w6_m4_f1_integrated_smoke_and_ready_reject_corrupt_or_wrong_arch_artifacts(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261129, bits=2048)
+    avr_file = tmp_path / "avr.json"
+    dr_file = tmp_path / "dr.pt"
+    avr_file.write_bytes(b"not-a-valid-avr-model-json")
+    dr_file.write_bytes(b"not-a-valid-dr-pytorch-checkpoint")
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
+    monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
+    monkeypatch.setenv("AURA_AVR_MODEL_SHA256", hashlib.sha256(avr_file.read_bytes()).hexdigest())
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", hashlib.sha256(dr_file.read_bytes()).hexdigest())
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+
+    reg = RuntimeManifestRegistry(state_path=tmp_path / "state.json")
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", reg)
+    client = TestClient(app)
+    cfg_headers = _config_headers(keypair, client_id="analysis-api", scope="ai:config")
+
+    # F1: Valid SHA-256 on non-model/unusable artifacts MUST fail closed 503 on both /ready and PUT
+    assert client.get("/ready").status_code == 503
+    bad_put = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": "11111111-1111-4111-8111-111111110405",
+            "thresholdConfigSha256": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+            "reason": "f1 corrupt integrated artifacts",
+        },
+        headers=cfg_headers,
+    )
+    assert bad_put.status_code == 503
+    assert reg.get_active_snapshot().version == 1
+
+    # F1 partial failure: AVR passes but DR branch raises error -> still 503 preserving version=1
+    def _ok_then_dr_fail(*_args, **_kwargs):
+        raise integrated_inference.IntegratedModelUnavailable("Simulated DR wrong architecture")
+
+    monkeypatch.setattr(integrated_inference, "process_integrated_analysis", _ok_then_dr_fail)
+    assert client.get("/ready").status_code == 503
+    bad_dr_put = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": "11111111-1111-4111-8111-111111110405",
+            "thresholdConfigSha256": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+            "reason": "f1 dr failure",
+        },
+        headers=cfg_headers,
+    )
+    assert bad_dr_put.status_code == 503
+    assert reg.get_active_snapshot().version == 1
+
+    # Positive control: when integrated inference runs and returns valid integrated output -> /ready 200 and PUT 200
+    def _ok_integrated(request, config):
+        payload = _base_response_payload()
+        payload.update(
+            {
+                "request_id": request.request_id,
+                "model_version": config.model_version,
+                "config_version": f"{config.config_version}-integrated-research-aptos-a-v1",
+                "threshold_version": config.threshold_version,
+                "risk_available": False,
+                "risk_assessment": None,
+                "metrics": {**payload["metrics"], "av_ratio": 0.67},
+                "segmentation": {
+                    **payload["segmentation"],
+                    "av_overlay_base64": "native-av-overlay",
+                    "gradcam_base64": "crop-overlay",
+                },
+                "research": {
+                    "avr": {
+                        "measurement_available": True,
+                        "avr": 0.67,
+                        "crae_px": 13.4,
+                        "crve_px": 20.0,
+                        "unavailable_reason": None,
+                        "model_version": "avr-v8",
+                        "model_sha256": hashlib.sha256(avr_file.read_bytes()).hexdigest(),
+                    },
+                    "dr": {
+                        "probability_dr": 0.42,
+                        "model_version": "resnet34-test",
+                        "checkpoint_sha256": hashlib.sha256(dr_file.read_bytes()).hexdigest(),
+                        "gradcam_method": "GRAD_CAM",
+                        "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1",
+                    },
+                },
+            }
+        )
+        return AnalysisResponse.model_validate(payload)
+
+    monkeypatch.setattr(integrated_inference, "process_integrated_analysis", _ok_integrated)
+    assert client.get("/ready").status_code == 200
+    ok_put = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": "11111111-1111-4111-8111-111111110405",
+            "thresholdConfigSha256": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+            "reason": "f1 positive integrated control",
+        },
+        headers=cfg_headers,
+    )
+    assert ok_put.status_code == 200
+    assert ok_put.json()["version"] == 2
+
+
+def test_w6_m4_f2_replay_old_command_returns_original_receipt_not_latest_active(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261130, bits=2048)
+    state_file = tmp_path / "f2-state.json"
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false")
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+
+    reg = RuntimeManifestRegistry(state_path=state_file)
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", reg)
+    client = TestClient(app)
+    cfg_headers = _config_headers(keypair, client_id="analysis-api", scope="ai:config")
+
+    base_id = "11111111-1111-4111-8111-111111110301"
+    base_sha = "0b0451cad981b69471920b374c19042f169b991a26c49e2c3e29395db7c6a0ee"
+    v13_id = "11111111-1111-4111-8111-111111110405"
+    v13_sha = "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087"
+
+    cmd_a = {"expectedVersion": 1, "artifactManifestId": v13_id, "thresholdConfigSha256": v13_sha, "reason": "cmd A promote"}
+    resp_a = client.put("/internal/v1/ai/config", json=cmd_a, headers={**cfg_headers, "Idempotency-Key": "f2-key-A"})
+    assert resp_a.status_code == 200
+    receipt_a = resp_a.json()
+    assert receipt_a["version"] == 2
+    assert receipt_a["artifactManifestId"] == v13_id
+
+    # Intervening Command B promotes baseline at version 3
+    cmd_b = {"expectedVersion": 2, "artifactManifestId": base_id, "thresholdConfigSha256": base_sha, "reason": "cmd B switch back"}
+    resp_b = client.put("/internal/v1/ai/config", json=cmd_b, headers={**cfg_headers, "Idempotency-Key": "f2-key-B"})
+    assert resp_b.status_code == 200
+    assert resp_b.json()["version"] == 3
+    assert resp_b.json()["artifactManifestId"] == base_id
+
+    # Replaying Command A MUST return original receipt (version=2, v13_id, original activatedAt)
+    replay_a = client.put("/internal/v1/ai/config", json=cmd_a, headers={**cfg_headers, "Idempotency-Key": "f2-key-A"})
+    assert replay_a.status_code == 200
+    assert replay_a.json()["version"] == 2
+    assert replay_a.json()["artifactManifestId"] == v13_id
+    assert replay_a.json()["activatedAt"] == receipt_a["activatedAt"]
+
+    # Rollback to v4 -> then promote v1.3 at v5 -> replay rollback MUST still return v4
+    rb = client.post("/internal/v1/ai/config/rollback", json={"expectedVersion": 3, "reason": "f2 rb"}, headers={**cfg_headers, "Idempotency-Key": "f2-rb-1"})
+    assert rb.status_code == 200 and rb.json()["version"] == 4 and rb.json()["artifactManifestId"] == v13_id
+    cmd_c = {"expectedVersion": 4, "artifactManifestId": base_id, "thresholdConfigSha256": base_sha, "reason": "cmd C"}
+    resp_c = client.put("/internal/v1/ai/config", json=cmd_c, headers={**cfg_headers, "Idempotency-Key": "f2-key-C"})
+    assert resp_c.status_code == 200 and resp_c.json()["version"] == 5
+
+    replay_rb = client.post("/internal/v1/ai/config/rollback", json={"expectedVersion": 3, "reason": "f2 rb"}, headers={**cfg_headers, "Idempotency-Key": "f2-rb-1"})
+    assert replay_rb.status_code == 200 and replay_rb.json()["version"] == 4 and replay_rb.json()["artifactManifestId"] == v13_id
+
+    # Restart registry from persisted state file and replay Command A again -> still version=2, v13_id; active GET remains v5
+    restarted = RuntimeManifestRegistry(state_path=state_file)
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", restarted)
+    replay_after_restart = client.put("/internal/v1/ai/config", json=cmd_a, headers={**cfg_headers, "Idempotency-Key": "f2-key-A"})
+    assert replay_after_restart.status_code == 200
+    assert replay_after_restart.json()["version"] == 2
+    assert replay_after_restart.json()["artifactManifestId"] == v13_id
+    assert client.get("/internal/v1/ai/config", headers=cfg_headers).json()["version"] == 5
+
+
+def test_w6_m4_r2_readiness_respects_cnn_slot_and_caches_warm_by_snapshot(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261131, bits=2048)
+    avr_file = tmp_path / "avr.json"
+    dr_file = tmp_path / "dr.pt"
+    avr_file.write_bytes(b"avr-r2-fixture")
+    dr_file.write_bytes(b"dr-r2-fixture")
+    avr_sha = hashlib.sha256(avr_file.read_bytes()).hexdigest()
+    dr_sha = hashlib.sha256(dr_file.read_bytes()).hexdigest()
+
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
+    monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
+    monkeypatch.setenv("AURA_AVR_MODEL_SHA256", avr_sha)
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", dr_sha)
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+
+    calls = 0
+
+    def _counting_integrated(request, config):
+        nonlocal calls
+        calls += 1
+        payload = _base_response_payload()
+        payload.update(
+            {
+                "request_id": request.request_id,
+                "model_version": config.model_version,
+                "config_version": f"{config.config_version}-integrated-research-aptos-a-v1",
+                "threshold_version": config.threshold_version,
+                "risk_available": False,
+                "risk_assessment": None,
+                "metrics": {**payload["metrics"], "av_ratio": 0.67},
+                "segmentation": {
+                    **payload["segmentation"],
+                    "av_overlay_base64": "native-av-overlay",
+                    "gradcam_base64": "crop-overlay",
+                },
+                "research": {
+                    "avr": {
+                        "measurement_available": True,
+                        "avr": 0.67,
+                        "crae_px": 13.4,
+                        "crve_px": 20.0,
+                        "unavailable_reason": None,
+                        "model_version": "avr-v8",
+                        "model_sha256": avr_sha,
+                    },
+                    "dr": {
+                        "probability_dr": 0.42,
+                        "model_version": "resnet34-test",
+                        "checkpoint_sha256": dr_sha,
+                        "gradcam_method": "GRAD_CAM",
+                        "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1",
+                    },
+                },
+            }
+        )
+        return AnalysisResponse.model_validate(payload)
+
+    monkeypatch.setattr(integrated_inference, "process_integrated_analysis", _counting_integrated)
+    reg = RuntimeManifestRegistry(state_path=tmp_path / "r2-state.json")
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", reg)
+    main_module.reset_integrated_warm_cache()
+    client = TestClient(app)
+
+    # 1. While CNN_SLOT is busy, un-warmed /ready MUST NOT run heavy inference outside the slot (fail-closed 503)
+    assert main_module.CNN_SLOT.acquire(blocking=False)
+    try:
+        assert client.get("/ready").status_code == 503
+        assert client.get("/ready").status_code == 503
+        assert calls == 0
+    finally:
+        main_module.CNN_SLOT.release()
+
+    # 2. Once slot is free, /ready warms once and caches for repeated polls (even if slot is busy later)
+    assert client.get("/ready").status_code == 200
+    assert client.get("/ready").status_code == 200
+    assert calls == 1
+
+    assert main_module.CNN_SLOT.acquire(blocking=False)
+    try:
+        assert client.get("/ready").status_code == 200
+        assert calls == 1
+    finally:
+        main_module.CNN_SLOT.release()
+
+    # 3. Switching active snapshot invalidates warm cache; /ready re-warms once for v2
+    cfg_headers = _config_headers(keypair, client_id="analysis-api", scope="ai:config")
+    put_resp = client.put(
+        "/internal/v1/ai/config",
+        json={
+            "expectedVersion": 1,
+            "artifactManifestId": "11111111-1111-4111-8111-111111110405",
+            "thresholdConfigSha256": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+            "reason": "r2 promote v1.3",
+        },
+        headers=cfg_headers,
+    )
+    assert put_resp.status_code == 200
+    assert calls == 2
+
+    # Repeated /ready after promotion uses warm cache (or re-warms once) without extra calls
+    assert client.get("/ready").status_code == 200
+    assert client.get("/ready").status_code == 200
+    assert calls == 2
+
+
+def test_w6_m4_r3_01_replay_does_not_mark_warm_cache_for_unverified_artifacts(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261132, bits=2048)
+    state_file = tmp_path / "r3-01-state.json"
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false")
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+
+    reg1 = RuntimeManifestRegistry(state_path=state_file)
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", reg1)
+    main_module.reset_integrated_warm_cache()
+    client = TestClient(app)
+    cfg_headers = _config_headers(keypair, client_id="analysis-api", scope="ai:config")
+
+    cmd_a = {
+        "expectedVersion": 1,
+        "artifactManifestId": "11111111-1111-4111-8111-111111110405",
+        "thresholdConfigSha256": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+        "reason": "r3-01 initial commit",
+    }
+    assert client.put("/internal/v1/ai/config", json=cmd_a, headers={**cfg_headers, "Idempotency-Key": "r3-key-A"}).status_code == 200
+
+    # Switch to integrated mode with corrupt/non-model artifacts having valid SHA-256
+    avr_file = tmp_path / "bad_avr.json"
+    dr_file = tmp_path / "bad_dr.pt"
+    avr_file.write_bytes(b"corrupt-avr-bytes")
+    dr_file.write_bytes(b"corrupt-dr-bytes")
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
+    monkeypatch.setenv("AURA_AVR_MODEL_PATH", str(avr_file))
+    monkeypatch.setenv("AURA_AVR_MODEL_SHA256", hashlib.sha256(avr_file.read_bytes()).hexdigest())
+    monkeypatch.setenv("AURA_DR_APTOS_CHECKPOINT", str(dr_file))
+    monkeypatch.setenv("AURA_DR_APTOS_SHA256", hashlib.sha256(dr_file.read_bytes()).hexdigest())
+
+    reg2 = RuntimeManifestRegistry(state_path=state_file)
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", reg2)
+    main_module.reset_integrated_warm_cache()
+
+    assert client.get("/ready").status_code == 503
+    replay = client.put("/internal/v1/ai/config", json=cmd_a, headers={**cfg_headers, "Idempotency-Key": "r3-key-A"})
+    assert replay.status_code == 200 and replay.json()["version"] == 2
+    # Replay MUST NOT mark warm cache for unverified artifacts
+    assert client.get("/ready").status_code == 503
+
+
+def test_w6_m4_r3_02_busy_slot_returns_transient_code_not_smoke_failure(monkeypatch, tmp_path: Path):
+    keypair = generate_deterministic_rsa_keypair(seed=20261133, bits=2048)
+    monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
+    monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
+    monkeypatch.setenv("AURA_INTEGRATED_RESEARCH_ENABLED", "true")
+    monkeypatch.setenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PEM", keypair.public_pem)
+    monkeypatch.delenv("AURA_SERVICE_AUTH_PUBLIC_KEY_PATH", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPath", raising=False)
+    monkeypatch.delenv("ServiceAuth__PublicKeyPem", raising=False)
+
+    reg = RuntimeManifestRegistry(state_path=tmp_path / "r3-02-state.json")
+    monkeypatch.setattr(main_module, "RUNTIME_REGISTRY", reg)
+    main_module.reset_integrated_warm_cache()
+    client = TestClient(app)
+    cfg_headers = _config_headers(keypair, client_id="analysis-api", scope="ai:config")
+
+    assert main_module.CNN_SLOT.acquire(blocking=False)
+    try:
+        busy_put = client.put(
+            "/internal/v1/ai/config",
+            json={
+                "expectedVersion": 1,
+                "artifactManifestId": "11111111-1111-4111-8111-111111110405",
+                "thresholdConfigSha256": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+                "reason": "busy put",
+            },
+            headers={**cfg_headers, "Idempotency-Key": "r3-busy-1"},
+        )
+        assert busy_put.status_code == 503
+        assert busy_put.json()["error_code"] == "ERR_INFERENCE_SLOT_BUSY"
+
+        busy_rb = client.post(
+            "/internal/v1/ai/config/rollback",
+            json={"expectedVersion": 1, "reason": "busy rb"},
+            headers={**cfg_headers, "Idempotency-Key": "r3-busy-rb"},
+        )
+        assert busy_rb.status_code == 503
+        assert busy_rb.json()["error_code"] == "ERR_INFERENCE_SLOT_BUSY"
+    finally:
+        main_module.CNN_SLOT.release()

@@ -11,7 +11,7 @@ export type ResearchResults = Readonly<{
   avr: Readonly<{ measurement_available: boolean; avr: number | null; crae_px: number | null; crve_px: number | null;
     unavailable_reason: string | null; model_version: string; model_sha256: string }>
   dr: Readonly<{ probability_dr: number; model_version: string; checkpoint_sha256: string;
-    gradcam_method: 'GRAD_CAM'; gradcam_geometry: 'IMAGENET_CENTER_CROP_224' }>
+    gradcam_method: 'GRAD_CAM'; gradcam_geometry: 'IMAGENET_CENTER_CROP_224' | 'FUNDUS_FOV_PAD_384_V1' }>
 }>
 export type AnalysisResult = Readonly<{
   version: number
@@ -31,14 +31,22 @@ export type AnalysisResult = Readonly<{
   warnings: readonly Warning[]
   research?: ResearchResults
 }>
+export type AnalysisFailureDetail = Readonly<{
+  code: string
+  message: string
+  correlationId?: string | null
+  retryable?: boolean
+}>
 export type AnalysisDetail = Readonly<{
   analysisId: string
   batchId: string
   processingStatus: string
   reviewStatus: string
+  reviewVersion?: number
   updatedAt: string
   image: FileRef | null
   result: AnalysisResult | null
+  error?: AnalysisFailureDetail | null
 }>
 export type PrivateFileAccess = Readonly<{ url: string; expiresAt: string }>
 
@@ -74,7 +82,7 @@ function fileRef(value: unknown): FileRef {
 function riskValue(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
 }
-function parseResearch(value: unknown): ResearchResults | undefined {
+export function parseResearch(value: unknown): ResearchResults | undefined {
   if (value == null) return undefined
   if (!record(value) || !record(value.avr) || !record(value.dr)) invalid()
   const a = value.avr, d = value.dr
@@ -82,7 +90,7 @@ function parseResearch(value: unknown): ResearchResults | undefined {
   const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
   if (typeof a.measurement_available !== 'boolean' || !string(a.model_version) || !hash(a.model_sha256) ||
     !riskValue(d.probability_dr) || !string(d.model_version) || !hash(d.checkpoint_sha256) ||
-    d.gradcam_method !== 'GRAD_CAM' || d.gradcam_geometry !== 'IMAGENET_CENTER_CROP_224') invalid()
+    d.gradcam_method !== 'GRAD_CAM' || !['IMAGENET_CENTER_CROP_224', 'FUNDUS_FOV_PAD_384_V1'].includes(String(d.gradcam_geometry))) invalid()
   if (a.measurement_available) {
     if (!positive(a.avr) || !positive(a.crae_px) || !positive(a.crve_px) ||
       Math.abs(a.avr - a.crae_px / a.crve_px) > 1e-6 || a.unavailable_reason !== null) invalid()
@@ -132,6 +140,19 @@ function parseResult(value: unknown): AnalysisResult {
   }
 }
 
+function parseFailure(value: unknown): AnalysisFailureDetail | null {
+  if (value == null) return null
+  if (!record(value) || !string(value.code) || !string(value.message)) invalid()
+  if (value.correlationId != null && !string(value.correlationId)) invalid()
+  if (value.retryable != null && typeof value.retryable !== 'boolean') invalid()
+  return {
+    code: value.code,
+    message: value.message,
+    ...(value.correlationId !== undefined ? { correlationId: value.correlationId as string | null } : {}),
+    ...(value.retryable !== undefined ? { retryable: value.retryable as boolean } : {}),
+  }
+}
+
 export function parseAnalysis(value: unknown, requestedId: string): AnalysisDetail {
   if (!record(value) || !validBatchId(requestedId) ||
     !string(value.analysisId) || value.analysisId.toLowerCase() !== requestedId.toLowerCase() ||
@@ -143,14 +164,18 @@ export function parseAnalysis(value: unknown, requestedId: string): AnalysisDeta
   if (!completed && value.result != null) invalid()
   const image = value.image == null ? null : fileRef(value.image)
   if (image && image.kind !== 'original') invalid()
+  const error = parseFailure(value.error)
   return {
     analysisId: value.analysisId,
     batchId: value.batchId,
     processingStatus: value.processingStatus,
     reviewStatus: value.reviewStatus,
+    ...(typeof value.reviewVersion === 'number' && Number.isSafeInteger(value.reviewVersion) &&
+      value.reviewVersion >= 0 ? { reviewVersion: value.reviewVersion } : {}),
     updatedAt: value.updatedAt,
     image,
     result: completed ? parseResult(value.result) : null,
+    ...(error ? { error } : {}),
   }
 }
 

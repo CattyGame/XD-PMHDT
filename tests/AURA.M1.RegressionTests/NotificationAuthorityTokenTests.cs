@@ -9,6 +9,18 @@ namespace AURA.M1.RegressionTests;
 public class NotificationAuthorityTokenTests
 {
     [Fact]
+    public async Task Admin_decision_scope_has_its_own_cached_token_and_resolves_every_request()
+    {
+        var handler = new AuthorityHandler(300);
+        var client = new NotificationAuthorityClient(new Clients(handler), Config());
+        using var resolve = await client.SendAsync("aura-profile", "profile:resolve", "/context", new { }, default);
+        using var first = await client.SendAsync("aura-profile", "profile:notify", "/decisions", new { }, default);
+        using var second = await client.SendAsync("aura-profile", "profile:notify", "/decisions", new { }, default);
+        Assert.Equal(2, handler.Issued);
+        Assert.Equal(3, handler.Resolutions);
+    }
+
+    [Fact]
     public async Task Reuses_machine_token_but_resolves_every_resource_and_refreshes_after_secret_change()
     {
         var handler = new AuthorityHandler(300);

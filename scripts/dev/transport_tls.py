@@ -15,7 +15,10 @@ def enable(config, home):
     if not services['analysis-worker'].get('environment',{}).get('BlobStorage__ConnectionString'):
         raise ValueError('Explicit worker storage settings required before TLS conversion')
     infra=Path(__file__).resolve().parents[2]/'infra/security'
-    for name in SERVICES:
+    for filename in ('nginx_tls.conf','pg_hba_tls.conf','rabbitmq_tls.conf'):
+        if not (infra/filename).is_file():
+            raise ValueError('Missing TLS configuration file: '+filename)
+    for name in (*SERVICES, *(('aura-web',) if 'aura-web' in services else ())):
         service=services[name]
         required=('ca.crt','ca-bundle.pem') if name=='analysis-worker' else ('server.crt','server.key','ca.crt','ca-bundle.pem')
         for file in required:
@@ -25,6 +28,10 @@ def enable(config, home):
         service.setdefault('volumes',[]).append({'type':'bind','source':str(home/name),
             'target':'/run/aura-tls','read_only':True,'bind':{'create_host_path':False}})
         env['SSL_CERT_FILE']='/run/aura-tls/ca-bundle.pem'
+        if name=='aura-web':
+            service['volumes'].append({'type':'bind','source':str(infra/'nginx_tls.conf'),
+                'target':'/etc/nginx/conf.d/default.conf','read_only':True,'bind':{'create_host_path':False}})
+            continue
         for key,value in list(env.items()):
             if not isinstance(value,str):continue
             if key in ('ConnectionStrings__Postgres','ConnectionStrings__OutboxPublisher'):
@@ -58,13 +65,13 @@ def enable(config, home):
     pg['command']+=['-c','ssl=on','-c','ssl_min_protocol_version=TLSv1.2','-c','ssl_cert_file=/run/aura-tls/server.crt',
         '-c','ssl_key_file=/var/lib/postgresql/server.key','-c','hba_file=/etc/postgresql/pg_hba_tls.conf']
     pg['entrypoint']=['/bin/sh','-c','set -eu; install -o postgres -g postgres -m 600 /run/aura-tls/server.key /var/lib/postgresql/server.key; exec docker-entrypoint.sh "$@"','--']
-    pg['volumes'].append({'type':'bind','source':str(infra/'pg_hba_tls.conf'),'target':'/etc/postgresql/pg_hba_tls.conf','read_only':True})
+    pg['volumes'].append({'type':'bind','source':str(infra/'pg_hba_tls.conf'),'target':'/etc/postgresql/pg_hba_tls.conf','read_only':True,'bind':{'create_host_path':False}})
     redis=services['redis'];redis['command']+=['--port','0','--tls-port','6379','--tls-cert-file','/run/aura-tls/server.crt',
         '--tls-key-file','/run/aura-tls/server.key','--tls-ca-cert-file','/run/aura-tls/ca.crt','--tls-auth-clients','no','--tls-protocols','TLSv1.2 TLSv1.3']
     redis['healthcheck']={'test':['CMD','redis-cli','-h','redis','--tls','--cacert','/run/aura-tls/ca.crt','ping'],
         'interval':'10s','timeout':'5s','retries':5}
     services['rabbitmq']['volumes'].append({'type':'bind','source':str(infra/'rabbitmq_tls.conf'),
-        'target':'/etc/rabbitmq/rabbitmq.conf','read_only':True})
+        'target':'/etc/rabbitmq/rabbitmq.conf','read_only':True,'bind':{'create_host_path':False}})
     services['azurite']['command']+=['--cert','/run/aura-tls/server.crt','--key','/run/aura-tls/server.key']
     return result
 

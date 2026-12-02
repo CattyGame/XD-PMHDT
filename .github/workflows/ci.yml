@@ -73,6 +73,11 @@ jobs:
           dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj
           --configuration Release --no-launch-profile
 
+      - name: Check consultation rules and authority fail-closed behavior
+        run: >-
+          dotnet run --project tests/AURA.Notification.ConsultationChecks/AURA.Notification.ConsultationChecks.csproj
+          --configuration Release --no-launch-profile
+
       - name: Check development configuration scripts
         shell: pwsh
         run: ./tests/AURA.DevEnvironment.Checks/Run-Checks.ps1
@@ -139,11 +144,15 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run explicit synthetic Firebase and API fixtures
         run: npx playwright test --config playwright.m5-mock.config.ts
+      - name: Run TC-W7-M6-04 four-role synthetic E2E regression
+        run: npx playwright test --config playwright.w7-m6-04.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: m5-browser-failure-evidence
-          path: src/web/aura-web/test-results/m5-mock
+          path: |
+            src/web/aura-web/test-results/m5-mock
+            src/web/aura-web/test-results/w7-m6-04
           retention-days: 7
 
   react:
@@ -304,12 +313,15 @@ jobs:
           path: ${{ runner.temp }}/analysis-batch-integration-results/*.trx
           if-no-files-found: warn
 
+      - name: Prepare isolated real AI signing fixture
+        shell: pwsh
+        run: ./scripts/dev/Test-AuraRealAiSmoke.ps1 -Prepare -FixtureDirectory "$env:RUNNER_TEMP/aura-ai-smoke"
+
       - name: Build and start applications
         shell: bash
         run: |
-          # This job verifies the synthetic mock transport only, not real AI/Worker acceptance.
-          # Keep all three opt-ins scoped to this CI override; LIVE defaults remain fail-closed.
-          cat > "$RUNNER_TEMP/aura-ci-ai-mock.yml" <<'YAML'
+          # Only the public verification key enters the AI container.
+          cat > "$RUNNER_TEMP/aura-ci-ai.yml" <<YAML
           services:
             identity-api:
               environment:
@@ -317,11 +329,17 @@ jobs:
                 AURA_RUNTIME_MODE: TEST
             ai-core:
               environment:
-                AURA_AI_ENGINE: mock
-                AURA_ALLOW_MOCK: "true"
+                AURA_AI_ENGINE: frangi
+                AURA_INTEGRATED_RESEARCH_ENABLED: "false"
+                AURA_SERVICE_AUTH_PUBLIC_KEY_PATH: /run/aura-ci/public.pem
                 AURA_RUNTIME_MODE: TEST
+              volumes:
+                - type: bind
+                  source: $RUNNER_TEMP/aura-ai-smoke/public.pem
+                  target: /run/aura-ci/public.pem
+                  read_only: true
           YAML
-          docker compose --env-file .env.example -f compose.yaml -f "$RUNNER_TEMP/aura-ci-ai-mock.yml" up \
+          docker compose --env-file .env.example -f compose.yaml -f "$RUNNER_TEMP/aura-ci-ai.yml" up \
             -d --build analysis-api api-gateway ai-core identity-api profile-api billing-api
 
       - name: Check M1 service wiring
@@ -370,84 +388,22 @@ jobs:
           request http://127.0.0.1:5001/swagger/v1/swagger.json \
             | jq -e '.paths["/api/v1/platform/ping"].get != null'
 
-      - name: Check AI Core container and mock API
-        shell: bash
+      - name: Check real AI Core and authenticated inference
+        shell: pwsh
         run: |
-          set -euo pipefail
+          ./scripts/dev/Test-AuraRealAiSmoke.ps1 -FixtureDirectory "$env:RUNNER_TEMP/aura-ai-smoke" -BaseUrl 'http://127.0.0.1:8000' -OutputFile "$env:RUNNER_TEMP/ai-validation.json"
 
-          curl --fail --silent --show-error \
-            --retry 30 --retry-delay 2 \
-            --retry-all-errors --max-time 5 \
-            http://127.0.0.1:8000/health \
-            | jq -e '.status == "ok" and .model_loaded == false'
+      - name: Upload real AI smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-ai-smoke
+          path: ${{ runner.temp }}/ai-validation.json
+          if-no-files-found: warn
 
-          curl --fail --silent --show-error \
-            http://127.0.0.1:8000/openapi.json \
-            | jq -e '.paths["/api/v1/analyze"].post != null'
-
-          python3 - <<'PY'
-          import base64
-          import json
-          import struct
-          import urllib.error
-          import urllib.request
-          import zlib
-
-          def chunk(kind, data):
-              crc = zlib.crc32(kind + data) & 0xffffffff
-              return (
-                  struct.pack(">I", len(data))
-                  + kind
-                  + data
-                  + struct.pack(">I", crc)
-              )
-
-          # Synthetic 1x1 PNG; contains no patient data.
-          png = (
-              b"\x89PNG\r\n\x1a\n"
-              + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
-              + chunk(b"IDAT", zlib.compress(b"\x00\x00\x80\x00"))
-              + chunk(b"IEND", b"")
-          )
-
-          payload = {
-              "request_id": "ci-ai-smoke",
-              "modality": "FUNDUS",
-              "image_base64": base64.b64encode(png).decode("ascii"),
-              "include_mask": False,
-              "include_overlay": False,
-          }
-
-          def post(data):
-              request = urllib.request.Request(
-                  "http://127.0.0.1:8000/api/v1/analyze",
-                  data=json.dumps(data).encode("utf-8"),
-                  headers={"Content-Type": "application/json"},
-                  method="POST",
-              )
-              return urllib.request.urlopen(request, timeout=20)
-
-          with post(payload) as response:
-              result = json.load(response)
-
-          assert result["request_id"] == payload["request_id"]
-          assert result["status"] == "SUCCESS"
-          assert result["is_mock"] is True
-          assert result["model_version"] == "mock-v0.1"
-          assert result["limitations"]
-
-          payload["modality"] = "OCT"
-
-          try:
-              with post(payload):
-                  pass
-          except urllib.error.HTTPError as error:
-              assert error.code == 422, error.code
-          else:
-              raise AssertionError("OCT must return HTTP 422")
-
-          print("AI Core container, mock response and OCT rejection passed.")
-          PY
+      - name: Check real AI smoke controls
+        shell: pwsh
+        run: ./scripts/dev/Test-AuraRealAiSmoke.Checks.ps1
 
       - name: Check failure and recovery
         shell: bash
@@ -493,3 +449,8 @@ jobs:
           if [[ -d "$RUNNER_TEMP/aura-service-auth" ]]; then
             sudo rm -rf -- "$RUNNER_TEMP/aura-service-auth"
           fi
+
+      - name: Remove temporary AI signing fixture
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/aura-ai-smoke/private.pem" "$RUNNER_TEMP/aura-ai-smoke/public.pem"

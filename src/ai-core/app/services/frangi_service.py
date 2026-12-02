@@ -43,7 +43,6 @@ from ..schemas.analysis import (
     VesselMetrics,
 )
 from ..schemas.common import AnalysisMode, AnalysisStatus, RiskLevel
-from .mock_service import InvalidImagePayloadError
 from .tortuosity import (
     compute_vessel_tortuosity_and_branches,
     evaluate_heuristic_risk,
@@ -60,6 +59,10 @@ LAPLACIAN_KERNEL = np.array(
 )
 
 SUPPORTED_FRANGI_FORMATS = ("PNG", "JPEG")
+
+
+class InvalidImagePayloadError(ValueError):
+    """Input does not contain a valid supported image."""
 
 
 class FrangiConfigError(ValueError):

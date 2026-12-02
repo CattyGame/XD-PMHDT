@@ -1,0 +1,296 @@
+{
+  "status": "PASS_LOCAL_TEST_RESEARCH_ROLLOUT",
+  "completedAtUtc": "2026-11-30T17:14:48.023550+00:00",
+  "servingSourceCommit": "678dc860c0471a59fe695a0e2274de2ca10dce1f",
+  "branch": "feat/m4-resnet34-a-rollout",
+  "defaultProfile": "aptos_a",
+  "checkpointSha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+  "geometry": "FUNDUS_FOV_PAD_384_V1",
+  "researchOnly": true,
+  "clinicalValidation": false,
+  "mock": false,
+  "rrwnetChanged": false,
+  "developMerged": false,
+  "runtime": {
+    "status": "PASS",
+    "auth": "Actual Identity workload token",
+    "tls": "Verified CA and hostname; no verification bypass",
+    "image": "Public native AVRDB IM006105; functional checks only, no clinical label",
+    "profiles": [
+      {
+        "profile": "aptos_a",
+        "status": 200,
+        "ready": "ready",
+        "dr": {
+          "probability_dr": 1.0,
+          "model_version": "resnet34-aptos-25e2fb41f73539e9",
+          "checkpoint_sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+          "gradcam_method": "GRAD_CAM",
+          "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1"
+        },
+        "avr": {
+          "measurement_available": false,
+          "avr": null,
+          "crae_px": null,
+          "crve_px": null,
+          "unavailable_reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+          "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+          "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+        },
+        "seconds": 24.14567480000551,
+        "imageId": "sha256:8b650f32b2d3a0715179c75af3e18c39179264a665fc4d207e55bfa98cbb7ead",
+        "oom": false
+      },
+      {
+        "profile": "hrf",
+        "status": 200,
+        "ready": "ready",
+        "dr": {
+          "probability_dr": 0.5134328603744507,
+          "model_version": "resnet34-fa7a72d4019d340d",
+          "checkpoint_sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+          "gradcam_method": "GRAD_CAM",
+          "gradcam_geometry": "IMAGENET_CENTER_CROP_224"
+        },
+        "avr": {
+          "measurement_available": false,
+          "avr": null,
+          "crae_px": null,
+          "crve_px": null,
+          "unavailable_reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+          "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+          "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+        },
+        "seconds": 17.074442600016482,
+        "imageId": "sha256:8b650f32b2d3a0715179c75af3e18c39179264a665fc4d207e55bfa98cbb7ead",
+        "oom": false
+      },
+      {
+        "profile": "aptos_a_restored",
+        "status": 200,
+        "ready": "ready",
+        "dr": {
+          "probability_dr": 1.0,
+          "model_version": "resnet34-aptos-25e2fb41f73539e9",
+          "checkpoint_sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+          "gradcam_method": "GRAD_CAM",
+          "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1"
+        },
+        "avr": {
+          "measurement_available": false,
+          "avr": null,
+          "crae_px": null,
+          "crve_px": null,
+          "unavailable_reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+          "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+          "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+        },
+        "seconds": 16.77844819999882,
+        "imageId": "sha256:8b650f32b2d3a0715179c75af3e18c39179264a665fc4d207e55bfa98cbb7ead",
+        "oom": false
+      }
+    ],
+    "normalDrEndpoint": {
+      "status": 200,
+      "sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+      "geometry": "FUNDUS_FOV_PAD_384_V1"
+    },
+    "corruptArtifact": "PASS_503_NO_HRF_OR_MOCK_FALLBACK",
+    "finalProfile": "aptos_a"
+  },
+  "storedResult": {
+    "status": "PASS",
+    "storedAnalysisId": "d67d95ed-f341-5549-af89-affdc26357ca",
+    "actualAArtifact": {
+      "model_version": "resnet34-aptos-25e2fb41f73539e9",
+      "gradcam_method": "GRAD_CAM",
+      "probability_dr": 1,
+      "gradcam_geometry": "FUNDUS_FOV_PAD_384_V1",
+      "checkpoint_sha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
+    },
+    "actualLegacyArtifact": {
+      "model_version": "resnet34-fa7a72d4019d340d",
+      "gradcam_method": "GRAD_CAM",
+      "probability_dr": 0.5134328603744507,
+      "gradcam_geometry": "IMAGENET_CENTER_CROP_224",
+      "checkpoint_sha256": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab"
+    },
+    "privateFiles": [
+      {
+        "kind": "annotated",
+        "width": 1504,
+        "height": 1000,
+        "sha256": "e924682b8ed4d140981652df3b086ce5aaf014388c4a76ab68d955086c209478"
+      },
+      {
+        "kind": "heatmap",
+        "width": 384,
+        "height": 384,
+        "sha256": "890969b14c1e5bb96249f0649babc82b1868fe960477cc7e0f3a8973d59663ca"
+      },
+      {
+        "kind": "mask",
+        "width": 1504,
+        "height": 1000,
+        "sha256": "35649fc8cc355fa38f2e0864fd72e14214482eedf991a8525d8f06e9218d2db0"
+      },
+      {
+        "kind": "overlay",
+        "width": 1504,
+        "height": 1000,
+        "sha256": "25dcb20cdd1db5f644b82522d85c14f8f8583e9c0ddb5cdc36307a14c9fea0bd"
+      }
+    ],
+    "aiSourceFilesMatched": 66,
+    "mock": false,
+    "finalProfile": "aptos_a",
+    "riskAvailable": false,
+    "avr": null,
+    "originalSnapshotHistoryPreserved": true,
+    "syntheticTestAccount": true,
+    "initialTestCredits": 20,
+    "clinicalLabelsFabricated": false
+  },
+  "e2e": {
+    "batchId": "54dcba66-6ecb-0dd8-c8f0-d118d9492ac8",
+    "outcome": {
+      "total": 2,
+      "active": 0,
+      "succeeded": 1,
+      "failed": 1,
+      "duplicate": 0,
+      "byStatus": {
+        "PENDING": 0,
+        "QUEUED": 0,
+        "PROCESSING": 0,
+        "COMPLETED": 1,
+        "FAILED": 0,
+        "RETRY_READY": 0,
+        "LOW_QUALITY": 1,
+        "REJECTED": 0,
+        "DUPLICATE": 0
+      }
+    },
+    "coverage": {
+      "MEASURED": 0,
+      "UNAVAILABLE": 1,
+      "QUALITY_FAILURE": 1,
+      "PIPELINE_FAILURE": 0,
+      "denominator": 2
+    },
+    "financialStates": [
+      "RELEASED",
+      "CAPTURED"
+    ],
+    "discrepancies": [],
+    "originalExecutionSeconds": 32.062999999994645,
+    "reconciliationResumedExistingBatch": true
+  },
+  "security": {
+    "status": "PASS",
+    "newImages": 4,
+    "blocking": 0,
+    "exceptions": 0,
+    "nugetScope": "Same-day prior audit, dependency graph verified unchanged; source/new image scans fresh"
+  },
+  "containers": [
+    {
+      "service": "ai-core",
+      "image": "sha256:8b650f32b2d3a0715179c75af3e18c39179264a665fc4d207e55bfa98cbb7ead",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "analysis-api",
+      "image": "sha256:9c7d10228527dd73a9218c609e2e2fdb4902e02745453ad0d6d5d316b255e068",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "analysis-worker",
+      "image": "sha256:0946c56a2086766c1b1cc231284189d33e12ce6ff608ccf164963da6f23469e7",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "api-gateway",
+      "image": "sha256:080f9afd30436ac03aa466269753fa93ded816f58b1abd2a76d6c5cfa498831f",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "azurite",
+      "image": "sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "billing-api",
+      "image": "sha256:cc5a8fb43ca46d6cbf037e70ae4382f9a0fc50f8fcef5134ce7ec859040dfcc8",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "identity-api",
+      "image": "sha256:4de594f49b87dd2e67a57283e86dd26214fe6c647613fa195128b9c379388e57",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "notification-api",
+      "image": "sha256:38406b8e60383d98ee1b2d239f0c92cbbe37e828b572893e0838f0ebcc49c887",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "postgres",
+      "image": "sha256:c1d1e4c06060f11091f246ffc31603e982ef52a6946e49ff6572dd4c8f2b4c81",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "profile-api",
+      "image": "sha256:cea93ce8978f9de06de3e4ea819ad252962fdfb1db16504a69620bd3593124f0",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "rabbitmq",
+      "image": "sha256:e65f02835cd4c3d2160e5b983e2212be11432b1b4b59602f466e07cec5431e94",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "redis",
+      "image": "sha256:f09541a722b28364eb22500fdbdd4b1ec78d18482a5db95291ff714369909142",
+      "running": true,
+      "oom": false
+    },
+    {
+      "service": "aura-web",
+      "image": "sha256:6d2820ab003f7f856474884392e392e5c7c8c7e055de7e442540ae7e765b0155",
+      "running": true,
+      "oom": false
+    }
+  ],
+  "interactiveBrowserSessionTested": false,
+  "windowsTrustStoreModified": false,
+  "regression": {
+    "pythonFullPassed": 315,
+    "pythonSkipped": 3,
+    "defaultContractChecksPassed": 4,
+    "workerPassed": 54,
+    "workerIntegrationSkipped": 6,
+    "analysisApiPassed": 487,
+    "analysisApiIntegrationSkipped": 29,
+    "webFullPassed": 577,
+    "webOptionalSkipped": 3,
+    "actualStoredRestReplayPassed": 2
+  },
+  "limitations": [
+    "Local TEST deployment only; no cloud rollout or develop merge",
+    "No interactive Google/doctor browser session in this rollout; actual protected REST/PNG/compiled web asset and TypeScript parser verified",
+    "No new 529-case evaluation, clinical certification, Iowa gate or full load/p95 certification",
+    "Existing same-patient image duplicates keep historical result/model; rollout does not rewrite or automatically reanalyse them"
+  ]
+}

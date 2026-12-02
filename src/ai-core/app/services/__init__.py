@@ -1,6 +1,7 @@
 """AI Core service modules."""
 from .frangi_service import (
     FrangiConfigError,
+    InvalidImagePayloadError,
     FrangiQualityReport,
     FrangiRuntimeConfig,
     LowQualityImageError,
@@ -13,11 +14,6 @@ from .frangi_service import (
     run_frangi_segmentation,
     utc_timestamp_z,
 )
-from .mock_service import (
-    InvalidImagePayloadError,
-    MockLowQualityImageError,
-    process_mock_analysis,
-)
 
 __all__ = [
     "FrangiConfigError",
@@ -25,14 +21,12 @@ __all__ = [
     "FrangiRuntimeConfig",
     "InvalidImagePayloadError",
     "LowQualityImageError",
-    "MockLowQualityImageError",
     "decode_and_validate_fundus_image",
     "encode_mask_and_overlay_png",
     "estimate_prediction_region",
     "evaluate_frangi_quality",
     "load_frangi_config",
     "process_frangi_analysis",
-    "process_mock_analysis",
     "run_frangi_segmentation",
     "utc_timestamp_z",
 ]

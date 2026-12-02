@@ -85,6 +85,20 @@ describe('SCRUM-333 — Analysis Result client', () => {
     }
   })
 
+  it('preserves terminal error details for LOW_QUALITY or FAILED analyses and rejects malformed errors', () => {
+    const failed = parseAnalysis({
+      ...completed, processingStatus: 'LOW_QUALITY', result: null,
+      error: { code: 'LOW_QUALITY_IMAGE', message: 'Ảnh mờ hoặc quá tối.', correlationId: 'corr-1', retryable: false },
+    }, analysisId)
+    expect(failed.result).toBeNull()
+    expect(failed.error).toEqual({
+      code: 'LOW_QUALITY_IMAGE', message: 'Ảnh mờ hoặc quá tối.', correlationId: 'corr-1', retryable: false,
+    })
+    expect(() => parseAnalysis({
+      ...completed, processingStatus: 'FAILED', result: null, error: { code: '', message: 'broken' },
+    }, analysisId)).toThrow(AnalysisResultError)
+  })
+
   it('retains research provenance and rejects impossible DR probabilities or misplaced Grad-CAM', () => {
     const research = {
       avr: { measurement_available: false, avr: null, crae_px: null, crve_px: null,
@@ -94,6 +108,9 @@ describe('SCRUM-333 — Analysis Result client', () => {
     }
     const value = { ...completed, result: { ...completed.result, metrics: { avRatio: null }, research } }
     expect(parseAnalysis(value, analysisId).result).toHaveProperty('research.dr.probability_dr', 0.61)
+    const aptos = { ...value, result: { ...value.result, research: { ...research,
+      dr: { ...research.dr, gradcam_geometry: 'FUNDUS_FOV_PAD_384_V1' } } } }
+    expect(parseAnalysis(aptos, analysisId).result).toHaveProperty('research.dr.gradcam_geometry', 'FUNDUS_FOV_PAD_384_V1')
     const lowRisk = { ...value.result, riskAvailable: true, riskLevel: 'LOW', riskScore: 0.1, confidenceScore: 0.9 }
     expect(() => parseAnalysis({ ...value, result: lowRisk }, analysisId)).toThrow(AnalysisResultError)
     for (const dr of [{ ...research.dr, probability_dr: 1.5 }, { ...research.dr, gradcam_geometry: 'NATIVE_FULL_IMAGE' }]) {

@@ -172,10 +172,22 @@ public static class AnalysisEndpoints
             return Results.Json(await c.RequestServices.GetRequiredService<InternalResolversService>().ResolveNotificationContextAsync(
                 request,c.RequestAborted),UploadJson.Options);
         }));
+        app.MapPost("/internal/v1/analysis/privacy/export",(HttpContext c,AURA.Analysis.Api.Privacy.AnalysisPrivacyCommandRequest request)=>Handle(c,async()=>
+        {
+            ServiceAuthValidator.RequireServiceScope(c.Request,"analysis:privacy");
+            return Results.Json(await c.RequestServices.GetRequiredService<AURA.Analysis.Api.Privacy.IAnalysisPrivacyService>().ExportAsync(
+                request.AccountId,request.RequestId,c.RequestAborted),UploadJson.Options);
+        }));
+        app.MapPost("/internal/v1/analysis/privacy/erase",(HttpContext c,AURA.Analysis.Api.Privacy.AnalysisPrivacyCommandRequest request)=>Handle(c,async()=>
+        {
+            ServiceAuthValidator.RequireServiceScope(c.Request,"analysis:privacy");
+            return Results.Json(await c.RequestServices.GetRequiredService<AURA.Analysis.Api.Privacy.IAnalysisPrivacyService>().EraseAsync(
+                request.AccountId,request.RequestId,c.RequestAborted),UploadJson.Options);
+        }));
         app.MapGet("/api/v1/admin/ai/config",(Func<HttpContext,Task<IResult>>)((HttpContext c)=>Handle(c,async()=>
         {
             await AdminUser(c);
-            return Results.Json(await c.RequestServices.GetRequiredService<AiConfigService>().GetActiveAsync(c.RequestAborted),UploadJson.Options);
+            return Results.Json(await c.RequestServices.GetRequiredService<AiConfigService>().GetActiveAsync(Correlation(c),c.RequestAborted),UploadJson.Options);
         })));
         app.MapPut("/api/v1/admin/ai/config",(Func<HttpContext,Task<IResult>>)((HttpContext c)=>Handle(c,async()=>
         {
@@ -183,7 +195,8 @@ public static class AnalysisEndpoints
             Limit(c,16384);
             using var body=await System.Text.Json.JsonDocument.ParseAsync(c.Request.Body,cancellationToken:c.RequestAborted);
             var change=AiConfigService.ParseStrictChange(body.RootElement);
-            var view=await c.RequestServices.GetRequiredService<AiConfigService>().ActivateAsync(admin.AccountId,change,c.RequestAborted);
+            var idempotencyKey=c.Request.Headers["Idempotency-Key"].Count==1?c.Request.Headers["Idempotency-Key"][0]:null;
+            var view=await c.RequestServices.GetRequiredService<AiConfigService>().ActivateAsync(admin.AccountId,change,idempotencyKey,Correlation(c),c.RequestAborted);
             return Results.Json(view,UploadJson.Options);
         })));
     }

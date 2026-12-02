@@ -1,5 +1,6 @@
 using AURA.Profile.Api;
 using AURA.Profile.Api.Models;
+using AURA.Profile.Api.Privacy;
 using Npgsql;
 using AURA.Common.Audit;
 
@@ -40,7 +41,29 @@ builder.Services.AddHttpClient("AnalysisClient", client =>
     client.BaseAddress = new Uri(builder.Configuration["Services:Analysis:BaseUrl"] ??
         (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ? "http://analysis-api:8080" : "http://127.0.0.1:5001"));
     client.Timeout = TimeSpan.FromSeconds(5);
-}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+.RedactLoggedHeaders(new[] { "Authorization" });
+
+builder.Services.AddHttpClient("BillingClient", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Billing:BaseUrl"] ??
+        (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ? "http://billing-api:8080" : "http://127.0.0.1:5002"));
+    client.Timeout = TimeSpan.FromSeconds(5);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+.RedactLoggedHeaders(new[] { "Authorization" });
+
+builder.Services.AddHttpClient("NotificationClient", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Notification:BaseUrl"] ??
+        (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ? "http://notification-api:8080" : "http://127.0.0.1:5003"));
+    client.Timeout = TimeSpan.FromSeconds(5);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+.RedactLoggedHeaders(new[] { "Authorization" });
+
+builder.Services.AddSingleton<IPrivacyStore, PostgresPrivacyStore>();
+builder.Services.AddSingleton<IPrivacyOwnerClient, HttpPrivacyOwnerClient>();
+builder.Services.AddSingleton<PrivacyOrchestrator>();
+builder.Services.AddHostedService<PrivacyRequestWorker>();
 
 builder.Services.AddSingleton<ServiceTokenValidator>();
 
@@ -74,6 +97,8 @@ app.Use(async (context, next) =>
 
 app.MapHealthChecks("/health");
 app.MapAuditEndpoints();
+app.MapAdminDecisionEndpoints();
+app.MapPrivacyEndpoints();
 
 // 1. POST /internal/v1/profile/provision (Bảo vệ bằng Service JWT: scope profile:provision)
 app.MapPost("/internal/v1/profile/provision", async (

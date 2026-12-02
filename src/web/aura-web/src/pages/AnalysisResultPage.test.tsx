@@ -5,9 +5,10 @@ import type { AnalysisDetail } from '../api/analysisResult'
 import type { BackendContext } from '../api/backendContext'
 import { BackendSessionContext } from '../auth/backendSession'
 
-const mocks = vi.hoisted(() => ({ get: vi.fn() }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), access: vi.fn(), content: vi.fn() }))
 vi.mock('../api/analysisResult', async (actual) => ({
   ...await actual<typeof import('../api/analysisResult')>(), getAnalysisResult: mocks.get,
+  getPrivateFileAccess: mocks.access, getProtectedContent: mocks.content,
 }))
 import AnalysisResultPage from './AnalysisResultPage'
 
@@ -41,7 +42,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   mocks.get.mockResolvedValue(completed)
 })
-afterEach(() => { cleanup(); vi.useRealTimers() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function settle() { await act(async () => { await Promise.resolve(); await Promise.resolve() }) }
 
 describe('Kết quả AVR chưa khả dụng', () => {
@@ -65,21 +66,22 @@ describe('Kết quả AVR chưa khả dụng', () => {
     expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()
   })
 
-  it('shows independent DR output and crop provenance while AVR is unavailable', async () => {
+  it.each(['IMAGENET_CENTER_CROP_224', 'FUNDUS_FOV_PAD_384_V1'])('shows DR output with correct %s provenance while AVR is unavailable', async (geometry) => {
     mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!, research: {
       avr: { measurement_available: false, avr: null, crae_px: null, crve_px: null,
         unavailable_reason: 'INCOMPLETE_ZONE_B', model_version: 'avr-v8', model_sha256: 'a'.repeat(64) },
       dr: { probability_dr: 0.61, model_version: 'resnet34', checkpoint_sha256: 'b'.repeat(64),
-        gradcam_method: 'GRAD_CAM', gradcam_geometry: 'IMAGENET_CENTER_CROP_224' },
+        gradcam_method: 'GRAD_CAM', gradcam_geometry: geometry },
     } } })
     show(); await settle()
     const research = screen.getByRole('region', { name: 'Kết quả AI nghiên cứu' })
     expect(research.textContent).toContain('61.0%')
     expect(research.textContent).toContain('resnet34')
-    expect(research.textContent).toContain('224×224')
+    expect(research.textContent).toContain(geometry === 'FUNDUS_FOV_PAD_384_V1' ? '384×384' : '224×224')
+    if (geometry === 'FUNDUS_FOV_PAD_384_V1') expect(research.textContent).not.toContain('224×224')
     expect(research.textContent).toContain('INCOMPLETE_ZONE_B')
     expect(research.textContent).toContain('GRAD_CAM')
-    expect(research.textContent).toContain('IMAGENET_CENTER_CROP_224')
+    expect(research.textContent).toContain(geometry)
     expect(research.textContent).toContain('a'.repeat(64))
     expect(research.textContent).toContain('b'.repeat(64))
     expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()
@@ -122,12 +124,69 @@ describe('Kết quả AVR chưa khả dụng', () => {
     expect(screen.queryByText('AI đã xử lý xong')).toBeNull()
   })
 
-  it('treats low quality as terminal without an AVR or a guessed risk', async () => {
-    mocks.get.mockResolvedValue({ ...completed, processingStatus: 'LOW_QUALITY', result: null })
+  it('treats low quality as terminal without an AVR or a guessed risk and surfaces API error reason', async () => {
+    mocks.get.mockResolvedValue({
+      ...completed, processingStatus: 'LOW_QUALITY', result: null,
+      error: { code: 'LOW_QUALITY_IMAGE', message: 'Ảnh bị lóa hoặc mờ không đạt ngưỡng kỹ thuật.', retryable: false },
+    })
     show(); await settle()
     expect(screen.getByText(/Ảnh không đạt chất lượng/)).toBeTruthy()
+    const stopRegion = screen.getByRole('region', { name: 'Lý do dừng phân tích' })
+    expect(stopRegion.textContent).toContain('LOW_QUALITY_IMAGE')
+    expect(stopRegion.textContent).toContain('Ảnh bị lóa hoặc mờ')
+    expect(stopRegion.textContent).not.toMatch(/AVR:\s*0/)
     expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()
     await act(async () => { await vi.advanceTimersByTimeAsync(360_000) })
     expect(mocks.get).toHaveBeenCalledTimes(1)
   })
+
+  it('shows terminal FAILED error code cleanly without guessing risk or AVR', async () => {
+    mocks.get.mockResolvedValue({
+      ...completed, processingStatus: 'FAILED', result: null,
+      error: { code: 'UNSUPPORTED_MODALITY', message: 'OCT chưa được hỗ trợ; chỉ chấp nhận FUNDUS.', retryable: false },
+    })
+    show(); await settle()
+    const stopRegion = screen.getByRole('region', { name: 'Lý do dừng phân tích' })
+    expect(stopRegion.textContent).toContain('UNSUPPORTED_MODALITY')
+    expect(stopRegion.textContent).toContain('chỉ chấp nhận FUNDUS')
+    expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Tỷ số động/tĩnh mạch (AVR)' })).toBeNull()
+  })
+})
+
+it('defers secondary image bytes and releases each Blob URL at its authorization expiry', async () => {
+  const original = '50000000-0000-4000-8000-000000000006'
+  const overlay = '50000000-0000-4000-8000-000000000007'
+  mocks.get.mockResolvedValue({
+    ...completed, image: { fileId: original, kind: 'original' },
+    result: { ...completed.result!, annotations: [{ fileId: overlay, kind: 'overlay' }] },
+  })
+  const expiresAt = new Date(Date.now() + 1000).toISOString()
+  mocks.access.mockImplementation(async (_analysisId, fileId) => ({ url: fileId, expiresAt }))
+  mocks.content.mockImplementation((fileId) => fileId === original
+    ? new Promise(resolve => setTimeout(() => resolve(new Blob(['original'], { type: 'image/png' })), 600))
+    : Promise.resolve(new Blob(['overlay'], { type: 'image/png' })))
+  let onIntersect!: (entries: Array<{ isIntersecting: boolean }>) => void
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: typeof onIntersect) { onIntersect = callback }
+    observe() {}
+    disconnect() {}
+  })
+  const release = vi.fn()
+  vi.stubGlobal('URL', class extends URL {
+    static createObjectURL = vi.fn().mockReturnValueOnce('blob:original').mockReturnValueOnce('blob:overlay')
+    static revokeObjectURL = release
+  })
+  show()
+  await settle()
+  expect(mocks.access.mock.calls.map(([, fileId]) => fileId)).toEqual([original])
+  await act(async () => { await vi.advanceTimersByTimeAsync(600) })
+  expect(screen.getByRole('img', { name: 'Ảnh võng mạc gốc' }).getAttribute('src')).toBe('blob:original')
+  await act(async () => { onIntersect([{ isIntersecting: true }]) })
+  expect(mocks.content.mock.calls.map(([path]) => path)).toEqual([original, overlay])
+  expect(screen.getByRole('img', { name: 'Ảnh phủ overlay' }).getAttribute('src')).toBe('blob:overlay')
+  await act(async () => { await vi.advanceTimersByTimeAsync(400) })
+  expect(release.mock.calls.map(([url]) => url).sort()).toEqual(['blob:original', 'blob:overlay'])
+  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.getAllByRole('alert')).toHaveLength(2)
 })

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using AURA.Notification.Api;
 using FirebaseAdmin.Messaging;
@@ -152,6 +153,29 @@ public class NotificationTests
     }
 
     [M1PostgresFact]
+    public async Task Consultation_delivery_rechecks_authority_after_claim_and_skips_fcm_when_access_is_revoked()
+    {
+        await using var f = await Fixture.CreateAsync();
+        var device = await f.DeviceAsync("good");
+        var conversationId = Guid.NewGuid();
+        var command = new SaveInboxItemCommand(f.Account, f.Tenant, Guid.NewGuid(), null,
+            "CONSULTATION_MESSAGE", "Có tin nhắn tư vấn mới", $"/consultations/{conversationId:D}",
+            JsonSerializer.Serialize(new { conversationId, messageId = Guid.NewGuid() }));
+        await f.Inbox.SaveWithDeliveryJobsAsync(command,
+            [(device, SHA256.HashData(Encoding.UTF8.GetBytes("good")))], f.Jobs, default);
+        f.DeliveryAuthorization.Decisions.Enqueue(true);
+        f.DeliveryAuthorization.Decisions.Enqueue(false);
+
+        Assert.Equal(1, await f.Worker.DispatchPendingAsync(default));
+
+        Assert.Equal(2, f.DeliveryAuthorization.Calls);
+        Assert.Equal(0, f.Provider.Calls);
+        Assert.Equal("DEAD_LETTER", await f.StatusAsync(device));
+        Assert.Equal("CONSULTATION_ACCESS_REVOKED", await f.Db.ScalarAsync<string>(
+            "SELECT last_error FROM notification.delivery_jobs WHERE device_id=$1", device));
+    }
+
+    [M1PostgresFact]
     public async Task Forged_payment_context_never_writes_inbox_or_jobs()
     {
         await using var f=await Fixture.CreateAsync();
@@ -193,6 +217,7 @@ public class NotificationTests
         public Database Db {get;} public Guid Account {get;}=Guid.NewGuid();public Guid Tenant {get;}=Guid.NewGuid();public Guid Order {get;}=Guid.NewGuid();
         public NotificationInboxRepository Inbox {get;} public NotificationDeliveryJobRepository Jobs {get;} public DeviceRegistrationRepository Devices {get;}
         public Accounts Accounts {get;} public Authority Authority {get;} public Provider Provider {get;}=new();
+        public DeliveryAuthorization DeliveryAuthorization {get;}=new();
         public NotificationEventConsumer Consumer {get;} public NotificationDeliveryWorker Worker {get;}
         readonly TokenCipher _cipher;readonly IConfiguration _config;
         Fixture(Database db) {
@@ -205,7 +230,9 @@ public class NotificationTests
             Worker=NewWorker();
         }
         public static async Task<Fixture> CreateAsync()=>new(await Database.CreateAsync());
-        public NotificationDeliveryWorker NewWorker()=>new(Jobs,Devices,Accounts,Provider,new PushTemplates(Db.Notification),_config,NullLogger<NotificationDeliveryWorker>.Instance);
+        public NotificationDeliveryWorker NewWorker()=>new(Jobs,Devices,Accounts,DeliveryAuthorization,
+            new ConsultationPushDispatcher(DeliveryAuthorization,Provider),Provider,new PushTemplates(Db.Notification),
+            _config,NullLogger<NotificationDeliveryWorker>.Instance);
         public async Task<Guid> DeviceAsync(string token) {var id=Guid.NewGuid();await Devices.RegisterAsync("m1-tests",Accounts.Uid,id,token,default);return id;}
         public string Event(string type)=>JsonSerializer.Serialize(new{eventId=Guid.NewGuid(),schemaVersion="1.0",eventType=type,analysisId=Guid.NewGuid(),orderId=Order,tenantId=Tenant});
         public Task<string> StatusAsync(Guid device)=>Db.ScalarAsync<string>("SELECT status FROM notification.delivery_jobs WHERE device_id=$1",device);
@@ -222,6 +249,11 @@ public class NotificationTests
         public Task<NotificationContext> ResolveAsync(Guid e,Guid a,Guid t,CancellationToken ct)=>Task.FromResult(new NotificationContext(e,a,t,true,[recipient],"COMPLETED",1,ClinicId));
         public Task<PaymentNotificationContext> ResolvePaymentAsync(Guid e,Guid o,Guid t,CancellationToken ct)=>Task.FromResult(new PaymentNotificationContext(
             Mismatch=="event"?Guid.NewGuid():e,Mismatch=="order"?Guid.NewGuid():o,Mismatch=="tenant"?Guid.NewGuid():t,recipient,Mismatch=="status"?"PENDING":"COMPLETED"));
+    }
+    sealed class DeliveryAuthorization:IConsultationDeliveryAuthorizer {
+        public Queue<bool> Decisions {get;}=[]; public int Calls;
+        public Task<bool> HasCurrentReadAccessAsync(Guid conversationId,Guid recipientAccountId,Guid tenantId,CancellationToken ct)
+            { Interlocked.Increment(ref Calls); return Task.FromResult(Decisions.TryDequeue(out var allowed) ? allowed : true); }
     }
     sealed class Provider:IFcmClient {
         public int Calls;public bool Recovered;public Func<Task>? DuringSend;public List<MulticastMessage> Messages {get;}=[];

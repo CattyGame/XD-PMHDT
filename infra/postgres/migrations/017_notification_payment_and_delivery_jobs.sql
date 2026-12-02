@@ -16,6 +16,10 @@ $$;
 SET LOCAL ROLE aura_notification_migrator;
 
 -- 1. Extend notification.inbox_items for payment notifications
+-- Bootstrap replay must preserve the wider type contract installed by later migrations.
+DO $$ BEGIN
+IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='notification.inbox_items'::regclass
+    AND conname='ck_notification_inbox_items_type' AND pg_get_constraintdef(oid) ~ 'CONSULTATION_MESSAGE|ADMIN_DECISION') THEN
 ALTER TABLE notification.inbox_items
     DROP CONSTRAINT IF EXISTS inbox_items_type_check,
     DROP CONSTRAINT IF EXISTS ck_notification_inbox_items_type;
@@ -23,6 +27,8 @@ ALTER TABLE notification.inbox_items
 ALTER TABLE notification.inbox_items
     ADD CONSTRAINT ck_notification_inbox_items_type
     CHECK (type IN ('ANALYSIS_COMPLETED', 'ANALYSIS_FAILED', 'PAYMENT_SUCCESS'));
+END IF;
+END $$;
 
 -- Allow analysis_id to be nullable for non-analysis events (such as billing payments)
 ALTER TABLE notification.inbox_items

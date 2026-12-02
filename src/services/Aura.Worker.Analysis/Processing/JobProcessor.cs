@@ -362,8 +362,9 @@ public class JobProcessor : IJobProcessor
                 var fileId = Guid.NewGuid();
                 var key = $"{analysis.TenantId}/{analysis.BatchId}/{analysis.AnalysisId}/{type.ToLowerInvariant()}-{fileId}.png";
                 var metadata = AnnotationMetadata.FromPng(fileId, type, key, bytes);
-                var width = type == "HEATMAP" ? 224 : aiResponse.ImageInfo.Width;
-                var height = type == "HEATMAP" ? 224 : aiResponse.ImageInfo.Height;
+                var gradcamSize = aiResponse.Research?.Dr?.GradcamGeometry == "FUNDUS_FOV_PAD_384_V1" ? 384 : 224;
+                var width = type == "HEATMAP" ? gradcamSize : aiResponse.ImageInfo.Width;
+                var height = type == "HEATMAP" ? gradcamSize : aiResponse.ImageInfo.Height;
                 if (metadata.Width != width || metadata.Height != height)
                     throw new InvalidDataException("Research annotation geometry does not match its declared coordinate space.");
                 extraAnnotations.Add((metadata, bytes));

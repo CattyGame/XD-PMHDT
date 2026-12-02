@@ -27,7 +27,7 @@ public sealed class NotificationAuthorityClient(IHttpClientFactory clients, ICon
 
     private async Task<string> GetTokenAsync(string audience, string scope, CancellationToken ct)
     {
-        if ((audience, scope) is not (("aura-identity", "identity:directory") or ("aura-profile", "profile:resolve")
+        if ((audience, scope) is not (("aura-identity", "identity:directory") or ("aura-profile", "profile:resolve") or ("aura-profile", "profile:notify")
             or ("aura-analysis", "analysis:notify") or ("aura-billing", "billing:notify")))
             throw new HttpRequestException("Unsupported notification authority scope.");
         var clientId = configuration["ServiceAuth:ClientId"];

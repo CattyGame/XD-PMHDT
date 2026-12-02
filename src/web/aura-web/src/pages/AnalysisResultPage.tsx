@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { BackendContext } from '../api/backendContext'
 import { validBatchId } from '../api/batchProgress'
@@ -26,7 +26,7 @@ const fileLabels: Record<FileRef['kind'], string> = {
   original: 'Ảnh võng mạc gốc',
   mask: 'Mask phân vùng mạch máu',
   overlay: 'Ảnh phủ overlay',
-  heatmap: 'Grad-CAM DR — crop 224×224',
+  heatmap: 'Grad-CAM DR — khung đầu vào mô hình',
   annotated: 'Phân vùng động/tĩnh mạch trên ảnh gốc',
 }
 const processingLabels: Record<string, string> = {
@@ -53,34 +53,59 @@ const terminalStatuses = new Set(['COMPLETED', 'FAILED', 'LOW_QUALITY', 'REJECTE
  * Mỗi file yêu cầu URL riêng tư từ backend. Không dùng public container,
  * không lưu URL ký vào storage và xóa URL khỏi state khi hết hạn.
  */
-function PrivateFilePreview({ analysisId, file, context }: {
+function PrivateFilePreview({ analysisId, file, context, defer }: {
   analysisId: string
   file: FileRef
   context: BackendContext
+  defer: boolean
 }) {
   const [view, setView] = useState<ImageView>({ phase: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [nearViewport, setNearViewport] = useState(false)
+  const visible = !defer || nearViewport || typeof IntersectionObserver === 'undefined'
+  const previewRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
+    if (visible || !previewRef.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) setNearViewport(true)
+    }, { rootMargin: '200px' })
+    observer.observe(previewRef.current)
+    return () => observer.disconnect()
+  }, [visible])
+
+  useEffect(() => {
+    if (!visible) return
     const controller = new AbortController()
     let expiryTimer: ReturnType<typeof setTimeout> | undefined
     let objectUrl: string | undefined
+    function releaseUrl() {
+      if (!objectUrl) return
+      URL.revokeObjectURL(objectUrl)
+      objectUrl = undefined
+    }
 
     void getPrivateFileAccess(analysisId, file.fileId, context, controller.signal)
       .then(async (access) => {
         if (controller.signal.aborted) return
-        const remaining = Date.parse(access.expiresAt) - Date.now()
-        if (!Number.isFinite(remaining) || remaining <= 0) {
+        const expiresAt = Date.parse(access.expiresAt)
+        if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
           setView({ phase: 'expired' })
           return
         }
         const blob = await getProtectedContent(access.url, context, controller.signal)
         if (controller.signal.aborted) return
+        const remaining = expiresAt - Date.now()
+        if (remaining <= 0) {
+          setView({ phase: 'expired' })
+          return
+        }
         if (!['image/png', 'image/jpeg'].includes(blob.type.split(';')[0])) throw new AnalysisResultError(0, 'ERR_INVALID_RESPONSE')
         objectUrl = URL.createObjectURL(blob)
         setView({ phase: 'ready', url: objectUrl })
         expiryTimer = setTimeout(() => {
-          if (!controller.signal.aborted) setView({ phase: 'expired' })
+          releaseUrl()
+          setView({ phase: 'expired' })
         }, Math.min(remaining, 2_147_000_000))
       })
       .catch((cause: unknown) => {
@@ -92,19 +117,19 @@ function PrivateFilePreview({ analysisId, file, context }: {
     return () => {
       controller.abort()
       if (expiryTimer !== undefined) clearTimeout(expiryTimer)
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      releaseUrl()
     }
-  }, [analysisId, file.fileId, context, attempt])
+  }, [analysisId, file.fileId, context, attempt, visible])
 
   const retry = useCallback(() => {setView({ phase: 'loading' })
   setAttempt((value) => value + 1)
 }, [])
-  return <figure className="analysis-file-preview">
+  return <figure className="analysis-file-preview" ref={previewRef}>
     <figcaption><strong>{fileLabels[file.kind]}</strong> <code>{file.fileId}</code></figcaption>
-    {view.phase === 'loading' && <p role="status">Đang xin quyền truy cập ảnh riêng tư...</p>}
+    {visible && view.phase === 'loading' && <p role="status">Đang xin quyền truy cập ảnh riêng tư...</p>}
     {view.phase === 'ready' &&
       <img src={view.url} alt={fileLabels[file.kind]} referrerPolicy="no-referrer"
-        loading="lazy" onError={() => setView({ phase: 'broken' })} />}
+        loading={defer ? 'lazy' : 'eager'} decoding="async" onError={() => setView({ phase: 'broken' })} />}
     {view.phase === 'error' && <p role="alert">{analysisErrorMessage(view.error)}</p>}
     {view.phase === 'expired' && <p role="alert">Đường dẫn ảnh đã hết hạn. Yêu cầu quyền truy cập mới để xem ảnh.</p>}
     {view.phase === 'broken' && <p role="alert">Không tải được ảnh từ URL được cấp. Tệp có thể đã hết hạn hoặc không còn truy cập được.</p>}
@@ -190,10 +215,16 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
     <p><strong>Trạng thái review:</strong> {reviewLabels[analysis.reviewStatus] ?? analysis.reviewStatus}</p>
     <p><strong>Cập nhật:</strong> {new Date(analysis.updatedAt).toLocaleString('vi-VN')}</p>
 
-    {analysis.processingStatus !== 'COMPLETED' &&
-      <p role="status">Chưa có kết quả AI hoàn tất. Hệ thống chỉ hiển thị dữ liệu thật do API cung cấp.
-        {!terminalStatuses.has(analysis.processingStatus) ? ' Trạng thái sẽ được đọc lại tự động.' : ''}
-      </p>}
+    {analysis.processingStatus !== 'COMPLETED' && (
+      terminalStatuses.has(analysis.processingStatus)
+        ? <section className="analysis-result-warning" aria-label="Lý do dừng phân tích">
+          <p role="status">Phân tích đã dừng và không trả kết quả AI hoàn tất. Hệ thống không tự đoán chỉ số AVR hoặc mức nguy cơ mặc định.</p>
+          {analysis.error && <p><strong>{analysis.error.code}:</strong> {analysis.error.message}</p>}
+          {analysis.processingStatus === 'LOW_QUALITY' &&
+            <p>Vui lòng chụp lại ảnh đáy mắt rõ nét, đủ sáng, không bị lóa rồi tải lên phân tích mới.</p>}
+        </section>
+        : <p role="status">Chưa có kết quả AI hoàn tất. Hệ thống chỉ hiển thị dữ liệu thật do API cung cấp. Trạng thái sẽ được đọc lại tự động.</p>
+    )}
 
     {result && <>
       {result.isMock
@@ -222,7 +253,10 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
         {!result.research.avr.measurement_available && <p>Lý do chưa có AVR: {result.research.avr.unavailable_reason}</p>}
         <p><strong>DR nhị phân:</strong> {result.research.dr.model_version} (<code>{result.research.dr.checkpoint_sha256}</code>)</p>
         <p>Xác suất DR do mô hình nghiên cứu ước lượng: {(result.research.dr.probability_dr * 100).toFixed(1)}%</p>
-        <p>Phương pháp giải thích: {result.research.dr.gradcam_method} ({result.research.dr.gradcam_geometry}) — resize cạnh ngắn 256 rồi crop vùng trung tâm 224×224, không phải bản đồ tổn thương trên toàn ảnh gốc.</p>
+        <p>Phương pháp giải thích: {result.research.dr.gradcam_method} ({result.research.dr.gradcam_geometry}) — {result.research.dr.gradcam_geometry === 'FUNDUS_FOV_PAD_384_V1'
+          ? 'giữ toàn trường ảnh, thêm đệm vuông rồi resize 384×384'
+          : 'resize cạnh ngắn 256 rồi crop vùng trung tâm 224×224'}, không phải bản đồ tổn thương trên toàn ảnh gốc.</p>
+        <p>Không DR không đồng nghĩa mắt khỏe hoặc nguy cơ thấp; điểm mô hình chưa được hiệu chỉnh xác suất.</p>
         <p>Kết quả này không phân độ ICDR và không thay thế kết luận lâm sàng.</p>
       </section>}
       {result.riskAvailable
@@ -254,11 +288,16 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
       <h2 id="analysis-files-heading">Ảnh và chú thích riêng tư</h2>
       <p>Từng ảnh được tải sau khi máy chủ kiểm tra quyền hiện hành.</p>
       {uniqueFiles.length > 0
-        ? <div className="analysis-files-grid">{uniqueFiles.map((file) =>
-          <PrivateFilePreview key={file.fileId} analysisId={analysisId} file={file} context={context} />)}</div>
+        ? <div className="analysis-files-grid">{uniqueFiles.map((file, index) =>
+          <PrivateFilePreview key={file.fileId} analysisId={analysisId} file={file} context={context} defer={index > 0} />)}</div>
         : <p>API chưa cung cấp tham chiếu ảnh có quyền truy cập.</p>}
     </section>
     {result && <ReportDownloadButton resource="analyses" resourceId={analysisId} format="pdf" context={context} />}
+    {context.clinicContextId && validBatchId(context.clinicContextId) &&
+      (context.roles.includes('PATIENT') || context.roles.includes('DOCTOR')) &&
+      <p><Link to={`/consultations?analysisId=${analysisId}&clinicContextId=${context.clinicContextId}`}>
+        Tư vấn về ca này
+      </Link></p>}
   </section>
 }
 
@@ -273,7 +312,7 @@ export default function AnalysisResultPage() {
     <h1>Kết quả phân tích võng mạc</h1>
     <p>Analysis ID: <code>{analysisId ?? 'Chưa có'}</code></p>
     {analysisId && validBatchId(analysisId)
-      ? <AnalysisViewer key={`${state.context.firebaseUid}:${state.context.accountId}:${analysisId}`}
+      ? <AnalysisViewer key={`${state.context.firebaseUid}:${state.context.accountId}:${state.context.profileVersion}:${clinicContextId ?? ''}:${analysisId}`}
         analysisId={analysisId} context={context!} />
       : <p role="alert">Analysis ID trong đường dẫn không hợp lệ.</p>}
   </main>

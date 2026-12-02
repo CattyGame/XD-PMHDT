@@ -117,17 +117,18 @@ class DrResearchResult(BaseModel):
         ge=0,
         le=1,
         allow_inf_nan=False,
-        description="Binary HRF DR research probability; never an ICDR clinical grade.",
+        description="Binary DR research score (HRF or APTOS); uncalibrated, never an ICDR clinical grade.",
     )
     model_version: str = Field(min_length=1)
     checkpoint_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     gradcam_method: Literal["GRAD_CAM"] = Field(
         description="Autograd gradient attribution on ResNet34 layer4.",
     )
-    gradcam_geometry: Literal["IMAGENET_CENTER_CROP_224"] = Field(
+    gradcam_geometry: Literal["IMAGENET_CENTER_CROP_224", "FUNDUS_FOV_PAD_384_V1"] = Field(
         description=(
             "Transform coordinates: Resize(shorter_edge=256) -> CenterCrop(224x224) "
-            "-> ImageNet normalization; not native full-image lesion segmentation."
+            "-> ImageNet normalization for HRF; APTOS uses full-FOV square padding -> 384x384 "
+            "-> ImageNet normalization. Neither is native full-image lesion segmentation."
         ),
     )
 

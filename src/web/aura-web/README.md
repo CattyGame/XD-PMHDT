@@ -1,3 +1,7 @@
+# Cấu hình hiện hành (01/12/2026)
+
+ResNet34 A là model DR hiện hành. Đã bỏ MSW bootstrap, `mockServiceWorker.js` và panel AI demo; `VITE_ENABLE_MOCK=true` không còn tạo kết quả AI giả trên giao diện. Các ví dụ mock và số liệu kiểm thử có ngày cũ bên dưới chỉ là hồ sơ phát triển lịch sử. Xem [cấu hình AI hiện hành](../../../docs/ai/resnet34_a_only.md).
+
 # Hiện trạng M5 sau 8L / thay đổi 8M (25/10/2026)
 
 Luồng cá nhân dùng Firebase + backend context đã được xác nhận; giao diện minh họa có đường dẫn riêng. Phần tài liệu lịch sử phía dưới không thay thế mô tả hiện tại ở mục này.
@@ -369,3 +373,16 @@ Một bài test NotificationSettings từng thất bại khi chạy toàn bộ n
 - Chưa xác nhận quy trình Upload → Backend → AI → Database hoàn chỉnh.
 - Kiểm tra MIME, dung lượng và độ phân giải phía Frontend không thay thế kiểm tra nội dung và chất lượng ảnh ở Backend.
 - Kết quả phân tích minh họa không dùng để chẩn đoán y khoa.
+
+### Image web cho candidate TEST
+
+Build từ thư mục này bằng `docker build -t aura-web:test .`, truyền năm build args
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
+`VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` từ cấu hình web Firebase.
+Đây là cấu hình client công khai; không truyền service account, private key hoặc token.
+Truyền thêm public `VITE_FIREBASE_VAPID_KEY` khi bật đăng ký Web Push.
+Container chạy Nginx không đặc quyền trên cổng 8080, cùng network với service
+`api-gateway:8080`; API và SignalR được proxy cùng origin. Các route SPA hỗ trợ reload.
+Image production không bật MSW. Khi tạo manifest phát hành, thêm labels
+`org.opencontainers.image.revision=<Git SHA>` và `org.aura.source-tree=<Git tree SHA>`
+trong bước build cho tất cả image của candidate. Gate từ chối image thiếu hoặc sai labels.

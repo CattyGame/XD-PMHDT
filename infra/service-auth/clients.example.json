@@ -27,6 +27,9 @@
           "billing:read",
           "billing:release",
           "billing:refund"
+        ],
+        "aura-ai": [
+          "ai:config"
         ]
       }
     },
@@ -64,7 +67,14 @@
           "identity:context"
         ],
         "aura-analysis": [
-          "analysis:binding"
+          "analysis:binding",
+          "analysis:privacy"
+        ],
+        "aura-billing": [
+          "billing:privacy"
+        ],
+        "aura-notification": [
+          "notification:privacy"
         ]
       }
     },
@@ -89,7 +99,8 @@
         ],
         "aura-profile": [
           "profile:resolve",
-          "profile:audit"
+          "profile:audit",
+          "profile:notify"
         ],
         "aura-analysis": [
           "analysis:notify"

@@ -1,4 +1,4 @@
-"""Add profile:audit only to existing owner-service identities; preserve principals, secrets and all other scopes."""
+"""Grant owner audit delivery and Notification-only decision collection; preserve credentials and other scopes."""
 import argparse
 import json
 import os
@@ -27,6 +27,9 @@ def grant(path, apply=False):
         scopes = targets.setdefault('aura-profile', [])
         if 'profile:audit' not in scopes:
             scopes.append('profile:audit')
+            changed = True
+        if owner == 'notification-api' and 'profile:notify' not in scopes:
+            scopes.append('profile:notify')
             changed = True
     if not changed:
         return 'PASS: Audit scopes already granted; registry unchanged.'

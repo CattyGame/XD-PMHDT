@@ -44,6 +44,14 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('SCRUM-333 — Notification Inbox client', () => {
+  it('accepts an admin decision only in the own inbox without analysis or order identities', () => {
+    const decision = { ...notification, type: 'ADMIN_DECISION', analysisId: null, targetPath: '/notifications' }
+    expect(parseInboxPage({ items: [decision], nextCursor: null }).items[0]).toMatchObject(decision)
+    for (const invalid of [{ ...decision, analysisId }, { ...decision, orderId: eventId },
+      { ...decision, targetPath: '/admin' }, { ...decision, targetPath: '/notifications?accountId=' + eventId }]) {
+      expect(() => parseInboxPage({ items: [invalid], nextCursor: null })).toThrow(InboxError)
+    }
+  })
   it('retains a canonical clinic analysis target without accepting arbitrary query parameters', () => {
     const targetPath = `/analyses/${analysisId}?clinicContextId=${context.accountId}`
     expect(parseInboxPage({ items: [{ ...notification, targetPath }], nextCursor: null }).items[0].targetPath).toBe(targetPath)
@@ -116,6 +124,23 @@ describe('SCRUM-333 — Notification Inbox client', () => {
     auth.currentUser = null
     await expect(getInboxPage(context)).rejects.toMatchObject({ status: 401 })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('accepts consultation inbox notifications and rejects mixed IDs or query parameters', () => {
+    const consultation = {
+      ...notification,
+      analysisId: null,
+      type: 'CONSULTATION_MESSAGE',
+      title: 'Có tin nhắn tư vấn mới',
+      targetPath: `/consultations/${eventId}`,
+    }
+    expect(parseInboxPage({ items: [{ ...consultation, orderId: null }], nextCursor: null }).items[0]).toMatchObject(consultation)
+    for (const invalid of [
+      { ...consultation, analysisId },
+      { ...consultation, orderId: analysisId },
+      { ...consultation, targetPath: `/consultations/${eventId}?clinicContextId=${context.accountId}` },
+      { ...consultation, targetPath: `/analyses/${analysisId}` },
+    ]) expect(() => parseInboxPage({ items: [invalid], nextCursor: null })).toThrow(InboxError)
   })
 
   it('blocks mock mode and invalid parameters before network access', async () => {

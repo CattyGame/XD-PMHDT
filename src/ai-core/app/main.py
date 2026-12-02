@@ -1,7 +1,7 @@
 """
 AURA AI Core: platform endpoints, RS256 service JWT authentication,
 real Frangi v0.2 retinal vessel segmentation API (Sprint 3 Contract 1.2.0),
-and explicit opt-in mock mode for unit regression testing.
+and verified ResNet34 A research inference. Mock inference is not supported.
 """
 
 from __future__ import annotations
@@ -14,7 +14,8 @@ import time
 import uuid
 from collections import Counter
 from pathlib import Path
-from typing import Optional
+from threading import Lock
+from typing import Optional, Tuple
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Security, status
 from fastapi.encoders import jsonable_encoder
@@ -26,6 +27,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from .auth.service_jwt import (
     ServiceAuthConfigError,
     ServiceAuthError,
+    load_config_verifier_from_env,
     load_verifier_from_env,
 )
 from .schemas.analysis import (
@@ -37,6 +39,7 @@ from .schemas.common import AnalysisMode
 from .schemas.health import HealthResponse, PingResponse, ReadyResponse
 from .services.frangi_service import (
     FrangiConfigError,
+    InvalidImagePayloadError,
     FrangiRuntimeConfig,
     LowQualityImageError,
      SUPPORTED_FRANGI_FORMATS,
@@ -47,13 +50,15 @@ from .services.frangi_service import (
     process_frangi_analysis,
     utc_timestamp_z,
 )
-from .services.mock_service import (
-    InvalidImagePayloadError,
-    MockLowQualityImageError,
-    process_mock_analysis,
+from .services.integrated_inference import (
+    IntegratedModelUnavailable,
+    configured_artifacts,
+    integrated_dr_profile,
+    integrated_config_suffix,
+    process_integrated_analysis,
+    verify_integrated_runtime,
 )
-from .services.integrated_inference import IntegratedModelUnavailable, configured_artifacts, process_integrated_analysis
-from .services.runtime_registry import RUNTIME_REGISTRY
+from .services.runtime_registry import RUNTIME_REGISTRY, RuntimeManifestError
 from .inference_admission import FairInferenceSlot
 
 _ORIGINAL_LOAD_FRANGI_CONFIG = load_frangi_config
@@ -61,11 +66,52 @@ _ORIGINAL_LOAD_FRANGI_CONFIG = load_frangi_config
 APP_START_TIME = time.time()
 SERVICE_NAME = "AURA.AiCore"
 VERSION = "0.2.0"
-API_VERSION = "1.3.0"
+API_VERSION = "1.4.0"
 HTTP_COUNTS = Counter()
 HTTP_SECONDS = Counter()
 CNN_SLOT = FairInferenceSlot()
+_WARM_LOCK = Lock()
+_WARM_CACHE: Optional[Tuple[int, str, str, str, str, str, str]] = None
 
+
+def reset_integrated_warm_cache() -> None:
+    """Clear cached integrated warm verification state."""
+    global _WARM_CACHE
+    with _WARM_LOCK:
+        _WARM_CACHE = None
+
+
+def _current_warm_key(frangi_config: FrangiRuntimeConfig, artifacts: Tuple[str, str, str, str]) -> Tuple[int, str, str, str, str, str, str]:
+    avr_path, avr_sha, dr_path, dr_sha = artifacts
+    if load_frangi_config is _ORIGINAL_LOAD_FRANGI_CONFIG:
+        snap = RUNTIME_REGISTRY.get_active_snapshot()
+        return (snap.version, snap.artifact_manifest_id, snap.threshold_config_sha256 + integrated_config_suffix(), avr_path, avr_sha, dr_path, dr_sha)
+    return (0, "override", frangi_config.config_version + integrated_config_suffix(), avr_path, avr_sha, dr_path, dr_sha)
+
+
+def _mark_integrated_warm(frangi_config: FrangiRuntimeConfig) -> None:
+    global _WARM_CACHE
+    artifacts = configured_artifacts()
+    key = _current_warm_key(frangi_config, artifacts)
+    with _WARM_LOCK:
+        _WARM_CACHE = key
+
+
+def _ensure_integrated_warm(frangi_config: FrangiRuntimeConfig) -> None:
+    global _WARM_CACHE
+    artifacts = configured_artifacts()
+    key = _current_warm_key(frangi_config, artifacts)
+    with _WARM_LOCK:
+        if _WARM_CACHE == key:
+            return
+    if not CNN_SLOT.acquire(blocking=False):
+        raise IntegratedModelUnavailable("Integrated inference slot is busy; readiness warm deferred.")
+    try:
+        verify_integrated_runtime(frangi_config)
+        with _WARM_LOCK:
+            _WARM_CACHE = key
+    finally:
+        CNN_SLOT.release()
 
 def acquire_inference_slot():
     try:
@@ -88,7 +134,7 @@ service_bearer_scheme = HTTPBearer(
 app = FastAPI(
     title="AURA AI Analysis Service API",
     description=(
-        "AI API nội bộ của AURA (Contract 1.3.0). Runtime mặc định chạy "
+        "AI API nội bộ của AURA (Contract 1.4.0). Runtime mặc định chạy "
         "thuật toán phân vùng mạch máu võng mạc Frangi v0.2 thật theo cấu hình cố định "
         "trong config/ai-frangi.yaml và xác thực RS256 Service JWT fail-closed. "
         "Phân vùng Frangi chưa cung cấp đánh giá rủi ro lâm sàng (risk_available=false, "
@@ -142,63 +188,20 @@ async def correlation_id_middleware(request: Request, call_next):
 
 
 def resolve_active_frangi_config() -> FrangiRuntimeConfig:
-    """Return an immutable snapshot of active config; honors explicit test overrides."""
-    if load_frangi_config is not _ORIGINAL_LOAD_FRANGI_CONFIG or os.getenv("AURA_FRANGI_CONFIG_PATH"):
+    """Return an immutable snapshot of active config; honors explicit unit-test monkeypatches only."""
+    if load_frangi_config is not _ORIGINAL_LOAD_FRANGI_CONFIG:
         return load_frangi_config()
     return RUNTIME_REGISTRY.get_active_snapshot().config
 
 
-def is_explicit_mock_mode() -> bool:
-    """Mock is an explicit test/demo capability, never a missing-key fallback."""
-    return (
-        os.getenv("AURA_AI_ENGINE", "frangi").strip().lower() == "mock"
-        and os.getenv("AURA_ALLOW_MOCK", "false").strip().lower() == "true"
-        and os.getenv("AURA_RUNTIME_MODE", "LIVE").strip().upper() in {"TEST", "DEMO"}
-    )
-
-
-def verify_runtime_and_auth(
+def _verify_service_bearer(
     request: Request,
-    credentials: Optional[HTTPAuthorizationCredentials] = Security(service_bearer_scheme),
-    authorization: Optional[str] = Header(default=None, alias="Authorization"),
-) -> Optional[FrangiRuntimeConfig]:
-    """
-    FastAPI dependency executed before request body validation on POST /api/v1/analyze:
-    - In explicit mock mode (unit regression only), skips JWT & Frangi config checks.
-    - In default Sprint 3 Frangi mode, enforces fail-closed readiness (503) and
-      RS256 service JWT authentication (401) + authorization (403).
-    """
-    if is_explicit_mock_mode():
-        return None
-
-    configured_engine = os.getenv("AURA_AI_ENGINE", "frangi").strip().lower()
-    if configured_engine != "frangi":
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error_code": "SERVICE_NOT_READY",
-                "message": (
-                    f"AI engine '{configured_engine}' không khả dụng hoặc mock mode "
-                    "bị khoá (allowMock=false) trong Sprint 3."
-                ),
-                "details": {"engine": configured_engine},
-            },
-        )
-
+    verifier_loader,
+    credentials: Optional[HTTPAuthorizationCredentials],
+    authorization: Optional[str],
+) -> None:
     try:
-        frangi_config = resolve_active_frangi_config()
-    except FrangiConfigError as error:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error_code": "SERVICE_NOT_READY",
-                "message": f"Cấu hình Frangi chưa sẵn sàng: {error}",
-                "details": None,
-            },
-        ) from error
-
-    try:
-        verifier = load_verifier_from_env()
+        verifier = verifier_loader()
     except ServiceAuthConfigError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -226,6 +229,64 @@ def verify_runtime_and_auth(
             },
             headers=headers,
         ) from error
+
+
+def verify_config_auth(
+    request: Request,
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(service_bearer_scheme),
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+) -> None:
+    """Fail-closed RS256 Service JWT dependency for /internal/v1/ai/config (scope ai:config, client analysis-api)."""
+    _verify_service_bearer(request, load_config_verifier_from_env, credentials, authorization)
+
+
+
+
+def verify_runtime_and_auth(
+    request: Request,
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(service_bearer_scheme),
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+) -> Optional[FrangiRuntimeConfig]:
+    """
+    FastAPI dependency executed before request body validation on POST /api/v1/analyze:
+    - In default Sprint 3 Frangi mode, enforces fail-closed readiness (503) and
+      RS256 service JWT authentication (401) + authorization (403).
+    """
+    configured_engine = os.getenv("AURA_AI_ENGINE", "frangi").strip().lower()
+    if configured_engine != "frangi":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error_code": "SERVICE_NOT_READY",
+                "message": (
+                    f"AI engine '{configured_engine}' không được hỗ trợ. Mock inference đã được gỡ bỏ."
+                ),
+                "details": {"engine": configured_engine},
+            },
+        )
+
+    try:
+        frangi_config = resolve_active_frangi_config()
+    except RuntimeManifestError as error:
+        raise HTTPException(
+            status_code=error.status_code,
+            detail={
+                "error_code": error.error_code,
+                "message": error.message,
+                "details": None,
+            },
+        ) from error
+    except FrangiConfigError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error_code": "SERVICE_NOT_READY",
+                "message": f"Cấu hình Frangi chưa sẵn sàng: {error}",
+                "details": None,
+            },
+        ) from error
+
+    _verify_service_bearer(request, load_verifier_from_env, credentials, authorization)
 
     return frangi_config
 
@@ -340,7 +401,7 @@ def health():
     responses={
         503: {
             "model": ErrorResponse,
-            "description": "Not ready (missing/invalid Frangi config, missing/invalid JWT public key, or running in mock mode).",
+            "description": "Not ready (missing/invalid Frangi config, missing/invalid JWT public key, or unsupported engine).",
         },
     },
     tags=["Health"],
@@ -351,21 +412,30 @@ def ready():
     and RS256 service JWT public key are loaded and validated; returns 503 otherwise.
     """
     configured_engine = os.getenv("AURA_AI_ENGINE", "frangi").strip().lower()
-    if is_explicit_mock_mode() or configured_engine != "frangi":
+    if configured_engine != "frangi":
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "error_code": "SERVICE_NOT_READY",
-                "message": "AI Core đang ở chế độ mock hoặc chưa bật engine Frangi thật.",
+                "message": "AI engine không được hỗ trợ; mock inference đã được gỡ bỏ.",
                 "details": {
                     "engine": configured_engine,
-                    "is_mock_mode": is_explicit_mock_mode(),
+                    "is_mock_mode": False,
                 },
             },
         )
 
     try:
         frangi_config = resolve_active_frangi_config()
+    except RuntimeManifestError as error:
+        raise HTTPException(
+            status_code=error.status_code,
+            detail={
+                "error_code": error.error_code,
+                "message": error.message,
+                "details": None,
+            },
+        ) from error
     except FrangiConfigError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -390,7 +460,7 @@ def ready():
 
     if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true":
         try:
-            configured_artifacts()
+            _ensure_integrated_warm(frangi_config)
         except IntegratedModelUnavailable as error:
             raise HTTPException(status_code=503, detail={"error_code": "SERVICE_NOT_READY",
                 "message": str(error), "details": None}) from error
@@ -403,7 +473,7 @@ def ready():
         engine=frangi_config.engine,
         model_version=frangi_config.model_version,
         config_version=frangi_config.config_version + (
-            "-integrated-research-v1" if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true" else ""),
+            integrated_config_suffix() if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true" else ""),
         threshold_version=frangi_config.threshold_version,
         jwt_verification_ready=True,
         timestamp=utc_timestamp_z(),
@@ -522,47 +592,6 @@ def analyze_retina(
             },
         )
 
-    # Explicit mock mode for unit/scenario regression tests only
-    if is_explicit_mock_mode():
-        try:
-            return process_mock_analysis(request)
-        except InvalidImagePayloadError as error:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={
-                    "error_code": "INVALID_IMAGE_PAYLOAD",
-                    "message": str(error),
-                    "details": {
-                        "supported_formats": ["PNG", "JPEG", "WEBP"],
-                    },
-                },
-            ) from error
-        except MockLowQualityImageError as error:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail={
-                    "error_code": "LOW_QUALITY_IMAGE",
-                    "message": str(error),
-                    "details": {
-                        "is_mock": True,
-                        "reason": "MOCK_LOW_QUALITY",
-                        "quality_assessment_performed": False,
-                    },
-                },
-            ) from error
-        except HTTPException:
-            raise
-        except Exception as error:
-            logger.exception("Mock AI analysis processing failed.")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail={
-                    "error_code": "INFERENCE_RUNTIME_ERROR",
-                    "message": "Lỗi nội bộ khi xử lý AI.",
-                    "details": None,
-                },
-            ) from error
-
     # Sprint 3 Contract 1.2 strict request invariants in real Frangi mode
     try:
         uuid.UUID(str(request.request_id))
@@ -601,7 +630,7 @@ def analyze_retina(
 
     integrated = os.getenv('AURA_INTEGRATED_RESEARCH_ENABLED', 'false').strip().lower() == 'true'
     bounded_profile = integrated or bool((os.getenv('AURA_AVR_MODEL_PATH') and os.getenv('AURA_AVR_MODEL_SHA256'))
-                           or (os.getenv('AURA_DR_CNN_CHECKPOINT') and os.getenv('AURA_DR_CNN_SHA256')))
+                           or (os.getenv('AURA_DR_APTOS_CHECKPOINT') and os.getenv('AURA_DR_APTOS_SHA256')))
     if bounded_profile and not acquire_inference_slot():
         raise HTTPException(429, detail={"error_code": "RESEARCH_MODEL_BUSY", "message": "Inference slot is busy; retry later."},
                             headers={"Retry-After": "1"})
@@ -705,7 +734,7 @@ def run_research_inference(request, config, path, digest, inference):
         raise HTTPException(503, detail={"error_code": "RESEARCH_MODEL_UNAVAILABLE", "message": "Configure a verified research artifact and real service authentication."})
     if request.patient_id is not None or request.modality.strip().upper() != "FUNDUS":
         raise HTTPException(422, detail={"error_code": "INVALID_RESEARCH_REQUEST", "message": "FUNDUS only; patient_id must be null."})
-    if not acquire_inference_slot():
+    if not CNN_SLOT.acquire(blocking=False):
         raise HTTPException(429, detail={"error_code": "RESEARCH_MODEL_BUSY", "message": "Retry after the current research inference completes."},
                             headers={"Retry-After": "1"})
     try:
@@ -727,14 +756,32 @@ def run_research_inference(request, config, path, digest, inference):
 
 
 @app.post("/api/v1/research/dr-screening", tags=["Research"],
-          summary="Experimental HRF binary ResNet34 with gradient Grad-CAM; not clinical grading")
+          summary="Selected binary ResNet34 (APTOS A default and only DR model); not clinical grading")
 def research_dr_screening(request: AnalysisRequest,
                           config: Optional[FrangiRuntimeConfig] = Depends(verify_runtime_and_auth)):
+    try:
+        integrated_dr_profile()
+    except IntegratedModelUnavailable as error:
+        raise HTTPException(503, detail={"error_code": "RESEARCH_MODEL_UNAVAILABLE", "message": str(error)}) from error
+    from .services.dr_aptos_service import screen_dr_aptos
+    return run_research_inference(request, config, os.getenv('AURA_DR_APTOS_CHECKPOINT'),
+                                  os.getenv('AURA_DR_APTOS_SHA256'), screen_dr_aptos)
+
+
+@app.post("/api/v1/research/dr-candidate", tags=["Research"],
+          summary="Opt-in APTOS A binary candidate with padded384 Grad-CAM; default disabled")
+def research_dr_candidate(request: AnalysisRequest,
+                          config: Optional[FrangiRuntimeConfig] = Depends(verify_runtime_and_auth)):
+    if os.getenv('AURA_DR_APTOS_CANDIDATE_ENABLED', 'false').strip().lower() != 'true':
+        raise HTTPException(503, detail={"error_code": "RESEARCH_CANDIDATE_DISABLED",
+                            "message": "APTOS candidate is disabled; the existing research model is unchanged."})
+
     def infer(rgb, path, digest):
-        from .services.dr_cnn_service import screen_dr_cnn
-        return screen_dr_cnn(rgb, path, digest)
-    return run_research_inference(request, config, os.getenv("AURA_DR_CNN_CHECKPOINT"),
-                                  os.getenv("AURA_DR_CNN_SHA256"), infer)
+        from .services.dr_aptos_service import screen_dr_aptos
+        return screen_dr_aptos(rgb, path, digest)
+
+    return run_research_inference(request, config, os.getenv('AURA_DR_APTOS_CHECKPOINT'),
+                                  os.getenv('AURA_DR_APTOS_SHA256'), infer)
 
 
 @app.post("/api/v1/research/avr", tags=["Research"],
@@ -748,3 +795,149 @@ def research_avr(request: AnalysisRequest,
                                        generate_visualization=request.include_overlay, include_masks=request.include_mask)
     return run_research_inference(request, config, os.getenv("AURA_AVR_MODEL_PATH"),
                                   os.getenv("AURA_AVR_MODEL_SHA256"), infer)
+
+
+def _raise_manifest_http_error(error: RuntimeManifestError) -> None:
+    raise HTTPException(
+        status_code=error.status_code,
+        detail={
+            "error_code": error.error_code,
+            "message": error.message,
+            "details": None,
+        },
+    ) from error
+
+
+async def _parse_json_object(request: Request) -> dict:
+    try:
+        payload = await request.json()
+    except Exception as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error_code": "ERR_VALIDATION",
+                "message": "Request body must be valid JSON.",
+                "details": None,
+            },
+        ) from error
+    if not isinstance(payload, dict):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error_code": "ERR_VALIDATION",
+                "message": "Request body must be a JSON object.",
+                "details": None,
+            },
+        )
+    return payload
+
+
+@app.get("/internal/v1/ai/config", tags=["InternalConfig"], include_in_schema=False)
+def get_internal_ai_config(_: None = Depends(verify_config_auth)):
+    """Return active AI runtime manifest pointer managed by RUNTIME_REGISTRY."""
+    try:
+        return RUNTIME_REGISTRY.get_view()
+    except RuntimeManifestError as error:
+        _raise_manifest_http_error(error)
+
+
+@app.put("/internal/v1/ai/config", tags=["InternalConfig"], include_in_schema=False)
+async def put_internal_ai_config(
+    request: Request,
+    _: None = Depends(verify_config_auth),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
+):
+    """Validate candidate manifest, run real smoke check, and atomically switch active config."""
+    payload = await _parse_json_object(request)
+    integrated = os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true"
+    if integrated and not CNN_SLOT.acquire(blocking=False):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error_code": "ERR_INFERENCE_SLOT_BUSY",
+                "message": "Integrated inference slot is busy; candidate smoke deferred.",
+                "details": None,
+            },
+        )
+    try:
+        prev_version = RUNTIME_REGISTRY.get_active_snapshot().version
+        snapshot = RUNTIME_REGISTRY.activate_manifest(payload, idempotency_key=idempotency_key)
+        if integrated and snapshot.version > prev_version:
+            _mark_integrated_warm(snapshot.config)
+        elif not integrated:
+            reset_integrated_warm_cache()
+        return RUNTIME_REGISTRY.snapshot_to_view(snapshot)
+    except RuntimeManifestError as error:
+        _raise_manifest_http_error(error)
+    finally:
+        if integrated:
+            CNN_SLOT.release()
+
+
+@app.post("/internal/v1/ai/config/rollback", tags=["InternalConfig"], include_in_schema=False)
+async def rollback_internal_ai_config(
+    request: Request,
+    _: None = Depends(verify_config_auth),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
+):
+    """Smoke-verify and atomically restore the previous verified runtime manifest."""
+    payload = await _parse_json_object(request)
+    allowed = {"expectedVersion", "reason"}
+    if not allowed.issuperset(payload.keys()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error_code": "ERR_VALIDATION",
+                "message": "Rollback payload contains unsupported fields.",
+                "details": None,
+            },
+        )
+    integrated = os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true"
+    if integrated and not CNN_SLOT.acquire(blocking=False):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error_code": "ERR_INFERENCE_SLOT_BUSY",
+                "message": "Integrated inference slot is busy; rollback smoke deferred.",
+                "details": None,
+            },
+        )
+    try:
+        prev_version = RUNTIME_REGISTRY.get_active_snapshot().version
+        snapshot = RUNTIME_REGISTRY.rollback_manifest(
+            expected_version=payload.get("expectedVersion"),
+            reason=str(payload.get("reason", "")),
+            idempotency_key=idempotency_key,
+        )
+        if integrated and snapshot.version > prev_version:
+            _mark_integrated_warm(snapshot.config)
+        elif not integrated:
+            reset_integrated_warm_cache()
+        return RUNTIME_REGISTRY.snapshot_to_view(snapshot)
+    except RuntimeManifestError as error:
+        _raise_manifest_http_error(error)
+    finally:
+        if integrated:
+            CNN_SLOT.release()
+
+
+@app.get("/internal/v1/ai/config/commands/{idempotency_key}", tags=["InternalConfig"], include_in_schema=False)
+def get_internal_ai_config_command(
+    idempotency_key: str,
+    _: None = Depends(verify_config_auth),
+):
+    """Query committed receipt for a previously submitted idempotent config command."""
+    try:
+        snapshot = RUNTIME_REGISTRY.get_idempotent_receipt(idempotency_key)
+        if snapshot is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={
+                    "error_code": "ERR_COMMAND_NOT_FOUND",
+                    "message": "Idempotent AI config command receipt not found.",
+                    "details": None,
+                },
+            )
+        return RUNTIME_REGISTRY.snapshot_to_view(snapshot)
+    except RuntimeManifestError as error:
+        _raise_manifest_http_error(error)
