@@ -1,14 +1,20 @@
 # SCRUM-404 — Backend defects and OOP design from current source
 
-**Reviewed candidate:** `develop` at `e3ccf92` (same as `origin/develop` at review time).
+**Reviewed source snapshot:** `develop` at `dcfe5667ec3de3591b8f989b804b1a8897109981`, tree `e3eb8430ea0eaba425a776ad21d7ec123c8dc788` (2026-12-02; before this documentation update).
 **Jira:** [SCRUM-404](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-404), W7-M2-03.
 **Scope:** NFR-17 modularity and NFR-21 REST service boundaries; current backend implementation only.
 
+**Current M2 status:** Jira SCRUM-402, SCRUM-403, and SCRUM-404 are all `In Review`. The latest M2 retest boundaries and outstanding evidence are tracked in [`docs/testing/M2_SPRINT7_QA_HANDOFF_2026-12-02.md`](../testing/M2_SPRINT7_QA_HANDOFF_2026-12-02.md).
+
 ## Finding and disposition
 
-The Sprint 7 entry manifest at `scripts/release/sprint7-entry-gate.json` has an empty `defects` array. A Jira query for open `Bug` issues in project `SCRUM` returned no issues. This audit therefore found no registered P0/P1 backend defect to reproduce or close. No production-code or database change is made for SCRUM-404; inventing a defect would make the severity report misleading.
+This is a source-based design and defect inventory, not a release or clinical acceptance. The current `scripts/release/sprint7-entry-gate.json` has defect records; it is incorrect to describe the array as empty. Its M2-owned `S6-WORKLIST-404` P2 is `CLOSED`; the separate M1-owned `S6-REDIS-PROGRESS-WARNING` P2 remains `OPEN` with the DB-authoritative fallback documented. No source change is made here to reopen either item.
 
-This is a source-based design and defect inventory, not a release or clinical acceptance. Jira dependencies SCRUM-402 and SCRUM-403 were `In Review` at review time; SCRUM-397 was also `In Review`. The local entry-gate manifest separately lists open or pending-verification work with owners and scope-reduction notes. These statuses remain independent of this design artifact.
+The M2 audit dated 2026-12-02 reports the earlier privacy SQL/DTO mismatch as fixed and CI-verified (`S7-PRIVACY-DB-RETEST`, run [46832319013](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319013), candidate `e97241c`). Do not relabel that historical defect OPEN from an old diff. The worklist/PDF 503 reports from 2026-11-25 are also historical: the later 2026-11-29 integrated TEST report records doctor worklist access and PDF create/download, but does not replace the remaining version-bound review/report and privacy-restore checks for the final candidate.
+
+The current source now contains the M6 privacy hardening added after the earlier local snapshot: `analysis.erase_personal_account_data` commits the tombstone, metadata purge, and `analysis.privacy_blob_deletions` plan together; `AnalysisPrivacyService` then deletes pending bytes and records success/error for retry. `AnalysisPrivacyPostgresTests` covers app-role execution and recovery after a blob-delete failure. `scripts/backup/Reconcile-PrivacyTombstones.ps1` is present for exporting/reapplying tombstones after backup restore. This closes the earlier source-level gap; it does not by itself prove the post-snapshot journal was independently preserved and replayed in a live restore. The 2026-12-02 M1 report keeps that operational privacy/revocation check open. Do not broaden runtime DELETE privileges or claim restore privacy acceptance from the source implementation alone.
+
+No new M2 P0/P1 defect has been reproduced in the supplied audit. Absence of a newly reproduced defect is not proof that every live path is defect-free. Do not make a source or migration change solely to make the OOP diagram appear more complete.
 
 ## Service and data ownership
 
@@ -17,9 +23,9 @@ This is a source-based design and defect inventory, not a release or clinical ac
 | API Gateway | Public routing and Firebase bearer-token validation; no business database | `src/gateway/AURA.ApiGateway/Program.cs`, `GatewayFirebaseAuthMiddleware.cs` |
 | Identity API | Firebase UID to internal account mapping, global account roles and service-client identity (`identity.*`) | `src/services/AURA.Identity.Api/Program.cs`, `IdentityRepository.cs`; `infra/postgres/migrations/002_identity_and_profile.sql` |
 | Profile API | Profiles, tenants, clinics, patients, memberships, doctor assignments and current access decisions (`profile.*`) | `src/services/AURA.Profile.Api/Program.cs`, `ProfileRepository.cs`, `ProfileRepository.Security.cs`; `infra/postgres/migrations/002_identity_and_profile.sql`, `003_doctor_assignments.sql` |
-| Analysis API + Analysis Worker | Accepted requests, images, jobs, immutable result versions, doctor reviews, report snapshots, recovery journal and event outbox (`analysis.*`) | `src/services/AURA.Analysis.Api/Upload`, `src/services/Aura.Worker.Analysis`; `infra/postgres/migrations/analysis/` |
+| Analysis API + Analysis Worker | Accepted requests, images, jobs, immutable result versions, doctor reviews, report snapshots, recovery journal, event outbox, privacy tombstones and durable blob-deletion outbox (`analysis.*`) | `src/services/AURA.Analysis.Api/Upload`, `src/services/AURA.Analysis.Api/Privacy`, `src/services/Aura.Worker.Analysis`; `infra/postgres/migrations/analysis/015_analysis_privacy_hardening.sql` |
 | Billing API | Wallets, reservations, ledger, settlement inbox and reconciliation (`billing.*`) | `src/services/AURA.Billing.Api`; `infra/postgres/migrations/004_billing_business_schema.sql`, `006_billing_settlement_inbox.sql` |
-| AI Core | Versioned inference request/response over HTTP; no identity, profile, billing or PostgreSQL ownership | `src/ai-core/app`; `contracts/ai-request-1.3.schema.json`, `contracts/ai-response-1.3.schema.json` |
+| AI Core | Versioned inference request/response over HTTP; no identity, profile, billing or PostgreSQL ownership | `src/ai-core/app`; current schemas `contracts/ai-request-1.4.schema.json` and `contracts/ai-response-1.4.schema.json`; 1.3 schemas retained for compatibility/history |
 | Private object storage | Original and derived bytes. Analysis persists object keys, ownership metadata, dimensions and hashes; reads re-check current authority | `src/services/AURA.Analysis.Api/Upload/IPrivateFileStorage.cs`, `AzureBlobPrivateFileStorage.cs`, `LocalPrivateFileStorage.cs` |
 
 Identity/profile/billing IDs carried by Analysis are logical references across service boundaries, not cross-schema foreign keys. Analysis Worker is an Analysis-domain writer; it does not own a separate copy of Analysis data. Report snapshot rows are immutable after insert; source result/review versions and checksums are serialized in the snapshot.
@@ -361,18 +367,16 @@ sequenceDiagram
 ## Schema, regression, and remaining gates
 
 - No migration is introduced by SCRUM-404. Existing analysis, profile, identity and billing schemas remain service-owned; report snapshots keep immutable JSON plus SHA-256 and are not update/delete mutable by the runtime role.
-- On 2026-11-24, all 42 migrations listed by `scripts/dev/Initialize-AuraDevDatabase.ps1` applied successfully to a fresh, disposable PostgreSQL 17 database. No upgrade-path migration run was needed because SCRUM-404 adds no migration.
+- Historical evidence: on 2026-11-24, that initializer version applied 42 migration steps to a fresh, disposable PostgreSQL 17 database. The current `scripts/dev/Initialize-AuraDevDatabase.ps1` lists **50 ordered application entries across 49 distinct SQL files**; `002_service_database_roles.sql` is deliberately repeated. The 2026-11-29 candidate report recorded a 45-step migration run before the later privacy and publisher-role migrations were merged. The current 50-step plan was not freshly applied or upgrade-tested by this documentation update.
 - On 2026-11-24, the current `develop` worktree passed the Analysis API suite (481/481), Billing API suite (31/31), and Analysis Worker suite (37/37), with zero failures and zero skips. The PostgreSQL-backed suites used the disposable test database. These results verify the current source state; they do not prove every release or clinical gate.
 - Relevant regressions include Analysis review/report snapshot tests, Worker lease/fencing tests, Billing replay/settlement/reconciliation tests, and the SCRUM-403 report-version/replay regressions.
-- Remaining entry-gate work and its accountable owner/scope plan, as recorded in the manifest:
+- The current gate manifest and later release evidence supersede the older pending-verification table. Relevant current defect records are:
 
 | Jira / manifest item | Owner | Status | Scope boundary / mitigation |
 |---|---|---|---|
-| SCRUM-396 (W6-M6-04) | M6 | OPEN | Prerequisites are SCRUM-391/394/385; if they miss freeze, retain it as an explicit Sprint 7 entry defect and verify socket-revoke plus generic push before the QA gate. |
-| SCRUM-380/381/383 (W6-M1-01/02/04) | M1 | PENDING_VERIFICATION | Await final integration SHA; defer non-essential analytics export extensions if the core pipeline smoke passes. |
-| SCRUM-386 (W6-M2-03) | M2 | PENDING_VERIFICATION | Await final integration SHA; retain core alert/inbox and defer optional alert filters. |
-| SCRUM-392/388 (W6-M4-02/03) | M4 | PENDING_VERIFICATION | Await final integration SHA; preserve `unavailable=null+reason` and do not fabricate metrics. |
-| SCRUM-393/389 (W6-M5-01/03) | M5 | PENDING_VERIFICATION | Await final integration SHA; prioritize core doctor workspace/analytics and defer cosmetic UI polish. |
+| S6-WORKLIST-404 | M2 | CLOSED | Historical M2 worklist mapping defect; shared client status handling and regression/live cross-clinic check recorded in `scripts/release/sprint7-entry-gate.json`. |
+| S6-REDIS-PROGRESS-WARNING | M1 | OPEN (P2) | Best-effort Redis warning; DB remains authoritative and terminal batch status is recorded. Keep the documented fallback; no M2 ownership. |
+| S7-PRIVACY-DB-RETEST | M6, M2 support | CI VERIFIED (historical candidate) | SQL/DTO mismatch retest is reported fixed on `e97241c`; current source has a durable deletion outbox and restore helper, while post-snapshot journal replay remains an operational evidence item. |
 
 - The Jira task’s acceptance does not let this artifact claim SCRUM-397’s integration gate or SCRUM-373’s scientific gate as passed. The current manifest itself says SCRUM-373 is OPEN and auto-close is not allowed.
-- Candidate source SHA reviewed: `e3ccf92` (`develop`, matching `origin/develop` before this uncommitted design artifact). Record the final commit SHA after committing this document if it is used as the SCRUM-404 submission candidate.
+- Candidate source SHA reviewed: `dcfe5667ec3de3591b8f989b804b1a8897109981` (`develop`, matching `origin/develop` before this documentation update). A later commit containing this document will have a different SHA; deployment/image evidence must be regenerated for the actual submission candidate.
