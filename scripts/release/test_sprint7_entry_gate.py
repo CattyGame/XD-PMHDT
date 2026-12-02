@@ -102,7 +102,23 @@ class Sprint7EntryGateTests(unittest.TestCase):
 
     def test_complete_matching_candidate_can_pass_when_blockers_are_resolved(self) -> None:
         self.config["blockersAndGaps"] = []
+        self.config["defects"] = []
         self.assertEqual(gate.evaluate_gate(REPO_ROOT, self.config, candidate_manifest=self.candidate)["entryGateStatus"], "PASS")
+
+    def test_open_p1_defect_keeps_gate_blocked(self) -> None:
+        self.config["blockersAndGaps"] = []
+        self.config["defects"] = [
+            {
+                "code": "S7-PRIVACY-DB-RETEST",
+                "severity": "P1",
+                "owner": "M6",
+                "status": "OPEN",
+                "scopeReductionPlan": "Run isolated Postgres tests before closing.",
+            }
+        ]
+        report = gate.evaluate_gate(REPO_ROOT, self.config, candidate_manifest=self.candidate)
+        self.assertEqual(report["entryGateStatus"], "BLOCKED")
+        self.assertEqual(len(report["openP0P1Defects"]), 1)
 
     def test_missing_skipped_changed_evidence_and_wrong_candidate_never_pass(self) -> None:
         self.config["blockersAndGaps"] = []
