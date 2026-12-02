@@ -8,13 +8,28 @@ Nhánh `fix/m1-sprint7-acceptance`, baseline `ecb86062bbfff39009d7304a788757eb43
 
 - Yêu cầu lưu trữ đã được người dùng đổi thành **XTS-AES 128**. Bằng chứng quản trị ngày 01/12 ghi cả C/D mã hóa 100%, Protection On. Docker VHDX thực tế ở `D:\DockerDesktopData\DockerDesktopWSL\disk\docker_data.vhdx`; bind mounts trên C cũng thuộc ổ được mã hóa. Đây là bằng chứng có ngày thu thập, không phải kết quả đọc mới bằng quyền quản trị ngày 02/12.
 - Security workflow remote trên baseline phát hiện năm finding của `websocket-driver` 0.7.5 (một Critical, bốn High). Đã nâng override và lockfile lên **0.8.1** theo [advisory của upstream](https://github.com/faye/websocket-driver-node/security/advisories/GHSA-7487-9gcw-9w8w). Không thêm dependency mới.
-- Trivy local kiểm snapshot nguồn và **13 image ID cụ thể**: PASS, không blocker hoặc exception. Web image sau rebuild có ID không đổi vì dependency bị sửa không đi vào bundle phục vụ. Scan nguồn sửa đổi vẫn cần phân biệt với workflow remote trên baseline.
+- Lượt Trivy local đầu tiên kiểm snapshot nguồn và 13 image ID theo DB cache lúc đó: PASS. **Kết quả này đã được kiểm lại và thay thế cho quyết định release** khi remote CI phát hiện bốn finding High OpenSSL ở Azurite; DB mới còn phát hiện tám finding trên bốn image local web/PostgreSQL/RabbitMQ/Redis. Không dùng cache cũ hoặc miễn trừ để chốt PASS.
 - AURA CI `46790756005` attempt 2 và ADR005 `46790755569` attempt 2 trên baseline đều thành công. Đây chưa phải CI cho commit bản sửa mới.
 - Web regression Linux: **566 pass, 5 optional skip**. Lượt Windows trong lúc thiếu tài nguyên có lỗi; giữ log gốc, isolated result-page rerun 11/11 pass. Không tăng timeout hay nới assertion để biến lỗi thành pass.
 - Client benchmark dùng chính `AddAnalysisServiceClients`: từ chối redirect và giữ timeout của production. **26 test** service token/redirect/scope pass, không skip.
 - Live authority trên bản sao DB: account bị khóa lập tức bị từ chối; sau khôi phục được cho phép. Luồng public giữ **cùng Firebase JWT**: 200 → khóa account → **403 `ERR_ACCOUNT_DISABLED`** → khôi phục → 200. Không cache quyết định cho phép để đạt số đo.
 
 `npm audit` bị automatic approval review từ chối vì gửi dependency tree đến registry; không chạy vòng qua chặn. Kiểm tra thay thế dùng Trivy local. Phải đối chiếu remote CI cho đúng commit trước khi merge; [Actions của nhánh sửa](https://github.com/CattyGame/XD-PMHDT/actions?query=branch%3Afix%2Fm1-sprint7-acceptance) giữ kết quả riêng với các run baseline ở trên.
+
+### Cập nhật OpenSSL và bộ candidate sau kiểm tra remote
+
+Remote run `46827678824` trên `e65dbc0` tìm thấy CVE-2026-107494/CVE-2026-124709 trong libcrypto3/libssl3 của Azurite; AURA CI `46827670058` và ADR005 `46827674506` trên cùng commit đều thành công. Giữ nguyên run security FAIL và artifact gốc, không rerun cùng image để chọn lần xanh.
+
+- Thêm derivative Azurite theo mẫu PostgreSQL/Redis/RabbitMQ: base ghim digest, `apk upgrade --no-cache`; libcrypto3/libssl3 lên **3.5.10-r0**. CI dựng derivative này thay cho quét trực tiếp base chưa vá.
+- Dựng lại PostgreSQL/Redis/RabbitMQ bằng các recipe hiện có. Web chỉ nâng lớp OS của đúng serving image cũ, giữ nguyên bundle đã build/Firebase config; user 101, entrypoint, cmd và env không đổi. Source Dockerfile web vốn đã có bước nâng package; binding của lượt vá runtime local được lưu riêng.
+- Quét lại **đủ 13 image ID candidate** bằng cache Trivy mới riêng: **PASS, 0 blocker, 0 exception**. Bản gate dùng nguyên scanner/evaluation/policy, chỉ đổi tên cache volume của fixture; source/adapted SHA và đúng một thay đổi được ghi trong `fresh-scanner-binding.json`.
+- Azurite mới: ba object private × 65.536 bytes được restore/export bằng production CLI qua TLS và khớp SHA-256; unsigned access403; sai CA/hostname/endpoint và tamper đều bị từ chối.
+- PostgreSQL mới: TLS1.3 và ba test production notification worker trên `VerifyFull` pass, 0 skip. Redis TLS PING pass. RabbitMQ AMQPS handshake TLS1.3 và HTTPS management publish/get/ACK trên queue UUID riêng pass. Web bundle hash trước–sau trùng, HTML200; không thay điều này cho kiểm thử Google login/FCM receipt thật.
+- `compose.security.yaml` ghim bộ 13 image hiện hành, gồm bốn application image đã đổi từ baseline 01/12 và năm image OS vừa vá. Render overlay hợp lệ; năm control test policy security pass.
+
+Hai lần kiểm thử harness chưa đạt được giữ lại: assertion version dùng `apk info -v` không còn phù hợp APK3; lần tạo queue classic không durable trả HTTP400. Đã sửa cách đọc metadata sang `apk list --installed`, dùng queue durable riêng và cleanup rõ ràng; các tiêu chí TLS, nội dung file và ACK không bị nới.
+
+**Phạm vi:** hai cửa sổ 100 ảnh/RTO bên dưới chạy **trước** lượt vá OS cuối; sau vá có các regression mục tiêu nói trên, chưa lặp lại hai cửa sổ performance. Bộ AURA dùng chung đã phục hồi vẫn giữ image cũ, **chưa rollout candidate đã vá**; không coi scan candidate sạch là shared deployment đã sạch.
 
 ## SCRUM-399 — phục hồi snapshot
 
@@ -83,6 +98,6 @@ Sau hai cửa sổ tải, **ba integration test FCM failure** dùng PostgreSQL t
 
 ## Bằng chứng và trạng thái bàn giao
 
-Raw evidence nằm trong `.review-evidence/s7-acceptance-20261202/` (gitignored). Thư mục này chứa cả private token/config; **không nén toàn bộ để bàn giao hoặc commit**. Các file công khai được đối soát riêng: `security-current.json`, `ci-status.json`, `recovery-full-azure.json`, `restore-cleanup.json`, `reader-capacity.json`, `native-comparison-final.json`, `resolver-active-{one,four}-summary.json`, `inflight-dependency-recovery.json`, `worker-crash-recovery.json`, `canonical-replay-current.json`, `public-revocation-current.json`, `notification-failure-summary.json`, `shared-runtime-restored.json` và `owned-runtime-final.json`.
+Raw evidence nằm trong `.review-evidence/s7-acceptance-20261202/` (gitignored). Thư mục này chứa cả private token/config; **không nén toàn bộ để bàn giao hoặc commit**. Các file công khai được đối soát riêng: `security-all-patched-fresh-db.json`, `images-patched-final.json`, `fresh-scanner-binding.json`, `azurite-patched-regression.json`, `infra-patched-regression.json`, `ci-patch-status.json`, `recovery-full-azure.json`, `restore-cleanup.json`, `reader-capacity.json`, `native-comparison-final.json`, `resolver-active-{one,four}-summary.json`, `inflight-dependency-recovery.json`, `worker-crash-recovery.json`, `canonical-replay-current.json`, `public-revocation-current.json`, `notification-failure-summary.json`, `shared-runtime-restored.json` và `owned-runtime-final.json`. `security-current.json` là lần cache cũ, được giữ làm lịch sử.
 
 Chưa merge bản sửa mới, chưa chuyển Jira Done. FCM receipt thật, uptime dài hạn và privacy journal sau snapshot chưa được xác minh trong lượt này. Các gate chưa đạt phải giữ nguyên trạng thái, không thay số đo hoặc suy diễn AVR thiếu thành 0/nguy cơ thấp.

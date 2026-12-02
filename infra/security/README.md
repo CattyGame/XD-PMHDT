@@ -1,6 +1,6 @@
 # SCRUM-398 — security candidate TEST
 
-`compose.security.yaml` ghim **13 image** đã dựng cho bản vá ngày 01/12/2026. Dùng overlay này **cuối** danh sách cấu hình TEST/TLS đã render và kiểm tra. Nó chỉ chọn image; credentials, TLS, volumes, model weights và port phải đến từ profile riêng đã xác minh. Không chứng nhận default Compose hoặc deployment đang chạy đã được cập nhật.
+`compose.security.yaml` ghim **13 image** của security candidate TEST; bộ ngày 01/12 được cập nhật ở lần đối soát ngày 02/12. Dùng overlay này **cuối** danh sách cấu hình TEST/TLS đã render và kiểm tra. Nó chỉ chọn image; credentials, TLS, volumes, model weights và port phải đến từ profile riêng đã xác minh. Không chứng nhận default Compose hoặc deployment đang chạy đã được cập nhật.
 
 ## Dựng lại và quét
 
@@ -8,9 +8,10 @@
 docker build --no-cache --provenance=false -f infra/security/images/postgres.Dockerfile -t aura-security-postgres:candidate .
 docker build --no-cache --provenance=false -f infra/security/images/redis.Dockerfile -t aura-security-redis:candidate .
 docker build --no-cache --provenance=false -f infra/security/images/rabbitmq.Dockerfile -t aura-security-rabbitmq:candidate .
+docker build --no-cache --provenance=false -f infra/security/images/azurite.Dockerfile -t aura-security-azurite:candidate .
 ```
 
-Base của ba derivative được ghim digest. PostgreSQL thay gosu bằng su-exec tương thích entrypoint; các derivative lấy bản vá Alpine hiện hành. Web bỏ module nginx không dùng và cập nhật nginx/packages. AI giữ Python 3.12 trên Ubuntu LTS và dependency được vá; Worker chạy non-root trên .NET 10 với RollForward Major hiện có. Không đổi ResNet34 A, RRWNet hoặc model weights.
+Base của bốn derivative được ghim digest. PostgreSQL thay gosu bằng su-exec tương thích entrypoint; các derivative lấy bản vá Alpine hiện hành. Azurite giữ nguyên ứng dụng/entrypoint, cập nhật OpenSSL sau khi remote scan ngày 02/12 phát hiện CVE-2026-107494 và CVE-2026-124709 trong libcrypto3/libssl3 3.5.9-r0 (bản vá 3.5.10-r0). Web bỏ module nginx không dùng và cập nhật nginx/packages. AI giữ Python 3.12 trên Ubuntu LTS và dependency được vá; Worker chạy non-root trên .NET 10 với RollForward Major hiện có. Không đổi ResNet34 A, RRWNet hoặc model weights.
 
 Build mới có thể cho image ID khác. Lấy `docker image inspect --format '{{.Id}}'`, chạy `scripts/release/security_gate.py` trên source sạch và đúng image ID, rồi cập nhật profile/evidence. **Không dùng kết quả scan cũ cho image mới.** Không dùng `--build` khi muốn chạy đúng bộ image đã ghim; phải build/load và đối chiếu ID trước. `pull_policy: never` ngăn thay artifact bằng tag remote ngoài ý muốn.
 

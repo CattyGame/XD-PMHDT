@@ -1,22 +1,22 @@
 # SCRUM-398 TEST candidate: exact local images must be built/loaded and verified first.
 services:
   ai-core:
-    image: sha256:638da0816519281962b0da2361e7ce899584d4c45f361e1246764b4c6ef1895c
+    image: sha256:590ee5172cc8808b80c93d349802f65b769b43f080cdd3d99ef965c2459ff3dd
     pull_policy: never
   analysis-api:
-    image: sha256:15ca3b1c2af37850436f9008aeae116534925be2c784130553c27dc35faf2e2e
+    image: sha256:4258fb433a53fd7fb33c5bc15b8a1e7f13b4992abae2822c3b0b4d671508cb5e
     pull_policy: never
   analysis-worker:
-    image: sha256:d44a05e677edc9b91ccf1e1b1dcb602b4d443884f37bbabfe82aa6a63fb9bcbf
+    image: sha256:9c5bf00b4bbaa93a28d3e5bf8dc4c18fcbfe0422d6ebea51c961efee8a0838f2
     pull_policy: never
   api-gateway:
     image: sha256:d49bc9e1627d216b453b7b474309cb9cadc5fce75bcddc46554216fef1a0a966
     pull_policy: never
   aura-web:
-    image: sha256:9c8e0b1847d647b57b3b988e24b65f0338f0a034bebc51d5b631e2084e64600e
+    image: sha256:ce6df981f423967342e889cf8c62678b8bc8107adc9e6b1842348c54a74542d8
     pull_policy: never
   azurite:
-    image: sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+    image: sha256:f41f8daa8e2d491429fb277027e2e5e0803e2decf02ba89ac7e6d5a048f8a9cc
     pull_policy: never
   billing-api:
     image: sha256:f110019eadcd3db77b470bb3c5b07021f46b973b4acadcca57ed9617d9931992
@@ -25,17 +25,17 @@ services:
     image: sha256:d10cb1cfae3014d85856c7b802a7282778435fc36b9294f68f9b4eda75f92286
     pull_policy: never
   notification-api:
-    image: sha256:ca86a3a6c94cf12ba4c1895d0b49a7c19b36c783ad420556e3c9a53b446d071a
+    image: sha256:03077bd3dd736c084fbb62b70b003cc6719fe74675f1bba527f70ede56146bc8
     pull_policy: never
   postgres:
-    image: sha256:d01b98510819e6aaf8cc999bcf1a515fc39958a8b99687c1c28a1eacee4523bf
+    image: sha256:815eb6606f0447ceb54191fcd2c532c2f868f1c6a38ea9306d0805bb19d8e4ea
     pull_policy: never
   profile-api:
     image: sha256:db9821987507eacc279a7cf31180480b5942717edcf88d73a0e16c84a5fe0b59
     pull_policy: never
   rabbitmq:
-    image: sha256:9a4f56434a658779cbc6ff86e58dbc78daaa1317ea49bcbf736e5fc8c11cbf1b
+    image: sha256:890b5c882c3adb9e036395eb24569d86302cd7f2af6e31aa1fb071cea1b13710
     pull_policy: never
   redis:
-    image: sha256:f09541a722b28364eb22500fdbdd4b1ec78d18482a5db95291ff714369909142
+    image: sha256:8f2138a76c0ffbb4adaa3d4cfa6c9b4cab7a8094cb8fe241651c7695fedaa797
     pull_policy: never
