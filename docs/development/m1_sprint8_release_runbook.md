@@ -31,6 +31,8 @@ python scripts/release/create_candidate_manifest.py --mode TEST `
 
 Với bản đã build, truyền `--image COMPONENT=REFERENCE` cho từng ứng dụng. Image phải được build từ source đã ghi nhận, có labels `org.opencontainers.image.revision` và `org.aura.source-tree` tương ứng; không dùng retag để giả chứng cứ clean build. `docker inspect` chuyển reference thành image ID, không lấy mutable tag làm identity. Khóa đủ các thành phần optional có trong profile thực tế trước khi mở rộng inventory.
 
+Cache của `RUN apk upgrade` có thể giữ gói cũ dù kho đã có bản vá. Khi scan phát hiện gói đã có bản sửa, rebuild image bị ảnh hưởng không dùng cache, scan lại đúng image ID và xuất candidate mới; không đổi hash của ZIP cũ hoặc thêm ngoại lệ để bỏ qua. Lượt02/12 đã áp dụng cho OpenSSL của web. Trên máy RAM thấp, chạy scan/build xong trước smoke/rollback để tránh gây tải ngoài phạm vi diễn tập.
+
 CLI đóng gói tối thiểu:
 
 ```powershell

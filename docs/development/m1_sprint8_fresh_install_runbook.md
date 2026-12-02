@@ -52,7 +52,7 @@ with zipfile.ZipFile(archive) as z:
             f.write(data)
 ```
 
-Nhận license/source card từ M4; giải nén không cấp thêm quyền phân phối. Bind thư mục AVR vào `/run/aura-avr` và file DR vào `/run/aura-dr/model.pt`, read-only, đúng profile.
+Nhận license/source card từ M4; giải nén không cấp thêm quyền phân phối. Bind thư mục AVR vào `/run/aura-avr` và file DR vào `/run/aura-dr-aptos/model.pt`, read-only, đúng profile.
 
 ## 3. Profile private cho tài nguyên mới
 

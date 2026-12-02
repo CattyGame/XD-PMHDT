@@ -31,7 +31,9 @@ AI API1.4.0, Grad-CAM `FUNDUS_FOV_PAD_384_V1`; historical AI1.3/HRF224 chỉ đ�
 
 Các số **32,671s rollback / 136,547s cached install / 64,984s smoke** trong [report30/11](m1_sprint8_research_candidate_20261130.md) giữ nguyên là historical HRF224/45-migration evidence. Không đổi SHA của các số đó sang candidate mới.
 
-Trước khi có đủ runtime/release evidence cho candidate mới, trạng thái vẫn **DRAFT, releaseReady=false**. Hoàn tất sửa source không tự xác nhận clean machine, người nhận khác, real-device FCM hoặc release approval.
+Candidate R2 khóa source `ce69ef7f2e91ac5192ee10f72d1c34ccd47c545e`, ZIP SHA-256 `d3a6fb6efb3e0150c53b55ecf51b09754c96b72c504952b5adb1417260b3250c`. [Runtime report](../testing/m1_sprint8_runtime_rehearsal_20261202.md) ghi cài đặt191,250s, smoke60,406s, rollback33,938s, Sandbox API và scan13 image/source PASS. Rollback dùng đích `5ce676a` có cùng mã ứng dụng; không gọi đây là thử tương thích giữa hai phiên bản nghiệp vụ.
+
+Đã xuất archive22 image identities cho current/compatible target và khôi phục13 container dùng chung. Trạng thái vẫn **DRAFT, releaseReady=false**: required acceptance/TRX chưa gom đủ; hiệu năng hoãn đo lại; chưa có máy sạch/người nhận khác, hai-browser/device FCM hoặc release approval. CI xanh và runtime rehearsal không tự đóng những phần này.
 
 ## Nhận và diễn lại
 

@@ -1,0 +1,10 @@
+{
+  "status": "RESTORED",
+  "project": "aura-resnet34-a",
+  "count": 13,
+  "sameContainerIds": true,
+  "sameImageIds": true,
+  "sameMounts": true,
+  "volumesDeleted": false,
+  "restoreRequired": false
+}
