@@ -1,5 +1,28 @@
 # SCRUM-409 · Web Vitals và hành trình ba click
 
+## Đo chẩn đoán ngày 02/12/2026
+
+Build Vite production từ `f1d07c1` trên `develop@ecb8606`, mở bằng Chrome channel ở 1366×768. Chạy Gateway local và đăng nhập bằng tài khoản bác sĩ TEST. Sau một lượt warm-up, tắt HTTP cache bằng Chrome DevTools Protocol và chạy 20 navigation mỗi route, 150 ms latency, 1,6 Mbps xuống và 0,75 Mbps lên. Backend và phiên đã được khởi động trước lượt đo. p95 lấy mẫu thứ 19 theo thứ tự tăng. Dashboard ready khi hiện heading tài khoản. Result ready khi ca tổng hợp `isMock=true` ở trạng thái đã xử lý và ảnh gốc riêng tư từ Blob có `naturalWidth > 0`. Phép đo không tính thời gian chạy job AI mới.
+
+| Route | Mẫu lỗi | Ready p50 | Ready p95 | LCP p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard | 0/20 | 3.629 ms | 4.127 ms | 3.852 ms |
+| Result | 0/20 | 5.677 ms | 6.355 ms | 3.952 ms |
+
+| Hop Result | p50 | p95 |
+| --- | ---: | ---: |
+| Bootstrap | 578 ms | 669 ms |
+| Profile | 810 ms | 963 ms |
+| Chunk riêng Result | 214 ms | 233 ms |
+| GET kết quả | 632 ms | 786 ms |
+| Cấp quyền ảnh | 624 ms | 787 ms |
+| Tải byte ảnh | 630 ms | 865 ms |
+| Sau khi nhận byte đến UI ready, gồm decode và lịch render | 176 ms | 530 ms |
+
+Hai route vượt 3 giây trong lần đo local. Waterfall Resource Timing cho thấy các lượt kiểm phiên, trả kết quả và tải ảnh nằm nối tiếp. Chunk riêng Result nhỏ hơn từng lượt API chính. Giữ route splitting và quy trình cấp quyền hiện tại. Cần M2/M6 đối chiếu timing nội bộ theo request trên deployment đã chốt rồi chạy lại trước/sau cùng profile. Nghiệm thu live vẫn **BLOCKED** vì Gateway, Analysis và AI Core local thiếu metadata revision để xác nhận cùng candidate SCRUM-397. Các số ngày 25/11 dùng profile khác. [Dữ liệu 40 mẫu](./SCRUM-409-2026-12-02-local-timings.json).
+
+## Bằng chứng lịch sử
+
 **TC-W7-M5-02 · 25/11/2026 (UTC+7).** [Draft PR #114](https://github.com/CattyGame/XD-PMHDT/pull/114).
 
 ## Hành trình clinician
