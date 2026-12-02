@@ -156,9 +156,9 @@
       "code": "S7-PRIVACY-DB-RETEST",
       "severity": "P1",
       "owner": "M6",
-      "status": "OPEN",
-      "description": "W7-M6-03 durable lease/progress, real schema SQL, migrations (025_privacy_durable_lease_and_progress.sql, analysis/015_analysis_privacy_hardening.sql), strict owner DTOs, and tombstone anti-resurrection guards pass contract/unit tests; isolated PostgreSQL (--database / PostgresFact) verification awaits Docker/Postgres CI runner.",
-      "scopeReductionPlan": "Run MultiTenantChecks --database, AnalysisPrivacyPostgresTests, BillingPrivacyPostgresTests, and ConsultationChecks --database on isolated PostgreSQL runner before closing."
+      "status": "CLOSED",
+      "description": "W7-M6-03 durable lease/progress, real schema SQL, migrations (025_privacy_durable_lease_and_progress.sql, analysis/015_analysis_privacy_hardening.sql), strict owner DTOs, tombstone anti-resurrection guards, and PrivacyDbChecks verified on isolated PostgreSQL 17 CI runner (GitHub Actions ADR005 Run 46832319013 on commit e97241c3d31ef89551f24a7cffc7fec861138b34: Profile.MultiTenantChecks --database, AnalysisPrivacyPostgresTests, BillingPrivacyPostgresTests, and Notification.ConsultationChecks --database all PASSED).",
+      "scopeReductionPlan": "Verified closed on ADR005 PostgreSQL acceptance Run 46832319013 (commit e97241c)."
     },
     {
       "code": "S7-CLUSTER-E2E-GAP",

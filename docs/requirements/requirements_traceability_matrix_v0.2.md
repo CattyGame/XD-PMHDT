@@ -4,7 +4,7 @@
 - **Owner**: M6 (QA Lead) — Dự toán: 4h
 - **Nguồn SRS**: [`docs/requirements/srs_v0.2.md`](srs_v0.2.md) (62 IDs: `FR-1`..`FR-39`, `NFR-1`..`NFR-23`)
 - **Baseline `develop`**: `ecb86062bbfff39009d7304a788757eb4363f3dd` (kế thừa `c299af38`, PR #130 & `feat/m1-sprint7-completion` đã merge)
-- **Nhánh đối soát hiện tại**: `feature/W7-M6-05-rtm-verification` (đã sync với `develop@ecb8606` + khắc phục W7-M6-01/02/03/04/05)
+- **Nhánh đối soát hiện tại**: `feature/W7-M6-05-rtm-verification` (`e97241c`) & `fix/W8-M6-01-coursework-report-evidence` (đã sync với `develop@ecb8606` + khắc phục W7-M6-01..05, CI PR #132 PASS `ADR005` Run `46832319013` & `AURA CI` Run `46832319173`)
 - **Mốc kế hoạch**: Feature Freeze `2026-11-20 18:00 UTC+7` · QA Gate `2026-11-25 18:00 UTC+7` · Bàn giao `2026-11-28 18:00 UTC+7` · Hạn cứng `< 2026-11-29 00:00 UTC+7`
 - **Phạm vi & Bất biến V2**:
   - `Scope V2`: **FUNDUS JPEG/PNG + AI nghiên cứu V2 + Doctor Review + Clinic/Campaign/Batch + Report + Billing Sandbox (`TEST`) + Notification/Chat**.
@@ -96,4 +96,4 @@
   - `NOT_TESTED`: **1** (`NFR-4` — 24h uptime soak test).
   - `DEFERRED` (nằm trong scope giới hạn của các mục `PARTIAL`): `OCT inference` (`FR-2`), `DICOM/FHIR` (`NFR-20`), `Production Billing` (`FR-11`/`FR-28`), `Clinical ICDR calibration` (`FR-3`).
 - **Scientific Gate `SCRUM-373`**: Giữ **`OPEN`** (`autoCloseAllowed = false`).
-- **P0/P1 vô chủ**: **0**. Hai defect P1 mở có owner rõ (`S7-PRIVACY-DB-RETEST` -> `M6`, `S7-CLUSTER-E2E-GAP` -> `M1,M2,M5,M6`) trong [`docs/testing/w7_m6_04_defect_log.md`](../testing/w7_m6_04_defect_log.md) và [`scripts/release/sprint7-entry-gate.json`](../../scripts/release/sprint7-entry-gate.json).
+- **P0/P1 vô chủ**: **0**. Defect P1 `S7-PRIVACY-DB-RETEST` (`M6`) đã **CLOSED** sau khi GitHub Actions `ADR005 PostgreSQL acceptance` Run [`46832319013`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319013) (`e97241c`) PASS toàn bộ 4 suite Postgres privacy (`MultiTenantChecks --database` + `W7M603PrivacyDbChecks`, `AnalysisPrivacyPostgresTests`, `BillingPrivacyPostgresTests`, `ConsultationChecks --database` + `PrivacyDbChecks`); còn **1 defect P1 mở có owner rõ** là `S7-CLUSTER-E2E-GAP` -> `M1,M2,M5,M6` trong [`docs/testing/w7_m6_04_defect_log.md`](../testing/w7_m6_04_defect_log.md) và [`scripts/release/sprint7-entry-gate.json`](../../scripts/release/sprint7-entry-gate.json).

@@ -2,6 +2,14 @@
 
 Jira thật: SCRUM-398 (security), 399 (DR), 400 (capacity), 401 (resilience). Không dùng mã từ kế hoạch cũ để thay quyết định trên Jira. Profile này dùng nghiên cứu/Sandbox TEST, không phải triển khai lâm sàng hay thanh toán production.
 
+## Hướng dẫn hiện hành ngày 02/12/2026
+
+[Bàn giao develop cho các thành viên Sprint 7](M1_SPRINT7_BAN_GIAO_DEVELOP_20261202.md) ghi quyết định hoãn đo lại, migration mới và yêu cầu dựng lại artifact sau tích hợp M6.
+
+[Sửa đổi NFR-9 ngày 30/11](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận **XTS-AES 128 hoặc XTS-AES 256**, mã hóa 100%, Protection On cho mọi ổ thực tế chứa dữ liệu. Bằng chứng quản trị ngày 01/12 của C/D đạt profile mới. Backup AES-256 và TLS vẫn giữ nguyên; không dùng mã hóa backup thay cho mã hóa volume.
+
+Source Sprint 7 đã merge vào `develop` ở `ecb86062bbfff39009d7304a788757eb4363f3dd`; [biên bản merge](../testing/m1_sprint7_merge_20261202.md) không tự nghiệm thu runtime. Xem [đối soát bổ sung ngày 02/12](../testing/m1_sprint7_acceptance_20261202.md) cho các image, restore, batch và gate resolver hiện tại. Các ghi nhận AES-256/PR draft và phép đo ngày 23–24/11 bên dưới là **lịch sử tại thời điểm đó**, không thay thế quyết định hiện hành hoặc đóng các gate còn thiếu.
+
 ## Cập nhật ngày 24/11/2026
 
 Commit `70f1f79` đã có hai lượt TLS mới với cùng 100 ảnh, AI/model/threads và worker chính được giữ xuyên hai lượt. Mỗi lượt đạt 55 MEASURED / 25 UNAVAILABLE / 20 QUALITY_FAILURE / 0 PIPELINE_FAILURE; 100 reservation đối soát không lệch. Peak RAM quan sát đều dưới 80%, không OOM/restart. Resolver warm p95 gộp vẫn FAIL: 12,7225 ms (một worker), 5,2854 ms (bốn worker), mỗi chế độ ba lượt định trước, 500 warm-up + 3.000 mẫu/lượt, cold ghi riêng.
@@ -127,4 +135,4 @@ Profile giữ nguyên port của service nhưng đổi protocol: AMQP TLS trên 
 
 PostgreSQL dùng TLS tối thiểu 1.2, TCP không TLS bị HBA từ chối, các pool dùng `VerifyFull` cùng CA đã provision. Notification bật `NotificationDatabase__UseTls=true` và `NotificationDatabase__RootCertificate`; mặc định Development cũ vẫn giữ nguyên. Theo [Npgsql](https://www.npgsql.org/doc/security.html), `VerifyFull` kiểm cả độ tin cậy certificate và hostname. Lệnh operator trong container vẫn dùng Unix socket, không phải một đường TCP plaintext.
 
-Chỉ nghiệm thu sau handshake thật, ca CA lạ/hostname sai/TLS cũ/plaintext bị từ chối và một luồng có xác thực đọc/ghi dữ liệu thật. Unit test hoặc Compose render PASS chưa đủ. Diễn tập phải lưu cấu hình rollback bên ngoài Git, không dùng `down -v`, không reset dữ liệu. AES-256 của volume là gate riêng; TLS hoặc backup AES-256 không thay cho bằng chứng này.
+Chỉ nghiệm thu sau handshake thật, ca CA lạ/hostname sai/TLS cũ/plaintext bị từ chối và một luồng có xác thực đọc/ghi dữ liệu thật. Unit test hoặc Compose render PASS chưa đủ. Diễn tập phải lưu cấu hình rollback bên ngoài Git, không dùng `down -v`, không reset dữ liệu. Mã hóa volume theo [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) (XTS-AES 128/256, 100%, Protection On) là gate riêng; TLS hoặc backup AES-256 không thay cho bằng chứng này.

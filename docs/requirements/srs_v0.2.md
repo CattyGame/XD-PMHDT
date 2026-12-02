@@ -112,8 +112,7 @@ Hạn cứng: trước 29/11 00:00 UTC+7. Giữ sáu giờ cuối 28/11 làm buf
 
 ## Contract và bằng chứng
 
-- Baseline source/contracts: `../releases/SPRINT6_BASELINE_2026-11-16.json`.
-- Interface mới: `../contracts/SPRINT6_INTERFACE_CONTRACTS_V1.md` và OpenAPI draft đi kèm; chưa là endpoint đã chạy.
-- Traceability: `requirements_traceability_matrix_v0.2.md`.
-- Kế hoạch/issue: `../development/KE_HOACH_CHI_TIET_SPRINT_5_6_7.md`.
-- M5/M6 integrated tree đã có523frontend,422Analysis,29Billing,37Worker khôngskip, ProfileHTTP14 vàPG29 cùng4workflowCI; nguồn `../reviews/M5_M6_MERGED_DEVELOP_2026-11-16.md`. Các số này không tự chứng minh tất cảFR/NFR đã hoàn tất.
+- Bộ tài liệu khởi động `AURA_SPRINT6_READY_2026-11-16.zip` (gồm `SPRINT6_BASELINE_2026-11-16.json`, `SPRINT6_INTERFACE_CONTRACTS_V1.md`, `M5_M6_MERGED_DEVELOP_2026-11-16.md`) được lưu ngoài Git theo quy tắc bản quyền/bảo mật ở trên; endpoint mới trong OpenAPI giữ trạng thái `PLANNED` cho tới khi owner implement, version canonical contract và có test chứng minh.
+- Traceability trong Git: [`requirements_traceability_matrix_v0.2.md`](requirements_traceability_matrix_v0.2.md) (`W7-M6-05` / `SCRUM-415`).
+- Kế hoạch/issue tham chiếu lịch sử: [`KE_HOACH_CHI_TIET_SPRINT_5_6_7.md`](../development/KE_HOACH_CHI_TIET_SPRINT_5_6_7.md).
+- Báo cáo kiểm định & Evidence Index thống nhất: [`w7_m6_05_rtm_verification_report.md`](../testing/w7_m6_05_rtm_verification_report.md), [`w8_m6_01_coursework_report_and_evidence_index.md`](../testing/w8_m6_01_coursework_report_and_evidence_index.md).
