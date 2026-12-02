@@ -118,7 +118,7 @@ try {
         }
     }
 
-    Invoke-Checked "Apply 43 PostgreSQL migrations (Pass 1 fresh + Pass 2 idempotent)" {
+    Invoke-Checked "Apply planned PostgreSQL migrations (Pass 1 fresh + Pass 2 idempotent)" {
         $migrations = & (Join-Path $repoRoot "scripts/dev/Initialize-AuraDevDatabase.ps1") -PlanOnly
         $migLog = Join-Path $OutputDir "migrations.log"
         "" | Set-Content -Path $migLog -Encoding utf8
@@ -256,8 +256,12 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "AI Core pytest failed" }
 
         $aiSmokeName = "$prefix-ai-smoke"
+        $aiFixture = Join-Path ([IO.Path]::GetTempPath()) ('aura-real-ai-' + [guid]::NewGuid().ToString('N'))
+        $aiHelper = Join-Path $PSScriptRoot 'Test-AuraRealAiSmoke.ps1'
+        & $aiHelper -Prepare -FixtureDirectory $aiFixture
         try {
-            docker run -d --name $aiSmokeName -e AURA_AI_ENGINE=mock -e AURA_ALLOW_MOCK=true -e AURA_RUNTIME_MODE=TEST -p "127.0.0.1::8000" $aiImg | Out-Null
+            $aiPublicKey = Join-Path $aiFixture 'public.pem'
+            docker run -d --name $aiSmokeName --mount "type=bind,source=$aiPublicKey,target=/run/aura-ci/public.pem,readonly" -e AURA_SERVICE_AUTH_PUBLIC_KEY_PATH=/run/aura-ci/public.pem -e AURA_AI_ENGINE=frangi -e AURA_INTEGRATED_RESEARCH_ENABLED=false -e AURA_RUNTIME_MODE=TEST -p "127.0.0.1::8000" $aiImg | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Failed to start AI Core smoke container" }
             $aiPortBinding = (docker port $aiSmokeName 8000/tcp | Select-Object -First 1).Trim()
             $aiPort = ($aiPortBinding -split ':')[-1]
@@ -271,34 +275,17 @@ try {
             }
             if (-not $aiHealthy) { throw "AI Core smoke container did not become healthy" }
 
-            $aiSmokePy = @"
-import base64, json, struct, urllib.error, urllib.request, zlib
-def chunk(kind, data):
-    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
-png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00\x00\x80\x00")) + chunk(b"IEND", b"")
-def post(mod):
-    req = urllib.request.Request("http://127.0.0.1:${aiPort}/api/v1/analyze",
-        data=json.dumps({"request_id": f"w7qa-{mod}", "modality": mod, "image_base64": base64.b64encode(png).decode(), "include_mask": False, "include_overlay": False}).encode(),
-        headers={"Content-Type": "application/json"}, method="POST")
-    return urllib.request.urlopen(req, timeout=20)
-with post("FUNDUS") as resp:
-    res = json.load(resp)
-assert res["status"] == "SUCCESS" and res["is_mock"] is True, res
-try:
-    with post("OCT"):
-        raise AssertionError("OCT must be rejected with HTTP 422")
-except urllib.error.HTTPError as err:
-    assert err.code == 422, err.code
-print("PASS: AI Core Fundus SUCCESS & OCT HTTP 422 rejection verified.")
-"@
-            $aiSmokePy | python - 2>&1 | Tee-Object -FilePath (Join-Path $OutputDir "ai-validation.log")
-            if ($LASTEXITCODE -ne 0) { throw "AI Core Fundus/OCT smoke failed" }
+            & $aiHelper -FixtureDirectory $aiFixture -BaseUrl "http://127.0.0.1:${aiPort}" -OutputFile (Join-Path $OutputDir 'ai-validation.json') |
+                Tee-Object -FilePath (Join-Path $OutputDir 'ai-validation.log')
         }
         finally {
             $prevPref2 = $ErrorActionPreference
             $ErrorActionPreference = "Continue"
             docker rm -f $aiSmokeName 2>$null | Out-Null
             $ErrorActionPreference = $prevPref2
+            # Explicit files in the unique temporary signing directory only.
+            Remove-Item -LiteralPath (Join-Path $aiFixture 'private.pem'), (Join-Path $aiFixture 'public.pem') -Force
+            Remove-Item -LiteralPath $aiFixture
         }
     }
 

@@ -1,0 +1,2 @@
+FROM rabbitmq@sha256:e65f02835cd4c3d2160e5b983e2212be11432b1b4b59602f466e07cec5431e94
+RUN apk upgrade --no-cache

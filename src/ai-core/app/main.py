@@ -14,7 +14,7 @@ import time
 import uuid
 from collections import Counter
 from pathlib import Path
-from threading import BoundedSemaphore, Lock
+from threading import Lock
 from typing import Optional, Tuple
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Security, status
@@ -59,6 +59,7 @@ from .services.integrated_inference import (
     verify_integrated_runtime,
 )
 from .services.runtime_registry import RUNTIME_REGISTRY, RuntimeManifestError
+from .inference_admission import FairInferenceSlot
 
 _ORIGINAL_LOAD_FRANGI_CONFIG = load_frangi_config
 
@@ -68,7 +69,7 @@ VERSION = "0.2.0"
 API_VERSION = "1.4.0"
 HTTP_COUNTS = Counter()
 HTTP_SECONDS = Counter()
-CNN_SLOT = BoundedSemaphore(1)
+CNN_SLOT = FairInferenceSlot()
 _WARM_LOCK = Lock()
 _WARM_CACHE: Optional[Tuple[int, str, str, str, str, str, str]] = None
 
@@ -111,6 +112,15 @@ def _ensure_integrated_warm(frangi_config: FrangiRuntimeConfig) -> None:
             _WARM_CACHE = key
     finally:
         CNN_SLOT.release()
+
+def acquire_inference_slot():
+    try:
+        waiters=int(os.getenv('AURA_AI_MAX_WAITERS','0'))
+        if not 0<=waiters<=3:raise ValueError('Unsupported waiter limit')
+    except ValueError as error:
+        raise HTTPException(503,detail={'error_code':'RESEARCH_MODEL_UNAVAILABLE',
+                                      'message':'Invalid inference admission configuration.'}) from error
+    return CNN_SLOT.acquire(blocking=waiters>0,timeout=120 if waiters else None,max_waiters=waiters)
 
 logger = logging.getLogger(__name__)
 
@@ -621,7 +631,7 @@ def analyze_retina(
     integrated = os.getenv('AURA_INTEGRATED_RESEARCH_ENABLED', 'false').strip().lower() == 'true'
     bounded_profile = integrated or bool((os.getenv('AURA_AVR_MODEL_PATH') and os.getenv('AURA_AVR_MODEL_SHA256'))
                            or (os.getenv('AURA_DR_APTOS_CHECKPOINT') and os.getenv('AURA_DR_APTOS_SHA256')))
-    if bounded_profile and not CNN_SLOT.acquire(blocking=False):
+    if bounded_profile and not acquire_inference_slot():
         raise HTTPException(429, detail={"error_code": "RESEARCH_MODEL_BUSY", "message": "Inference slot is busy; retry later."},
                             headers={"Retry-After": "1"})
     try:
