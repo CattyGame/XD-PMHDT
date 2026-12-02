@@ -78,11 +78,7 @@ internal static class PrivacyDbChecks
 
         await using (var cmd = db.CreateCommand("""
             INSERT INTO notification.consultation_conversations (conversation_id, analysis_id, clinic_context_id, tenant_id, patient_id, patient_account_id, doctor_account_id, assignment_id, status)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'OPEN');
-            INSERT INTO notification.consultation_messages (message_id, conversation_id, client_message_id, sender_account_id, body_text, payload_fingerprint)
-            VALUES ($9, $1, $10, $6, 'Sensitive patient message', repeat('a', 64));
-            INSERT INTO notification.consultation_read_cursors (conversation_id, account_id, last_read_message_id)
-            VALUES ($1, $6, $9);
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'OPEN')
             """))
         {
             cmd.Parameters.AddWithValue(convId);
@@ -93,8 +89,29 @@ internal static class PrivacyDbChecks
             cmd.Parameters.AddWithValue(accountA);
             cmd.Parameters.AddWithValue(doctorB);
             cmd.Parameters.AddWithValue(Guid.NewGuid());
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        await using (var cmd = db.CreateCommand("""
+            INSERT INTO notification.consultation_messages (message_id, conversation_id, client_message_id, sender_account_id, body_text, payload_fingerprint)
+            VALUES ($1, $2, $3, $4, 'Sensitive patient message', repeat('a', 64))
+            """))
+        {
             cmd.Parameters.AddWithValue(msgId);
+            cmd.Parameters.AddWithValue(convId);
             cmd.Parameters.AddWithValue(Guid.NewGuid());
+            cmd.Parameters.AddWithValue(accountA);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        await using (var cmd = db.CreateCommand("""
+            INSERT INTO notification.consultation_read_cursors (conversation_id, account_id, last_read_message_id)
+            VALUES ($1, $2, $3)
+            """))
+        {
+            cmd.Parameters.AddWithValue(convId);
+            cmd.Parameters.AddWithValue(accountA);
+            cmd.Parameters.AddWithValue(msgId);
             await cmd.ExecuteNonQueryAsync();
         }
 
