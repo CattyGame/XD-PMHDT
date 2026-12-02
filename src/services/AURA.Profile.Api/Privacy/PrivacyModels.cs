@@ -33,24 +33,30 @@ public sealed record PrivacyRequestRecord(
     string? PayloadSha256,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    Guid? LeaseId = null,
+    int Attempts = 0,
+    string OwnerProgressJson = "{}",
+    string? LastErrorCode = null,
+    DateTimeOffset? ExportExpiresAt = null);
 
 public sealed record OwnerPrivacyExportResult(
-    string Service,
-    Guid AccountId,
-    int RecordCount,
-    JsonElement Data,
-    IReadOnlyList<string> RetentionReasons);
+    [property: JsonRequired] string Service,
+    [property: JsonRequired] Guid AccountId,
+    [property: JsonRequired] int RecordCount,
+    [property: JsonRequired] JsonElement Data,
+    [property: JsonRequired] IReadOnlyList<string> RetentionReasons);
 
 public sealed record OwnerPrivacyEraseResult(
-    string Service,
-    Guid AccountId,
-    bool Retained,
-    IReadOnlyList<string> RetentionReasons,
-    int ErasedCount,
-    int DeletedBlobs,
-    int InvalidatedCachesOrTokens,
-    bool TombstoneRecorded);
+    [property: JsonRequired] string Service,
+    [property: JsonRequired] Guid AccountId,
+    [property: JsonRequired] bool Retained,
+    [property: JsonRequired] IReadOnlyList<string> RetentionReasons,
+    [property: JsonRequired] int ErasedCount,
+    [property: JsonRequired] int DeletedBlobs,
+    int InvalidatedCaches,
+    int InvalidatedTokens,
+    [property: JsonRequired] bool TombstoneRecorded);
 
 public sealed record ProfileSelfExportData(
     Guid AccountId,

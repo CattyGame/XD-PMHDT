@@ -216,4 +216,67 @@ describe('ProfilePage (TC-W6-M6-02)', () => {
     await screen.findByText('PARTIAL')
     expect(screen.getByText(/BILLING_LEDGER_RETENTION, AUDIT_LOG_RETENTION/)).toBeTruthy()
   })
+
+  it('cho phép tải xuống gói dữ liệu khi ACCESS_EXPORT hoàn tất', async () => {
+    const requestId = '66666666-6666-4666-8666-666666666666'
+    fetchMock.mockResolvedValueOnce(
+      json({
+        accountId,
+        displayName: 'Nguyễn Văn A',
+        phone: null,
+        patientId,
+        personalTenantId: tenantId,
+        profileVersion: 1,
+        email: 'a@example.test',
+      }),
+    )
+
+    renderPage()
+    await screen.findByText(/không phải chứng nhận tuân thủ pháp lý HIPAA\/GDPR/i)
+
+    fireEvent.change(screen.getByLabelText('Lý do yêu cầu *'), {
+      target: { value: 'Xuất dữ liệu cá nhân' },
+    })
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          requestId,
+          status: 'COMPLETED',
+          retentionReasons: [],
+          statusUrl: `/api/v1/privacy/requests/${requestId}`,
+        },
+        202,
+      ),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu quyền riêng tư' }))
+    await screen.findByText('COMPLETED')
+
+    const originalCreateObjectUrl = URL.createObjectURL
+    const originalRevokeObjectUrl = URL.revokeObjectURL
+    const createObjectUrl = vi.fn(() => 'blob:mock-export')
+    const revokeObjectUrl = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectUrl, configurable: true })
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectUrl, configurable: true })
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    try {
+      fetchMock.mockResolvedValueOnce(
+        new Response('{"profile":{"accountId":"11111111-1111-4111-8111-111111111111"}}', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Tải gói dữ liệu (.json)' }))
+
+      await waitFor(() => {
+        expect(createObjectUrl).toHaveBeenCalledTimes(1)
+        expect(clickSpy).toHaveBeenCalledTimes(1)
+        expect(revokeObjectUrl).toHaveBeenCalledWith('blob:mock-export')
+      })
+    } finally {
+      clickSpy.mockRestore()
+      Object.defineProperty(URL, 'createObjectURL', { value: originalCreateObjectUrl, configurable: true })
+      Object.defineProperty(URL, 'revokeObjectURL', { value: originalRevokeObjectUrl, configurable: true })
+    }
+  })
 })

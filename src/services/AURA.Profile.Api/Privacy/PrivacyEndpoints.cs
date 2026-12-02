@@ -147,6 +147,11 @@ public static class PrivacyEndpoints
                 return Error(409, "ERR_EXPORT_NOT_READY", "Yêu cầu xuất dữ liệu chưa hoàn tất.", correlationId, retryable: true);
             }
 
+            if (record.ExportExpiresAt is { } expiresAt && expiresAt <= DateTimeOffset.UtcNow)
+            {
+                return Error(404, "ERR_EXPORT_EXPIRED", "Gói xuất dữ liệu đã hết hạn lưu giữ hoặc đã bị xóa.", correlationId);
+            }
+
             return Results.Text(record.ExportBundleJson, "application/json", Encoding.UTF8);
         })
         .WithName("DownloadOwnPrivacyExport")

@@ -22,5 +22,8 @@ else
 {
     await RepositoryChecks.RunAsync(rawConnection);
     if (runDatabase)
+    {
         await CrossServiceSocketAndFcmChecks.RunAsync(rawConnection);
+        await PrivacyDbChecks.RunAsync(rawConnection);
+    }
 }

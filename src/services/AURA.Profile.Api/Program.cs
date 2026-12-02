@@ -142,6 +142,12 @@ app.MapPost("/internal/v1/profile/provision", async (
         var profile = await repository.ProvisionProfileAsync(body.AccountId, body.DisplayName, body.Email, ct);
         return Results.Ok(profile);
     }
+    catch (PrivacyTombstonedException)
+    {
+        return Results.Json(
+            new ErrorEnvelope(new ErrorDetails("ERR_ACCOUNT_ERASED", "Tài khoản đã bị xóa dữ liệu quyền riêng tư và không thể tái khởi tạo.", correlationId, false)),
+            statusCode: StatusCodes.Status403Forbidden);
+    }
     catch (Exception ex)
     {
         logger.LogError(ex, "[{CorrelationId}] Lỗi khi khởi tạo hồ sơ", correlationId);

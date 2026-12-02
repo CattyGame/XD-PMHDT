@@ -37,29 +37,39 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   const [error, setError] = useState<string>('')
   const [successMsg, setSuccessMsg] = useState<string>('')
   const [reloadTrigger, setReloadTrigger] = useState(0)
+  // Modal register patient state
+  const [showRegisterModal, setShowRegisterModal] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [formData, setFormData] = useState<RegisterClinicPatientInput>(emptyRegistration)
   const scope = useRef(new AbortController())
   const detailRequest = useRef<AbortController | null>(null)
+  const previousScope = useRef<{ context: BackendContext; clinicId: string }>({
+    context,
+    clinicId: '',
+  })
 
   useEffect(() => { setUploadDraft?.(null) }, [setUploadDraft])
 
   useEffect(() => {
+    const prev = previousScope.current
+    const initialClinicResolved = prev.context === context && !prev.clinicId && selectedClinicId !== ''
+    previousScope.current = { context, clinicId: selectedClinicId }
+
     const controller = new AbortController()
     scope.current = controller
     setPatients([])
     setTotalCount(0)
     setSelectedPatient(null)
-    setShowRegisterModal(false)
-    setFormData(emptyRegistration)
+    if (!initialClinicResolved) {
+      // Preserve an open register modal when initial clinic auto-selection finishes after render.
+      setShowRegisterModal(false)
+      setFormData(emptyRegistration)
+    }
     setError('')
     setSuccessMsg('')
     setSaving(false)
     return () => controller.abort()
   }, [context, selectedClinicId])
-
-  // Modal register patient state
-  const [showRegisterModal, setShowRegisterModal] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [formData, setFormData] = useState<RegisterClinicPatientInput>(emptyRegistration)
 
   // 1. Load actor's clinics
   useEffect(() => {

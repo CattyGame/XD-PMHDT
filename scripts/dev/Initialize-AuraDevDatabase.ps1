@@ -53,6 +53,8 @@ $migrations = @(
     "infra/postgres/migrations/analysis/013_ai_config_commands.sql",
     "infra/postgres/migrations/024_privacy_requests_and_tombstones.sql",
     "infra/postgres/migrations/analysis/014_analysis_privacy_tombstones.sql",
+    "infra/postgres/migrations/025_privacy_durable_lease_and_progress.sql",
+    "infra/postgres/migrations/analysis/015_analysis_privacy_hardening.sql",
     "infra/postgres/migrations/019_shared_audit.sql",
     "infra/postgres/migrations/020_camera_clinic_binding.sql",
     "infra/postgres/migrations/021_versioned_catalog_and_push_templates.sql",

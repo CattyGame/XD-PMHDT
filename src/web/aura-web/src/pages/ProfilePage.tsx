@@ -7,6 +7,7 @@ import { AnalysisResultError } from '../api/analysisResult'
 import { formatGlobalRole } from '../api/adminManagement'
 import {
   createPrivacyRequest,
+  downloadPrivacyExport,
   getMyProfile,
   getPrivacyRequest,
   updateMyProfile,
@@ -31,6 +32,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
   const [privacyReason, setPrivacyReason] = useState('')
   const [privacySubmitting, setPrivacySubmitting] = useState(false)
   const [privacyReceipt, setPrivacyReceipt] = useState<PrivacyReceipt | null>(null)
+  const [privacyReceiptKind, setPrivacyReceiptKind] = useState<PrivacyRequestKind | null>(null)
   const [privacyError, setPrivacyError] = useState('')
 
   const triggerReload = useCallback(() => {
@@ -129,6 +131,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined,
       )
       setPrivacyReceipt(receipt)
+      setPrivacyReceiptKind(privacyKind)
     } catch (err) {
       if (err instanceof AnalysisResultError && err.status === 409) {
         setPrivacyError('Xung đột yêu cầu quyền riêng tư (409). Vui lòng thử lại với khóa mới.')
@@ -149,6 +152,33 @@ function ProfileContent({ context }: { context: BackendContext }) {
       setPrivacyReceipt(updated)
     } catch {
       setPrivacyError('Không thể cập nhật trạng thái yêu cầu quyền riêng tư.')
+    } finally {
+      setPrivacySubmitting(false)
+    }
+  }
+
+  async function handleDownloadPrivacyExport() {
+    if (!privacyReceipt || privacySubmitting) return
+    setPrivacyError('')
+    setPrivacySubmitting(true)
+    try {
+      const blob = await downloadPrivacyExport(context, privacyReceipt.requestId)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `aura-privacy-export-${privacyReceipt.requestId}.json`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      if (err instanceof AnalysisResultError && err.status === 404) {
+        setPrivacyError('Gói xuất dữ liệu đã hết hạn lưu giữ hoặc đã bị xóa.')
+      } else if (err instanceof AnalysisResultError && err.status === 409) {
+        setPrivacyError('Gói xuất dữ liệu chưa sẵn sàng.')
+      } else {
+        setPrivacyError('Không thể tải xuống gói dữ liệu cá nhân.')
+      }
     } finally {
       setPrivacySubmitting(false)
     }
@@ -325,6 +355,17 @@ function ProfileContent({ context }: { context: BackendContext }) {
                   <button type="button" onClick={() => void handleRefreshPrivacyStatus()} disabled={privacySubmitting}>
                     Kiểm tra trạng thái
                   </button>
+                  {privacyReceiptKind === 'ACCESS_EXPORT'
+                    && (privacyReceipt.status === 'COMPLETED' || privacyReceipt.status === 'PARTIAL') && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadPrivacyExport()}
+                      disabled={privacySubmitting}
+                      style={{ marginLeft: '8px' }}
+                    >
+                      Tải gói dữ liệu (.json)
+                    </button>
+                  )}
                 </div>
               )}
             </section>
