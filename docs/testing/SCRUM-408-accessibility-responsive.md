@@ -1,5 +1,19 @@
 # SCRUM-408 · Accessibility và responsive
 
+## Kiểm lại ngày 02/12/2026
+
+Chat đã có trong mã tích hợp. `f1d07c1` cho vùng lịch sử tin nhắn nhận focus bằng Tab, cuộn bằng phím và có viền focus. Ca Chat Playwright hiện có kiểm Tab từ Đồng bộ lịch sử đến danh sách, End thực sự cuộn, Shift+Tab trở lại nút trước và không tràn ngang ở 390×844. Ca này cũng kiểm mất ACK, offline và xóa nội dung khi nhận sự kiện thu hồi quyền. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131).
+
+Viền ô nhập Chat trên nền trắng tăng từ 1,55:1 lên 4,29:1. Viền focus mới so với nền trắng là 7,33:1. Đây là phép tính cho cặp màu cụ thể.
+
+| Kiểm thủ công còn lại | Phạm vi | Trạng thái |
+| --- | --- | --- |
+| Bàn phím và thông báo | Login, Upload, Batch, Result, Doctor, Admin và Chat. Vai trò TEST tương ứng. Tab/Shift+Tab, Enter/Space/Escape, focus trap và focus trở về, trạng thái chờ/rỗng/null/409/deny | NOT_TESTED trên candidate TEST |
+| Zoom trình duyệt 200% | 390×844, 768×1024 và desktop. Kiểm nút còn truy cập được, vùng bảng cuộn bằng bàn phím và nội dung dài | NOT_TESTED |
+| Screen reader và contrast theo trạng thái | Tên điều khiển, thứ tự đọc, lỗi và thông báo động. Đo thêm hover, disabled, focus và error trên nền thực tế | NOT_TESTED |
+
+## Bằng chứng lịch sử
+
 **TC-W7-M5-01 · 25/11/2026 (UTC+7).** Code kiểm thử `86bd2ca93aafd02ee31a4e24269cfb1542c22db6`, tree `242bb1f970415d101bddad020534091d7c4526fe`, từ `develop@e48b1b0`. [Draft PR #114](https://github.com/CattyGame/XD-PMHDT/pull/114).
 
 ## Thay đổi và tiêu chí
