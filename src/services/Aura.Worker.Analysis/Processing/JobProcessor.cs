@@ -17,7 +17,8 @@ public enum JobProcessResult
     AckFailure,
     AckDuplicate,
     HoldInvestigate,
-    Requeue
+    Requeue,
+    WaitForLease
 }
 
 public interface IJobProcessor
@@ -105,6 +106,9 @@ public class JobProcessor : IJobProcessor
             return JobProcessResult.AckDuplicate;
         }
 
+        if (job.Status is not (JobStatus.Queued or JobStatus.Running or JobStatus.RetryReady))
+            return JobProcessResult.HoldInvestigate;
+
         // 3. Acquire lease
         var leaseAcquired = await _jobRepo.TryAcquireLeaseAsync(
             message.JobId,
@@ -115,7 +119,7 @@ public class JobProcessor : IJobProcessor
         if (leaseAcquired is null)
         {
             _logger.LogWarning("Could not acquire lease for job {JobId}. Requeuing message.", message.JobId);
-            return JobProcessResult.Requeue;
+            return JobProcessResult.WaitForLease;
         }
 
         var lease = leaseAcquired;
@@ -358,8 +362,9 @@ public class JobProcessor : IJobProcessor
                 var fileId = Guid.NewGuid();
                 var key = $"{analysis.TenantId}/{analysis.BatchId}/{analysis.AnalysisId}/{type.ToLowerInvariant()}-{fileId}.png";
                 var metadata = AnnotationMetadata.FromPng(fileId, type, key, bytes);
-                var width = type == "HEATMAP" ? 224 : aiResponse.ImageInfo.Width;
-                var height = type == "HEATMAP" ? 224 : aiResponse.ImageInfo.Height;
+                var gradcamSize = aiResponse.Research?.Dr?.GradcamGeometry == "FUNDUS_FOV_PAD_384_V1" ? 384 : 224;
+                var width = type == "HEATMAP" ? gradcamSize : aiResponse.ImageInfo.Width;
+                var height = type == "HEATMAP" ? gradcamSize : aiResponse.ImageInfo.Height;
                 if (metadata.Width != width || metadata.Height != height)
                     throw new InvalidDataException("Research annotation geometry does not match its declared coordinate space.");
                 extraAnnotations.Add((metadata, bytes));

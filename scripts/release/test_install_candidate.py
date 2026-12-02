@@ -34,7 +34,8 @@ class InstallTests(unittest.TestCase):
         self.config['services']['analysis-api']['environment'].update(Storage__PublicBlobEndpoint='http://127.0.0.1:10000/devstoreaccount1')
         self.config['services']['azurite']['ports']=[{'target':10000,'published':'10000','host_ip':'127.0.0.1'}]
         self.config['services']['notification-api']['environment']={'NotificationDatabase__Host':'postgres','NotificationDatabase__Database':'aura_dev','ServiceAuth__ClientSecret':'unit-only'}
-        self.config['services']['ai-core']['environment']={'AURA_ALLOW_MOCK':'false','AURA_AI_ENGINE':'frangi'}
+        self.config['services']['ai-core']['environment']={'AURA_ALLOW_MOCK':'false','AURA_AI_ENGINE':'frangi',
+            'AURA_INTEGRATED_RESEARCH_ENABLED':'true','AURA_INTEGRATED_DR_MODEL':'aptos_a'}
         self.config['services']['ai-core']['volumes']=[{'type':'bind','source':str(self.fixture.source),'target':'/run/unit-model','read_only':True}]
         self.write_config()
 
@@ -124,6 +125,31 @@ class InstallTests(unittest.TestCase):
         with patch.object(install,'preflight',side_effect=subprocess.CalledProcessError(1,['private-command','private-secret'])):
             report=install.execute(self.args)
         self.assertNotIn('private-secret',self.args.output.read_text());self.assertNotIn('reason',report)
+
+    def test_current_ai_readiness_requires_contract_and_verified_auth(self):
+        ready={'status':'ready','api_version':'1.4.0','engine':'frangi','jwt_verification_ready':True}
+        self.assertEqual('1.4.0',install.validate_ai_readiness(ready))
+        for change in ({'api_version':'1.3.0'},{'status':'starting'},{'jwt_verification_ready':False},{'engine':'mock'}):
+            with self.subTest(change=change),self.assertRaises(install.InstallError):
+                install.validate_ai_readiness({**ready,**change})
+
+    def test_retired_or_implicit_dr_profile_is_rejected_before_deployment(self):
+        original=copy.deepcopy(self.config['services']['ai-core']['environment'])
+        for change in ({'AURA_INTEGRATED_DR_MODEL':'hrf'},{'AURA_INTEGRATED_DR_MODEL':''},
+                       {'AURA_INTEGRATED_RESEARCH_ENABLED':'false'},{'AURA_DR_CNN_CHECKPOINT':'retired.pt'}):
+            self.config['services']['ai-core']['environment']={**original,**change}
+            self.write_config();self.calls.clear()
+            with self.subTest(change=change),self.assertRaises(install.InstallError):self.check()
+            self.assertFalse(any('up' in call for call in self.calls))
+
+    def test_tls_loopback_install_preserves_https_without_disabling_verification(self):
+        self.config['services']['api-gateway']['environment']={'ASPNETCORE_URLS':'https://+:8080'}
+        self.config['services']['analysis-api']['environment']['Storage__PublicBlobEndpoint']='https://127.0.0.1:10000/devstoreaccount1'
+        self.write_config()
+        self.assertEqual('PASS',self.check()[0]['status'])
+        self.assertEqual('https://127.0.0.1:5199',install.loopback_endpoint(self.config,'127.0.0.1:5199'))
+        for address in ('example.com:5199','user@127.0.0.1:5199','127.0.0.1:5199/path','127.0.0.1:5199?token=x'):
+            with self.subTest(address=address),self.assertRaises(ValueError):install.loopback_endpoint(self.config,address)
 
 
 if __name__=='__main__':unittest.main()

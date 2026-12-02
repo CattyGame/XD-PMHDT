@@ -2,17 +2,17 @@
 
 **SP26SE025 · XD-PMHDT · Jira SCRUM.** Phạm vi phần mềm môn học: FUNDUS, tài chính Sandbox/TEST và kết quả AI nghiên cứu có thể không đo được. Chưa nghiệm thu production hoặc lâm sàng.
 
-Bản bàn giao M1 Sprint 8 đang ở nhánh `feat/m1-sprint8`, draft [PR124](https://github.com/CattyGame/XD-PMHDT/pull/124). App đã thử là `1f559e8a7f1e7403a42e4798800e38b3e58b07d0`; tooling/tài liệu có commit riêng. Không dùng trạng thái Sprint 3 hoặc kết quả một sample làm kết luận toàn dự án đã hoàn tất.
+Bản M1 Sprint 8 được đồng bộ với develop ngày **02/12/2026** trên `fix/m1-sprint8-completion`. DR hiện hành là **ResNet34 APTOS A, FOV384**; RRWNet RITE và LU-Net v2 giữ nguyên. Runtime không phục vụ mock hoặc HRF224. Xem [cấu hình AI](docs/ai/resnet34_a_only.md) và [trạng thái năm task M1](docs/development/m1_sprint8_handoff_status_20261202.md).
 
 ## Bắt đầu từ bộ bàn giao hiện tại
 
-1. Đọc [release notes và gate còn mở](docs/releases/m1_sprint8_research_candidate_20261130.md).
+1. Đọc [release notes hiện hành và gate còn mở](docs/releases/m1_sprint8_research_candidate_20261202.md). Các [phép thử ngày30/11](docs/releases/m1_sprint8_research_candidate_20261130.md) thuộc candidate HRF224/45 migrations lịch sử.
 2. Dùng [runbook cài TEST vào môi trường mới](docs/development/m1_sprint8_fresh_install_runbook.md), kiểm candidate/image/model/config/migration hashes và chuẩn bị secrets qua kênh private. Không có tài khoản/mật khẩu mặc định để đưa vào README.
 3. Dùng [runbook release/rollback](docs/development/m1_sprint8_release_runbook.md) khi thay candidate; không xóa volumes hoặc rewrite ledger.
 
 Sau cài có thể chạy [smoke nghiệp vụ SCRUM-428](docs/testing/m1_sprint8_smoke_runbook.md); [lượt TEST ngày30/11](docs/testing/m1_sprint8_scrum428_rehearsal_20261130.md) đã kiểm ảnh lỗi, Worker recovery, protected download và settlement/inbox. Đây là smoke trên fixture cũ, không thay nghiệm thu máy sạch.
 
-Để trình diễn, dùng [runbook Sandbox/Chat/FCM](docs/testing/m1_sprint8_demo_runbook.md) và [trạng thái bàn giao năm task M1 Sprint8](docs/development/m1_sprint8_handoff_status_20261130.md). API/fixture tests, provider acceptance, device receipt và video dự phòng được ghi riêng; chưa có diễn tập thì giữ PENDING.
+Để trình diễn, dùng [runbook Sandbox/Chat/FCM](docs/testing/m1_sprint8_demo_runbook.md) và [trạng thái bàn giao hiện hành](docs/development/m1_sprint8_handoff_status_20261202.md). API/fixture tests, provider acceptance, device receipt và video dự phòng được ghi riêng; chưa có diễn tập thì giữ PENDING.
 
 Lượt cài ngày 30/11 trên host có sẵn Docker/images, với volumes mới và một worker: **136,547 giây**, native sample non-mock và protected PDF. Chưa có bằng chứng máy/VM sạch, người nhận khác hoặc cold download/load. Xem [giới hạn phép thử SCRUM-427](docs/development/m1_sprint8_scrum427_rehearsal_20261130.md). Candidate vẫn `releaseReady=false`.
 
@@ -60,7 +60,7 @@ Base Compose dùng Rabbit management port15672, Blob10000; các API nội bộ80
 - Billing reserve rồi capture **hoặc** release theo authoritative outcome. Refund có audit riêng; không debit hai lần hoặc release chỉ vì timeout. Callback Sandbox không là bằng chứng thanh toán LIVE.
 - Worker gọi **`POST /api/v1/analyze`** với service JWT. Integrated research là cấu hình trong cùng route; các route thử nghiệm riêng dưới `/api/v1/research/`.
 - Result, doctor review và report snapshot giữ version binding; đọc private bytes kiểm quyền hiện hành. Admin clinic không tự có quyền bác sĩ review.
-- Thiếu AVR hoặc risk giữ `null` + reason, không hiển thị `0` hoặc hiểu là nguy cơ thấp. Binary DR không là ICDR; Grad-CAM crop224×224 không là mask tổn thương toàn ảnh. OCT chưa hỗ trợ.
+- Thiếu AVR hoặc risk giữ `null` + reason, không hiển thị `0` hoặc hiểu là nguy cơ thấp. Binary DR không là ICDR; Grad-CAM384 theo FOV pad là giải thích mô hình, không là mask tổn thương. Kết quả crop224 lịch sử giữ transform riêng. OCT chưa hỗ trợ.
 - Model Kaggle mới là candidate đánh giá riêng; không tự thay weights/model hashes trong gói M1. SCRUM-373 Iowa/scientific gate còn mở.
 
 ## Phát triển và kiểm thử
@@ -83,7 +83,7 @@ Các runbook Sprint 2–3 dưới đây là tài liệu theo thời điểm; th�
 - [Demo Sprint 3](QUY_TRINH_DEMO_SPRINT3.md), [team handoff](docs/integration/sprint3_team_handoff.md), [camera ingestion runbook](docs/nifi/camera_ingestion_runbook_v1.2.md).
 - [ADR-004 lịch sử private storage](docs/adr/ADR-004-private-storage.md); browser PHI download đã được ADR-005 D2 thay thế.
 - [Kế hoạch sprint lịch sử](docs/development/KE_HOACH_CHI_TIET_SPRINT_5_6_7.md): dùng issue key thật trong Jira hiện tại thay placeholder cũ.
-- [RTM v0.1](docs/requirements/requirements_traceability_matrix_v0.1.md), [M4 RTM](docs/testing/w8_m4_rtm_and_acceptance_verification.md). Gói SRS/RTM v0.2 bên ngoài chưa có trong checkout để đối chiếu toàn bộ.
-- [Analysis OpenAPI 0.9](contracts/analysis-openapi-0.9.yaml), [AI OpenAPI 1.3](contracts/ai-openapi-1.3.yaml).
+- [SRS v0.2](docs/requirements/srs_v0.2.md), [RTM v0.2](docs/requirements/requirements_traceability_matrix_v0.2.md), [evidence index](docs/testing/w8_m6_01_coursework_report_and_evidence_index.md). RTM v0.1 và các ZIP trước đó là lịch sử; không đổi mọi FR/NFR sang PASS.
+- [Analysis OpenAPI 0.9](contracts/analysis-openapi-0.9.yaml), [AI OpenAPI 1.4](contracts/ai-openapi-1.4.yaml). AI1.3 chỉ phục vụ tương thích kết quả lịch sử.
 
 Gate at-rest theo [sửa đổi XTS-AES 128 ngày 30/11](docs/requirements/nfr9_xts128_amendment_20261130.md), hiệu năng, security Sprint 7 và máy sạch/người nhận khác vẫn cần bằng chứng riêng. Không đổi trạng thái Jira Done hoặc coi các gate này đạt chỉ vì tài liệu/CI đã cập nhật.

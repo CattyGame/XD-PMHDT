@@ -146,6 +146,8 @@ internal static class DatabaseChecks
             "CHAT_PARTICIPATE delegates to live consultation authority");
 
         await HttpChecks.RunAsync(repository,owner,stranger,clinic,staff,patient,caseId,doctor2,doctor,patientAccount);
+        await W7M601MultiTenantAuditChecks.RunDatabaseAsync(admin, runtime, new Dictionary<Guid, AccountAuthoritySnapshot>(), new Dictionary<Guid, AnalysisBinding>());
+        await W7M603PrivacyDbChecks.RunAsync(admin, runtime);
         await ConcurrencyChecks.RunAsync(admin,connectionString,clinic,owner,Guid.NewGuid());
         await IdentityConnectionChecks.RunAsync(admin,connectionString);
         Console.WriteLine($"Profile PostgreSQL security: {passed}/{passed} PASS under aura_profile_app; Identity/Analysis authority boundaries are explicit test doubles.");

@@ -39,6 +39,11 @@ class SmokeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             smoke.validate_runtime(self.candidate, self.config, self.rows[:-1], self.project)
 
+    def test_smoke_uses_the_same_trusted_loopback_scheme_as_install(self):
+        self.assertEqual('http://127.0.0.1:5199',smoke.loopback_endpoint(self.config,'127.0.0.1:5199'))
+        self.config['services']['api-gateway']['environment']={'ASPNETCORE_URLS':'https://+:8080'}
+        self.assertEqual('https://127.0.0.1:5199',smoke.loopback_endpoint(self.config,'127.0.0.1:5199'))
+
     def test_wrong_identity_health_or_mock_cannot_mutate_fixture(self):
         for kind in ['image', 'owner', 'stopped', 'unhealthy', 'source', 'live', 'mock']:
             rows = copy.deepcopy(self.rows);config = copy.deepcopy(self.config)
@@ -87,13 +92,25 @@ class SmokeTests(unittest.TestCase):
 
     def test_avr_result_binds_descriptor_not_the_segmentation_weights(self):
         expected = {'rrwnet': 'weights-hash', 'avr-descriptor': 'descriptor-hash', 'dr-resnet34': 'dr-hash'}
-        research = {'avr': {'model_sha256': 'descriptor-hash'}, 'dr': {'checkpoint_sha256': 'dr-hash'}}
+        research = {'avr': {'model_sha256': 'descriptor-hash'}, 'dr': {'checkpoint_sha256': 'dr-hash',
+            'model_version':'resnet34-aptos-unit','gradcam_geometry':'FUNDUS_FOV_PAD_384_V1'}}
         self.assertTrue(smoke.validate_model_binding(research, expected))
         for kind in ['weights-instead-of-descriptor', 'changed-dr']:
             changed = copy.deepcopy(research)
             if kind == 'weights-instead-of-descriptor': changed['avr']['model_sha256'] = 'weights-hash'
             else: changed['dr']['checkpoint_sha256'] = 'other'
             with self.subTest(kind=kind), self.assertRaises(ValueError): smoke.validate_model_binding(changed, expected)
+
+    def test_retired_dr_geometry_cannot_pass_a_current_model_smoke(self):
+        expected={'avr-descriptor':'descriptor-hash','dr-resnet34':'dr-hash'}
+        research={'avr':{'model_sha256':'descriptor-hash'},'dr':{'checkpoint_sha256':'dr-hash',
+            'model_version':'resnet34-aptos-unit','gradcam_geometry':'FUNDUS_FOV_PAD_384_V1'}}
+        self.assertTrue(smoke.validate_model_binding(research,expected))
+        for change in ({'gradcam_geometry':'IMAGENET_CENTER_CROP_224'},{'model_version':'resnet34-hrf-unit'},
+                       {'gradcam_geometry':None},{'model_version':None}):
+            changed=copy.deepcopy(research);changed['dr'].update(change)
+            with self.subTest(change=change),self.assertRaises(smoke.SmokeError):
+                smoke.validate_model_binding(changed,expected)
 
     def test_per_item_rejection_is_not_a_staged_or_accepted_image(self):
         rejected = {'uploadStatus': 'REJECTED', 'analysisId': None, 'error': {'code': 'ERR_VALIDATION'}}

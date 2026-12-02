@@ -1,10 +1,11 @@
 # SAD v1.0 — kiến trúc AURA theo mã nguồn và candidate TEST
 
-**SCRUM-417 · M1 · đối chiếu ngày 30/11/2026.** Phạm vi môn học: FUNDUS, thanh toán Sandbox/credit TEST, AI nghiên cứu và trạng thái không đo được tường minh. Đây là mô tả implementation, không phải biên bản nghiệm thu production hoặc lâm sàng.
+**SCRUM-417 · M1 · cập nhật ngày 02/12/2026.** Phạm vi môn học: FUNDUS, thanh toán Sandbox/credit TEST, AI nghiên cứu và trạng thái không đo được tường minh. Đây là mô tả implementation, không phải biên bản nghiệm thu production hoặc lâm sàng.
 
 ## Baseline và quyết định
 
-- Source ứng dụng đã thử: `1f559e8a7f1e7403a42e4798800e38b3e58b07d0`, tree `160838239f9d02df6f58d9b740b0faaf0ffe68f3`. Các thay đổi công cụ/tài liệu sau đó có SHA riêng; không được gắn kết quả runtime cũ cho source mới chưa thử.
+- Baseline tích hợp hiện hành: `origin/develop@5ce676a0aa2943373fe9a45f3c6d4266cc75ca0f`, tiếp tục trên `fix/m1-sprint8-completion`; candidate manifest ghi SHA/tree build thực. Initializer hiện có **50 migrations** theo thứ tự, gồm privacy hardening; không dùng danh sách45 của candidate cũ.
+- Source ứng dụng đã thử ngày30/11: `1f559e8a7f1e7403a42e4798800e38b3e58b07d0`, tree `160838239f9d02df6f58d9b740b0faaf0ffe68f3`, là **bằng chứng lịch sử HRF224/45 migrations**, không phải phép đo cho bản tích hợp mới.
 - Công cụ cài TEST tại `32c33e636ad64aa00bf2596bdcec509f7bc15729`; xem [diễn tập cài](../development/m1_sprint8_scrum427_rehearsal_20261130.md) và [rollback](../development/m1_sprint8_scrum416_rollback_20261129.md).
 - [ADR-005 D1–D6](../adr/ADR-005-shared-design-decisions-d1-d6.md) là chuẩn quyết định. [ADR-004](../adr/ADR-004-private-storage.md) giữ lịch sử storage/roles; đường browser tải PHI bằng SAS trực tiếp đã được D2 thay thế.
 - Manifest do [release_candidate.py](../../scripts/release/release_candidate.py) đóng gói source/tree, contracts, migrations theo thứ tự/hash, images và model/config; kiểm đúng bytes, không dùng tag mutable hoặc tên ZIP làm định danh. `releaseReady=false` vẫn áp dụng cho gói đã thử.
@@ -101,9 +102,9 @@ Processing status và review status độc lập. Replay/lease takeover phải k
 | `src/services/Aura.Worker.Analysis` | .NET 8, EF Core 8/Npgsql provider, RabbitMQ.Client | [csproj](../../src/services/Aura.Worker.Analysis/Aura.Worker.Analysis.csproj); build cần SDK/runtime phù hợp |
 | `src/web/aura-web` | React/ReactDOM 19.2.8 theo package manifest, TypeScript/Vite | [package.json](../../src/web/aura-web/package.json); frontend không chứa server secrets |
 | `src/ai-core` | Python/FastAPI; Frangi và pipeline neural nghiên cứu opt-in | [integrated_inference.py](../../src/ai-core/app/services/integrated_inference.py); không có endpoint `/v1/analyze/integrated` |
-| `contracts` | Analysis OpenAPI 0.9; AI 1.3; event canonical 0.8 | [contract validator](../../scripts/validate_adr005_contracts.py); event 0.7/Sprint3 là compatibility lịch sử |
+| `contracts` | Analysis OpenAPI 0.9; AI 1.4 hiện hành/1.3 lịch sử; event canonical 0.8 | [contract validator](../../scripts/validate_adr005_contracts.py); event 0.7/Sprint3 là compatibility lịch sử |
 
-AI dùng **`POST /api/v1/analyze`**, chọn pipeline integrated qua `AURA_INTEGRATED_RESEARCH_ENABLED`; các route research riêng nằm dưới `/api/v1/research/`. Candidate đã thử pin HRF binary ResNet34 + RITE RRWNet + LUNetV2 OD; không tự nhận checkpoint Kaggle V4 hoặc APTOS A là model trong image này. Frangi/skeleton morphology không phải CNN; Grad-CAM của ResNet34 là gradient attribution trên crop 224×224, không phải mask tổn thương toàn ảnh. Hash model/config cụ thể ở [release notes](../releases/m1_sprint8_research_candidate_20261130.md).
+AI dùng **`POST /api/v1/analyze`**, bật pipeline integrated bằng `AURA_INTEGRATED_RESEARCH_ENABLED=true`, `AURA_INTEGRATED_DR_MODEL=aptos_a`; các route research riêng nằm dưới `/api/v1/research/`. DR hiện hành dùng **ResNet34 APTOS A/FUNDUS_FOV_PAD_384_V1**, cùng RITE RRWNet + LU-Net v2 OD. Hash/model scope ở [release notes hiện hành](../releases/m1_sprint8_research_candidate_20261202.md). RRWNet V4/SSL vẫn là nghiên cứu riêng, chưa promote. Frangi/skeleton morphology không phải CNN; Grad-CAM384 là giải thích gradient, không phải mask tổn thương. Chỉ kết quả HRF224 lịch sử được đọc với crop transform riêng; không có fallback suy luận HRF/mock.
 
 | Pattern / nguyên lý có trong source | Mapping thực | Kiểm tra liên quan (không đồng nghĩa đã nghiệm thu mọi nhánh) |
 |---|---|---|
@@ -157,6 +158,6 @@ Private Blob chứa originals/annotations/reports; DB chỉ metadata/hash/versio
 
 ## Truy vết và nghiệm thu
 
-[TC-W8-M1-03 và checklist D1–D6](../testing/w8_m1_architecture_acceptance.md) ghi phạm vi kiểm được và các bằng chứng liên quan. [RTM v0.1](../requirements/requirements_traceability_matrix_v0.1.md) và [M4 RTM](../testing/w8_m4_rtm_and_acceptance_verification.md) được liên kết để tránh tự đổi toàn bộ FR/NFR thành PASS. SRS/RTM v0.2 của gói chốt bên ngoài chưa có trong checkout này: không tự tái tạo nội dung hoặc tuyên bố đồng bộ hoàn chỉnh.
+[TC-W8-M1-03 và checklist D1–D6](../testing/w8_m1_architecture_acceptance.md) ghi phạm vi kiểm được và các bằng chứng liên quan. [SRS v0.2](../requirements/srs_v0.2.md), [RTM v0.2](../requirements/requirements_traceability_matrix_v0.2.md) và [evidence index](../testing/w8_m6_01_coursework_report_and_evidence_index.md) hiện đã có trong repo. Giữ PARTIAL/PLANNED/NOT_TESTED và scientific gate mở; các tài liệu v0.1 là lịch sử.
 
 **SCRUM-417 chưa tự Done:** phụ thuộc SCRUM-416 và review của nhóm vẫn còn; SCRUM-427 cần máy sạch/người nhận khác, các gate evidence at-rest XTS-AES 128/256, hiệu năng, security và SCRUM-373 độc lập vẫn mở. Các số đo cài/rollback chỉ đúng candidate và fixture đã nêu; không gia hạn hay che việc lịch bàn giao Jira ban đầu đã qua.

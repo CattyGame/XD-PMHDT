@@ -17,6 +17,7 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'release'))
 import create_candidate_manifest as ccm
 import release_candidate as rc
+from install_candidate import loopback_endpoint
 from test_real_batch import request
 
 
@@ -83,6 +84,10 @@ def validate_model_binding(research, expected):
     # AVR result identifies its verified runtime descriptor; weights are pinned inside that descriptor.
     if research['avr']['model_sha256'] != expected['avr-descriptor'] or research['dr']['checkpoint_sha256'] != expected['dr-resnet34']:
         raise SmokeError('Result artifact identity mismatch')
+    dr=research['dr']
+    if (dr.get('gradcam_geometry')!='FUNDUS_FOV_PAD_384_V1'
+            or not isinstance(dr.get('model_version'),str) or not dr['model_version'].startswith('resnet34-aptos-')):
+        raise SmokeError('Current APTOS A geometry/provenance required')
     return True
 
 
@@ -154,7 +159,7 @@ def execute(args):
             raise SmokeError('Fixture must be quiescent without external push devices')
         if sql(f"SELECT count(*) FROM analysis.images WHERE sha256='{args.sample_sha256}'") != '0':
             raise SmokeError('Recovery requires a distinct native sample')
-        origin = 'http://' + dc('port', 'api-gateway', '8080')
+        origin = loopback_endpoint(config,dc('port', 'api-gateway', '8080'))
         parsed = urllib.parse.urlsplit(origin)
         if parsed.hostname != '127.0.0.1' or parsed.username or parsed.path or parsed.query or parsed.fragment:
             raise SmokeError('Only fixture loopback Gateway allowed')

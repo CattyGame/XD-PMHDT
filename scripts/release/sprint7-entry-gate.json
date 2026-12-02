@@ -144,6 +144,29 @@
       "status": "OPEN",
       "description": "Item-upload child batch emits a best-effort Redis-not-initialized warning before a progress read. Authoritative DB and grouped browser status correctly reach terminal 100%; no credit/data loss observed.",
       "scopeReductionPlan": "Keep DB-authoritative fallback; initialize child progress proactively in the next cache maintenance change."
+    },
+    {
+      "code": "DEFECT-W7-02",
+      "severity": "P3",
+      "owner": "M5",
+      "status": "CLOSED",
+      "description": "Fixed ClinicPatientPage initial selectedClinicId resolution closing the open register modal when getActorClinics resolved after click."
+    },
+    {
+      "code": "S7-PRIVACY-DB-RETEST",
+      "severity": "P1",
+      "owner": "M6",
+      "status": "CLOSED",
+      "description": "W7-M6-03 durable lease/progress, real schema SQL, migrations (025_privacy_durable_lease_and_progress.sql, analysis/015_analysis_privacy_hardening.sql), strict owner DTOs, tombstone anti-resurrection guards, and PrivacyDbChecks verified on isolated PostgreSQL 17 CI runner (GitHub Actions ADR005 Run 46832319013 on commit e97241c3d31ef89551f24a7cffc7fec861138b34: Profile.MultiTenantChecks --database, AnalysisPrivacyPostgresTests, BillingPrivacyPostgresTests, and Notification.ConsultationChecks --database all PASSED).",
+      "scopeReductionPlan": "Verified closed on ADR005 PostgreSQL acceptance Run 46832319013 (commit e97241c)."
+    },
+    {
+      "code": "S7-CLUSTER-E2E-GAP",
+      "severity": "P1",
+      "owner": "M1,M2,M5,M6",
+      "status": "OPEN",
+      "description": "Full single-SHA multi-container live verification (PDF/worklist live smoke, real device FCM click, NFR-1 < 20s AI latency, NFR-3 Result p95 < 3s, NFR-4 24h soak) remains pending on unified candidate manifest.",
+      "scopeReductionPlan": "Execute full Docker Compose single-SHA smoke, Postgres tests, and soak checks on isolated TEST environment before final handover."
     }
   ]
 }

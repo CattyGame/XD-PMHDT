@@ -116,7 +116,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
     imageAbort.current = controller
     setImages({ ...emptyImages, loading: true })
     const kinds = (Object.keys(layerLabels) as LayerKind[]).filter(kind =>
-      kind !== 'heatmap' || analysis.result?.research?.dr.gradcam_geometry === 'IMAGENET_CENTER_CROP_224')
+      kind !== 'heatmap' || ['IMAGENET_CENTER_CROP_224', 'FUNDUS_FOV_PAD_384_V1'].includes(analysis.result?.research?.dr.gradcam_geometry ?? ''))
     const imageContext = { ...context, clinicContextId: clinicId }
     async function download(fileId: string) {
       const access = await getDoctorFileAccess(context, clinicId, analysis.analysisId, fileId, controller.signal)
@@ -340,7 +340,8 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
           </>}
         </dl>
       </section>}
-      <InteractiveImageViewer key={detail.analysisId} originalUrl={images.original} layers={images.layers} />
+      <InteractiveImageViewer key={detail.analysisId} originalUrl={images.original} layers={images.layers}
+        gradcamGeometry={detail.result?.research?.dr.gradcam_geometry} />
       {images.loading && <p role="status">Đang xin URL ảnh riêng tư...</p>}
       {images.error && <p role="alert" className={styles.error}>{images.error}</p>}
       {!images.loading && (images.error || !images.original) && <button type="button"

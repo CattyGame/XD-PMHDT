@@ -1,7 +1,7 @@
 """
 AURA AI Core: platform endpoints, RS256 service JWT authentication,
 real Frangi v0.2 retinal vessel segmentation API (Sprint 3 Contract 1.2.0),
-and explicit opt-in mock mode for unit regression testing.
+and verified ResNet34 A research inference. Mock inference is not supported.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import time
 import uuid
 from collections import Counter
 from pathlib import Path
-from threading import BoundedSemaphore, Lock
+from threading import Lock
 from typing import Optional, Tuple
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Security, status
@@ -39,6 +39,7 @@ from .schemas.common import AnalysisMode
 from .schemas.health import HealthResponse, PingResponse, ReadyResponse
 from .services.frangi_service import (
     FrangiConfigError,
+    InvalidImagePayloadError,
     FrangiRuntimeConfig,
     LowQualityImageError,
      SUPPORTED_FRANGI_FORMATS,
@@ -49,28 +50,26 @@ from .services.frangi_service import (
     process_frangi_analysis,
     utc_timestamp_z,
 )
-from .services.mock_service import (
-    InvalidImagePayloadError,
-    MockLowQualityImageError,
-    process_mock_analysis,
-)
 from .services.integrated_inference import (
     IntegratedModelUnavailable,
     configured_artifacts,
+    integrated_dr_profile,
+    integrated_config_suffix,
     process_integrated_analysis,
     verify_integrated_runtime,
 )
 from .services.runtime_registry import RUNTIME_REGISTRY, RuntimeManifestError
+from .inference_admission import FairInferenceSlot
 
 _ORIGINAL_LOAD_FRANGI_CONFIG = load_frangi_config
 
 APP_START_TIME = time.time()
 SERVICE_NAME = "AURA.AiCore"
 VERSION = "0.2.0"
-API_VERSION = "1.3.0"
+API_VERSION = "1.4.0"
 HTTP_COUNTS = Counter()
 HTTP_SECONDS = Counter()
-CNN_SLOT = BoundedSemaphore(1)
+CNN_SLOT = FairInferenceSlot()
 _WARM_LOCK = Lock()
 _WARM_CACHE: Optional[Tuple[int, str, str, str, str, str, str]] = None
 
@@ -86,8 +85,8 @@ def _current_warm_key(frangi_config: FrangiRuntimeConfig, artifacts: Tuple[str, 
     avr_path, avr_sha, dr_path, dr_sha = artifacts
     if load_frangi_config is _ORIGINAL_LOAD_FRANGI_CONFIG:
         snap = RUNTIME_REGISTRY.get_active_snapshot()
-        return (snap.version, snap.artifact_manifest_id, snap.threshold_config_sha256, avr_path, avr_sha, dr_path, dr_sha)
-    return (0, "override", frangi_config.config_version, avr_path, avr_sha, dr_path, dr_sha)
+        return (snap.version, snap.artifact_manifest_id, snap.threshold_config_sha256 + integrated_config_suffix(), avr_path, avr_sha, dr_path, dr_sha)
+    return (0, "override", frangi_config.config_version + integrated_config_suffix(), avr_path, avr_sha, dr_path, dr_sha)
 
 
 def _mark_integrated_warm(frangi_config: FrangiRuntimeConfig) -> None:
@@ -114,6 +113,15 @@ def _ensure_integrated_warm(frangi_config: FrangiRuntimeConfig) -> None:
     finally:
         CNN_SLOT.release()
 
+def acquire_inference_slot():
+    try:
+        waiters=int(os.getenv('AURA_AI_MAX_WAITERS','0'))
+        if not 0<=waiters<=3:raise ValueError('Unsupported waiter limit')
+    except ValueError as error:
+        raise HTTPException(503,detail={'error_code':'RESEARCH_MODEL_UNAVAILABLE',
+                                      'message':'Invalid inference admission configuration.'}) from error
+    return CNN_SLOT.acquire(blocking=waiters>0,timeout=120 if waiters else None,max_waiters=waiters)
+
 logger = logging.getLogger(__name__)
 
 service_bearer_scheme = HTTPBearer(
@@ -126,7 +134,7 @@ service_bearer_scheme = HTTPBearer(
 app = FastAPI(
     title="AURA AI Analysis Service API",
     description=(
-        "AI API nội bộ của AURA (Contract 1.3.0). Runtime mặc định chạy "
+        "AI API nội bộ của AURA (Contract 1.4.0). Runtime mặc định chạy "
         "thuật toán phân vùng mạch máu võng mạc Frangi v0.2 thật theo cấu hình cố định "
         "trong config/ai-frangi.yaml và xác thực RS256 Service JWT fail-closed. "
         "Phân vùng Frangi chưa cung cấp đánh giá rủi ro lâm sàng (risk_available=false, "
@@ -232,13 +240,6 @@ def verify_config_auth(
     _verify_service_bearer(request, load_config_verifier_from_env, credentials, authorization)
 
 
-def is_explicit_mock_mode() -> bool:
-    """Mock is an explicit test/demo capability, never a missing-key fallback."""
-    return (
-        os.getenv("AURA_AI_ENGINE", "frangi").strip().lower() == "mock"
-        and os.getenv("AURA_ALLOW_MOCK", "false").strip().lower() == "true"
-        and os.getenv("AURA_RUNTIME_MODE", "LIVE").strip().upper() in {"TEST", "DEMO"}
-    )
 
 
 def verify_runtime_and_auth(
@@ -248,13 +249,9 @@ def verify_runtime_and_auth(
 ) -> Optional[FrangiRuntimeConfig]:
     """
     FastAPI dependency executed before request body validation on POST /api/v1/analyze:
-    - In explicit mock mode (unit regression only), skips JWT & Frangi config checks.
     - In default Sprint 3 Frangi mode, enforces fail-closed readiness (503) and
       RS256 service JWT authentication (401) + authorization (403).
     """
-    if is_explicit_mock_mode():
-        return None
-
     configured_engine = os.getenv("AURA_AI_ENGINE", "frangi").strip().lower()
     if configured_engine != "frangi":
         raise HTTPException(
@@ -262,8 +259,7 @@ def verify_runtime_and_auth(
             detail={
                 "error_code": "SERVICE_NOT_READY",
                 "message": (
-                    f"AI engine '{configured_engine}' không khả dụng hoặc mock mode "
-                    "bị khoá (allowMock=false) trong Sprint 3."
+                    f"AI engine '{configured_engine}' không được hỗ trợ. Mock inference đã được gỡ bỏ."
                 ),
                 "details": {"engine": configured_engine},
             },
@@ -405,7 +401,7 @@ def health():
     responses={
         503: {
             "model": ErrorResponse,
-            "description": "Not ready (missing/invalid Frangi config, missing/invalid JWT public key, or running in mock mode).",
+            "description": "Not ready (missing/invalid Frangi config, missing/invalid JWT public key, or unsupported engine).",
         },
     },
     tags=["Health"],
@@ -416,15 +412,15 @@ def ready():
     and RS256 service JWT public key are loaded and validated; returns 503 otherwise.
     """
     configured_engine = os.getenv("AURA_AI_ENGINE", "frangi").strip().lower()
-    if is_explicit_mock_mode() or configured_engine != "frangi":
+    if configured_engine != "frangi":
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "error_code": "SERVICE_NOT_READY",
-                "message": "AI Core đang ở chế độ mock hoặc chưa bật engine Frangi thật.",
+                "message": "AI engine không được hỗ trợ; mock inference đã được gỡ bỏ.",
                 "details": {
                     "engine": configured_engine,
-                    "is_mock_mode": is_explicit_mock_mode(),
+                    "is_mock_mode": False,
                 },
             },
         )
@@ -477,7 +473,7 @@ def ready():
         engine=frangi_config.engine,
         model_version=frangi_config.model_version,
         config_version=frangi_config.config_version + (
-            "-integrated-research-v1" if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true" else ""),
+            integrated_config_suffix() if os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true" else ""),
         threshold_version=frangi_config.threshold_version,
         jwt_verification_ready=True,
         timestamp=utc_timestamp_z(),
@@ -596,47 +592,6 @@ def analyze_retina(
             },
         )
 
-    # Explicit mock mode for unit/scenario regression tests only
-    if is_explicit_mock_mode():
-        try:
-            return process_mock_analysis(request)
-        except InvalidImagePayloadError as error:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={
-                    "error_code": "INVALID_IMAGE_PAYLOAD",
-                    "message": str(error),
-                    "details": {
-                        "supported_formats": ["PNG", "JPEG", "WEBP"],
-                    },
-                },
-            ) from error
-        except MockLowQualityImageError as error:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail={
-                    "error_code": "LOW_QUALITY_IMAGE",
-                    "message": str(error),
-                    "details": {
-                        "is_mock": True,
-                        "reason": "MOCK_LOW_QUALITY",
-                        "quality_assessment_performed": False,
-                    },
-                },
-            ) from error
-        except HTTPException:
-            raise
-        except Exception as error:
-            logger.exception("Mock AI analysis processing failed.")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail={
-                    "error_code": "INFERENCE_RUNTIME_ERROR",
-                    "message": "Lỗi nội bộ khi xử lý AI.",
-                    "details": None,
-                },
-            ) from error
-
     # Sprint 3 Contract 1.2 strict request invariants in real Frangi mode
     try:
         uuid.UUID(str(request.request_id))
@@ -675,8 +630,8 @@ def analyze_retina(
 
     integrated = os.getenv('AURA_INTEGRATED_RESEARCH_ENABLED', 'false').strip().lower() == 'true'
     bounded_profile = integrated or bool((os.getenv('AURA_AVR_MODEL_PATH') and os.getenv('AURA_AVR_MODEL_SHA256'))
-                           or (os.getenv('AURA_DR_CNN_CHECKPOINT') and os.getenv('AURA_DR_CNN_SHA256')))
-    if bounded_profile and not CNN_SLOT.acquire(blocking=False):
+                           or (os.getenv('AURA_DR_APTOS_CHECKPOINT') and os.getenv('AURA_DR_APTOS_SHA256')))
+    if bounded_profile and not acquire_inference_slot():
         raise HTTPException(429, detail={"error_code": "RESEARCH_MODEL_BUSY", "message": "Inference slot is busy; retry later."},
                             headers={"Retry-After": "1"})
     try:
@@ -801,14 +756,32 @@ def run_research_inference(request, config, path, digest, inference):
 
 
 @app.post("/api/v1/research/dr-screening", tags=["Research"],
-          summary="Experimental HRF binary ResNet34 with gradient Grad-CAM; not clinical grading")
+          summary="Selected binary ResNet34 (APTOS A default and only DR model); not clinical grading")
 def research_dr_screening(request: AnalysisRequest,
                           config: Optional[FrangiRuntimeConfig] = Depends(verify_runtime_and_auth)):
+    try:
+        integrated_dr_profile()
+    except IntegratedModelUnavailable as error:
+        raise HTTPException(503, detail={"error_code": "RESEARCH_MODEL_UNAVAILABLE", "message": str(error)}) from error
+    from .services.dr_aptos_service import screen_dr_aptos
+    return run_research_inference(request, config, os.getenv('AURA_DR_APTOS_CHECKPOINT'),
+                                  os.getenv('AURA_DR_APTOS_SHA256'), screen_dr_aptos)
+
+
+@app.post("/api/v1/research/dr-candidate", tags=["Research"],
+          summary="Opt-in APTOS A binary candidate with padded384 Grad-CAM; default disabled")
+def research_dr_candidate(request: AnalysisRequest,
+                          config: Optional[FrangiRuntimeConfig] = Depends(verify_runtime_and_auth)):
+    if os.getenv('AURA_DR_APTOS_CANDIDATE_ENABLED', 'false').strip().lower() != 'true':
+        raise HTTPException(503, detail={"error_code": "RESEARCH_CANDIDATE_DISABLED",
+                            "message": "APTOS candidate is disabled; the existing research model is unchanged."})
+
     def infer(rgb, path, digest):
-        from .services.dr_cnn_service import screen_dr_cnn
-        return screen_dr_cnn(rgb, path, digest)
-    return run_research_inference(request, config, os.getenv("AURA_DR_CNN_CHECKPOINT"),
-                                  os.getenv("AURA_DR_CNN_SHA256"), infer)
+        from .services.dr_aptos_service import screen_dr_aptos
+        return screen_dr_aptos(rgb, path, digest)
+
+    return run_research_inference(request, config, os.getenv('AURA_DR_APTOS_CHECKPOINT'),
+                                  os.getenv('AURA_DR_APTOS_SHA256'), infer)
 
 
 @app.post("/api/v1/research/avr", tags=["Research"],

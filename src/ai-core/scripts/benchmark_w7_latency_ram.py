@@ -56,8 +56,8 @@ from tests.test_frangi_sprint3 import (  # noqa: E402
 )
 
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "benchmarks" / "w7_latency_ram_profile_v1.0.json"
-DEFAULT_DR_CHECKPOINT = REPO_ROOT / "model-artifacts" / "dr-resnet34-hrf-v1" / "model.pt"
-EXPECTED_DR_CHECKPOINT_SHA256 = "8c9114c54f1b06300081bb82b80a0ea3a10e3d035232e1c5f3570b2db42df8f7"
+DEFAULT_DR_CHECKPOINT = REPO_ROOT / "model-artifacts" / "dr-resnet34-aptos-a-v2" / "model.pt"
+EXPECTED_DR_CHECKPOINT_SHA256 = "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
 SRS_HARD_SLA_P95_MS = 20000.0
 STRETCH_TARGET_P95_MS = 1500.0
 
@@ -98,6 +98,36 @@ def current_rss_mb() -> float:
         pages = int(Path("/proc/self/statm").read_text(encoding="utf-8").split()[1])
         return round((pages * os.sysconf("SC_PAGE_SIZE")) / (1024.0 * 1024.0), 2)
     return 0.0
+
+
+def read_container_cgroup_memory_mb() -> Dict[str, Any]:
+    """Read Linux cgroup v2 container memory counters without conflating host RSS/Python heap."""
+    cgroup_root = Path("/sys/fs/cgroup")
+    peak_file = cgroup_root / "memory.peak"
+    current_file = cgroup_root / "memory.current"
+    max_file = cgroup_root / "memory.max"
+    if not (peak_file.is_file() and current_file.is_file()):
+        return {
+            "inContainerCgroup": False,
+            "status": "NOT_MEASURED_HOST_NO_CONTAINER_CGROUP",
+            "peakMb": None,
+            "currentMb": None,
+            "maxMb": None,
+        }
+
+    def _to_mb(path: Path) -> Optional[float]:
+        raw = path.read_text(encoding="utf-8").strip()
+        if not raw or raw == "max":
+            return None
+        return round(int(raw) / (1024.0 * 1024.0), 2)
+
+    return {
+        "inContainerCgroup": True,
+        "status": "MEASURED_CGROUP_V2",
+        "peakMb": _to_mb(peak_file),
+        "currentMb": _to_mb(current_file),
+        "maxMb": _to_mb(max_file) if max_file.is_file() else None,
+    }
 
 
 def git_commit_sha(root: Path = REPO_ROOT) -> str:
@@ -272,7 +302,7 @@ def benchmark_dr_cnn_optional(root: Path = REPO_ROOT, checkpoint: Path = DEFAULT
         }
     try:
         import torch  # noqa: F401
-        from app.services.dr_cnn_service import _load_verified_dr_model, screen_dr_cnn
+        from app.services.dr_aptos_service import _load_verified_aptos_model, screen_dr_aptos
     except ImportError as exc:
         return {
             "status": "NOT_TESTED_MISSING_TORCH",
@@ -287,12 +317,12 @@ def benchmark_dr_cnn_optional(root: Path = REPO_ROOT, checkpoint: Path = DEFAULT
         }
 
     rgb = np.asarray(Image.open(hrf_sample).convert("RGB"), dtype=np.uint8)
-    _load_verified_dr_model.cache_clear()
+    _load_verified_aptos_model.cache_clear()
     gc.collect()
     rss_before = current_rss_mb()
 
     t0 = time.perf_counter()
-    cold_out = screen_dr_cnn(rgb, str(checkpoint), actual_sha)
+    cold_out = screen_dr_aptos(rgb, str(checkpoint), actual_sha)
     cold_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     cold_heat = np.asarray(cold_out["explainability"]["heatmap"], dtype=np.float64).ravel()
 
@@ -301,7 +331,7 @@ def benchmark_dr_cnn_optional(root: Path = REPO_ROOT, checkpoint: Path = DEFAULT
     min_gradcam_cos = 1.0
     for _ in range(3):
         ts = time.perf_counter()
-        out = screen_dr_cnn(rgb, str(checkpoint), actual_sha)
+        out = screen_dr_aptos(rgb, str(checkpoint), actual_sha)
         warm_latencies.append(round((time.perf_counter() - ts) * 1000.0, 2))
         warm_probs.append(float(out["probability_dr"]))
         heat = np.asarray(out["explainability"]["heatmap"], dtype=np.float64).ravel()
@@ -415,12 +445,16 @@ def run_benchmark(root: Path = REPO_ROOT, warmup_runs: int = 1) -> Dict[str, Any
 
     warm_p50 = round(float(np.percentile(warm_latencies, 50)), 2)
     warm_p95 = round(float(np.percentile(warm_latencies, 95)), 2)
+    warm_p99 = round(float(np.percentile(warm_latencies, 99)), 2)
     warm_max = round(float(max(warm_latencies)), 2)
     warm_mean = round(float(np.mean(warm_latencies)), 2)
     mem_limit_mib = compose_budget["memLimitMib"]
+    cgroup_mem = read_container_cgroup_memory_mb()
 
     return {
         "profileVersion": "1.0.0-s7",
+        "profileScope": "FRANGI_ONLY_HTTP_TESTCLIENT_NOT_INTEGRATED_A_RRWNET",
+        "representsIntegratedARrwnet": False,
         "taskId": "W7-M4-02",
         "jiraKey": "SCRUM-406",
         "generatedAtUtc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -450,6 +484,7 @@ def run_benchmark(root: Path = REPO_ROOT, warmup_runs: int = 1) -> Dict[str, Any
             "warmMeanMs": warm_mean,
             "warmP50Ms": warm_p50,
             "warmP95Ms": warm_p95,
+            "warmP99Ms": warm_p99,
             "warmMaxMs": warm_max,
             "srsHardSla": {
                 "maxP95Ms": SRS_HARD_SLA_P95_MS,
@@ -470,6 +505,7 @@ def run_benchmark(root: Path = REPO_ROOT, warmup_runs: int = 1) -> Dict[str, Any
             "retainedPythonHeapMb": round(current_heap / (1024.0 * 1024.0), 2),
             "containerMemLimitMib": mem_limit_mib,
             "withinContainerLimit": peak_rss < float(mem_limit_mib) if mem_limit_mib > 0 else False,
+            "cgroupMemory": cgroup_mem,
         },
         "concurrencyGate": {
             "mechanism": "BoundedSemaphore(1) per single-worker container",
@@ -484,9 +520,17 @@ def run_benchmark(root: Path = REPO_ROOT, warmup_runs: int = 1) -> Dict[str, Any
         },
         "goldenParityGate": golden_parity,
         "optionalDrCnnCpuProfile": dr_profile,
+        "integratedARrwnetContainerProfile": {
+            "status": "NOT_TESTED_REQUIRES_DOCKER_CONTAINER_AND_VERIFIED_WEIGHTS",
+            "reason": (
+                "Frangi-only TestClient profile does not represent integrated ResNet34 A + RRWNet + OD + Frangi "
+                "container latency or cgroup memory.peak; measure inside Docker with compose.research-integrated.yaml "
+                "and fixed thread/CPU/memory limits."
+            ),
+        },
         "reproduceCommands": {
-            "runProfile": "PYTHONPATH=src/ai-core python src/ai-core/scripts/benchmark_w7_latency_ram.py --output docs/benchmarks/w7_latency_ram_profile_v1.0.json",
-            "verifyProfile": "python src/ai-core/scripts/benchmark_w7_latency_ram.py --verify docs/benchmarks/w7_latency_ram_profile_v1.0.json",
+            "runProfile": "PYTHONPATH=src/ai-core python src/ai-core/scripts/benchmark_w7_latency_ram.py --threads 2 --output docs/benchmarks/w7_latency_ram_profile_fresh.json",
+            "verifyHistoricalProfile": "python src/ai-core/scripts/benchmark_w7_latency_ram.py --verify docs/benchmarks/w7_latency_ram_profile_v1.0.json",
         },
     }
 
@@ -547,7 +591,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--output", type=Path, default=None, help="Output JSON profile path.")
     parser.add_argument("--verify", type=Path, default=None, help="Verify an existing profile JSON.")
     parser.add_argument("--warmup", type=int, default=1, help="Number of warmup calls (>= 1).")
+    parser.add_argument(
+        "--threads",
+        type=int,
+        default=None,
+        help="Optional explicit thread cap for OMP/OPENBLAS/MKL_NUM_THREADS during measurement.",
+    )
     args = parser.parse_args(argv)
+
+    if args.threads is not None:
+        if args.threads < 1:
+            print("FAIL: --threads must be >= 1.", file=sys.stderr)
+            return 1
+        for env_key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+            os.environ[env_key] = str(args.threads)
 
     if args.verify is not None:
         errors = verify_profile(args.verify)

@@ -23,6 +23,8 @@ Tài liệu này chọn một hướng cho nhóm thực hiện, không hợp th�
 
 ## D1 — Baseline tích hợp tái lập được
 
+**Áp dụng hiện hành ngày02/12/2026:** baseline tích hợp `5ce676a`, M1 Sprint8 trên `fix/m1-sprint8-completion`. Các SHA review03/11 bên dưới là nguồn gốc quyết định, không là release candidate hiện tại. [SRS v0.2](../requirements/srs_v0.2.md), [RTM v0.2](../requirements/requirements_traceability_matrix_v0.2.md) và [release notes hiện hành](../releases/m1_sprint8_research_candidate_20261202.md) xác định scope; candidate manifest khóa identity build, 50 migrations và evidence thực tế.
+
 **Owner: M1; phối hợp tất cả thành viên.**
 
 ### Quyết định
@@ -180,6 +182,8 @@ FAILED không tăng ví; SUCCESS replay một top-up; refund keyA/keyB/concurren
 4. PDF/CSV/ZIP đều theo snapshot và cùng policy D2. ZIP nằm trong scope batch export: job async, manifest từng report/version, TTL24giờ cho artifact; download vẫn kiểm quyền tại thời điểm tải, không public archive chứa PHI. Đây là phần cần M2 bổ sung API, không chỉ nút frontend.
 
 ### AI được chốt
+
+**Serving ngày02/12/2026:** ResNet34 APTOS A/FOV384 + RRWNet RITE + LU-Net v2; AI API1.4.0, lịch sử1.3 đọc tương thích. HRF224/mock không còn đường suy luận; LogisticRegression/heuristic và các review cũ bên dưới chỉ là lịch sử. Gradient attribution384 là giải thích nghiên cứu, không phải mask chuyên gia. Giữ `SCRUM-373=OPEN`, OCT DEFERRED, `risk_available=false` và AVR `null+reason`. Không promote RRWNet V4/SSL qua task đóng gói. Xem [model A-only](../ai/resnet34_a_only.md).
 
 1. **Không tự cắt AC CNN/Grad-CAM hiện hành của SCRUM-372.** Baseline LogisticRegression/heuristic hiện có tiếp tục được ghi đúng tên và dùng cho nghiên cứu/so sánh, nhưng không thay acceptance CNN/Grad-CAM. M4 triển khai đường CNN+Grad-CAM đúng AC, hoặc muốn đổi phạm vi phải có ADR superseding được người dùng chấp nhận; agent không được tự sửa nhãn để đóng task.
 2. Grad-CAM phải là attribution dựa model/target gradient thực; heuristic morphology/color heatmap phải ghi HEURISTIC_RETINAL_SALIENCY. Không dùng alias tên hàm để đổi bản chất thuật toán. Kiểm sanity theo model/target.

@@ -6,6 +6,8 @@ Phạm vi: đúng candidate đã cài thành công bằng SCRUM-427, một Worke
 
 ## Điều kiện và vật liệu
 
+**Bản hiện hành 02/12:** [candidate mới](../releases/m1_sprint8_research_candidate_20261202.md), AI1.4/ResNet34 A384 + RITE/LU-Net; smoke kiểm result checkpoint/descriptor hashes và geometry `FUNDUS_FOV_PAD_384_V1`. Driver giữ HTTPS theo Gateway của profile private, dùng CA trust mặc định, không hạ xuống HTTP khi TLS lỗi. Rehearsal30/11 không được đổi SHA thành kết quả chạy mới.
+
 - Driver/source commit, candidate ZIP/hash, installer report `status=PASS` và private effective Compose có hash khớp report. Dùng đúng bộ model/config đã pin, không thay checkpoint Kaggle.
 - Đủ13container thuộc project `aura-m1-s8-install-*`, image/source labels/health đúng manifest. Token Firebase thực còn hạn đặt trong `AURA_TEST_FIREBASE_TOKEN`, không đưa vào CLI arguments, Git hoặc evidence công khai.
 - Không job active, không đăng ký thiết bị push ngoài môi trường. Fixture không dùng để demo đồng thời; smoke ghi thêm dữ liệu TEST và dừng/khởi động lại đúng Worker của fixture.
@@ -58,4 +60,4 @@ python -m unittest discover -s scripts/release -p "test_*.py"
 
 Tests guard dùng software fixtures, không thay lượt Docker/HTTP/Firebase thật. CI Release candidate controls chạy Windows/Linux; ADR005 PostgreSQL workflow chạy required .NET suites với fixture thật và chặn skipped TRX. Báo cáo thực thi phải gắn driver SHA/hash, candidate app SHA/tree, config/model hashes và workflow đúng commit.
 
-Truy vết TC-W8-M1-04: upload/read (FR-1/FR-2 FUNDUS), protected assets/report, credit settlement và inbox là phần smoke đã thiết kế. Chat, Sandbox callback hoặc FCM click trên hai phiên thuộc [SCRUM-422](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-422); xem [RTM](../requirements/requirements_traceability_matrix_v0.1.md) và [release notes](../releases/m1_sprint8_research_candidate_20261130.md), không đổi toàn bộ FR/NFR sang PASS. Smoke không đóng SCRUM-373 hoặc miễn AES-256/performance/security gates.
+Truy vết TC-W8-M1-04: upload/read (FR-1/FR-2 FUNDUS), protected assets/report, credit settlement và inbox là scope smoke. Chat, Sandbox callback hoặc FCM click hai phiên thuộc [SCRUM-422](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-422); xem [RTM v0.2](../requirements/requirements_traceability_matrix_v0.2.md) và [release notes mới](../releases/m1_sprint8_research_candidate_20261202.md), không đổi toàn bộ FR/NFR sang PASS. Smoke không đóng SCRUM-373; XTS-AES128 theo amendment, performance giữ hoãn đo lại, security/TLS gắn đúng candidate.

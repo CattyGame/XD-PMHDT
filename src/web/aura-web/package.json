@@ -35,12 +35,8 @@
     "vite": "^8.3.0",
     "vitest": "^5.0.3"
   },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
-  },
   "overrides": {
-    "@grpc/grpc-js": "1.14.6"
+    "@grpc/grpc-js": "1.14.6",
+    "websocket-driver": "0.8.1"
   }
 }

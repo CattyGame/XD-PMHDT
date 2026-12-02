@@ -178,4 +178,17 @@ public class AiResultValidatorTests
         value.Research!.Dr!.CheckpointSha256 = null!;
         Assert.Equal("ERR_AI_OUTPUT_INVALID", AiResultValidator.Validate(value).ErrorCode);
     }
+
+    [Theory]
+    [InlineData("IMAGENET_CENTER_CROP_224", true)]
+    [InlineData("FUNDUS_FOV_PAD_384_V1", true)]
+    [InlineData("NATIVE_FULL_IMAGE", false)]
+    public void Integrated_OnlyKnownGradcamCoordinatesAreAccepted(string geometry, bool valid)
+    {
+        var value = IntegratedResponse();
+        value.Research!.Dr!.GradcamGeometry = geometry;
+        Assert.Equal(valid, AiResultValidator.Validate(value).IsValid);
+        var restored = JsonSerializer.Deserialize<AiAnalyzeResponse>(JsonSerializer.Serialize(value))!;
+        Assert.Equal(geometry, restored.Research!.Dr!.GradcamGeometry);
+    }
 }

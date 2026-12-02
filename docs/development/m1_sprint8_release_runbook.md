@@ -2,7 +2,7 @@
 
 **Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
 
-Phạm vi môn học: **TEST, FUNDUS, thanh toán Sandbox, AVR thiếu giữ null + reason**. SCRUM-373 tiếp tục mở. Nhánh `feat/m1-sprint8` bắt đầu từ `develop@c50988b`; không đưa nhánh Sprint 7 chưa merge vào candidate một cách ngầm định.
+Phạm vi môn học: **TEST, FUNDUS, thanh toán Sandbox, AVR thiếu giữ null + reason**. SCRUM-373 tiếp tục mở. Bản hiện hành ngày02/12 trên `fix/m1-sprint8-completion` tích hợp `origin/develop@5ce676a`; [release notes mới](../releases/m1_sprint8_research_candidate_20261202.md) xác định A384/AI1.4 và50 migrations. Các kết quả HRF224 ngày29–30/11 giữ nguyên phạm vi lịch sử.
 
 ## 1. Trạng thái triển khai và điều kiện nghiệm thu
 
@@ -17,7 +17,7 @@ Phê duyệt release yêu cầu:
 - Báo cáo JSON có `status=PASS`, `candidateSha` và `candidateTree` đúng candidate cho từng gate: `security`, `at-rest`, `tls`, `capacity`, `resilience`, `rtm`, `backend-regression`, `ai-handoff`, `browser-regression`, `rollback`.
 - Defect log khai báo rõ, không còn P0/P1 mở. Gate không có bằng chứng hoặc thuộc source khác vẫn bị chặn. Unit fixture PASS không phải bằng chứng release.
 
-Ngày 29/11: SCRUM-415 còn To Do; SCRUM-404/407/410 In Review. Sprint 7 tạm dừng với AES-256, latency và cảnh báo image hạ tầng chưa đạt. Bộ công cụ này **không miễn các điều kiện đó** và không tự chuyển Jira Done.
+Nguồn bàn giao Sprint7 mới: [M1 develop handoff02/12](M1_SPRINT7_BAN_GIAO_DEVELOP_20261202.md). Cipher XTS-AES128 đã được chấp nhận và có bằng chứng C/D01/12; không yêu cầu nâng Windows/AES256. Hiệu năng được hoãn đo lại theo quyết định chủ dự án, giữ ngưỡng và known limitation. Candidate mới vẫn cần image/security/TLS/evidence đúng identity; không dùng số đo/image lock cũ để ký acceptance mới hoặc tự chuyển Jira Done.
 
 ## 2. Chuẩn bị manifest
 

@@ -1,5 +1,16 @@
 # SCRUM-402 query and pagination profile
 
+> **Historical evidence note (2026-12-02):** The measurements below are the
+> previously recorded synthetic PostgreSQL profile (2026-11-23), not a rerun on
+> the current candidate `dcfe5667ec3de3591b8f989b804b1a8897109981`.
+> The profile uses an in-process Profile authority fixture and does not measure
+> the browser or network hop to Profile. A separate M5 Result-readiness p95 of
+> 5.207 ms from 2026-11-25 is a different boundary and does not identify the
+> Analysis query as its cause. The 2026-12-02 M2 handoff defers another load
+> measurement to the agreed project-completion pass. Do not present the old
+> numbers as current-candidate or end-to-end evidence; see
+> [`M2 Sprint 7 QA handoff`](M2_SPRINT7_QA_HANDOFF_2026-12-02.md).
+
 ## Run setup
 
 - PostgreSQL 17.11 in a disposable local container.

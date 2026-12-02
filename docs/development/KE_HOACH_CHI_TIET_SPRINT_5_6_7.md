@@ -1,6 +1,9 @@
 # AURA — KẾ HOẠCH HÀNH ĐỘNG VỀ ĐÍCH TIẾP NỐI 4 SPRINT JIRA (SPRINT 5, 6, 7 & 8)
 
-> **Mã đề tài**: `SP26SE025` · **Repository**: `XD-PMHDT` · **Jira Project**: `SCRUM`  
+> **Mã đề tài**: `SP26SE025` · **Repository**: `XD-PMHDT` · **Jira Project**: `SCRUM`
+> **Lưu ý hiệu lực (`SRS v0.2` / `W8-M6-01`)**: Đây là **kế hoạch điều phối khởi tạo** trước ngày chốt phạm vi `16/11/2026`. Phạm vi hiện hành, key Jira thật và tiêu chí nghiệm thu thực tế tuân theo [`docs/requirements/srs_v0.2.md`](../requirements/srs_v0.2.md), [`docs/requirements/requirements_traceability_matrix_v0.2.md`](../requirements/requirements_traceability_matrix_v0.2.md) và [`docs/testing/w8_m6_01_coursework_report_and_evidence_index.md`](../testing/w8_m6_01_coursework_report_and_evidence_index.md):
+> - Một số mã `SCRUM-*` ở bản nháp Sprint 7–8 bên dưới chỉ là placeholder và đã dời sang key thật trên Jira (`W7-M6-05`: `SCRUM-406` -> `SCRUM-415`; `W8-M6-01`: `SCRUM-431` chỉ là placeholder; `W8-M1-03`: `SCRUM-418` -> `SCRUM-417`; `W8-M2-02`: `SCRUM-420` -> `SCRUM-419`; `W8-M2-04`: `SCRUM-423` -> `SCRUM-421`; `W8-M4-02`: `SCRUM-426` -> `SCRUM-424`).
+> - Các AC sơ khai trong file này (`ONNX Runtime FP16/INT8`, `Dice >= 0.82`, `100% PASS / VERIFIED`) **không thay thế** Scope V2 của `SRS v0.2` (`FUNDUS + Sandbox + explicit unavailable`, `OCT DEFERRED`, `SCRUM-373 = OPEN`, không ép `100% PASS`, AI DR dùng `ResNet34 APTOS A` không dùng `HRF224` hay mock).
 > **Tính kế thừa**: Tiếp nối chính xác sau 4 Sprint trên Jira (kết thúc tại **`SCRUM-361`**).  
 > **Dải task các Sprint tiếp theo**: **`SCRUM-362` đến `SCRUM-433`** (Tổng cộng 72 task chuẩn hóa).  
 > **Cập nhật nhân sự**: **M3 đã rời nhóm (out nhóm)**. Toàn bộ các công việc của M3 trong Sprint 5, 6, 7, 8 được tái phân bổ tập trung cho 5 thành viên còn lại (**M1, M2, M4, M5, M6**).  

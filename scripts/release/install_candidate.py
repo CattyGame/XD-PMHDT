@@ -26,6 +26,22 @@ class InstallError(ValueError):
     pass
 
 
+def validate_ai_readiness(ready):
+    if (not isinstance(ready,dict) or ready.get('status')!='ready' or ready.get('api_version')!='1.4.0'
+            or ready.get('engine')!='frangi' or ready.get('jwt_verification_ready') is not True):
+        raise InstallError('AI readiness/version mismatch')
+    return ready['api_version']
+
+
+def loopback_endpoint(config,address):
+    parsed=urllib.parse.urlsplit('//'+address)
+    if (parsed.hostname not in ('127.0.0.1','::1') or not parsed.port or parsed.username or parsed.password
+            or parsed.path or parsed.query or parsed.fragment or any(c.isspace() for c in address)):
+        raise InstallError('Unexpected non-loopback endpoint')
+    urls=config['services']['api-gateway'].get('environment',{}).get('ASPNETCORE_URLS','')
+    return ('https' if urls.startswith('https://') else 'http')+'://'+address
+
+
 def preflight(args,run=subprocess.run):
     if args.output.exists():raise FileExistsError('Preserve previous installation evidence')
     if not re.fullmatch(r'aura-m1-s8-install-[a-z0-9][a-z0-9_-]{0,38}',args.project) or args.confirm_project!=args.project:
@@ -48,6 +64,9 @@ def preflight(args,run=subprocess.run):
     if config['services']['billing-api'].get('environment',{}).get('Billing__Environment')!='TEST':raise InstallError('TEST billing required')
     ai=config['services']['ai-core'].get('environment',{})
     if ai.get('AURA_ALLOW_MOCK')!='false' or ai.get('AURA_AI_ENGINE')!='frangi':raise InstallError('Mock fallback denied')
+    if (ai.get('AURA_INTEGRATED_RESEARCH_ENABLED')!='true' or ai.get('AURA_INTEGRATED_DR_MODEL')!='aptos_a'
+            or any(key.startswith('AURA_DR_CNN_') for key in ai)):
+        raise InstallError('Current integrated APTOS A profile required')
     pg=config['services']['postgres'].get('environment',{})
     if pg.get('POSTGRES_DB')!='aura_dev' or pg.get('POSTGRES_USER')!='aura_dev':raise InstallError('Unsupported bootstrap database')
     for name in ['identity-api','profile-api','analysis-api','analysis-worker','billing-api','notification-api']:
@@ -63,7 +82,8 @@ def preflight(args,run=subprocess.run):
             if not e.get('ConnectionStrings__Postgres'):raise InstallError('Runtime database credential missing')
     blob=urllib.parse.urlsplit(config['services']['analysis-api'].get('environment',{}).get('Storage__PublicBlobEndpoint',''))
     ports=config['services']['azurite'].get('ports',[])
-    if blob.scheme!='http' or blob.hostname!='127.0.0.1' or blob.port!=10000 or blob.path.rstrip('/')!='/devstoreaccount1' or blob.query or blob.fragment or blob.username or not any(str(p.get('target'))=='10000' and str(p.get('published'))=='10000' for p in ports):raise InstallError('Development Azurite requires public loopback port10000; use the pinned profile')
+    scheme=urllib.parse.urlsplit(loopback_endpoint(config,'127.0.0.1:10000')).scheme
+    if blob.scheme!=scheme or blob.hostname!='127.0.0.1' or blob.port!=10000 or blob.path.rstrip('/')!='/devstoreaccount1' or blob.query or blob.fragment or blob.username or not any(str(p.get('target'))=='10000' and str(p.get('published'))=='10000' for p in ports):raise InstallError('Azurite requires public loopback port10000 and the pinned Gateway scheme')
     if not candidate['modelArtifacts'] or not candidate['modelConfiguration']:raise InstallError('Required model inventory missing')
     binds=[]
     for name,svc in config['services'].items():
@@ -127,9 +147,7 @@ def execute(args):
             if row['Config']['Labels'].get('aura.fixture')!=args.project or row['Config']['Labels'].get('com.docker.compose.project')!=args.project:raise InstallError('Fixture ownership mismatch')
             return cid
         def endpoint(name,port):
-            address=dc('port',name,str(port));parsed=urllib.parse.urlsplit('http://'+address)
-            if parsed.hostname not in ('127.0.0.1','::1'):raise InstallError('Unexpected non-loopback endpoint')
-            return 'http://'+address
+            return loopback_endpoint(config,dc('port',name,str(port)))
         def sql(query):
             return command(['docker','exec','-i',container('postgres'),'psql','-X','-At','-U','aura_dev','-d','aura_dev','-v','ON_ERROR_STOP=1'],input=query)
         report['stage']='infrastructure'
@@ -163,8 +181,7 @@ def execute(args):
         report['privateStorageAclVerified']=True;report['stage']='applications'
         dc('up','-d','--no-build','--pull','never','--wait','--wait-timeout','180',*ccm.REQUIRED_IMAGES)
         with opener.open(endpoint('ai-core',8000)+'/ready',timeout=180) as r:ready=json.load(r)
-        if ready.get('api_version')!='1.3.0':raise InstallError('AI readiness/version mismatch')
-        report['aiReadiness']=ready.get('api_version');report['stage']='native-sample'
+        report['aiReadiness']=validate_ai_readiness(ready);report['stage']='native-sample'
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'dev'))
         from test_real_batch import request
         token=os.environ['AURA_TEST_FIREBASE_TOKEN'];gateway=endpoint('api-gateway',8080)

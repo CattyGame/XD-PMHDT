@@ -6,7 +6,7 @@
 > **Bên sử dụng chính**: M2 — Analysis Worker
 > **Phiên bản API AI nội bộ**: 1.1.0
 > **Ngày cập nhật**: 2026-10-10
-> **Trạng thái**: Runtime mock và bộ test Python đã kiểm tra đạt; chưa nghiệm thu tích hợp Worker hoặc toàn luồng.
+> **Trạng thái**: **Tài liệu lịch sử (Sprint 1–2, `mock-v0.1`).** Đã được thay thế từ Sprint 3+ bằng runtime AI thật (`Frangi v0.2`, `RRWNet RITE`, `ResNet34 APTOS A`); đường chạy `AURA_AI_ENGINE=mock` đã bị gỡ bỏ hoàn toàn khỏi runtime (`503 SERVICE_NOT_READY`, xem [`docs/ai/resnet34_a_only.md`](../ai/resnet34_a_only.md) và [`contracts/ai_service_openapi.yaml`](../../contracts/ai_service_openapi.yaml)).
 
 ## 1. Phạm vi và trạng thái triển khai
 

@@ -15,24 +15,7 @@ builder.Services.AddHealthChecks();
 
 var projectId = RequiredConfiguration("Firebase:ProjectId");
 
-var databaseSettings = new NpgsqlConnectionStringBuilder
-{
-    Host = builder.Configuration["NotificationDatabase:Host"]
-        ?? "127.0.0.1",
-    Port = builder.Configuration.GetValue(
-        "NotificationDatabase:Port",
-        5432),
-    Database = RequiredConfiguration("NotificationDatabase:Database"),
-    Username = RequiredConfiguration("NotificationDatabase:Username"),
-    Password = RequiredConfiguration("NotificationDatabase:Password"),
-    Timeout = 5,
-    CommandTimeout = 10,
-    IncludeErrorDetail = false,
-
-    // Local: loopback on host or private Docker network.
-    // Remote deployments require a separate TLS configuration.
-    SslMode = SslMode.Disable
-};
+var databaseSettings = NotificationDatabaseConfiguration.Build(builder.Configuration);
 
 builder.Services.AddSingleton<FirebaseApp>(_ =>
 {
@@ -101,6 +84,8 @@ builder.Services.AddSignalR().AddStackExchangeRedis(RequiredConfiguration("Conne
 });
 builder.Services.AddSingleton<INotificationContextResolver,NotificationContextResolver>();
 builder.Services.AddSingleton<IAccountResolver, AccountResolver>();
+builder.Services.AddSingleton<NotificationServiceTokenValidator>();
+builder.Services.AddSingleton<INotificationPrivacyService, NotificationPrivacyService>();
 builder.Services.AddSingleton<IFcmClient, FirebaseAdminFcmClient>();
 builder.Services.AddSingleton<ConsultationPushDispatcher>();
 builder.Services.Configure<RabbitMqConsumerOptions>(builder.Configuration.GetSection(RabbitMqConsumerOptions.SectionName));
@@ -312,6 +297,8 @@ app.MapPost(
     async Task<IResult> (
         DeviceRegistrationRequest request,
         DeviceRegistrationRepository repository,
+        NotificationInboxRepository inboxRepository,
+        IAccountResolver accountResolver,
         HttpContext context) =>
     {
         if (
@@ -343,6 +330,27 @@ app.MapPost(
 
         try
         {
+            var accountId = await accountResolver.ResolveAccountIdAsync(uid, context.RequestAborted);
+            if (accountId is null || accountId == Guid.Empty)
+            {
+                return ApiError(
+                    context,
+                    403,
+                    "ERR_ACCOUNT_DISABLED",
+                    "Tài khoản không hoạt động hoặc chưa khởi tạo.",
+                    false);
+            }
+
+            if (await inboxRepository.IsTombstonedAsync(accountId.Value, context.RequestAborted))
+            {
+                return ApiError(
+                    context,
+                    403,
+                    "ERR_ACCOUNT_ERASED",
+                    "Tài khoản đã bị xóa dữ liệu quyền riêng tư.",
+                    false);
+            }
+
             var outcome = await repository.RegisterAsync(
                 projectId,
                 uid,
@@ -565,6 +573,29 @@ app.UseRateLimiter();
 app.MapNotificationTestPush();
 app.MapConsultationEndpoints();
 app.MapHub<ConsultationHub>("/hubs/consultations");
+
+app.MapPost("/internal/v1/notification/privacy/export", async Task<IResult> (
+    NotificationPrivacyCommandRequest request, HttpContext context,
+    NotificationServiceTokenValidator tokens, INotificationPrivacyService privacyService, CancellationToken ct) =>
+{
+    var auth = await tokens.ValidateAsync(context.Request, "notification:privacy", "profile-api", ct);
+    if (!auth.Succeeded) return ApiError(context, auth.StatusCode, auth.Code, auth.Message, auth.StatusCode == 503);
+    if (request.AccountId == Guid.Empty || request.RequestId == Guid.Empty)
+        return ApiError(context, 400, "ERR_VALIDATION", "Valid accountId and requestId are required.", false);
+    return Results.Ok(await privacyService.ExportAsync(request.AccountId, request.RequestId, ct));
+});
+
+app.MapPost("/internal/v1/notification/privacy/erase", async Task<IResult> (
+    NotificationPrivacyCommandRequest request, HttpContext context,
+    NotificationServiceTokenValidator tokens, INotificationPrivacyService privacyService, CancellationToken ct) =>
+{
+    var auth = await tokens.ValidateAsync(context.Request, "notification:privacy", "profile-api", ct);
+    if (!auth.Succeeded) return ApiError(context, auth.StatusCode, auth.Code, auth.Message, auth.StatusCode == 503);
+    if (request.AccountId == Guid.Empty || request.RequestId == Guid.Empty)
+        return ApiError(context, 400, "ERR_VALIDATION", "Valid accountId and requestId are required.", false);
+    return Results.Ok(await privacyService.EraseAsync(request.AccountId, request.RequestId, ct));
+});
+
 app.Run();
 
 string RequiredConfiguration(string name)

@@ -108,6 +108,9 @@ describe('SCRUM-333 — Analysis Result client', () => {
     }
     const value = { ...completed, result: { ...completed.result, metrics: { avRatio: null }, research } }
     expect(parseAnalysis(value, analysisId).result).toHaveProperty('research.dr.probability_dr', 0.61)
+    const aptos = { ...value, result: { ...value.result, research: { ...research,
+      dr: { ...research.dr, gradcam_geometry: 'FUNDUS_FOV_PAD_384_V1' } } } }
+    expect(parseAnalysis(aptos, analysisId).result).toHaveProperty('research.dr.gradcam_geometry', 'FUNDUS_FOV_PAD_384_V1')
     const lowRisk = { ...value.result, riskAvailable: true, riskLevel: 'LOW', riskScore: 0.1, confidenceScore: 0.9 }
     expect(() => parseAnalysis({ ...value, result: lowRisk }, analysisId)).toThrow(AnalysisResultError)
     for (const dr of [{ ...research.dr, probability_dr: 1.5 }, { ...research.dr, gradcam_geometry: 'NATIVE_FULL_IMAGE' }]) {

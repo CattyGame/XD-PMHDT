@@ -1,6 +1,6 @@
 # TC-W8-M1-03 — đối chiếu kiến trúc, ADR và release notes
 
-**SCRUM-417 · M1 · ngày 30/11/2026 · source review, không là phê duyệt release.**
+**SCRUM-417 · M1 · cập nhật 02/12/2026 · source review, không là phê duyệt release.** Bản tích hợp dựa trên develop5ce676a; model A384/AI1.4, privacy hardening và50 migrations. Các links rehearsal29–30/11 bên dưới là lịch sử, không là phép đo candidate mới.
 
 ## Checklist D1–D6
 
@@ -21,7 +21,7 @@
 | NFR-18 logging/audit | Shared audit transport/persistence và correlation trong Gateway có source; monitoring là overlay tùy chọn | Centralized log deployment, redaction/retention/access trên môi trường nhận chưa được chạy lại |
 | NFR-23 provenance | App vs tooling identity, model/config hashes, immutable report snapshot và RTM M4 được liên kết | Toàn bộ FR/NFR, v0.2 external RTM và acceptance liên module |
 
-[RTM v0.1](../requirements/requirements_traceability_matrix_v0.1.md) là baseline lịch sử, không bị đổi hàng loạt thành PASS. [M4 RTM](w8_m4_rtm_and_acceptance_verification.md) giữ giới hạn khoa học. SRS/RTM v0.2 trong gói bàn giao ngoài repo chưa được đối chiếu ở checkout này.
+[SRS v0.2](../requirements/srs_v0.2.md), [RTM v0.2](../requirements/requirements_traceability_matrix_v0.2.md) và [evidence index](w8_m6_01_coursework_report_and_evidence_index.md) hiện có trong repo; RTM v0.1 là lịch sử. [M4 inventory](../ai/w7_m4_v2_evaluation_inventory.md) giữ giới hạn khoa học. Không đổi các dòng PARTIAL/PLANNED/NOT_TESTED thành PASS chỉ từ task tài liệu.
 
 ## Thực thi kiểm chứng
 

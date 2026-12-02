@@ -11,7 +11,7 @@ export type ResearchResults = Readonly<{
   avr: Readonly<{ measurement_available: boolean; avr: number | null; crae_px: number | null; crve_px: number | null;
     unavailable_reason: string | null; model_version: string; model_sha256: string }>
   dr: Readonly<{ probability_dr: number; model_version: string; checkpoint_sha256: string;
-    gradcam_method: 'GRAD_CAM'; gradcam_geometry: 'IMAGENET_CENTER_CROP_224' }>
+    gradcam_method: 'GRAD_CAM'; gradcam_geometry: 'IMAGENET_CENTER_CROP_224' | 'FUNDUS_FOV_PAD_384_V1' }>
 }>
 export type AnalysisResult = Readonly<{
   version: number
@@ -90,7 +90,7 @@ export function parseResearch(value: unknown): ResearchResults | undefined {
   const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
   if (typeof a.measurement_available !== 'boolean' || !string(a.model_version) || !hash(a.model_sha256) ||
     !riskValue(d.probability_dr) || !string(d.model_version) || !hash(d.checkpoint_sha256) ||
-    d.gradcam_method !== 'GRAD_CAM' || d.gradcam_geometry !== 'IMAGENET_CENTER_CROP_224') invalid()
+    d.gradcam_method !== 'GRAD_CAM' || !['IMAGENET_CENTER_CROP_224', 'FUNDUS_FOV_PAD_384_V1'].includes(String(d.gradcam_geometry))) invalid()
   if (a.measurement_available) {
     if (!positive(a.avr) || !positive(a.crae_px) || !positive(a.crve_px) ||
       Math.abs(a.avr - a.crae_px / a.crve_px) > 1e-6 || a.unavailable_reason !== null) invalid()

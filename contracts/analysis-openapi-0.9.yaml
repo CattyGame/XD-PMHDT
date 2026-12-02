@@ -999,6 +999,60 @@ paths:
           description: Service token không hợp lệ
         '403':
           description: Thiếu scope analysis:notify
+  /internal/v1/analysis/privacy/export:
+    post:
+      tags:
+      - Analyses
+      operationId: exportAnalysisPrivacyData
+      summary: Internal privacy export for own account (scope analysis:privacy)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, requestId]
+              properties:
+                accountId:
+                  type: string
+                  format: uuid
+                requestId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Exported own analysis metadata
+        '401':
+          description: Service token không hợp lệ
+        '403':
+          description: Thiếu scope analysis:privacy
+  /internal/v1/analysis/privacy/erase:
+    post:
+      tags:
+      - Analyses
+      operationId: eraseAnalysisPrivacyData
+      summary: Internal privacy erase for own account (scope analysis:privacy)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, requestId]
+              properties:
+                accountId:
+                  type: string
+                  format: uuid
+                requestId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Erased owned blobs/reports/caches and recorded tombstone
+        '401':
+          description: Service token không hợp lệ
+        '403':
+          description: Thiếu scope analysis:privacy
   /api/v1/analyses/batches:
     post:
       tags:
@@ -2039,7 +2093,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FileRef'
-          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses a 224x224 ImageNet center crop, not native coordinates.
+          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses declared crop224 or full-FOV pad384 coordinates, never native lesion coordinates.
         configVersion:
           type: string
           description: Phiên bản cấu hình/ngưỡng áp dụng (NFR-23, ADR-008)
@@ -2751,7 +2805,7 @@ components:
           title: Gradcam Method
           type: string
         gradcam_geometry:
-          enum: [IMAGENET_CENTER_CROP_224]
+          enum: [IMAGENET_CENTER_CROP_224, FUNDUS_FOV_PAD_384_V1]
           title: Gradcam Geometry
           type: string
       required:

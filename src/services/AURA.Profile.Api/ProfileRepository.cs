@@ -7,6 +7,9 @@ using AURA.Common.Audit;
 
 namespace AURA.Profile.Api;
 
+public sealed class PrivacyTombstonedException(Guid accountId)
+    : InvalidOperationException($"Account {accountId:D} has been erased and tombstoned.");
+
 public partial class ProfileRepository
 {
     private readonly NpgsqlDataSource _dataSource;
@@ -29,8 +32,9 @@ public partial class ProfileRepository
             SELECT p.account_id, p.display_name, p.phone, p.personal_tenant_id, p.profile_version,
                    pt.patient_id, p.email
             FROM profile.profiles p
-            LEFT JOIN profile.patients pt ON pt.linked_account_id = p.account_id
+            LEFT JOIN profile.patients pt ON pt.linked_account_id = p.account_id AND pt.status = 'ACTIVE'
             WHERE p.account_id = $1
+              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = $1)
             LIMIT 1;";
 
         await using var cmd = new NpgsqlCommand(sql, connection);
@@ -56,6 +60,14 @@ public partial class ProfileRepository
     public async Task<UserProfileResponse> ProvisionProfileAsync(
         Guid accountId, string displayName, string? email = null, CancellationToken cancellationToken = default)
     {
+        await using (var checkConn = await _dataSource.OpenConnectionAsync(cancellationToken))
+        {
+            if (await IsAccountTombstonedAsync(checkConn, null, accountId, cancellationToken))
+            {
+                throw new PrivacyTombstonedException(accountId);
+            }
+        }
+
         var existing = await GetProfileByAccountIdAsync(accountId, cancellationToken);
         if (existing != null && existing.PersonalTenantId.HasValue && existing.PatientId.HasValue)
         {
@@ -71,6 +83,12 @@ public partial class ProfileRepository
 
         try
         {
+            if (await IsAccountTombstonedAsync(connection, transaction, accountId, cancellationToken))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw new PrivacyTombstonedException(accountId);
+            }
+
             Guid tenantId;
             const string findTenantSql = @"
                 SELECT tenant_id FROM profile.tenants
@@ -238,6 +256,12 @@ public partial class ProfileRepository
             WHERE g.device_id=$1 AND g.client_id=$2 AND g.service_principal_id=$3
               AND g.patient_id=$4 AND g.tenant_id=$5 AND g.status='ACTIVE'
               AND g.expires_at>clock_timestamp() AND g.actor_account_id IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM profile.privacy_tombstones pt
+                  WHERE (pt.subject_kind='CAMERA_GRANT' AND pt.subject_id=g.grant_id)
+                     OR (pt.subject_kind='PATIENT' AND pt.subject_id=g.patient_id)
+                     OR (pt.subject_kind='ACCOUNT' AND pt.subject_id=g.actor_account_id)
+              )
             """))
         {
             cmd.Parameters.AddWithValue(request.DeviceId);
@@ -695,6 +719,12 @@ public partial class ProfileRepository
                 }
             }
 
+            if (existingAccountId.HasValue && await IsAccountTombstonedAsync(connection, transaction, existingAccountId.Value, cancellationToken))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return (null, "ERR_ACCOUNT_ERASED");
+            }
+
             var now = DateTimeOffset.UtcNow;
             var invitationToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             var invitationHash = SHA256.HashData(Encoding.UTF8.GetBytes(invitationToken));
@@ -921,6 +951,12 @@ public partial class ProfileRepository
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
+        if (await IsAccountTombstonedAsync(connection, transaction, targetAccountId, cancellationToken))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return (false, null, "ERR_ACCOUNT_ERASED", "Tài khoản đã bị xóa dữ liệu quyền riêng tư.");
+        }
+
         const string checkProfileSql = "SELECT display_name FROM profile.profiles WHERE account_id = $1 LIMIT 1;";
         string displayName;
         await using (var profileCmd = new NpgsqlCommand(checkProfileSql, connection, transaction))
@@ -1102,6 +1138,8 @@ public partial class ProfileRepository
     {
         await using var ownedConnection = existingConnection is null ? await _dataSource.OpenConnectionAsync(cancellationToken) : null;
         var connection = existingConnection ?? ownedConnection!;
+        if (await IsAccountTombstonedAsync(connection, existingTransaction, doctorId, cancellationToken))
+            return (false, null, "ERR_ACCOUNT_ERASED", "Tài khoản bác sĩ đã bị xóa dữ liệu quyền riêng tư.");
         var account = await AccountAsync(doctorId, cancellationToken);
         if (account?.AccountStatus != "ACTIVE" || !account.Roles.Contains("DOCTOR", StringComparer.Ordinal))
             return (false, null, "ERR_INVALID_DOCTOR", "Global Doctor capability is required.");
@@ -1749,6 +1787,11 @@ public partial class ProfileRepository
         if(string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token) || token.Length>256)return(false,"ERR_INVALID_INVITATION",null);
         await using var connection=await _dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction=await connection.BeginTransactionAsync(cancellationToken);
+        if (await IsAccountTombstonedAsync(connection, transaction, accountId, cancellationToken))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return (false, "ERR_ACCOUNT_ERASED", null);
+        }
         await using var cmd=new NpgsqlCommand("""
             SELECT m.clinic_id,m.account_id,m.role,m.status,m.invited_email,m.created_at,c.status,
                    i.token_hash,i.expires_at,i.consumed_at
@@ -1779,5 +1822,19 @@ public partial class ProfileRepository
             AuditAction.MembershipGranted, AuditResource.Membership, membershipId.ToString("D"), correlationId), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return(true,null,new ClinicMembershipDto(membershipId,clinicId,accountId,null,role,"ACTIVE",createdAt,DateTimeOffset.UtcNow,email));
+    }
+
+    private static async Task<bool> IsAccountTombstonedAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        Guid accountId,
+        CancellationToken cancellationToken)
+    {
+        await using var cmd = new NpgsqlCommand(
+            "SELECT EXISTS(SELECT 1 FROM profile.privacy_tombstones WHERE subject_kind = 'ACCOUNT' AND subject_id = $1);",
+            connection,
+            transaction);
+        cmd.Parameters.AddWithValue(accountId);
+        return (bool)(await cmd.ExecuteScalarAsync(cancellationToken) ?? false);
     }
 }

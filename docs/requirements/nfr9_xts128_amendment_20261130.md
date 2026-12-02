@@ -1,17 +1,18 @@
-# NFR-9 / SCRUM-398 — thay đổi yêu cầu ngày 30/11/2026
+# NFR-9 / SCRUM-398 — sửa đổi yêu cầu mã hóa
 
-Người dùng quyết định: **“Tôi chuyển yêu cầu sang XTS-AES 128”**. Từ ngày này, yêu cầu mã hóa volume lưu dữ liệu là **XTS-AES 128**; volume đang dùng XTS-AES 256 vẫn được chấp nhận, không yêu cầu hạ cipher. Quyết định này thay thế yêu cầu bắt buộc AES-256 cho volume trong SRS, RTM và hướng dẫn Sprint 7/8. Các báo cáo trước ngày thay đổi giữ nguyên kết quả theo tiêu chí cũ.
+Ngày quyết định: **30/11/2026**. Người dùng chốt: **“Tôi chuyển yêu cầu sang XTS-AES 128”**.
 
-## Phạm vi giữ nguyên
+SRS v0.2 và RTM v0.2 áp dụng **XTS-AES 128 tối thiểu, chấp nhận XTS-AES 256**, chuyển đổi hoàn tất 100% và Protection On cho từng volume chứa dữ liệu thực tế. Không yêu cầu đổi Windows, giải mã lại ổ hoặc hạ cipher của ổ đang dùng XTS-AES 256. Các bản SRS/ZIP và báo cáo lịch sử giữ nguyên; khi sử dụng phải gửi kèm sửa đổi này.
 
-- Mọi volume thực sự chứa Docker/WSL VHDX, DB, blob, annotation/PDF, broker/cache persistence, AI state, backup và secrets phải được đối chiếu bằng bảng đường dẫn → volume. Không bỏ ổ khỏi kiểm tra để tạo PASS.
-- Mỗi volume phải hoàn tất mã hóa **100%**, conversion hoàn tất, **Protection On**. AES-CBC 128/256, hardware encryption không xác định và ổ chưa mã hóa không thuộc profile XTS này.
-- TLS **1.2 trở lên**, quản lý khóa, phân quyền và scan source/dependencies/images không đổi. Backup AES-256 và token AES-256-GCM hiện có giữ nguyên; backup mã hóa không chứng minh active volume đã mã hóa.
-- Không mua/nâng Windows, giải mã/mã hóa lại, đổi protector hoặc firmware để áp dụng sửa đổi yêu cầu này.
+## Phạm vi
 
-## Thu bằng chứng trên máy triển khai
+- Đối chiếu Docker/WSL VHDX, database, blob, annotation/PDF, persistence của broker/cache, AI state, backup và secrets với ổ thực tế. Không bỏ ổ khỏi kiểm tra để tạo PASS.
+- TLS **1.2 trở lên**, quản lý khóa, phân quyền và scan source/dependencies/images giữ nguyên. Backup AES-256 và token AES-256-GCM hiện có không thay đổi; backup mã hóa không chứng minh active volume đã mã hóa.
+- WMI encryption method **6** là XTS-AES 128, **7** là XTS-AES 256. Chỉ đạt khi conversion status 1, encryptedPercent 100 và protection status 1. Cipher ngoài profile, protection tắt hoặc chưa hoàn tất đều không đạt; không truy vấn được trả NOT_TESTED.
 
-Mở Windows PowerShell bằng **Run as administrator** từ repo chứa bộ thu đã cập nhật:
+## Thu bằng chứng chỉ đọc
+
+Windows PowerShell **Run as administrator**, tại repo:
 
 ```powershell
 & .\scripts\release\Test-AuraAtRestEncryption.ps1 `
@@ -19,18 +20,10 @@ Mở Windows PowerShell bằng **Run as administrator** từ repo chứa bộ th
     -OutputFile "$env:USERPROFILE\Downloads\AURA_M1_AT_REST_EVIDENCE.json"
 ```
 
-Bộ thu chỉ đọc, không xuất recovery key/password/protector. Schema 2 chấp nhận WMI method **6 (XTS-AES 128)** hoặc **7 (XTS-AES 256)**, conversion status 1, encryptedPercent 100 và protection status 1. Thiếu quyền/volume hoặc query lỗi trả `NOT_TESTED`; sai điều kiện trả `FAIL`. Bàn giao JSON cùng bảng đường dẫn → volume, không gửi recovery key.
+Không thu recovery key/password/protector. Test doubles trong `Test-AuraAtRestEncryption.Checks.ps1` kiểm logic collector; chỉ JSON từ host thật mới là bằng chứng mã hóa host.
 
-## Trạng thái bằng chứng
+## Đối soát ngày 01/12/2026
 
-Output người vận hành đã gửi cho C/D ghi XTS-AES 128, 100%, Protection On: **phù hợp tiêu chí cipher mới tại thời điểm output đó**. Chưa thu lại bằng quyền quản trị và chưa chứng nhận toàn bộ mapping storage từ lần thay đổi này. Không đổi kết quả thu cũ `NOT_TESTED` thành PASS hoặc sửa các báo cáo scan/hiệu năng lịch sử.
+Bằng chứng quản trị lúc **2026-12-01T13:29:19.5462690Z**: C/D đều method 6, conversion 1, 100%, protection 1 → **PASS theo yêu cầu mới**. Bảng mapping thực tế xác nhận 33 mount của target TEST `aura-resnet34-a`: named volumes/layers/logs trong VHDX trên D, bind mounts trên C. Phạm vi này không chứng nhận remote storage hoặc một môi trường khác.
 
-SCRUM-398 vẫn cần nghiệm thu evidence at-rest đúng target, TLS và scan cùng candidate. 143 finding High/Critical của bốn image hạ tầng trong báo cáo 29/11 vẫn là tồn đọng lịch sử cần sửa/quét lại hoặc đánh giá ngoại lệ có căn cứ; không tự biến mất khi đổi cipher. Không tự chuyển task Done.
-
-## Đối soát thay đổi
-
-- Kiểm thử CIM test doubles: XTS-AES 128/256 được chấp nhận; cipher ngoài profile, mã hóa 99%, protection tắt, conversion chưa hoàn tất bị từ chối; thiếu quyền trả NOT_TESTED; đường dẫn không phải ký tự ổ bị từ chối. Đã chạy RED trên logic cũ, GREEN sau sửa.
-- 5 kiểm thử `test_security_gate.py` đạt; đây là kiểm thử bộ gate, không phải quét mới mọi image.
-- Collector thật ngày 30/11 trả `NOT_TESTED` cho C/D vì không truy vấn được BitLocker; JSON ở Downloads không chứa recovery key.
-- Cập nhật Jira qua connector bị từ chối vì thiếu scope `write:jira:agent-interface`, cần xác thực lại. Mô tả Jira chưa được sửa, task chưa chuyển trạng thái. Có thể dùng chính biên bản này làm nội dung sửa đổi.
-- SRS/RTM/test plan trong repo được cập nhật. Các ZIP SRS v0.2 và gói bàn giao đã phát hành giữ nguyên bytes/lịch sử; khi dùng chúng phải gửi kèm biên bản sửa đổi này.
+Xem [báo cáo và SHA bằng chứng SCRUM-398](../testing/scrum398_security_completion_20261201.md). Mã hóa là một phần của task; không tự suy ra source/images/TLS/application acceptance hay tự chuyển Jira Done từ JSON mã hóa.

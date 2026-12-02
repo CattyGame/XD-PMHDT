@@ -2,6 +2,8 @@
 
 Phạm vi FUNDUS nghiên cứu, Sandbox/TEST, AVR thiếu giữ `null` và lý do. Không tự nghiệm thu SCRUM-373 hoặc các gate release còn mở. Một Docker project mới không chứng minh máy/VM sạch hoặc người khác đã chạy.
 
+**Bản hiện hành 02/12:** dùng candidate từ `fix/m1-sprint8-completion`, AI1.4.0/ResNet34 A384 và danh sách50 migrations trong manifest. [Release notes](../releases/m1_sprint8_research_candidate_20261202.md) ghi scope/bằng chứng mới; ZIP HRF224/45 migrations ngày30/11 chỉ là lịch sử.
+
 ## 1. Vật liệu và điều kiện máy nhận
 
 M1 giao candidate ZIP + SHA-256, image inventory/lock, archive image Linux/amd64, driver/source commit và một ảnh native mẫu có hash/nguồn/giấy phép. Không đưa dataset Iowa vào gói. Qua **kênh riêng**, owner cấp Compose JSON đúng profile, secrets, issuer/service-client keys, public verification key, Firebase service account và phiên Firebase của người thử. Không đưa các file private vào ZIP công khai hoặc Git.
@@ -18,7 +20,7 @@ Ghi thời gian clone, chuyển candidate/model/images, dung lượng và cache 
 
 ```powershell
 $env:GIT_LFS_SKIP_SMUDGE = '1'
-git clone --branch feat/m1-sprint8 --single-branch https://github.com/CattyGame/XD-PMHDT.git
+git clone --branch fix/m1-sprint8-completion https://github.com/CattyGame/XD-PMHDT.git
 Set-Location XD-PMHDT
 git checkout --detach <driver-SHA-trong-handoff>
 Remove-Item Env:\GIT_LFS_SKIP_SMUDGE
@@ -42,7 +44,7 @@ assert {r['name'] for r in candidate['modelArtifacts']} == {'dr-resnet34', 'rrwn
 destination.mkdir(exist_ok=False)
 with zipfile.ZipFile(archive) as z:
     for row in candidate['modelArtifacts']:
-        folder = destination / ('dr-resnet34-hrf-v1' if row['name'] == 'dr-resnet34' else 'avr-rrwnet-rite')
+        folder = destination / ('dr-resnet34-aptos-a-v2' if row['name'] == 'dr-resnet34' else 'avr-rrwnet-rite')
         folder.mkdir(exist_ok=True)
         data = z.read(row['bundlePath'])
         assert hashlib.sha256(data).hexdigest() == row['sha256']
@@ -54,9 +56,13 @@ Nhận license/source card từ M4; giải nén không cấp thêm quyền phân
 
 ## 3. Profile private cho tài nguyên mới
 
+DR phải khai báo `AURA_INTEGRATED_RESEARCH_ENABLED=true`, `AURA_INTEGRATED_DR_MODEL=aptos_a`, `AURA_DR_APTOS_CHECKPOINT=/run/aura-dr-aptos/model.pt`, SHA A đã khóa trong [Compose hiện hành](../../compose.research-integrated.yaml). Không dùng các biến `AURA_DR_CNN_*` đã nghỉ. Mount A và AVR artifacts read-only theo đúng hash/name trong candidate.
+
+Profile TLS đầy đủ có thể dựng bằng [transport_tls.py](../../scripts/dev/transport_tls.py) với PKI private của fixture. Installer/smoke lấy scheme từ `ASPNETCORE_URLS` của Gateway và giữ HTTPS cho các probe; không có `verify=false` hay fallback HTTP. Trên host nhận, cấp trust cho CA đúng fixture (`SSL_CERT_FILE` cho Python; `REQUESTS_CA_BUNDLE` nếu storage SDK dùng requests) và trust store trình duyệt theo runbook. Public Azurite/Gateway phải dùng cùng scheme và loopback port đã khai báo. Không tái dùng cert/private key vào gói công khai.
+
 M1 chuẩn bị Compose JSON cho project `aura-m1-s8-install-*`, đúng 9 ứng dụng + 4 hạ tầng. `name` khớp project; mọi volume/network name có prefix `<project>_`, không external/driver mount tới dữ liệu khác. Không clone/restore volume nguồn. Mỗi service có label `aura.fixture=<project>`; cổng chỉ publish loopback. Bind credentials/model/config read-only và tồn tại trên máy nhận; thay đường dẫn ổ D/user của máy nguồn. Không mount Docker socket hoặc cấp privileged/host network.
 
-Profile hỗ trợ là **Development/Azurite trên loopback**: `Storage__PublicBlobEndpoint=http://127.0.0.1:10000/devstoreaccount1`, publish `127.0.0.1:10000:10000`. Backend cố ý từ chối cổng emulator khác. Gateway có cổng riêng và `Analysis__Report__PublicApiBaseUrl` khớp cổng đó. HTTP loopback không thay nghiệm thu HTTPS/trust-store/SCRUM-426 hoặc gate TLS.
+Profile TEST/Azurite publish loopback `127.0.0.1:10000:10000`; `Storage__PublicBlobEndpoint` là `https://127.0.0.1:10000/devstoreaccount1` cho TLS profile, `http://...` chỉ cho rehearsal Development có nhãn rõ. Backend cố ý từ chối cổng emulator khác. `Analysis__Report__PublicApiBaseUrl` khớp Gateway/scheme. Rehearsal HTTP loopback không thay nghiệm thu HTTPS/trust-store/SCRUM-426 hoặc gate TLS.
 
 Billing `Billing__Environment=TEST`; AI khai báo `AURA_AI_ENGINE=frangi`, `AURA_ALLOW_MOCK=false` và đúng cấu hình integrated/model đã đóng băng. Runtime SQL chỉ tới `postgres/aura_dev` trong fixture, dùng các role riêng. Không dùng `Start-AuraDemo.ps1` legacy để nghiệm thu: script đó phụ thuộc container/process host có sẵn.
 
