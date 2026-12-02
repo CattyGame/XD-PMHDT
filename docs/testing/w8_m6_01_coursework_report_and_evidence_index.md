@@ -6,9 +6,8 @@
 - **Lịch cố định (UTC+7)**: Sprint 8 `2026-11-26` đến `2026-11-28` · Feature Freeze `20/11 18:00` · QA Gate `25/11 18:00` · Bàn giao `28/11 18:00` · Hạn toàn dự án `< 29/11/2026`
 - **Baseline & Candidate Provenance**:
   - Baseline chốt `16/11/2026`: `develop@c299af38cc3289c7934960542a8a303e032199db` (tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`, PR #100/#101 đã merge).
-  - Baseline tích hợp trên `develop`: `ecb86062bbfff39009d7304a788757eb4363f3dd` (tree `ee01508026fd0807c16557751ef76cdc5bdd823d`, gồm PR #128/`W7-M6-03`, PR #129/`W7-M6-05`, PR #130/M4, và `feat/m1-sprint7-completion`).
-  - Candidate code/CI đã chạy đầy đủ PostgreSQL + CI checks: `feature/W7-M6-05-rtm-verification@e97241c3d31ef89551f24a7cffc7fec861138b34` (tree `42ce434223536daa8443dfea07163579a11c9a82`, PR #132).
-  - Nhánh bàn giao `W8-M6-01`: `fix/W8-M6-01-coursework-report-evidence` (kế thừa trực tiếp `e97241c`, không sửa `develop`).
+  - Baseline tích hợp trên `develop`: `ecb86062bbfff39009d7304a788757eb4363f3dd` -> đã merge PR #132 tại `develop@1291489bf10542dd86a53a9d755ac425fe311184` (bao gồm `feature/W7-M6-05-rtm-verification@e97241c3d31ef89551f24a7cffc7fec861138b34`, tree `42ce434223536daa8443dfea07163579a11c9a82`).
+  - Nhánh bàn giao `W8-M6-01`: `fix/W8-M6-01-coursework-report-evidence` (tách từ `e97241c`, PR #133 -> `develop`, không đẩy trực tiếp lên `develop`).
 - **Truy vết yêu cầu trọng tâm**: `NFR-17`, `NFR-18`, `NFR-23` (và đối soát đủ `62/62` ID của RTM v0.2).
 
 ---
