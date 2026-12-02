@@ -205,3 +205,20 @@ export async function getPrivacyRequest(
   const payload: unknown = await response.json().catch(() => null)
   return parsePrivacyReceipt(payload)
 }
+
+export async function downloadPrivacyExport(
+  context: BackendContext,
+  requestId: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  if (!validBatchId(requestId)) {
+    throw new AnalysisResultError(400, 'ERR_VALIDATION')
+  }
+  const response = await authorizedApiResponse(
+    `/api/v1/privacy/requests/${encodeURIComponent(requestId)}/export`,
+    context,
+    signal,
+  )
+  if (response.status !== 200) invalidResponse()
+  return response.blob()
+}

@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AURA.Profile.Api;
@@ -26,22 +25,28 @@ internal static class W7M603PrivacyChecks
         var accountB = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-000000000002");
         var accountDisabled = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-000000000003");
         var accountClean = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-000000000004");
+        var accountCrash = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-000000000005");
+        var accountExhaust = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-000000000006");
         var grantA = Guid.Parse("bbbbbbbb-bbbb-4bbb-8bbb-000000000001");
 
         var store = new InMemoryPrivacyStore();
         store.SeedProfile(accountA, "User A", grantA);
         store.SeedProfile(accountB, "User B", null);
         store.SeedProfile(accountClean, "User Clean", null);
+        store.SeedProfile(accountCrash, "User Crash", null);
+        store.SeedProfile(accountExhaust, "User Exhaust", null);
 
         var ownerClient = new FakePrivacyOwnerClient(accountA);
-        var orchestrator = new PrivacyOrchestrator(store, ownerClient, NullLogger<PrivacyOrchestrator>.Instance);
+        var orchestrator = new PrivacyOrchestrator(store, ownerClient, NullLogger<PrivacyOrchestrator>.Instance, maxAttempts: 2);
 
         var identityHandler = new FakeIdentityHandler(new Dictionary<string, (Guid AccountId, string Status)>
         {
             ["token-a"] = (accountA, "ACTIVE"),
             ["token-b"] = (accountB, "ACTIVE"),
             ["token-disabled"] = (accountDisabled, "DISABLED"),
-            ["token-clean"] = (accountClean, "ACTIVE")
+            ["token-clean"] = (accountClean, "ACTIVE"),
+            ["token-crash"] = (accountCrash, "ACTIVE"),
+            ["token-exhaust"] = (accountExhaust, "ACTIVE")
         });
 
         var builder = WebApplication.CreateBuilder();
@@ -201,7 +206,64 @@ internal static class W7M603PrivacyChecks
                 "Clean ERASE without retained ledger/audit completes with COMPLETED");
         }
 
-        // 5. Owner service outage -> fail closed REJECTED
+        // 5. Real HttpPrivacyOwnerClient contract compatibility (real owner JSON shapes + fail-closed invalid payloads)
+        await RunHttpOwnerClientContractChecksAsync(accountA, accountB, Assert);
+
+        // 6. Crash / transient outage mid-ERASE preserves per-owner progress and retries without duplicating prior owners
+        {
+            ownerClient.FailNotificationOnce = true;
+            using var crashReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/privacy/requests");
+            crashReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token-crash");
+            crashReq.Content = JsonContent.Create(new { kind = "ERASE", reason = "Mid-flight transient failure" });
+            using var crashResp = await client.SendAsync(crashReq);
+            var crashReceipt = await crashResp.Content.ReadFromJsonAsync<PrivacyReceipt>(PrivacyJson.Options);
+
+            // Attempt 1: analysis & billing succeed, notification throws transient 503 -> remains PROCESSING with progress saved
+            await orchestrator.ProcessNextAsync(CancellationToken.None);
+            using var midReq = new HttpRequestMessage(HttpMethod.Get, crashReceipt!.StatusUrl);
+            midReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token-crash");
+            using var midResp = await client.SendAsync(midReq);
+            var midDone = await midResp.Content.ReadFromJsonAsync<PrivacyReceipt>(PrivacyJson.Options);
+            Assert(midDone?.Status == "PROCESSING"
+                && ownerClient.EraseCallsFor(accountCrash, "analysis") == 1
+                && ownerClient.EraseCallsFor(accountCrash, "billing") == 1,
+                "Transient owner failure keeps request PROCESSING with saved owner progress");
+
+            // Attempt 2: resumes at notification only (does NOT re-call analysis or billing) and converges to COMPLETED
+            await orchestrator.ProcessNextAsync(CancellationToken.None);
+            using var endReq = new HttpRequestMessage(HttpMethod.Get, crashReceipt.StatusUrl);
+            endReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token-crash");
+            using var endResp = await client.SendAsync(endReq);
+            var endDone = await endResp.Content.ReadFromJsonAsync<PrivacyReceipt>(PrivacyJson.Options);
+            Assert(endDone?.Status == "COMPLETED"
+                && ownerClient.EraseCallsFor(accountCrash, "analysis") == 1
+                && ownerClient.EraseCallsFor(accountCrash, "billing") == 1
+                && ownerClient.EraseCallsFor(accountCrash, "notification") == 2,
+                "Retry resumes from saved per-owner progress without repeating committed analysis/billing erase");
+        }
+
+        // 7. Partial side-effects followed by exhausted retries reports PARTIAL + OWNER_ERASURE_INCOMPLETE (never REJECTED/COMPLETED)
+        {
+            ownerClient.AlwaysFailNotification = true;
+            using var exhaustReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/privacy/requests");
+            exhaustReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token-exhaust");
+            exhaustReq.Content = JsonContent.Create(new { kind = "ERASE", reason = "Partial side-effects then exhaust" });
+            using var exhaustResp = await client.SendAsync(exhaustReq);
+            var exhaustReceipt = await exhaustResp.Content.ReadFromJsonAsync<PrivacyReceipt>(PrivacyJson.Options);
+
+            await orchestrator.ProcessNextAsync(CancellationToken.None); // attempt 1 -> PROCESSING
+            await orchestrator.ProcessNextAsync(CancellationToken.None); // attempt 2 (max) -> PARTIAL
+            ownerClient.AlwaysFailNotification = false;
+
+            using var statusReq = new HttpRequestMessage(HttpMethod.Get, exhaustReceipt!.StatusUrl);
+            statusReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token-exhaust");
+            using var statusResp = await client.SendAsync(statusReq);
+            var done = await statusResp.Content.ReadFromJsonAsync<PrivacyReceipt>(PrivacyJson.Options);
+            Assert(done?.Status == "PARTIAL" && done.RetentionReasons.Contains("OWNER_ERASURE_INCOMPLETE"),
+                "Exhausted retries after partial owner erase records PARTIAL with OWNER_ERASURE_INCOMPLETE");
+        }
+
+        // 8. Total owner outage from first owner -> exhausts retries -> REJECTED with OWNER_SERVICE_UNAVAILABLE
         {
             ownerClient.SimulateOutage = true;
             using var outageReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/privacy/requests");
@@ -209,14 +271,188 @@ internal static class W7M603PrivacyChecks
             outageReq.Content = JsonContent.Create(new { kind = "ERASE", reason = "Outage test" });
             using var outageResp = await client.SendAsync(outageReq);
             var outageReceipt = await outageResp.Content.ReadFromJsonAsync<PrivacyReceipt>(PrivacyJson.Options);
-            await orchestrator.ProcessNextAsync(CancellationToken.None);
+            await orchestrator.ProcessNextAsync(CancellationToken.None); // attempt 1 -> retry scheduled
+            await orchestrator.ProcessNextAsync(CancellationToken.None); // attempt 2 (max) -> REJECTED
 
             using var statusReq = new HttpRequestMessage(HttpMethod.Get, outageReceipt!.StatusUrl);
             statusReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token-b");
             using var statusResp = await client.SendAsync(statusReq);
             var done = await statusResp.Content.ReadFromJsonAsync<PrivacyReceipt>(PrivacyJson.Options);
             Assert(done?.Status == "REJECTED" && done.RetentionReasons.Contains("OWNER_SERVICE_UNAVAILABLE"),
-                "Owner service outage marks request REJECTED with OWNER_SERVICE_UNAVAILABLE");
+                "Owner service outage from start marks request REJECTED with OWNER_SERVICE_UNAVAILABLE after retries");
+        }
+    }
+
+    private static async Task RunHttpOwnerClientContractChecksAsync(
+        Guid accountA,
+        Guid accountB,
+        Action<bool, string> assert)
+    {
+        var reqId = Guid.NewGuid();
+        var handler = new OwnerContractHttpHandler(accountA);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ServiceAuth:ClientId"] = "profile-api",
+            ["ServiceAuth:ClientSecret"] = "test-secret"
+        }).Build();
+
+        var client = new HttpPrivacyOwnerClient(new OwnerClientFactory(handler), config);
+
+        // Positive real JSON contracts for all 3 owners (Analysis/Billing emit invalidatedCaches; Notification emits invalidatedTokens)
+        var analysisExport = await client.ExportAsync("analysis", accountA, reqId, CancellationToken.None);
+        var billingExport = await client.ExportAsync("billing", accountA, reqId, CancellationToken.None);
+        var notifExport = await client.ExportAsync("notification", accountA, reqId, CancellationToken.None);
+        assert(analysisExport.Service == "analysis" && billingExport.Service == "billing" && notifExport.Service == "notification",
+            "HttpPrivacyOwnerClient deserializes real export JSON for Analysis, Billing, and Notification");
+
+        var analysisErase = await client.EraseAsync("analysis", accountA, reqId, CancellationToken.None);
+        var billingErase = await client.EraseAsync("billing", accountA, reqId, CancellationToken.None);
+        var notifErase = await client.EraseAsync("notification", accountA, reqId, CancellationToken.None);
+        assert(analysisErase.InvalidatedCaches == 3 && analysisErase.InvalidatedTokens == 0
+            && billingErase.Retained && billingErase.InvalidatedCaches == 1
+            && notifErase.InvalidatedTokens == 2 && notifErase.InvalidatedCaches == 0,
+            "HttpPrivacyOwnerClient deserializes real owner erase JSON (invalidatedCaches vs invalidatedTokens)");
+
+        // Negative: unmapped extra member must fail closed (UnmappedMemberHandling.Disallow)
+        handler.OverrideBody = JsonSerializer.Serialize(new
+        {
+            service = "analysis",
+            accountId = accountA,
+            retained = false,
+            retentionReasons = Array.Empty<string>(),
+            erasedCount = 1,
+            deletedBlobs = 0,
+            invalidatedCaches = 0,
+            tombstoneRecorded = true,
+            unexpectedExtra = "spoof"
+        });
+        var rejectedExtra = false;
+        try { await client.EraseAsync("analysis", accountA, reqId, CancellationToken.None); }
+        catch (PrivacyOwnerCallException ex) when (!ex.IsTransient && ex.ErrorCode == "OWNER_CONTRACT_INVALID") { rejectedExtra = true; }
+        assert(rejectedExtra, "HttpPrivacyOwnerClient rejects unmapped extra JSON fields fail-closed");
+
+        // Negative: tombstoneRecorded = false must fail closed
+        handler.OverrideBody = JsonSerializer.Serialize(new
+        {
+            service = "notification",
+            accountId = accountA,
+            retained = false,
+            retentionReasons = Array.Empty<string>(),
+            erasedCount = 1,
+            deletedBlobs = 0,
+            invalidatedTokens = 1,
+            tombstoneRecorded = false
+        });
+        var rejectedNoTombstone = false;
+        try { await client.EraseAsync("notification", accountA, reqId, CancellationToken.None); }
+        catch (PrivacyOwnerCallException ex) when (!ex.IsTransient && ex.ErrorCode == "OWNER_CONTRACT_INVALID") { rejectedNoTombstone = true; }
+        assert(rejectedNoTombstone, "HttpPrivacyOwnerClient fails closed when tombstoneRecorded=false");
+
+        // Negative: mismatched accountId in owner response must fail closed
+        handler.OverrideBody = JsonSerializer.Serialize(new
+        {
+            service = "billing",
+            accountId = accountB,
+            retained = true,
+            retentionReasons = new[] { "BILLING_LEDGER_RETENTION" },
+            erasedCount = 0,
+            deletedBlobs = 0,
+            invalidatedCaches = 0,
+            tombstoneRecorded = true
+        });
+        var rejectedMismatch = false;
+        try { await client.EraseAsync("billing", accountA, reqId, CancellationToken.None); }
+        catch (PrivacyOwnerCallException ex) when (!ex.IsTransient && ex.ErrorCode == "OWNER_CONTRACT_INVALID") { rejectedMismatch = true; }
+        assert(rejectedMismatch, "HttpPrivacyOwnerClient fails closed on mismatched accountId");
+    }
+
+    private sealed class OwnerClientFactory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, false) { BaseAddress = new Uri($"http://{name.ToLowerInvariant()}.test") };
+    }
+
+    private sealed class OwnerContractHttpHandler(Guid accountId) : HttpMessageHandler
+    {
+        public string? OverrideBody { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path == "/internal/v1/identity/service-tokens")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(new { accessToken = "svc-token", tokenType = "Bearer", expiresIn = 300 })
+                });
+            }
+
+            if (OverrideBody is not null)
+            {
+                var body = OverrideBody;
+                OverrideBody = null;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(body, Encoding.UTF8, "application/json")
+                });
+            }
+
+            var service = path.Contains("/analysis/") ? "analysis" : path.Contains("/billing/") ? "billing" : "notification";
+            if (path.EndsWith("/export", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        service,
+                        accountId,
+                        recordCount = 1,
+                        data = new { items = new[] { new { id = Guid.NewGuid() } } },
+                        retentionReasons = Array.Empty<string>()
+                    })
+                });
+            }
+
+            object erasePayload = service switch
+            {
+                "analysis" => new
+                {
+                    service = "analysis",
+                    accountId,
+                    retained = false,
+                    retentionReasons = Array.Empty<string>(),
+                    erasedCount = 4,
+                    deletedBlobs = 2,
+                    invalidatedCaches = 3,
+                    tombstoneRecorded = true
+                },
+                "billing" => new
+                {
+                    service = "billing",
+                    accountId,
+                    retained = true,
+                    retentionReasons = new[] { "BILLING_LEDGER_RETENTION" },
+                    erasedCount = 0,
+                    deletedBlobs = 0,
+                    invalidatedCaches = 1,
+                    tombstoneRecorded = true
+                },
+                _ => new
+                {
+                    service = "notification",
+                    accountId,
+                    retained = false,
+                    retentionReasons = Array.Empty<string>(),
+                    erasedCount = 3,
+                    deletedBlobs = 0,
+                    invalidatedTokens = 2,
+                    tombstoneRecorded = true
+                }
+            };
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(erasePayload)
+            });
         }
     }
 
@@ -252,7 +488,7 @@ internal static class W7M603PrivacyChecks
             var id = Guid.NewGuid();
             var now = DateTimeOffset.UtcNow;
             var rec = new PrivacyRequestRecord(id, accountId, kind, reason, "PENDING", Array.Empty<string>(), null,
-                idempotencyKey, payloadSha256, now, now, null);
+                idempotencyKey, payloadSha256, now, now, null, null, 0, "{}", null, null);
             _requests[id] = rec;
             return Task.FromResult(new CreatePrivacyRequestOutcome(true, 202, "", "",
                 new PrivacyReceipt(id, "PENDING", Array.Empty<string>(), $"/api/v1/privacy/requests/{id:D}")));
@@ -263,24 +499,67 @@ internal static class W7M603PrivacyChecks
 
         public Task<PrivacyRequestRecord?> ClaimNextPendingAsync(CancellationToken ct)
         {
-            var next = _requests.Values.OrderBy(r => r.CreatedAt).FirstOrDefault(r => r.Status == "PENDING");
+            var next = _requests.Values
+                .OrderBy(r => r.CreatedAt)
+                .FirstOrDefault(r => r.Status == "PENDING" || (r.Status == "PROCESSING" && r.LeaseId == null));
             if (next is null) return Task.FromResult<PrivacyRequestRecord?>(null);
-            var claimed = next with { Status = "PROCESSING", UpdatedAt = DateTimeOffset.UtcNow };
+            var claimed = next with
+            {
+                Status = "PROCESSING",
+                LeaseId = Guid.NewGuid(),
+                Attempts = next.Attempts + 1,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
             _requests[next.RequestId] = claimed;
             return Task.FromResult<PrivacyRequestRecord?>(claimed);
         }
 
-        public Task CompleteRequestAsync(Guid requestId, string status, IReadOnlyList<string> retentionReasons, string? exportBundleJson, CancellationToken ct)
+        public Task SaveOwnerProgressAsync(Guid requestId, Guid leaseId, string ownerProgressJson, CancellationToken ct)
         {
-            if (_requests.TryGetValue(requestId, out var r))
+            if (_requests.TryGetValue(requestId, out var r) && r.LeaseId == leaseId)
+            {
+                _requests[requestId] = r with { OwnerProgressJson = ownerProgressJson, UpdatedAt = DateTimeOffset.UtcNow };
+            }
+            return Task.CompletedTask;
+        }
+
+        public Task ScheduleRetryAsync(Guid requestId, Guid leaseId, int attempts, string errorCode, CancellationToken ct)
+        {
+            if (_requests.TryGetValue(requestId, out var r) && r.LeaseId == leaseId)
+            {
+                _requests[requestId] = r with
+                {
+                    Status = "PROCESSING",
+                    LeaseId = null,
+                    LastErrorCode = errorCode,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                };
+            }
+            return Task.CompletedTask;
+        }
+
+        public Task ReleaseLeaseAsync(Guid requestId, Guid leaseId, CancellationToken ct)
+        {
+            if (_requests.TryGetValue(requestId, out var r) && r.LeaseId == leaseId)
+            {
+                _requests[requestId] = r with { LeaseId = null, UpdatedAt = DateTimeOffset.UtcNow };
+            }
+            return Task.CompletedTask;
+        }
+
+        public Task CompleteRequestAsync(Guid requestId, Guid? leaseId, string status, IReadOnlyList<string> retentionReasons, string? exportBundleJson, CancellationToken ct)
+        {
+            if (_requests.TryGetValue(requestId, out var r) && (!leaseId.HasValue || r.LeaseId == leaseId))
             {
                 _requests[requestId] = r with
                 {
                     Status = status,
                     RetentionReasons = retentionReasons,
                     ExportBundleJson = exportBundleJson,
+                    LeaseId = null,
                     UpdatedAt = DateTimeOffset.UtcNow,
-                    CompletedAt = DateTimeOffset.UtcNow
+                    CompletedAt = DateTimeOffset.UtcNow,
+                    ExportExpiresAt = exportBundleJson is not null ? DateTimeOffset.UtcNow.AddDays(7) : null
                 };
             }
             return Task.CompletedTask;
@@ -319,34 +598,47 @@ internal static class W7M603PrivacyChecks
     {
         private readonly Dictionary<Guid, int> _deletedBlobs = new();
         private readonly Dictionary<Guid, int> _invalidatedTokens = new();
+        private readonly Dictionary<(Guid AccountId, string Service), int> _eraseCalls = new();
         public bool SimulateOutage { get; set; }
+        public bool FailNotificationOnce { get; set; }
+        public bool AlwaysFailNotification { get; set; }
 
         public int DeletedBlobsFor(Guid accountId) => _deletedBlobs.GetValueOrDefault(accountId);
         public int InvalidatedTokensFor(Guid accountId) => _invalidatedTokens.GetValueOrDefault(accountId);
+        public int EraseCallsFor(Guid accountId, string service) => _eraseCalls.GetValueOrDefault((accountId, service));
 
         public Task<OwnerPrivacyExportResult> ExportAsync(string service, Guid accountId, Guid requestId, CancellationToken ct)
         {
-            if (SimulateOutage) throw new HttpRequestException("Simulated 503");
+            if (SimulateOutage)
+                throw new PrivacyOwnerCallException(service, 503, true, "OWNER_SERVICE_UNAVAILABLE", "Simulated 503");
             var payload = JsonSerializer.SerializeToElement(new { service, owner = accountId, other = (string?)null });
             return Task.FromResult(new OwnerPrivacyExportResult(service, accountId, 1, payload, Array.Empty<string>()));
         }
 
         public Task<OwnerPrivacyEraseResult> EraseAsync(string service, Guid accountId, Guid requestId, CancellationToken ct)
         {
-            if (SimulateOutage) throw new HttpRequestException("Simulated 503");
+            _eraseCalls[(accountId, service)] = _eraseCalls.GetValueOrDefault((accountId, service)) + 1;
+            if (SimulateOutage)
+                throw new PrivacyOwnerCallException(service, 503, true, "OWNER_SERVICE_UNAVAILABLE", "Simulated 503");
+            if (service == "notification" && (FailNotificationOnce || AlwaysFailNotification))
+            {
+                FailNotificationOnce = false;
+                throw new PrivacyOwnerCallException(service, 503, true, "OWNER_SERVICE_UNAVAILABLE", "Simulated notification 503");
+            }
+
             if (service == "analysis")
             {
                 _deletedBlobs[accountId] = accountId == accountWithLedger ? 2 : 0;
-                return Task.FromResult(new OwnerPrivacyEraseResult(service, accountId, false, Array.Empty<string>(), 2, _deletedBlobs[accountId], 1, true));
+                return Task.FromResult(new OwnerPrivacyEraseResult(service, accountId, false, Array.Empty<string>(), 2, _deletedBlobs[accountId], 1, 0, true));
             }
             if (service == "billing")
             {
                 var retained = accountId == accountWithLedger;
                 var reasons = retained ? new[] { "BILLING_LEDGER_RETENTION" } : Array.Empty<string>();
-                return Task.FromResult(new OwnerPrivacyEraseResult(service, accountId, retained, reasons, 0, 0, 0, true));
+                return Task.FromResult(new OwnerPrivacyEraseResult(service, accountId, retained, reasons, 0, 0, 0, 0, true));
             }
             _invalidatedTokens[accountId] = accountId == accountWithLedger ? 1 : 0;
-            return Task.FromResult(new OwnerPrivacyEraseResult(service, accountId, false, Array.Empty<string>(), 1, 0, _invalidatedTokens[accountId], true));
+            return Task.FromResult(new OwnerPrivacyEraseResult(service, accountId, false, Array.Empty<string>(), 1, 0, 0, _invalidatedTokens[accountId], true));
         }
     }
 
@@ -358,7 +650,7 @@ internal static class W7M603PrivacyChecks
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = JsonContent.Create(new { accessToken = "svc-token", tokenType = "Bearer" })
+                    Content = JsonContent.Create(new { accessToken = "svc-token", tokenType = "Bearer", expiresIn = 300 })
                 });
             }
 

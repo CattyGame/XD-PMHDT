@@ -379,7 +379,9 @@ app.MapPost("/internal/v1/identity/directory/resolve", async Task<IResult> (Iden
     if(!valid)return Results.Json(new{error=new{code,message}},statusCode:code=="ERR_FORBIDDEN"?403:401);
     if((body.AccountId.HasValue)==(!string.IsNullOrWhiteSpace(body.FirebaseUid)))return Results.BadRequest();
     var account=body.AccountId.HasValue?await repository.GetAccountByIdAsync(body.AccountId.Value):await repository.GetAccountByFirebaseUidAsync(body.FirebaseUid!,ct);
-    return account is not {AccountStatus:"ACTIVE"}?Results.NotFound():Results.Ok(new{account.AccountId,account.FirebaseUid,account.AccountStatus});
+    if (account is null) return Results.NotFound();
+    if (!body.IncludeInactive && account.AccountStatus != "ACTIVE") return Results.NotFound();
+    return Results.Ok(new{account.AccountId,account.FirebaseUid,account.AccountStatus});
 });
 static async Task<(bool Allowed, BootstrapResponse? Actor, IResult? ErrorResult)> AuthorizeSystemAdminAsync(
     HttpRequest request,
@@ -576,4 +578,4 @@ public class FirebaseAuthProvider
 
 public sealed record DoctorCapabilityRequest(bool Approved, string Reason);
 
-public sealed record IdentityDirectoryRequest(Guid? AccountId,string? FirebaseUid);
+public sealed record IdentityDirectoryRequest(Guid? AccountId, string? FirebaseUid, bool IncludeInactive = false);

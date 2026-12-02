@@ -297,6 +297,8 @@ app.MapPost(
     async Task<IResult> (
         DeviceRegistrationRequest request,
         DeviceRegistrationRepository repository,
+        NotificationInboxRepository inboxRepository,
+        IAccountResolver accountResolver,
         HttpContext context) =>
     {
         if (
@@ -328,6 +330,27 @@ app.MapPost(
 
         try
         {
+            var accountId = await accountResolver.ResolveAccountIdAsync(uid, context.RequestAborted);
+            if (accountId is null || accountId == Guid.Empty)
+            {
+                return ApiError(
+                    context,
+                    403,
+                    "ERR_ACCOUNT_DISABLED",
+                    "Tài khoản không hoạt động hoặc chưa khởi tạo.",
+                    false);
+            }
+
+            if (await inboxRepository.IsTombstonedAsync(accountId.Value, context.RequestAborted))
+            {
+                return ApiError(
+                    context,
+                    403,
+                    "ERR_ACCOUNT_ERASED",
+                    "Tài khoản đã bị xóa dữ liệu quyền riêng tư.",
+                    false);
+            }
+
             var outcome = await repository.RegisterAsync(
                 projectId,
                 uid,

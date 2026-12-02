@@ -239,6 +239,11 @@ public sealed class NotificationEventConsumer(
         var activeRecipients = new List<Guid>();
         foreach (var recipient in recipients)
         {
+            if (await inboxRepository.IsTombstonedAsync(recipient, cancellationToken))
+            {
+                logger.LogInformation("Skipping notification event {EventId} for tombstoned account {AccountId}.", eventId, recipient);
+                continue;
+            }
             if (!string.IsNullOrWhiteSpace(await accountResolver.ResolveFirebaseUidAsync(recipient, cancellationToken)))
                 activeRecipients.Add(recipient);
         }

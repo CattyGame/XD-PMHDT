@@ -41,7 +41,7 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             await using var idemCmd = conn.CreateCommand();
             idemCmd.Transaction = tx;
             idemCmd.CommandText = """
-                SELECT request_id, status, retention_reasons, payload_sha256
+                SELECT request_id, status, retention_reasons::text, payload_sha256
                 FROM profile.privacy_requests
                 WHERE account_id = @accountId AND kind = @kind AND idempotency_key = @key
                 LIMIT 1
@@ -82,9 +82,9 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             insert.Transaction = tx;
             insert.CommandText = """
                 INSERT INTO profile.privacy_requests (
-                    request_id, account_id, kind, reason, status, retention_reasons, idempotency_key, payload_sha256
+                    request_id, account_id, kind, reason, status, retention_reasons, idempotency_key, payload_sha256, owner_progress, next_attempt_at
                 )
-                VALUES (@requestId, @accountId, @kind, @reason, 'PENDING', '[]'::jsonb, @key, @hash)
+                VALUES (@requestId, @accountId, @kind, @reason, 'PENDING', '[]'::jsonb, @key, @hash, '{}'::jsonb, now())
                 """;
             insert.Parameters.AddWithValue("requestId", requestId);
             insert.Parameters.AddWithValue("accountId", accountId);
@@ -123,7 +123,8 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = """
             SELECT request_id, account_id, kind, reason, status, retention_reasons::text,
-                   export_bundle::text, idempotency_key, payload_sha256, created_at, updated_at, completed_at
+                   export_bundle::text, idempotency_key, payload_sha256, created_at, updated_at, completed_at,
+                   lease_id, attempts, owner_progress::text, last_error_code, export_expires_at
             FROM profile.privacy_requests
             WHERE request_id = @requestId AND account_id = @accountId
             """;
@@ -142,25 +143,89 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             WITH next_req AS (
                 SELECT request_id
                 FROM profile.privacy_requests
-                WHERE status = 'PENDING'
-                ORDER BY created_at ASC, request_id ASC
+                WHERE (status = 'PENDING' AND next_attempt_at <= now())
+                   OR (status = 'PROCESSING' AND (lease_until IS NULL OR lease_until <= now()))
+                ORDER BY next_attempt_at ASC, created_at ASC, request_id ASC
                 LIMIT 1
                 FOR UPDATE SKIP LOCKED
             )
             UPDATE profile.privacy_requests pr
-            SET status = 'PROCESSING', updated_at = now()
+            SET status = 'PROCESSING',
+                lease_id = gen_random_uuid(),
+                lease_until = now() + interval '45 seconds',
+                attempts = pr.attempts + 1,
+                updated_at = now()
             FROM next_req
             WHERE pr.request_id = next_req.request_id
             RETURNING pr.request_id, pr.account_id, pr.kind, pr.reason, pr.status, pr.retention_reasons::text,
-                      pr.export_bundle::text, pr.idempotency_key, pr.payload_sha256, pr.created_at, pr.updated_at, pr.completed_at
+                      pr.export_bundle::text, pr.idempotency_key, pr.payload_sha256, pr.created_at, pr.updated_at, pr.completed_at,
+                      pr.lease_id, pr.attempts, pr.owner_progress::text, pr.last_error_code, pr.export_expires_at
             """;
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) return null;
         return ReadRecord(reader);
     }
 
+    public async Task SaveOwnerProgressAsync(Guid requestId, Guid leaseId, string ownerProgressJson, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE profile.privacy_requests
+            SET owner_progress = @progress::jsonb,
+                lease_until = now() + interval '45 seconds',
+                updated_at = now()
+            WHERE request_id = @requestId AND lease_id = @leaseId AND status = 'PROCESSING'
+            """;
+        cmd.Parameters.AddWithValue("requestId", requestId);
+        cmd.Parameters.AddWithValue("leaseId", leaseId);
+        cmd.Parameters.AddWithValue("progress", ownerProgressJson);
+        if (await cmd.ExecuteNonQueryAsync(ct) != 1)
+            throw new InvalidOperationException($"Lost lease while updating progress for privacy request {requestId}.");
+    }
+
+    public async Task ScheduleRetryAsync(Guid requestId, Guid leaseId, int attempts, string errorCode, CancellationToken ct)
+    {
+        var delay = TimeSpan.FromSeconds(Math.Min(300, Math.Pow(2, Math.Clamp(attempts, 1, 8))));
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE profile.privacy_requests
+            SET status = 'PROCESSING',
+                lease_id = NULL,
+                lease_until = NULL,
+                next_attempt_at = now() + @delay,
+                last_error_code = @errorCode,
+                updated_at = now()
+            WHERE request_id = @requestId AND lease_id = @leaseId AND status = 'PROCESSING'
+            """;
+        cmd.Parameters.AddWithValue("requestId", requestId);
+        cmd.Parameters.AddWithValue("leaseId", leaseId);
+        cmd.Parameters.AddWithValue("delay", delay);
+        cmd.Parameters.AddWithValue("errorCode", errorCode.Length > 64 ? errorCode[..64] : errorCode);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task ReleaseLeaseAsync(Guid requestId, Guid leaseId, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE profile.privacy_requests
+            SET lease_id = NULL,
+                lease_until = NULL,
+                next_attempt_at = now(),
+                updated_at = now()
+            WHERE request_id = @requestId AND lease_id = @leaseId AND status = 'PROCESSING'
+            """;
+        cmd.Parameters.AddWithValue("requestId", requestId);
+        cmd.Parameters.AddWithValue("leaseId", leaseId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     public async Task CompleteRequestAsync(
         Guid requestId,
+        Guid? leaseId,
         string status,
         IReadOnlyList<string> retentionReasons,
         string? exportBundleJson,
@@ -173,11 +238,16 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             SET status = @status,
                 retention_reasons = @reasons::jsonb,
                 export_bundle = @bundle::jsonb,
+                export_expires_at = CASE WHEN @bundle IS NOT NULL THEN now() + interval '7 days' ELSE NULL END,
+                lease_id = NULL,
+                lease_until = NULL,
                 updated_at = now(),
                 completed_at = now()
             WHERE request_id = @requestId
+              AND (@leaseId::uuid IS NULL OR lease_id = @leaseId)
             """;
         cmd.Parameters.AddWithValue("requestId", requestId);
+        cmd.Parameters.AddWithValue("leaseId", (object?)leaseId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("status", status);
         cmd.Parameters.AddWithValue("reasons", JsonSerializer.Serialize(retentionReasons));
         cmd.Parameters.AddWithValue("bundle", (object?)exportBundleJson ?? DBNull.Value);
@@ -216,9 +286,10 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT patient_id, tenant_id, full_name
+                SELECT patient_id, tenant_id, patient_type, owner_principal_id, full_name, status
                 FROM profile.patients
-                WHERE owner_principal_id = @accountId
+                WHERE owner_principal_id = @accountId OR linked_account_id = @accountId
+                ORDER BY created_at DESC, patient_id ASC
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
             await using var r = await cmd.ExecuteReaderAsync(ct);
@@ -228,7 +299,10 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
                 {
                     patientId = r.GetGuid(0),
                     tenantId = r.GetGuid(1),
-                    fullName = r.IsDBNull(2) ? null : r.GetString(2)
+                    patientType = r.GetString(2),
+                    ownerPrincipalId = r.GetGuid(3),
+                    fullName = r.IsDBNull(4) ? null : r.GetString(4),
+                    status = r.GetString(5)
                 });
             }
         }
@@ -240,6 +314,7 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
                 SELECT membership_id, clinic_id, role, status
                 FROM profile.memberships
                 WHERE account_id = @accountId
+                ORDER BY created_at DESC, membership_id ASC
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
             await using var r = await cmd.ExecuteReaderAsync(ct);
@@ -259,9 +334,13 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT grant_id, patient_id, device_id, status, expires_at
-                FROM profile.camera_grants
-                WHERE account_id = @accountId
+                SELECT g.grant_id, g.patient_id, g.device_id, g.status, g.expires_at
+                FROM profile.camera_grants g
+                JOIN profile.patients p ON p.patient_id = g.patient_id AND p.tenant_id = g.tenant_id
+                JOIN profile.tenants t ON t.tenant_id = g.tenant_id
+                WHERE t.tenant_kind = 'PERSONAL'
+                  AND (g.actor_account_id = @accountId OR p.owner_principal_id = @accountId)
+                ORDER BY g.created_at DESC, g.grant_id ASC
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
             await using var r = await cmd.ExecuteReaderAsync(ct);
@@ -285,6 +364,7 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
                 SELECT assignment_id, clinic_id, patient_id, analysis_id, status
                 FROM profile.doctor_assignments
                 WHERE doctor_account_id = @accountId
+                ORDER BY created_at DESC, assignment_id ASC
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
             await using var r = await cmd.ExecuteReaderAsync(ct);
@@ -309,15 +389,25 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
 
+        // Record durable account tombstone first inside the transaction.
+        await InsertTombstoneAsync(conn, tx, accountId, "ACCOUNT", accountId, requestId, "PRIVACY_ERASE", ct);
+
+        // Revoke only PERSONAL camera grants owned by or bound to this self account; never revoke clinic cameras.
         var revokedGrantIds = new List<Guid>();
         await using (var cmd = conn.CreateCommand())
         {
             cmd.Transaction = tx;
             cmd.CommandText = """
-                UPDATE profile.camera_grants
-                SET status = 'REVOKED', revoked_at = now()
-                WHERE account_id = @accountId AND status <> 'REVOKED'
-                RETURNING grant_id
+                UPDATE profile.camera_grants g
+                SET status = 'REVOKED', updated_at = now()
+                FROM profile.patients p
+                JOIN profile.tenants t ON t.tenant_id = p.tenant_id
+                WHERE g.patient_id = p.patient_id
+                  AND g.tenant_id = p.tenant_id
+                  AND t.tenant_kind = 'PERSONAL'
+                  AND (g.actor_account_id = @accountId OR p.owner_principal_id = @accountId)
+                  AND g.status <> 'REVOKED'
+                RETURNING g.grant_id
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
             await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -331,11 +421,68 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             cmd.Transaction = tx;
             cmd.CommandText = """
                 UPDATE profile.memberships
-                SET status = 'REVOKED'
+                SET status = 'REVOKED',
+                    invited_email = NULL,
+                    updated_at = now()
                 WHERE account_id = @accountId AND status <> 'REVOKED'
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
             revokedMemberships = await cmd.ExecuteNonQueryAsync(ct);
+        }
+
+        int revokedAssignments;
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE profile.doctor_assignments
+                SET status = 'REVOKED',
+                    revoked_at = now(),
+                    updated_at = now()
+                WHERE doctor_account_id = @accountId AND status = 'ACTIVE'
+                """;
+            cmd.Parameters.AddWithValue("accountId", accountId);
+            revokedAssignments = await cmd.ExecuteNonQueryAsync(ct);
+        }
+
+        // Erase personal patient PHI and tombstone personal patient records.
+        var erasedPersonalPatientIds = new List<Guid>();
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE profile.patients
+                SET full_name = 'ERASED_USER',
+                    date_of_birth = NULL,
+                    gender = NULL,
+                    phone = NULL,
+                    health_insurance_number = NULL,
+                    medical_history = NULL,
+                    status = 'ERASED',
+                    updated_at = now()
+                WHERE owner_principal_id = @accountId AND status <> 'ERASED'
+                RETURNING patient_id
+                """;
+            cmd.Parameters.AddWithValue("accountId", accountId);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                erasedPersonalPatientIds.Add(reader.GetGuid(0));
+        }
+
+        // Unlink from clinic-managed patient records without deleting clinic-owned clinical records.
+        int unlinkedClinicPatients;
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE profile.patients
+                SET linked_account_id = NULL,
+                    updated_at = now()
+                WHERE linked_account_id = @accountId
+                  AND owner_principal_id <> @accountId
+                """;
+            cmd.Parameters.AddWithValue("accountId", accountId);
+            unlinkedClinicPatients = await cmd.ExecuteNonQueryAsync(ct);
         }
 
         await using (var cmd = conn.CreateCommand())
@@ -354,10 +501,30 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             await cmd.ExecuteNonQueryAsync(ct);
         }
 
-        await InsertTombstoneAsync(conn, tx, accountId, "ACCOUNT", accountId, requestId, "PRIVACY_ERASE", ct);
+        // Clear any previously cached export bundles for this account so old PHI snapshots are purged.
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE profile.privacy_requests
+                SET export_bundle = NULL,
+                    export_expires_at = now(),
+                    updated_at = now()
+                WHERE account_id = @accountId
+                  AND kind = 'ACCESS_EXPORT'
+                  AND export_bundle IS NOT NULL
+                """;
+            cmd.Parameters.AddWithValue("accountId", accountId);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+
         foreach (var grantId in revokedGrantIds)
         {
             await InsertTombstoneAsync(conn, tx, accountId, "CAMERA_GRANT", grantId, requestId, "PRIVACY_ERASE", ct);
+        }
+        foreach (var patientId in erasedPersonalPatientIds)
+        {
+            await InsertTombstoneAsync(conn, tx, accountId, "PATIENT", patientId, requestId, "PRIVACY_ERASE", ct);
         }
 
         bool hasRetainedAudit;
@@ -367,8 +534,11 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             auditCheck.CommandText = """
                 SELECT EXISTS (
                     SELECT 1 FROM profile.audit_events WHERE payload->>'actorAccountId' = @accountText
+                    UNION ALL
+                    SELECT 1 FROM profile.clinic_lifecycle_audit_events WHERE actor_account_id = @accountId
                 )
                 """;
+            auditCheck.Parameters.AddWithValue("accountId", accountId);
             auditCheck.Parameters.AddWithValue("accountText", accountId.ToString("D"));
             hasRetainedAudit = (bool)(await auditCheck.ExecuteScalarAsync(ct) ?? false);
         }
@@ -386,7 +556,14 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
         }
 
         await tx.CommitAsync(ct);
-        return new LocalProfileEraseOutcome(revokedGrantIds.Count, revokedMemberships, hasRetainedAudit, true);
+        return new LocalProfileEraseOutcome(
+            revokedGrantIds.Count,
+            revokedMemberships,
+            hasRetainedAudit,
+            true,
+            revokedAssignments,
+            erasedPersonalPatientIds.Count,
+            unlinkedClinicPatients > 0);
     }
 
     public async Task<bool> IsTombstonedAsync(string subjectKind, Guid subjectId, CancellationToken ct)
@@ -445,6 +622,11 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             reader.IsDBNull(8) ? null : reader.GetString(8),
             reader.GetFieldValue<DateTimeOffset>(9),
             reader.GetFieldValue<DateTimeOffset>(10),
-            reader.IsDBNull(11) ? null : reader.GetFieldValue<DateTimeOffset>(11));
+            reader.IsDBNull(11) ? null : reader.GetFieldValue<DateTimeOffset>(11),
+            reader.IsDBNull(12) ? null : reader.GetGuid(12),
+            reader.GetInt32(13),
+            reader.IsDBNull(14) ? "{}" : reader.GetString(14),
+            reader.IsDBNull(15) ? null : reader.GetString(15),
+            reader.IsDBNull(16) ? null : reader.GetFieldValue<DateTimeOffset>(16));
     }
 }

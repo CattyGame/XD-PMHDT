@@ -24,6 +24,14 @@ public sealed class PostgresUploadRepository(NpgsqlDataSource dataSource) : IUpl
         {
             connection = await dataSource.OpenConnectionAsync(ct);
             transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+            await using (var tombCheck = new NpgsqlCommand(
+                "SELECT EXISTS(SELECT 1 FROM analysis.privacy_tombstones WHERE account_id = $1);",
+                connection, transaction))
+            {
+                tombCheck.Parameters.AddWithValue(scope.RequesterId);
+                if (await tombCheck.ExecuteScalarAsync(ct) is true)
+                    throw new UploadFailure(403, "ERR_ACCOUNT_ERASED", "Tài khoản đã bị xóa dữ liệu quyền riêng tư.");
+            }
             await TryLockAsync(connection, transaction,
                 $"aura-upload-v1:{scope.TenantId:D}:{scope.RequesterId:D}:{scope.Key:D}", ct);
             await using var command = new NpgsqlCommand("""
