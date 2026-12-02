@@ -1,5 +1,19 @@
 # AURA · Sprint 7 M5
 
+## Cập nhật theo audit nhóm trưởng ngày 02/12/2026
+
+| Jira | Kết quả | Việc còn lại |
+| --- | --- | --- |
+| SCRUM-408 | `f1d07c1` sửa cuộn Chat bằng bàn phím và tương phản các viền điều khiển. Ca browser kiểm focus, cuộn và reflow tại 390×844 | Kiểm thủ công zoom 200%, screen reader, contrast từng trạng thái và ma trận vai trò trên TEST |
+| SCRUM-409 | Luồng clinician ba click qua mock. 40 mẫu trên Gateway local có waterfall riêng. Dashboard p95 4.127 ms, Result p95 6.355 ms, cả hai vượt 3 giây trong profile chẩn đoán | M2/M6 đối chiếu thời gian xử lý từng lượt API trên deployment đã chốt, sau đó mới tối ưu và đo lại cùng profile |
+| SCRUM-410 | `115d72b` sửa race đóng form khi clinic refresh. Hồi quy tự động và kết quả kiểm lại PDF/worklist ghi trong báo cáo | Nghiệm thu tích hợp SCRUM-397, artifact APTOS hiện hành, browser FCM receipt/click và ca revoke thật |
+
+Mốc mã kiểm thử `115d72b`. Kiểm tra frontend có 567 Vitest PASS, 5 opt-in SKIPPED, lint/build PASS, 18 mock M5 và 4 mock bốn vai trò PASS, 54 mock Chrome/Edge/Firefox PASS. Phát hiện audit `websocket-driver` cần M1 đánh giá. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131).
+
+[SCRUM-408](./SCRUM-408-accessibility-responsive.md) · [SCRUM-409](./SCRUM-409-web-vitals.md) · [SCRUM-410](./SCRUM-410-browser-regression.md)
+
+## Bằng chứng lịch sử
+
 25/11/2026 (UTC+7) · Nhánh `feature/SCRUM-408-409-410-sprint7-frontend` · [Draft PR #114 → develop](https://github.com/CattyGame/XD-PMHDT/pull/114).
 
 ## Candidate và kết quả

@@ -2,7 +2,7 @@
 
 ## Đo chẩn đoán ngày 02/12/2026
 
-Build Vite production từ `f1d07c1` trên `develop@ecb8606`, mở bằng Chrome channel ở 1366×768. Chạy Gateway local và đăng nhập bằng tài khoản bác sĩ TEST. Sau một lượt warm-up, tắt HTTP cache bằng Chrome DevTools Protocol và chạy 20 navigation mỗi route, 150 ms latency, 1,6 Mbps xuống và 0,75 Mbps lên. Backend và phiên đã được khởi động trước lượt đo. p95 lấy mẫu thứ 19 theo thứ tự tăng. Dashboard ready khi hiện heading tài khoản. Result ready khi ca tổng hợp `isMock=true` ở trạng thái đã xử lý và ảnh gốc riêng tư từ Blob có `naturalWidth > 0`. Phép đo không tính thời gian chạy job AI mới.
+Build Vite production từ `f1d07c1` trên `develop@ecb8606`, mở bằng Chrome channel 158.0.8127.88 headless trên Windows ở 1366×768. Chạy Gateway local và đăng nhập bằng tài khoản bác sĩ TEST. Sau một lượt warm-up, tắt HTTP cache bằng Chrome DevTools Protocol và chạy 20 navigation mỗi route, 150 ms latency, 1,6 Mbps xuống và 0,75 Mbps lên. Backend và phiên đã được khởi động trước lượt đo. p95 lấy mẫu thứ 19 theo thứ tự tăng. Dashboard ready khi hiện heading tài khoản. Result ready khi ca tổng hợp `isMock=true` ở trạng thái đã xử lý và ảnh gốc riêng tư từ Blob có `naturalWidth > 0`. Phép đo không tính thời gian chạy job AI mới.
 
 | Route | Mẫu lỗi | Ready p50 | Ready p95 | LCP p95 |
 | --- | ---: | ---: | ---: | ---: |
