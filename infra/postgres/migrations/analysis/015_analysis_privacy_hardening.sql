@@ -182,7 +182,18 @@ BEGIN
         SET existing_analysis_id = NULL,
             processing_status = CASE WHEN i.processing_status = 'DUPLICATE' THEN 'FAILED' ELSE i.processing_status END
         WHERE i.existing_analysis_id = ANY(v_image_ids);
+    END IF;
 
+    -- Preserve append-only audit_logs rows while clearing nullable FK references to erased images/requests.
+    IF cardinality(v_req_ids) > 0 OR cardinality(v_image_ids) > 0 THEN
+        UPDATE analysis.audit_logs al
+        SET analysis_request_id = CASE WHEN al.analysis_request_id = ANY(v_req_ids) THEN NULL ELSE al.analysis_request_id END,
+            image_id = CASE WHEN al.image_id = ANY(v_image_ids) THEN NULL ELSE al.image_id END
+        WHERE al.analysis_request_id = ANY(v_req_ids)
+           OR al.image_id = ANY(v_image_ids);
+    END IF;
+
+    IF cardinality(v_image_ids) > 0 THEN
         DELETE FROM analysis.images i
         WHERE i.id = ANY(v_image_ids);
         GET DIAGNOSTICS v_delta = ROW_COUNT;

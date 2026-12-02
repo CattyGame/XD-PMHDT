@@ -49,7 +49,8 @@ public sealed class BillingPrivacyPostgresTests
     public async Task Export_and_erase_query_real_billing_schema_and_retain_ledger()
     {
         var connStr = Environment.GetEnvironmentVariable("AURA_SCRUM370_TEST_CONNECTION_STRING")!;
-        await using var db = NpgsqlDataSource.Create(connStr);
+        var appConnStr = new NpgsqlConnectionStringBuilder(connStr) { Options = "-c role=aura_billing_app" }.ConnectionString;
+        await using var db = NpgsqlDataSource.Create(appConnStr);
 
         var accountA = Guid.NewGuid();
         var tenantA = Guid.NewGuid();
@@ -78,13 +79,30 @@ public sealed class BillingPrivacyPostgresTests
             """))
         await using (var r = await pvCmd.ExecuteReaderAsync())
         {
-            Assert.True(await r.ReadAsync(), "Expected at least one ACTIVE package_price_version in billing schema.");
-            priceVersionId = r.GetGuid(0);
-            packageId = r.GetInt32(1);
-            pkgName = r.GetString(2);
-            priceAmount = r.GetDecimal(3);
-            currency = r.GetString(4);
-            credits = r.GetInt32(5);
+            if (await r.ReadAsync())
+            {
+                priceVersionId = r.GetGuid(0);
+                packageId = r.GetInt32(1);
+                pkgName = r.GetString(2);
+                priceAmount = r.GetDecimal(3);
+                currency = r.GetString(4);
+                credits = r.GetInt32(5);
+            }
+            else
+            {
+                await r.CloseAsync();
+                priceVersionId = Guid.NewGuid();
+                packageId = Math.Abs(BitConverter.ToInt32(accountA.ToByteArray(), 0)) % 900000 + 10000;
+                pkgName = "Privacy Verification Pack";
+                priceAmount = 20000m;
+                currency = "VND";
+                credits = 5;
+                await Sql("""
+                    INSERT INTO billing.package_price_versions
+                        (id, package_id, version_number, display_name, price_amount, currency_code, credits, status, effective_from)
+                    VALUES ($1, $2, 1, $3, $4, $5, $6, 'ACTIVE', now())
+                    """, priceVersionId, packageId, pkgName, priceAmount, currency, credits);
+            }
         }
 
         await Sql("INSERT INTO billing.credit_wallets(id, owner_type, owner_id, environment, balance) VALUES ($1, 'ACCOUNT', $2, 'TEST', $3)",

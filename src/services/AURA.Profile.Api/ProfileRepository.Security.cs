@@ -18,7 +18,7 @@ public partial class ProfileRepository
         await using var connection = await _dataSource.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
             SELECT c.tenant_id, c.status, m.role,
-                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = $2)
+                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = $2)
             FROM profile.clinics c
             LEFT JOIN profile.memberships m ON m.clinic_id = c.clinic_id AND m.account_id = $2 AND m.status = 'ACTIVE'
             WHERE c.clinic_id = $1;
@@ -74,8 +74,8 @@ public partial class ProfileRepository
             WHERE p.patient_id=$1 AND p.status='ACTIVE'
               AND NOT EXISTS (
                   SELECT 1 FROM profile.privacy_tombstones t
-                  WHERE (t.entity_type = 'ACCOUNT' AND t.entity_id = $3)
-                     OR (t.entity_type = 'PATIENT' AND t.entity_id = $1)
+                  WHERE (t.subject_kind = 'ACCOUNT' AND t.subject_id = $3)
+                     OR (t.subject_kind = 'PATIENT' AND t.subject_id = $1)
               )
             """,connection);
         p.Parameters.AddWithValue(patient);
@@ -188,7 +188,7 @@ public partial class ProfileRepository
         bool actorTombstoned;
         const string clinicSql = @"
             SELECT c.tenant_id, c.status, m.role,
-                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = $2)
+                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = $2)
             FROM profile.clinics c
             LEFT JOIN profile.memberships m
               ON m.clinic_id = c.clinic_id
@@ -242,7 +242,7 @@ public partial class ProfileRepository
             SELECT tenant_id, owner_principal_id, linked_account_id
             FROM profile.patients
             WHERE patient_id = $1 AND status = 'ACTIVE'
-              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'PATIENT' AND t.entity_id = $1)
+              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'PATIENT' AND t.subject_id = $1)
             LIMIT 1;";
 
         await using (var patientCmd = new NpgsqlCommand(patientSql, connection))
@@ -293,7 +293,7 @@ public partial class ProfileRepository
               AND da.patient_id = $2
               AND da.status = 'ACTIVE'
               AND (da.analysis_id IS NULL OR da.analysis_id = $3)
-              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = da.doctor_account_id)
+              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = da.doctor_account_id)
             ORDER BY da.assigned_at DESC, da.doctor_account_id ASC;";
 
         var candidates = new List<(Guid AssignmentId, Guid DoctorId, string DisplayName)>();
@@ -512,7 +512,7 @@ public partial class ProfileRepository
         bool actorTombstoned;
         const string clinicMemberSql = @"
             SELECT c.tenant_id, c.status, m.role,
-                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = $2)
+                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = $2)
             FROM profile.clinics c
             LEFT JOIN profile.memberships m
               ON m.clinic_id = c.clinic_id
