@@ -741,8 +741,14 @@ Console.WriteLine("=============================================================
 await AuthorityChecks.RunAsync();
 await W7M601MultiTenantAuditChecks.RunAsync();
 await W7M603PrivacyChecks.RunAsync();
-if(args.Contains("--database"))
+var dbConnection = args.Contains("--database")
+    ? (Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES") ?? throw new InvalidOperationException("AURA_TEST_POSTGRES is required for isolated database checks."))
+    : null;
+if (dbConnection is not null)
 {
-    var connection=Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES") ?? throw new InvalidOperationException("AURA_TEST_POSTGRES is required for isolated database checks.");
-    await DatabaseChecks.RunAsync(connection);
+    await DatabaseChecks.RunAsync(dbConnection);
+}
+if (args.Contains("--benchmark-w7m602"))
+{
+    await W7M602ResolverBenchmark.RunAsync(dbConnection);
 }

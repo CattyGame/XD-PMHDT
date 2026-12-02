@@ -84,6 +84,37 @@ try
         contextJson: $$"""{"accountId":"{{accountId}}","accountStatus":"ACTIVE","roles":["SYSTEM_ADMIN","CLINIC_ADMIN"]}""",
         expectedRoles: new[] { "SYSTEM_ADMIN", "CLINIC_ADMIN" });
 
+    // Service token cache reuses internal token without caching user state
+    var cacheHandler = new StatefulIdentityHandler(accountId);
+    using var cacheHttp = new HttpClient(cacheHandler) { BaseAddress = new Uri("http://identity.test") };
+    var cacheResolver = new UserIdentityResolver(new FakeFactory(cacheHttp), config);
+
+    async Task<UserIdentityResolution> CallCached()
+    {
+        var ctx = new DefaultHttpContext();
+        ctx.Items["CorrelationId"] = "profile-cache-1";
+        ctx.Request.Headers.Authorization = "Bearer user-A";
+        return await cacheResolver.ResolveAsync(ctx.Request, CancellationToken.None);
+    }
+
+    var first = await CallCached();
+    var second = await CallCached();
+    if (!first.Succeeded || !second.Succeeded || cacheHandler.TokenCalls != 1 || cacheHandler.ContextCalls != 2)
+        throw new Exception($"FAIL: expected 1 cached token call and 2 live context calls, got token={cacheHandler.TokenCalls}, ctx={cacheHandler.ContextCalls}");
+
+    cacheHandler.AccountStatus = "DISABLED";
+    var revoked = await CallCached();
+    if (revoked.Succeeded || revoked.StatusCode != 403 || revoked.Code != "ERR_ACCOUNT_DISABLED" || cacheHandler.TokenCalls != 1)
+        throw new Exception("FAIL: disabled account must take effect immediately even when service token is cached");
+
+    cacheHandler.AccountStatus = "ACTIVE";
+    cacheHandler.FailContext403Once = true;
+    var recovered = await CallCached();
+    if (!recovered.Succeeded || cacheHandler.TokenCalls != 2 || cacheHandler.ContextCalls != 5)
+        throw new Exception("FAIL: cached service token 403 must refresh service token once and recover");
+    Console.WriteLine("PASS: Service token cache reuses internal token without caching user status");
+    passed++;
+
     var cancelledHandler = new FakeIdentityHandler(accountId) { Cancel = true };
     using var cancelledHttp = new HttpClient(cancelledHandler) { BaseAddress = new Uri("http://identity.test") };
     var cancelledContext = new DefaultHttpContext();
@@ -101,7 +132,7 @@ try
         Console.WriteLine("PASS: Caller cancellation propagates");
         passed++;
     }
-    Console.WriteLine($"RESULT: {passed}/21 Profile identity checks passed (fake HTTP; not Firebase integration).");
+    Console.WriteLine($"RESULT: {passed}/22 Profile identity checks passed (fake HTTP; not Firebase integration).");
     return 0;
 }
 catch (Exception exception)
@@ -156,4 +187,38 @@ sealed class FakeIdentityHandler(Guid accountId) : HttpMessageHandler
     {
         Content = new StringContent(body, Encoding.UTF8, "application/json")
     };
+}
+
+sealed class StatefulIdentityHandler(Guid accountId) : HttpMessageHandler
+{
+    public int TokenCalls { get; private set; }
+    public int ContextCalls { get; private set; }
+    public string AccountStatus { get; set; } = "ACTIVE";
+    public bool FailContext403Once { get; set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        if (request.RequestUri!.AbsolutePath == "/internal/v1/identity/service-tokens")
+        {
+            TokenCalls++;
+            var body = $"{{\"accessToken\":\"svc-token-{TokenCalls}\",\"tokenType\":\"Bearer\",\"expiresIn\":300}}";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json")
+            });
+        }
+
+        ContextCalls++;
+        if (FailContext403Once)
+        {
+            FailContext403Once = false;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+        }
+
+        var json = $$"""{"accountId":"{{accountId}}","accountStatus":"{{AccountStatus}}","roles":["PATIENT"]}""";
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        });
+    }
 }

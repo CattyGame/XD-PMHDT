@@ -34,20 +34,30 @@ public sealed class BillingPrivacyService(
     IConnectionMultiplexer? redis = null,
     IAuditWriter? audit = null) : IBillingPrivacyService
 {
+    private const int ExportLimit = 500;
+
     public async Task<BillingPrivacyExportResponse> ExportAsync(Guid accountId, Guid requestId, CancellationToken ct)
     {
         if (accountId == Guid.Empty || requestId == Guid.Empty)
             throw new ArgumentException("Valid accountId and requestId are required.");
 
         await using var conn = await dataSource.OpenConnectionAsync(ct);
+        var retentionReasons = new HashSet<string>(StringComparer.Ordinal);
 
         var wallets = new List<object>();
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT wallet_id, environment, available_credits, reserved_credits, updated_at
-                FROM billing.credit_wallets
-                WHERE owner_type = 'PERSONAL' AND owner_id = @accountId
+                SELECT w.id, w.environment, w.balance,
+                       COALESCE((
+                           SELECT SUM(r.units)::integer
+                           FROM billing.credit_reservations r
+                           WHERE r.wallet_id = w.id AND r.state = 'RESERVED'
+                       ), 0) AS reserved_credits,
+                       w.updated_at
+                FROM billing.credit_wallets w
+                WHERE w.owner_type = 'ACCOUNT' AND w.owner_id = @accountId
+                ORDER BY w.environment ASC, w.id ASC
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
             await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -68,24 +78,34 @@ public sealed class BillingPrivacyService(
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT order_id, package_code, amount_minor, currency, status, created_at
+                SELECT id, package_id, package_name_snapshot, price_amount_snapshot,
+                       currency_code_snapshot, credits_snapshot, environment, status, created_at
                 FROM billing.orders
-                WHERE owner_type = 'PERSONAL' AND owner_id = @accountId
-                ORDER BY created_at DESC
-                LIMIT 500
+                WHERE billing_owner_type = 'ACCOUNT' AND billing_owner_id = @accountId
+                ORDER BY created_at DESC, id DESC
+                LIMIT @limitPlusOne
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
+            cmd.Parameters.AddWithValue("limitPlusOne", ExportLimit + 1);
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
             {
+                if (orders.Count == ExportLimit)
+                {
+                    retentionReasons.Add("EXPORT_TRUNCATED");
+                    break;
+                }
                 orders.Add(new
                 {
                     orderId = reader.GetGuid(0),
-                    packageCode = reader.GetString(1),
-                    amountMinor = reader.GetInt64(2),
-                    currency = reader.GetString(3),
-                    status = reader.GetString(4),
-                    createdAt = reader.GetFieldValue<DateTimeOffset>(5)
+                    packageId = reader.GetInt32(1),
+                    packageName = reader.GetString(2),
+                    priceAmount = reader.GetDecimal(3),
+                    currency = reader.GetString(4),
+                    credits = reader.GetInt32(5),
+                    environment = reader.GetString(6),
+                    status = reader.GetString(7),
+                    createdAt = reader.GetFieldValue<DateTimeOffset>(8)
                 });
             }
         }
@@ -94,24 +114,31 @@ public sealed class BillingPrivacyService(
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT l.entry_id, l.wallet_id, l.entry_type, l.delta_credits, l.created_at
+                SELECT l.id, l.wallet_id, l.entry_type, l.amount, l.balance_after, l.created_at
                 FROM billing.credit_ledger_entries l
-                JOIN billing.credit_wallets w ON w.wallet_id = l.wallet_id
-                WHERE w.owner_type = 'PERSONAL' AND w.owner_id = @accountId
-                ORDER BY l.created_at DESC
-                LIMIT 500
+                JOIN billing.credit_wallets w ON w.id = l.wallet_id
+                WHERE w.owner_type = 'ACCOUNT' AND w.owner_id = @accountId
+                ORDER BY l.created_at DESC, l.id DESC
+                LIMIT @limitPlusOne
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
+            cmd.Parameters.AddWithValue("limitPlusOne", ExportLimit + 1);
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
             {
+                if (ledgerEntries.Count == ExportLimit)
+                {
+                    retentionReasons.Add("EXPORT_TRUNCATED");
+                    break;
+                }
                 ledgerEntries.Add(new
                 {
                     entryId = reader.GetGuid(0),
                     walletId = reader.GetGuid(1),
                     entryType = reader.GetString(2),
-                    deltaCredits = reader.GetInt32(3),
-                    createdAt = reader.GetFieldValue<DateTimeOffset>(4)
+                    amount = reader.GetInt32(3),
+                    balanceAfter = reader.GetInt32(4),
+                    createdAt = reader.GetFieldValue<DateTimeOffset>(5)
                 });
             }
         }
@@ -133,7 +160,7 @@ public sealed class BillingPrivacyService(
             accountId,
             wallets.Count + orders.Count + ledgerEntries.Count,
             new { wallets, orders, ledgerEntries },
-            Array.Empty<string>());
+            retentionReasons.OrderBy(x => x, StringComparer.Ordinal).ToArray());
     }
 
     public async Task<BillingPrivacyEraseResponse> EraseAsync(Guid accountId, Guid requestId, CancellationToken ct)
@@ -144,27 +171,46 @@ public sealed class BillingPrivacyService(
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
 
-        // Append-only financial ledger, orders, and payments MUST be retained for accounting reconciliation.
+        // Append-only financial ledger, orders, and reservations MUST be retained for accounting reconciliation.
         bool hasLedgerOrOrders;
         await using (var checkCmd = conn.CreateCommand())
         {
             checkCmd.Transaction = tx;
             checkCmd.CommandText = """
                 SELECT EXISTS (
-                    SELECT 1 FROM billing.orders WHERE owner_type = 'PERSONAL' AND owner_id = @accountId
+                    SELECT 1 FROM billing.orders
+                    WHERE billing_owner_type = 'ACCOUNT' AND billing_owner_id = @accountId
+                    UNION ALL
+                    SELECT 1 FROM billing.credit_reservations
+                    WHERE (billing_owner_type = 'ACCOUNT' AND billing_owner_id = @accountId)
+                       OR actor_account_id = @accountId
                     UNION ALL
                     SELECT 1 FROM billing.credit_ledger_entries l
-                    JOIN billing.credit_wallets w ON w.wallet_id = l.wallet_id
-                    WHERE w.owner_type = 'PERSONAL' AND w.owner_id = @accountId
+                    JOIN billing.credit_wallets w ON w.id = l.wallet_id
+                    WHERE w.owner_type = 'ACCOUNT' AND w.owner_id = @accountId
                 )
                 """;
             checkCmd.Parameters.AddWithValue("accountId", accountId);
             hasLedgerOrOrders = (bool)(await checkCmd.ExecuteScalarAsync(ct) ?? false);
         }
 
-        var retentionReasons = hasLedgerOrOrders
-            ? new[] { "BILLING_LEDGER_RETENTION" }
-            : Array.Empty<string>();
+        bool hasRetainedAudit;
+        await using (var auditCheck = conn.CreateCommand())
+        {
+            auditCheck.Transaction = tx;
+            auditCheck.CommandText = """
+                SELECT EXISTS (
+                    SELECT 1 FROM billing.audit_events
+                    WHERE payload->>'actorAccountId' = @accountText
+                )
+                """;
+            auditCheck.Parameters.AddWithValue("accountText", accountId.ToString("D"));
+            hasRetainedAudit = (bool)(await auditCheck.ExecuteScalarAsync(ct) ?? false);
+        }
+
+        var retentionReasons = new List<string>();
+        if (hasLedgerOrOrders) retentionReasons.Add("BILLING_LEDGER_RETENTION");
+        if (hasRetainedAudit) retentionReasons.Add("AUDIT_LOG_RETENTION");
 
         await using (var tomb = conn.CreateCommand())
         {
@@ -176,7 +222,8 @@ public sealed class BillingPrivacyService(
                 """;
             tomb.Parameters.AddWithValue("accountId", accountId);
             tomb.Parameters.AddWithValue("requestId", requestId);
-            tomb.Parameters.AddWithValue("reason", hasLedgerOrOrders ? "BILLING_LEDGER_RETENTION" : "NONE");
+            tomb.Parameters.AddWithValue("reason",
+                hasLedgerOrOrders ? "BILLING_LEDGER_RETENTION" : (hasRetainedAudit ? "AUDIT_LOG_RETENTION" : "NONE"));
             await tomb.ExecuteNonQueryAsync(ct);
         }
 
@@ -205,7 +252,7 @@ public sealed class BillingPrivacyService(
         return new BillingPrivacyEraseResponse(
             "billing",
             accountId,
-            hasLedgerOrOrders,
+            retentionReasons.Count > 0,
             retentionReasons,
             0,
             0,

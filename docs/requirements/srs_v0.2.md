@@ -4,7 +4,7 @@ Ngày 16/11/2026. Chủ dự án yêu cầu chốt sáu vấn đề chuẩn bị
 
 ## Quyết định chung bắt buộc
 
-- Baseline source: `develop@c299af38cc3289c7934960542a8a303e032199db`, tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`. Đã có M1/M2/M4/M5/M6; PR100 và PR101 đã merge. Không lấy checkout D: đang có nhiều chỉnh sửa làm baseline sạch.
+- Baseline source: `develop@c299af38cc3289c7934960542a8a303e032199db`, tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`. Đã có M1/M2/M4/M5/M6; PR100 và PR101 đã merge. Không lấy checkout D: đang có nhiều chỉnh sửa làm baseline sạch. Ghi chú cập nhật hậu kiểm (`develop@ecb8606` + `feature/W7-M6-05-rtm-verification`): AI ResNet34 sử dụng profile `A384` hiện hành (`HRF224` chỉ còn trong bằng chứng lịch sử trước rollout M4) và NFR-9 áp dụng sửa đổi `XTS-AES 128` tối thiểu (`nfr9_xts128_amendment_20261130.md`).
 - Bản bàn giao môn học: FUNDUS JPEG/PNG, phân tích nghiên cứu V2, doctor review, clinic/campaign/batch, report, Sandbox credit, notification; hoàn thiện Admin/Analytics/Alert/Chat theo backlog này. Mục tiêu là phần mềm có luồng đúng, không phải chứng nhận y khoa.
 - Giữ FR2 gốc để truy vết; phần OCT inference **DEFERRED** trong bản này, input OCT phải bị từ chối rõ. DICOM/FHIR, thanh toán production, grading ICDR nhiều mức, clinical calibration và tối ưu ONNX/FP16/INT8 bắt buộc cũng ngoài release bắt buộc. Không tự ghi các phần này PASS.
 - AI: binary DR không tự thành ICDR; Frangi/ResNet/Grad-CAM/AVR ghi đúng phương pháp và geometry. AVR/CRAE/CRVE không khả dụng phải `null` cùng reason; không đổi thành 0, LOW hoặc pending vô hạn. Không dùng GT/reference trong predict, không sinh duyệt bác sĩ giả. Gate khoa học SCRUM-373 vẫn mở, độc lập với nghiệm thu chức năng V2.

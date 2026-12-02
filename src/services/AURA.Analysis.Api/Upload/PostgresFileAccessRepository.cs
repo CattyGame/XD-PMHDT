@@ -13,12 +13,14 @@ public sealed class PostgresFileAccessRepository(NpgsqlDataSource dataSource) : 
             FROM analysis.images i
             JOIN analysis.analysis_requests r ON r.tenant_id=i.tenant_id AND r.id=i.analysis_request_id
             WHERE i.id=$1 AND i.file_id=$2
+              AND NOT EXISTS (SELECT 1 FROM analysis.privacy_tombstones pt WHERE pt.account_id = r.owner_id AND r.clinic_context_id IS NULL)
             UNION ALL
             SELECT i.id,a.file_id,i.tenant_id,r.patient_id,r.owner_id,1 AS file_kind,a.object_key,a.sha256,a.mime_type
             FROM analysis.annotation_refs a
             JOIN analysis.images i ON i.tenant_id=a.tenant_id AND i.id=a.image_id
             JOIN analysis.analysis_requests r ON r.tenant_id=i.tenant_id AND r.id=i.analysis_request_id
             WHERE i.id=$1 AND a.file_id=$2
+              AND NOT EXISTS (SELECT 1 FROM analysis.privacy_tombstones pt WHERE pt.account_id = r.owner_id AND r.clinic_context_id IS NULL)
             LIMIT 2;
             """);
         command.Parameters.AddWithValue(analysisId);
