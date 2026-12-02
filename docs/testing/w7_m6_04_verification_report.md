@@ -8,6 +8,11 @@
 - **Baseline `develop`**: `c3d32ee` (`Merge pull request #118` sau baseline `c299af38cc3289c7934960542a8a303e032199db` / tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`, PR #100/#101 đã merge)
 - **Phạm vi**: Kế hoạch môn học (`not clinical/production acceptance`); `Scope V2: FUNDUS + Sandbox + explicit unavailable`; `SCRUM-373` giữ `OPEN` (`autoCloseAllowed: false`); `OCT` giữ `DEFERRED`.
 
+> **Cập nhật đối soát 02/12/2026 (`develop@2b16db3`, tách `COMPONENT / MOCK` vs `CI_VERIFIED` vs `LIVE_PENDING`)**:
+> - Các số liệu bảng Mục 2 bên dưới thuộc snapshot lịch sử `32988b5` (`43` SQL migrations khi đó; `Invoke-W7M604Regression.ps1` và `.github/workflows/ci.yml` đã gỡ hoàn toàn `AURA_AI_ENGINE=mock` từ `0098480` và chạy `frangi` thật qua `Test-AuraRealAiSmoke.ps1`, đạt `CI_VERIFIED` ở GH Actions `AURA CI` Run [`46832319173`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319173)).
+> - Suite `w7-m6-04-four-role-regression.mock.e2e.ts` là bằng chứng **`COMPONENT / MOCK`** (`SYNTHETIC FIXTURE` trên `dist/`), không thay thế live full-cluster.
+> - Hạng mục **`LIVE_PENDING` (`S7-CLUSTER-E2E-GAP`, P1 OPEN)**: chưa có một candidate manifest đủ 9+1 image digests chạy live Web/Firebase/Gateway/API/PG/RabbitMQ/AI/private storage cùng lúc (xem [`w7_m6_04_defect_log.md`](w7_m6_04_defect_log.md)).
+
 ---
 
 ## 1. Thành phần Bổ sung cho `TC-W7-M6-04`

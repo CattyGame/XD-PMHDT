@@ -13,7 +13,9 @@ internal static class W7M602ResolverBenchmark
 
     public static async Task RunAsync(string? connectionString)
     {
-        Console.WriteLine("\n--- [W7-M6-02] Profile Identity & Security Resolver Warm Benchmark ---");
+        Console.WriteLine("\n--- [W7-M6-02] Profile Identity & Security Resolver Microbenchmark ---");
+        Console.WriteLine("NOTE: HTTP checks below use in-process FastIdentityHandler (excludes real network/Identity latency).");
+        Console.WriteLine("NOTE: Live loaded SLO remains KNOWN_LIMITATION / DEFERRED_REMEASUREMENT (see docs/testing/m1_sprint7_acceptance_20261202.md).");
         await RunHttpIdentityBenchmarkAsync();
 
         if (!string.IsNullOrWhiteSpace(connectionString))
