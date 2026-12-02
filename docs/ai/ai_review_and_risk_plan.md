@@ -6,7 +6,7 @@
 > **Người duyệt đề xuất**: M1 và M3
 > **Phiên bản tài liệu**: 1.2.0
 > **Ngày cập nhật**: 2026-10-09
-> **Trạng thái**: Đã rà soát mã nguồn và kiểm thử cục bộ; chưa nghiệm thu tích hợp hoặc hiệu quả lâm sàng.
+> **Trạng thái**: **Báo cáo lịch sử (09/10/2026 — Sprint 1/2).** Mô tả `mock-v0.1` dưới đây phản ánh mốc khởi tạo giao tiếp trước Sprint 3; runtime hiện hành đã gỡ bỏ hoàn toàn `AURA_AI_ENGINE=mock` (`503 SERVICE_NOT_READY`) và vận hành Frangi v0.2, RRWNet RITE & ResNet34 APTOS A (`docs/ai/resnet34_a_only.md`).
 
 ## 1. Mục tiêu
 
