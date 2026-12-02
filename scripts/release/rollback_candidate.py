@@ -67,7 +67,7 @@ def execute(args,run=subprocess.run,clock=time.monotonic,probe=authenticated_pro
         if remaining<=0 and limit is None:raise TimeoutError('Rollback exceeded300seconds')
         result=run(cmd,check=True,capture_output=True,text=True,timeout=limit or max(1,min(remaining,120)))
         return result.stdout
-    def inspect(cid):return json.loads(command(['docker','inspect',cid]))[0]
+    def inspect(cid,limit=None):return json.loads(command(['docker','inspect',cid],limit))[0]
     def ownership(row):
         labels=row['Config']['Labels']
         if labels.get('aura.fixture')!=args.fixture_label or labels.get('com.docker.compose.project')!=args.project:
@@ -82,6 +82,8 @@ def execute(args,run=subprocess.run,clock=time.monotonic,probe=authenticated_pro
         report['plan']=plan(args.current,args.target)
         config=json.loads(command(base+['config','--format','json']))
         if set(config['services'])!=set(ccm.REQUIRED_IMAGES+rc.INFRASTRUCTURE):raise ValueError('Unsupported fixture component inventory')
+        if config['services']['billing-api'].get('environment',{}).get('Billing__Environment')!='TEST':
+            raise ValueError('Only TEST billing allowed')
         parsed=urllib.parse.urlsplit(args.url)
         if parsed.scheme not in ('http','https') or parsed.hostname not in ('127.0.0.1','localhost') or parsed.username or parsed.password or parsed.path not in ('','/') or parsed.query or parsed.fragment:
             raise ValueError('Only the owned loopback Gateway is allowed')
@@ -141,7 +143,7 @@ def execute(args,run=subprocess.run,clock=time.monotonic,probe=authenticated_pro
             except Exception:
                 try:
                     deploy(current_override,limit=180)
-                    restored=[inspect(cid) for cid in command(base+['ps','-q'],limit=30).split()]
+                    restored=[inspect(cid,limit=30) for cid in command(base+['ps','-q'],limit=30).split()]
                     report['currentImagesRestored']=bool(restored) and {ownership(r) for r in restored}==set(config['services']) and all(r['Image']==report['plan']['currentImages'].get(ownership(r)) and r['State']['Running'] for r in restored)
                 except Exception:report['restoreCurrentFailed']=True
                 raise

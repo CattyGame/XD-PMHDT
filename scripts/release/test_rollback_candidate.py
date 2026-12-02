@@ -16,6 +16,7 @@ import test_release_candidate as fixtures
 
 class RollbackTests(unittest.TestCase):
     def setUp(self):
+        self.billing_mode='TEST'
         self.fixture=fixtures.CandidateTests();self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
         f=self.fixture;self.root=f.root
         self.current=self.root/'current.zip';self.target=self.root/'target.zip'
@@ -42,7 +43,7 @@ class RollbackTests(unittest.TestCase):
         elif cmd[:3]==['docker','image','inspect']:data=json.dumps([{'Id':cmd[3],'Config':{'Labels':{
             'org.opencontainers.image.revision':self.image_source,'org.aura.source-tree':'e'*40}}}])
         elif 'config' in cmd:
-            data=json.dumps({'services':{n:{'environment':{'POSTGRES_USER':'unit','POSTGRES_DB':'aura_dev'},'ports':[{'target':8080,'published':'1234','host_ip':'127.0.0.1'}]} for n in names}})
+            data=json.dumps({'services':{n:{'environment':{'POSTGRES_USER':'unit','POSTGRES_DB':'aura_dev','Billing__Environment':self.billing_mode},'ports':[{'target':8080,'published':'1234','host_ip':'127.0.0.1'}]} for n in names}})
         elif 'ps' in cmd:data='\n'.join(names)
         elif cmd[:2]==['docker','exec']:
             data=json.dumps({'active':self.active,'schema':'a'*32,'protected':{'unit-table':'changed' if self.changed else 'original'}})
@@ -121,6 +122,14 @@ class RollbackTests(unittest.TestCase):
             return result
         result=rb.execute(self.args,run=run,clock=lambda:ticks[0],probe=self.probe)
         self.assertEqual('FAIL',result['status']);self.assertGreaterEqual(result['elapsedSeconds'],300)
+        self.assertTrue(result['currentImagesRestored'])
+        self.assertEqual('sha256:'+'c'*64,self.deployed)
+
+    def test_live_billing_profile_is_denied_before_rollback_mutation(self):
+        self.billing_mode='LIVE'
+        result=rb.execute(self.args,run=self.run_command,probe=self.probe)
+        self.assertEqual('FAIL',result['status']);self.assertFalse(result['applicationMutationStarted'])
+        self.assertFalse(any('stop' in cmd or 'up' in cmd for cmd in self.calls))
 
 
 if __name__=='__main__':unittest.main()

@@ -44,6 +44,23 @@ class SmokeTests(unittest.TestCase):
         self.config['services']['api-gateway']['environment']={'ASPNETCORE_URLS':'https://+:8080'}
         self.assertEqual('https://127.0.0.1:5199',smoke.loopback_endpoint(self.config,'127.0.0.1:5199'))
 
+    def test_web_deep_link_probe_keeps_tls_and_checks_html(self):
+        config=copy.deepcopy(self.config)
+        config['services']['api-gateway']['environment']={'ASPNETCORE_URLS':'https://+:8080'}
+        calls=[]
+        class Response:
+            status=200
+            body=b'<!doctype html><html></html>'
+            def read(self):return self.body
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+        class Transport:
+            def open(self,url,**kwargs):calls.append(url);return Response()
+        self.assertEqual(200,smoke.probe_web_deep_link(config,'127.0.0.1:5199',Transport()))
+        self.assertEqual(['https://127.0.0.1:5199/login'],calls)
+        Response.body=b'not a web application'
+        with self.assertRaises(smoke.SmokeError):smoke.probe_web_deep_link(config,'127.0.0.1:5199',Transport())
+
     def test_wrong_identity_health_or_mock_cannot_mutate_fixture(self):
         for kind in ['image', 'owner', 'stopped', 'unhealthy', 'source', 'live', 'mock']:
             rows = copy.deepcopy(self.rows);config = copy.deepcopy(self.config)

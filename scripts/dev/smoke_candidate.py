@@ -115,6 +115,13 @@ def expect_unauthenticated(url, opener):
     raise SmokeError('Anonymous content exposed')
 
 
+def probe_web_deep_link(config,address,opener):
+    with opener.open(loopback_endpoint(config,address)+'/login',timeout=30) as response:
+        if response.status!=200 or b'<html' not in response.read().lower():
+            raise SmokeError('Web deep-link failed')
+    return 200
+
+
 def execute(args):
     if args.output.exists():
         raise FileExistsError('Preserve previous evidence')
@@ -200,9 +207,7 @@ def execute(args):
         report['savedSample'] = real_result(aid); report['savedPdfSha256'] = pdf(aid)
         report['anonymousResultStatus'] = expect_denied('/api/v1/analyses/' + aid)
         report['anonymousPdfStatus'] = 401
-        with opener.open('http://' + dc('port', 'aura-web', '8080') + '/login', timeout=30) as response:
-            if response.status != 200 or b'<html' not in response.read().lower(): raise SmokeError('Web deep-link failed')
-        report['webDeepLinkStatus'] = 200
+        report['webDeepLinkStatus'] = probe_web_deep_link(config,dc('port','aura-web','8080'),opener)
         report['stage'] = 'invalid-image'
         before = counts(); invalid = b'\xff\xd8invalid-smoke-image'; batch, item = declare(invalid, 'invalid.jpg')
         try: report['invalidImageReceipt'] = validate_rejection(upload(batch, item, invalid, 'invalid.jpg'))
