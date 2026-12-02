@@ -238,7 +238,7 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
             SET status = @status,
                 retention_reasons = @reasons::jsonb,
                 export_bundle = @bundle::jsonb,
-                export_expires_at = CASE WHEN @bundle IS NOT NULL THEN now() + interval '7 days' ELSE NULL END,
+                export_expires_at = CASE WHEN @bundle::text IS NOT NULL THEN now() + interval '7 days' ELSE NULL END,
                 lease_id = NULL,
                 lease_until = NULL,
                 updated_at = now(),

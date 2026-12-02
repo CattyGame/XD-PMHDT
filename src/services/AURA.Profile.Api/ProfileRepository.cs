@@ -32,8 +32,9 @@ public partial class ProfileRepository
             SELECT p.account_id, p.display_name, p.phone, p.personal_tenant_id, p.profile_version,
                    pt.patient_id, p.email
             FROM profile.profiles p
-            LEFT JOIN profile.patients pt ON pt.linked_account_id = p.account_id
+            LEFT JOIN profile.patients pt ON pt.linked_account_id = p.account_id AND pt.status = 'ACTIVE'
             WHERE p.account_id = $1
+              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = $1)
             LIMIT 1;";
 
         await using var cmd = new NpgsqlCommand(sql, connection);
@@ -59,6 +60,14 @@ public partial class ProfileRepository
     public async Task<UserProfileResponse> ProvisionProfileAsync(
         Guid accountId, string displayName, string? email = null, CancellationToken cancellationToken = default)
     {
+        await using (var checkConn = await _dataSource.OpenConnectionAsync(cancellationToken))
+        {
+            if (await IsAccountTombstonedAsync(checkConn, null, accountId, cancellationToken))
+            {
+                throw new PrivacyTombstonedException(accountId);
+            }
+        }
+
         var existing = await GetProfileByAccountIdAsync(accountId, cancellationToken);
         if (existing != null && existing.PersonalTenantId.HasValue && existing.PatientId.HasValue)
         {

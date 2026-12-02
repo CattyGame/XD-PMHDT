@@ -92,7 +92,7 @@ public sealed class BillingPrivacyPostgresTests
             {
                 await r.CloseAsync();
                 priceVersionId = Guid.NewGuid();
-                packageId = Math.Abs(BitConverter.ToInt32(accountA.ToByteArray(), 0)) % 900000 + 10000;
+                packageId = (int)(BitConverter.ToUInt32(accountA.ToByteArray(), 0) % 900000U) + 10000;
                 pkgName = "Privacy Verification Pack";
                 priceAmount = 20000m;
                 currency = "VND";
