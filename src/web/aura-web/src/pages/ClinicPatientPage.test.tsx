@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ClinicPatientPage from './ClinicPatientPage'
 import { BackendSessionContext } from '../auth/backendSession'
@@ -53,8 +53,7 @@ describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
     vi.restoreAllMocks()
   })
 
-  const renderPage = (context: BackendContext = doctorContext) =>
-    render(
+  const page = (context: BackendContext) => (
       <MemoryRouter>
         <BackendSessionContext.Provider
           value={{
@@ -65,8 +64,44 @@ describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
         >
           <ClinicPatientPage />
         </BackendSessionContext.Provider>
-      </MemoryRouter>,
-    )
+      </MemoryRouter>
+  )
+  const renderPage = (context: BackendContext = doctorContext) => render(page(context))
+
+  it('keeps the registration draft through a same-scope clinic refresh and clears it on clinic change', async () => {
+    const clinics = [
+      { clinicId: clinicAlphaId, clinicName: 'Alpha', role: 'CLINIC_ADMIN', status: 'ACTIVE' },
+      { clinicId: clinicBetaId, clinicName: 'Beta', role: 'CLINIC_ADMIN', status: 'ACTIVE' },
+    ]
+    let resolveInitial!: (response: Response) => void
+    let resolveRefresh!: (response: Response) => void
+    const initial = new Promise<Response>(resolve => { resolveInitial = resolve })
+    const refresh = new Promise<Response>(resolve => { resolveRefresh = resolve })
+    let clinicReads = 0
+    fetchMock.mockImplementation(async url => {
+      const path = String(url).split('?')[0]
+      if (path === '/api/v1/clinics') return ++clinicReads === 1 ? initial : refresh
+      const clinicId = path.includes(clinicBetaId) ? clinicBetaId : clinicAlphaId
+      return json({ clinicId, totalCount: 0, items: [] })
+    })
+    const context: BackendContext = { ...doctorContext, roles: ['PATIENT'] }
+    const view = renderPage(context)
+    const registrationButton = () => screen.getByRole('button', { name: '+ Đăng ký Bệnh nhân mới' })
+    expect(screen.queryByRole('button', { name: '+ Đăng ký Bệnh nhân mới' })).toBeNull()
+    await act(async () => resolveInitial(json({ items: clinics })))
+    fireEvent.click(registrationButton())
+    fireEvent.change(screen.getByLabelText('Họ và tên bệnh nhân (*):'), { target: { value: 'Hồ sơ thử Alpha' } })
+
+    view.rerender(page({ ...context }))
+    await act(async () => resolveRefresh(json({ items: [...clinics].reverse() })))
+    expect(screen.getByLabelText('Phòng khám:')).toHaveProperty('value', clinicAlphaId)
+    expect(screen.getByLabelText('Họ và tên bệnh nhân (*):')).toHaveProperty('value', 'Hồ sơ thử Alpha')
+
+    fireEvent.change(screen.getByLabelText('Phòng khám:'), { target: { value: clinicBetaId } })
+    expect(screen.queryByLabelText('Họ và tên bệnh nhân (*):')).toBeNull()
+    fireEvent.click(registrationButton())
+    expect(screen.getByLabelText('Họ và tên bệnh nhân (*):')).toHaveProperty('value', '')
+  })
 
   it('AC2: Bác sĩ chỉ nhìn thấy danh sách bệnh nhân thuộc phòng khám của mình, tuyệt đối không thấy bệnh nhân của clinic khác', async () => {
     fetchMock.mockImplementation(async (url) => {

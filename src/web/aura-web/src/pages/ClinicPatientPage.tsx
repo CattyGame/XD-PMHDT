@@ -37,8 +37,14 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   const [error, setError] = useState<string>('')
   const [successMsg, setSuccessMsg] = useState<string>('')
   const [reloadTrigger, setReloadTrigger] = useState(0)
+  const [registrationClinicId, setRegistrationClinicId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [formData, setFormData] = useState<RegisterClinicPatientInput>(emptyRegistration)
   const scope = useRef(new AbortController())
   const detailRequest = useRef<AbortController | null>(null)
+  const currentClinic = clinics.find((c) => c.clinicId === selectedClinicId)
+  const canRegister = currentClinic?.role === 'CLINIC_ADMIN' || currentClinic?.role === 'STAFF'
+  const registrationOpen = canRegister && registrationClinicId === selectedClinicId
 
   useEffect(() => { setUploadDraft?.(null) }, [setUploadDraft])
 
@@ -48,18 +54,16 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     setPatients([])
     setTotalCount(0)
     setSelectedPatient(null)
-    setShowRegisterModal(false)
-    setFormData(emptyRegistration)
     setError('')
     setSuccessMsg('')
     setSaving(false)
     return () => controller.abort()
   }, [context, selectedClinicId])
 
-  // Modal register patient state
-  const [showRegisterModal, setShowRegisterModal] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [formData, setFormData] = useState<RegisterClinicPatientInput>(emptyRegistration)
+  useEffect(() => {
+    setRegistrationClinicId(null)
+    setFormData(emptyRegistration)
+  }, [selectedClinicId, canRegister])
 
   // 1. Load actor's clinics
   useEffect(() => {
@@ -68,9 +72,9 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       .then((items) => {
         if (controller.signal.aborted) return
         setClinics(items)
-        if (items.length > 0) {
-          setSelectedClinicId(items[0].clinicId)
-        }
+        setSelectedClinicId(previous => items.some(clinic => clinic.clinicId === previous)
+          ? previous
+          : items[0]?.clinicId ?? '')
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -142,7 +146,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   // 4. Register new Patient
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.fullName.trim() || !selectedClinicId) return
+    if (!registrationOpen || !formData.fullName.trim() || saving) return
     setSaving(true)
     setError('')
     setSuccessMsg('')
@@ -161,7 +165,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       if (signal.aborted) return
 
       setSuccessMsg(`Đã tiếp nhận hồ sơ bệnh nhân "${newPatient.fullName}" thành công!`)
-      setShowRegisterModal(false)
+      setRegistrationClinicId(null)
       setFormData(emptyRegistration)
       setReloadTrigger((v) => v + 1)
       setSelectedPatient(newPatient)
@@ -176,9 +180,6 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       if (!signal.aborted) setSaving(false)
     }
   }
-
-  const currentClinic = clinics.find((c) => c.clinicId === selectedClinicId)
-  const canRegister = currentClinic?.role === 'CLINIC_ADMIN' || currentClinic?.role === 'STAFF'
 
   return (
     <div className="clinic-patient-page">
@@ -230,7 +231,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
             type="button"
             className="btn-primary"
             onClick={() => {
-              setShowRegisterModal(true)
+              setRegistrationClinicId(selectedClinicId)
               setError('')
               setSuccessMsg('')
             }}
@@ -395,7 +396,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       )}
 
       {/* Modal đăng ký bệnh nhân mới */}
-      {showRegisterModal && (
+      {registrationOpen && (
         <div className="patient-modal-overlay">
           <div className="patient-modal">
             <h2>Tiếp Nhận Bệnh Nhân Phòng Khám Mới</h2>
@@ -522,7 +523,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setShowRegisterModal(false)}
+                  onClick={() => setRegistrationClinicId(null)}
                   disabled={saving}
                 >
                   Hủy bỏ
