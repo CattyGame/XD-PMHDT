@@ -103,7 +103,8 @@ public sealed class W7M601MultiTenantAuditHttpTests
                 Assert.Equal(HttpStatusCode.Forbidden, deniedCampaigns.StatusCode);
             }
 
-            // 4. Reports & Research Export: positive before negative
+            // 4. Reports & Research Export (including report bytes): positive before negative
+            string exportReportId;
             using (var okExport = await rig.SendAsync(HttpMethod.Post,
                 "/api/v1/research/exports",
                 c.AdminToken,
@@ -111,10 +112,27 @@ public sealed class W7M601MultiTenantAuditHttpTests
                 idempotencyKey: $"export-{i}-{Guid.NewGuid():N}"))
             {
                 Assert.Equal(HttpStatusCode.Accepted, okExport.StatusCode);
+                var payload = await okExport.Content.ReadFromJsonAsync<JsonElement>();
+                exportReportId = payload.GetProperty("reportId").GetString()!;
+            }
+
+            using (var okReportBytes = await rig.SendAsync(HttpMethod.Get,
+                $"/api/v1/reports/{exportReportId}/content?clinicContextId={c.ClinicId:D}",
+                c.AdminToken))
+            {
+                Assert.Equal(HttpStatusCode.OK, okReportBytes.StatusCode);
+                var csv = await okReportBytes.Content.ReadAsStringAsync();
+                Assert.Contains("caseCode", csv);
+                Assert.DoesNotContain(c.PatientId.ToString("D"), csv);
             }
 
             foreach (var deniedToken in new[] { other.AdminToken, rig.SystemAdminToken })
             {
+                using var deniedReportBytes = await rig.SendAsync(HttpMethod.Get,
+                    $"/api/v1/reports/{exportReportId}/content?clinicContextId={c.ClinicId:D}",
+                    deniedToken);
+                Assert.Equal(HttpStatusCode.Forbidden, deniedReportBytes.StatusCode);
+
                 using var deniedExport = await rig.SendAsync(HttpMethod.Post,
                     "/api/v1/research/exports",
                     deniedToken,

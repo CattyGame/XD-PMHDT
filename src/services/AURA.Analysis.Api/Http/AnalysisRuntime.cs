@@ -87,6 +87,7 @@ public static class AnalysisRuntime
         services.AddTransient<IExportRepository,PostgresExportRepository>();
         services.AddTransient<ExportService>();
         services.AddTransient<AURA.Analysis.Api.Privacy.IAnalysisPrivacyService, AURA.Analysis.Api.Privacy.AnalysisPrivacyService>();
+        services.AddHostedService<AURA.Analysis.Api.Privacy.AnalysisPrivacyDrainWorker>();
         services.AddTransient<IAiConfigCommandJournal, PostgresAiConfigCommandJournal>();
         services.TryAddTransient<AiConfigService>();
         services.AddHostedService<AiConfigReconciliationWorker>();

@@ -24,10 +24,17 @@ public sealed record AnalysisPrivacyEraseResponse(
     int InvalidatedCaches,
     bool TombstoneRecorded);
 
+public sealed record AnalysisPrivacyReconcileResult(
+    int DeletedBlobs,
+    int PendingBlobs,
+    int InvalidatedCaches,
+    int PendingCaches);
+
 public interface IAnalysisPrivacyService
 {
     Task<AnalysisPrivacyExportResponse> ExportAsync(Guid accountId, Guid requestId, CancellationToken ct);
     Task<AnalysisPrivacyEraseResponse> EraseAsync(Guid accountId, Guid requestId, CancellationToken ct);
+    Task<AnalysisPrivacyReconcileResult> ReconcilePendingAsync(CancellationToken ct = default);
 }
 
 public sealed class AnalysisPrivacyService(
@@ -247,55 +254,8 @@ public sealed class AnalysisPrivacyService(
         // Commit tombstone + deletion outbox + DB purge BEFORE deleting physical blobs so active metadata never points at missing bytes.
         await tx.CommitAsync(ct);
 
-        var pendingBlobs = new List<(Guid Id, string Container, string ObjectKey)>();
-        await using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = """
-                SELECT id, container, object_key
-                FROM analysis.privacy_blob_deletions
-                WHERE request_id = @requestId AND deleted_at IS NULL
-                ORDER BY created_at ASC, id ASC
-                """;
-            cmd.Parameters.AddWithValue("requestId", requestId);
-            await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
-            {
-                pendingBlobs.Add((reader.GetGuid(0), reader.GetString(1), reader.GetString(2)));
-            }
-        }
-
-        var deletedBlobs = 0;
-        foreach (var (blobId, container, key) in pendingBlobs)
-        {
-            try
-            {
-                await storage.DeleteAsync(container, key, ct);
-                await using var mark = conn.CreateCommand();
-                mark.CommandText = """
-                    UPDATE analysis.privacy_blob_deletions
-                    SET deleted_at = now(), attempts = attempts + 1, last_error = NULL
-                    WHERE id = @id
-                    """;
-                mark.Parameters.AddWithValue("id", blobId);
-                await mark.ExecuteNonQueryAsync(ct);
-                deletedBlobs++;
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-            {
-                await using var fail = conn.CreateCommand();
-                fail.CommandText = """
-                    UPDATE analysis.privacy_blob_deletions
-                    SET attempts = attempts + 1, last_error = @err
-                    WHERE id = @id
-                    """;
-                fail.Parameters.AddWithValue("id", blobId);
-                fail.Parameters.AddWithValue("err", ex.GetType().Name);
-                await fail.ExecuteNonQueryAsync(CancellationToken.None);
-                throw;
-            }
-        }
-
-        var invalidatedCaches = 0;
+        var (deletedBlobs, _) = await DrainBlobDeletionsAsync(conn, requestId, throwOnFailure: true, ct);
+        var (invalidatedCaches, _) = await DrainCacheInvalidationsAsync(conn, requestId, ct);
         if (redis is not null && batchIds.Count > 0)
         {
             var db = redis.GetDatabase();
@@ -319,5 +279,177 @@ public sealed class AnalysisPrivacyService(
             deletedBlobs,
             invalidatedCaches,
             true);
+    }
+
+    public async Task<AnalysisPrivacyReconcileResult> ReconcilePendingAsync(CancellationToken ct = default)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        var (deletedBlobs, pendingBlobs) = await DrainBlobDeletionsAsync(conn, requestId: null, throwOnFailure: false, ct);
+        var (invalidatedCaches, pendingCaches) = await DrainCacheInvalidationsAsync(conn, requestId: null, ct);
+        return new AnalysisPrivacyReconcileResult(deletedBlobs, pendingBlobs, invalidatedCaches, pendingCaches);
+    }
+
+    private async Task<(int Deleted, int Pending)> DrainBlobDeletionsAsync(
+        NpgsqlConnection conn,
+        Guid? requestId,
+        bool throwOnFailure,
+        CancellationToken ct)
+    {
+        var pendingBlobs = new List<(Guid Id, string Container, string ObjectKey)>();
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT id, container, object_key
+                FROM analysis.privacy_blob_deletions
+                WHERE deleted_at IS NULL
+                  AND (@requestId IS NULL OR request_id = @requestId)
+                ORDER BY created_at ASC, id ASC
+                """;
+            cmd.Parameters.Add("requestId", NpgsqlTypes.NpgsqlDbType.Uuid).Value = (object?)requestId ?? DBNull.Value;
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                pendingBlobs.Add((reader.GetGuid(0), reader.GetString(1), reader.GetString(2)));
+            }
+        }
+
+        var deleted = 0;
+        var remaining = 0;
+        foreach (var (blobId, container, key) in pendingBlobs)
+        {
+            try
+            {
+                await storage.DeleteAsync(container, key, ct);
+                await using var mark = conn.CreateCommand();
+                mark.CommandText = """
+                    UPDATE analysis.privacy_blob_deletions
+                    SET deleted_at = now(), attempts = attempts + 1, last_error = NULL
+                    WHERE id = @id
+                    """;
+                mark.Parameters.AddWithValue("id", blobId);
+                await mark.ExecuteNonQueryAsync(ct);
+                deleted++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                await using var fail = conn.CreateCommand();
+                fail.CommandText = """
+                    UPDATE analysis.privacy_blob_deletions
+                    SET attempts = attempts + 1, last_error = @err
+                    WHERE id = @id
+                    """;
+                fail.Parameters.AddWithValue("id", blobId);
+                fail.Parameters.AddWithValue("err", ex.GetType().Name);
+                await fail.ExecuteNonQueryAsync(CancellationToken.None);
+                remaining++;
+                if (throwOnFailure)
+                    throw;
+            }
+        }
+
+        return (deleted, remaining);
+    }
+
+    private async Task<(int Invalidated, int Pending)> DrainCacheInvalidationsAsync(
+        NpgsqlConnection conn,
+        Guid? requestId,
+        CancellationToken ct)
+    {
+        var pendingCaches = new List<(Guid RequestId, Guid BatchId)>();
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT request_id, batch_id
+                FROM analysis.privacy_cache_invalidations
+                WHERE invalidated_at IS NULL
+                  AND (@requestId IS NULL OR request_id = @requestId)
+                ORDER BY created_at ASC, request_id ASC, batch_id ASC
+                """;
+            cmd.Parameters.Add("requestId", NpgsqlTypes.NpgsqlDbType.Uuid).Value = (object?)requestId ?? DBNull.Value;
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                pendingCaches.Add((reader.GetGuid(0), reader.GetGuid(1)));
+            }
+        }
+
+        if (pendingCaches.Count == 0)
+            return (0, 0);
+
+        if (redis is null)
+            return (0, pendingCaches.Count);
+
+        var db = redis.GetDatabase();
+        var invalidated = 0;
+        var remaining = 0;
+        foreach (var (reqId, batchId) in pendingCaches)
+        {
+            try
+            {
+                if (await db.KeyDeleteAsync($"analysis:batch:{batchId:D}"))
+                    invalidated++;
+
+                await using var mark = conn.CreateCommand();
+                mark.CommandText = """
+                    UPDATE analysis.privacy_cache_invalidations
+                    SET invalidated_at = now(), attempts = attempts + 1, last_error = NULL
+                    WHERE request_id = @requestId AND batch_id = @batchId
+                    """;
+                mark.Parameters.AddWithValue("requestId", reqId);
+                mark.Parameters.AddWithValue("batchId", batchId);
+                await mark.ExecuteNonQueryAsync(ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                await using var fail = conn.CreateCommand();
+                fail.CommandText = """
+                    UPDATE analysis.privacy_cache_invalidations
+                    SET attempts = attempts + 1, last_error = @err
+                    WHERE request_id = @requestId AND batch_id = @batchId
+                    """;
+                fail.Parameters.AddWithValue("requestId", reqId);
+                fail.Parameters.AddWithValue("batchId", batchId);
+                fail.Parameters.AddWithValue("err", ex.GetType().Name);
+                await fail.ExecuteNonQueryAsync(CancellationToken.None);
+                remaining++;
+            }
+        }
+
+        return (invalidated, remaining);
+    }
+}
+
+public sealed class AnalysisPrivacyDrainWorker(
+    IServiceScopeFactory scopeFactory,
+    ILogger<AnalysisPrivacyDrainWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                var privacy = scope.ServiceProvider.GetRequiredService<IAnalysisPrivacyService>();
+                var result = await privacy.ReconcilePendingAsync(stoppingToken);
+                if (result.PendingBlobs == 0 && result.PendingCaches == 0)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
+                }
+                else
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning("AnalysisPrivacyDrainWorker iteration failed: {ErrorType}", ex.GetType().Name);
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            }
+        }
     }
 }

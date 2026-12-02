@@ -192,6 +192,12 @@ jobs:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: ./scripts/backup/Test-BackupRecovery.ps1 -Container $env:POSTGRES_CONTAINER -User aura_dev
 
+      - name: Privacy restore tombstone journal and owner physical cleanup
+        shell: pwsh
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: ./scripts/backup/Test-PrivacyRestoreReconcile.ps1 -Container $env:POSTGRES_CONTAINER -User aura_dev -PostgresPort 55432 -ConfigureTestRoleLogins
+
       - name: Custom-password Redis health and actual restart
         shell: pwsh
         run: ./scripts/dev/Test-RedisRuntime.ps1

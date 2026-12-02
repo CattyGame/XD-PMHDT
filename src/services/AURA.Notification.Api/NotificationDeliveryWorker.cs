@@ -9,7 +9,8 @@ public sealed class NotificationDeliveryWorker(
     IFcmClient fcm,
     PushTemplates templates,
     IConfiguration configuration,
-    ILogger<NotificationDeliveryWorker> logger) : BackgroundService
+    ILogger<NotificationDeliveryWorker> logger,
+    NotificationInboxRepository? inbox = null) : BackgroundService
 {
     private readonly string _projectId = configuration["Firebase:ProjectId"] ?? "aura-dev-97716";
 
@@ -63,6 +64,11 @@ public sealed class NotificationDeliveryWorker(
 
             var template = await templates.ForEventAsync(job.Type, timeout.Token);
             if (template is { Enabled: false }) { await FailAsync("TEMPLATE_DISABLED", false); return; }
+            if (inbox is not null && await inbox.IsTombstonedAsync(job.AccountId, timeout.Token))
+            {
+                await FailAsync("ACCOUNT_ERASED", false);
+                return;
+            }
             var (title, body) = PushTemplates.Render(template);
             var uid = await accounts.ResolveFirebaseUidAsync(job.AccountId, timeout.Token);
             if (string.IsNullOrWhiteSpace(uid)) { await FailAsync("ACCOUNT_INACTIVE", false); return; }

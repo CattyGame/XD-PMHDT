@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using AURA.Notification.Api;
 using FirebaseAdmin;
 using FirebaseAdmin.Auth;
@@ -9,6 +10,11 @@ using AURA.Common.Audit;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (args.Contains("--privacy-reconcile", StringComparer.Ordinal))
+{
+    return await RunNotificationPrivacyReconcileAsync(builder.Configuration, args);
+}
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
@@ -93,6 +99,7 @@ builder.Services.AddHostedService<NotificationEventConsumer>();
 builder.Services.AddHostedService<NotificationDeliveryWorker>();
 builder.Services.AddHostedService<ConsultationNotificationOutboxWorker>();
 builder.Services.AddHostedService<AdminDecisionNotificationWorker>();
+builder.Services.AddHostedService<NotificationPrivacyDrainWorker>();
 builder.Services.AddNotificationTestPush();
 
 builder.Services.AddOwnerAudit(builder.Configuration, AuditSource.Notification);
@@ -597,6 +604,39 @@ app.MapPost("/internal/v1/notification/privacy/erase", async Task<IResult> (
 });
 
 app.Run();
+return 0;
+
+static async Task<int> RunNotificationPrivacyReconcileAsync(IConfiguration configuration, string[] args)
+{
+    var db = NotificationDatabaseConfiguration.Build(configuration);
+    if (db.Username != "aura_notification_app")
+        throw new InvalidOperationException("Notification privacy reconcile must connect as aura_notification_app.");
+
+    var identityBaseUrl = configuration["Services:Identity:BaseUrl"];
+    if (!Uri.TryCreate(identityBaseUrl, UriKind.Absolute, out var identityUri))
+        throw new InvalidOperationException("Missing required configuration: Services:Identity:BaseUrl");
+
+    var services = new ServiceCollection();
+    services.AddSingleton<IConfiguration>(configuration);
+    services.AddHttpClient("IdentityAuthority", client =>
+    {
+        client.BaseAddress = identityUri;
+        client.Timeout = TimeSpan.FromSeconds(5);
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+    services.AddSingleton<NotificationAuthorityClient>();
+    services.AddSingleton<IAccountResolver, AccountResolver>();
+
+    await using var provider = services.BuildServiceProvider();
+    await using var dataSource = NpgsqlDataSource.Create(db.ConnectionString);
+    var resolver = provider.GetRequiredService<IAccountResolver>();
+    var privacyService = new NotificationPrivacyService(dataSource, resolver);
+
+    var result = await privacyService.ReconcilePendingTokenDeletionsAsync(CancellationToken.None);
+    Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+    var requireZero = args.Contains("--require-zero-pending", StringComparer.Ordinal);
+    return requireZero && result.PendingAccounts > 0 ? 2 : 0;
+}
 
 string RequiredConfiguration(string name)
 {
