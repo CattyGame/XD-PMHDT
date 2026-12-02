@@ -147,6 +147,7 @@ internal static class DatabaseChecks
 
         await HttpChecks.RunAsync(repository,owner,stranger,clinic,staff,patient,caseId,doctor2,doctor,patientAccount);
         await W7M601MultiTenantAuditChecks.RunDatabaseAsync(admin, runtime, new Dictionary<Guid, AccountAuthoritySnapshot>(), new Dictionary<Guid, AnalysisBinding>());
+        await W8M603DemoHttpDbChecks.RunAsync(admin, connectionString);
         await W7M603PrivacyDbChecks.RunAsync(admin, runtime);
         await ConcurrencyChecks.RunAsync(admin,connectionString,clinic,owner,Guid.NewGuid());
         await IdentityConnectionChecks.RunAsync(admin,connectionString);

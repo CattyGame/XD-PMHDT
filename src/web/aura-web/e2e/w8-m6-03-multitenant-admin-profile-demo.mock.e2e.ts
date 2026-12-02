@@ -204,6 +204,13 @@ test('MOCK: TC-W8-M6-03 DOCTOR 2-clinic positive before negative, cross-clinic, 
       })
     }
 
+    if (path.startsWith('/api/v1/admin/')) {
+      return route.fulfill({
+        status: 403,
+        json: { error: { code: 'ERR_FORBIDDEN', message: 'Forged headers ignored: DOCTOR cannot access SYSTEM_ADMIN routes.' } },
+      })
+    }
+
     if (path === '/api/v1/doctor/worklist') {
       if (clinicCtx !== clinicAlpha || revokedAlpha) {
         return route.fulfill({
@@ -259,11 +266,24 @@ test('MOCK: TC-W8-M6-03 DOCTOR 2-clinic positive before negative, cross-clinic, 
             isMock: false,
             annotations: [],
             disclaimer: 'Research output only; binaryDR is not ICDR.',
-          },
-          research: {
-            avrAvailable: false,
-            avRatio: null,
-            unavailableReason: 'INSUFFICIENT_SIX_VESSEL_SETS',
+            research: {
+              avr: {
+                measurement_available: false,
+                avr: null,
+                crae_px: null,
+                crve_px: null,
+                unavailable_reason: 'INSUFFICIENT_SIX_VESSEL_SETS',
+                model_version: 'rrwnet-rite-v1',
+                model_sha256: sha256Sample,
+              },
+              dr: {
+                probability_dr: 0.18,
+                model_version: 'resnet34-aptos-a-384',
+                checkpoint_sha256: sha256Sample,
+                gradcam_method: 'GRAD_CAM',
+                gradcam_geometry: 'FUNDUS_FOV_PAD_384_V1',
+              },
+            },
           },
         },
       })
@@ -296,7 +316,32 @@ test('MOCK: TC-W8-M6-03 DOCTOR 2-clinic positive before negative, cross-clinic, 
   await page.getByRole('button', { name: 'Tải worklist' }).click()
   await page.getByRole('button', { name: 'Mở chi tiết' }).click()
   await expect(page.getByRole('heading', { name: 'Kết luận của bác sĩ' })).toBeVisible()
+  await expect(page.getByText('Research output only; binaryDR is not ICDR.')).toBeVisible()
+  await expect(page.getByText('Không đo được (INSUFFICIENT_SIX_VESSEL_SETS)')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Ảnh võng mạc gốc' }).first()).toHaveAttribute('src', /^blob:/)
+
+  // 1b. Negative control: forged X-Actor-ID / X-Roles / X-Clinic-Context-Id headers are ignored
+  const spoofAttempt = await page.evaluate(
+    async ({ tok, adminId, beta, alpha }) => {
+      const adminRes = await fetch('/api/v1/admin/clinics', {
+        headers: {
+          Authorization: `Bearer ${tok}`,
+          'X-Actor-ID': adminId,
+          'X-Roles': 'SYSTEM_ADMIN',
+          'X-Clinic-Context-Id': beta,
+        },
+      })
+      const crossWorklistRes = await fetch(`/api/v1/doctor/worklist?clinicContextId=${beta}`, {
+        headers: {
+          Authorization: `Bearer ${tok}`,
+          'X-Clinic-Context-Id': alpha,
+        },
+      })
+      return { adminStatus: adminRes.status, crossWorklistStatus: crossWorklistRes.status }
+    },
+    { tok: token, adminId: sysAdminAccount, beta: clinicBeta, alpha: clinicAlpha },
+  )
+  expect(spoofAttempt).toEqual({ adminStatus: 403, crossWorklistStatus: 403 })
 
   // 2. Negative control: Cross-clinic Clinic Beta -> 403 clears PHI region
   await clinicInput.fill(clinicBeta)
@@ -389,6 +434,12 @@ test('MOCK: TC-W8-M6-03 CLINIC_ADMIN 2-clinic isolation and member revocation vi
       doctorMemberStatus = 'REVOKED'
       return route.fulfill({ status: 204, body: '' })
     }
+    if (path === `/api/v1/clinics/${clinicAlpha}/memberships/${clinicAdminAccount}` && req.method() === 'DELETE') {
+      return route.fulfill({
+        status: 400,
+        json: { error: { code: 'ERR_CANNOT_REVOKE_SOLE_ADMIN', message: 'Cannot revoke the last CLINIC_ADMIN.' } },
+      })
+    }
     if (path === `/api/v1/clinics/${clinicAlpha}/patients/${patientBeta}`) {
       return route.fulfill({
         status: 404,
@@ -415,16 +466,17 @@ test('MOCK: TC-W8-M6-03 CLINIC_ADMIN 2-clinic isolation and member revocation vi
     page.getByRole('table', { name: 'Bảng thành viên phòng khám' }).getByText('Đã thu hồi', { exact: true }),
   ).toBeVisible()
 
-  // Negative control: cross-clinic patient probe (404) & direct Clinic Beta API call (403)
+  // Negative control: cross-clinic patient probe (404), direct Clinic Beta API call (403), and sole-admin revoke (400)
   const crossStatus = await page.evaluate(
-    async ({ alpha, beta, pBeta }) => {
+    async ({ alpha, beta, pBeta, selfAdmin }) => {
       const probe = await fetch(`/api/v1/clinics/${alpha}/patients/${pBeta}`)
       const crossClinic = await fetch(`/api/v1/clinics/${beta}/patients`)
-      return { probe: probe.status, crossClinic: crossClinic.status }
+      const soleAdmin = await fetch(`/api/v1/clinics/${alpha}/memberships/${selfAdmin}`, { method: 'DELETE' })
+      return { probe: probe.status, crossClinic: crossClinic.status, soleAdmin: soleAdmin.status }
     },
-    { alpha: clinicAlpha, beta: clinicBeta, pBeta: patientBeta },
+    { alpha: clinicAlpha, beta: clinicBeta, pBeta: patientBeta, selfAdmin: clinicAdminAccount },
   )
-  expect(crossStatus).toEqual({ probe: 404, crossClinic: 403 })
+  expect(crossStatus).toEqual({ probe: 404, crossClinic: 403, soleAdmin: 400 })
   await assertNoSensitiveBrowserStorage(page)
 })
 

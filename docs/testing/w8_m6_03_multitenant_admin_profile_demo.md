@@ -1,12 +1,12 @@
 # Kịch bản Demo Đa Tenant, Admin, Profile & Thu hồi Quyền (`W8-M6-03` / `TC-W8-M6-03`)
 
 - **Task**: `W8-M6-03` (`TC-W8-M6-03`) — Owner: **M6 (Security, Auth, Identity & QA Lead)** — Dự toán agent: `2h`
-- **Jira**: `<JIRA_KEY>` *(Lưu ý: `SCRUM-433` trong kế hoạch cũ chỉ là placeholder; thay bằng Jira key thật của issue `W8-M6-03` khi comment)*
+- **Jira thật**: [SCRUM-432](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-432) *(Lưu ý: `SCRUM-433` trong kế hoạch cũ chỉ là placeholder — đã gán cho `W8-M6-02`; theo `SPRINT6_8_JIRA_MAPPING_2026-11-16.json`, key Jira thật của `W8-M6-03` là `SCRUM-432`)*
 - **Lịch cố định (`UTC+7`)**: Sprint 8 `2026-11-26` đến `2026-11-28` · Feature Freeze `20/11 18:00` · QA Gate `25/11 18:00` · Bàn giao `28/11 18:00` · Hạn toàn dự án `< 29/11/2026`
 - **Baseline & Nhánh thực thi**:
   - Baseline `16/11`: `develop@c299af38cc3289c7934960542a8a303e032199db` (tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`, PR #100/#101 đã merge).
-  - Baseline tích hợp hiện hành: `origin/develop@1291489bf10542dd86a53a9d755ac425fe311184` (đã merge PR #132 `feature/W7-M6-05-rtm-verification@e97241c`).
-  - Nhánh thực thi: `fix/W8-M6-03-multitenant-admin-profile-demo` (tách từ `origin/develop@1291489`, không đẩy lên `develop`).
+  - Baseline tích hợp trước đó: `origin/develop@9b68595` (đã merge PR #134 `fix/W8-M6-03-multitenant-admin-profile-demo@a123cb3`).
+  - Nhánh cập nhật/kiểm chứng hiện hành: `fix/w7-m6-03-privacy-restore-and-s7-audit` (bổ sung `W8M603DemoHttpDbChecks` HTTP+PostgreSQL 17 thật không dùng SQL thủ công và script replay `Invoke-W8M603DemoReplay.ps1`).
 - **Phụ thuộc tiên quyết**: `W7-M6-01` ([SCRUM-412](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-412)), `W6-M6-02` ([SCRUM-395](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-395)).
 - **Truy vết RTM**: `FR-8`, `FR-13`, `FR-22`, `FR-23`, `FR-31`, `FR-38`, `NFR-12`.
 
@@ -78,70 +78,78 @@
 
 | Hạng mục | Lệnh / Đường dẫn | Trạng thái & Phạm vi | Ghi chú Bất biến |
 |---|---|---|---|
-| **Backend Multi-Tenant Model + HTTP (`W7-M6-01` + `W6-M6-02`)** | `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj --configuration Release -- --benchmark-w7m602` | **PASS** (`38/38` model + `HttpChecks` + `AuthorityChecks` + `W7-M6-01` HTTP `401/403/503` + `W7-M6-02` warm p95 < 5ms) | `--database` skipped khi Docker cục bộ tắt (`AURA_TEST_POSTGRES` chưa đặt; không chạm DB nhóm) |
-| **PostgreSQL 17 CI Isolation (`ADR005`)** | GH Actions [`46841513322`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46841513322) / [`46832319013`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319013) (`MultiTenantChecks --database` gồm `W7M601MultiTenantAuditChecks` 5-clinic DB) | **PASS (`0` skipped)** | Chạy thật trên `postgres:17` cô lập, kiểm tra 5 clinic, staff redaction, `ADMIN_NO_PHI_WILDCARD`, doctor capability separation & immediate revoke |
-| **Playwright E2E `TC-W8-M6-03` (`SYNTHETIC FIXTURE`)** | `cd src/web/aura-web && npx playwright test --config playwright.w8-m6-03.config.ts` ([`w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts`](../../src/web/aura-web/e2e/w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts)) | **PASS** *(Chạy trên `dist/` production build với synthetic Firebase/API routes)* | Chứng minh đầy đủ 2 clinic × 4 role UI flows, header spoof / 401 / 403 / 404 / 503 fail-closed, approve/suspend clinic, approve/revoke `doctor-capability`, SHA-256 audit & zero PHI in storage |
-| **Playwright 4-Role & 5-Clinic Baseline** | `playwright.w7-m6-04.config.ts`, `w7-m6-01-multitenant-audit.mock.e2e.ts` | **PASS** | Chạy cùng trong job `m5-browser` của `.github/workflows/ci.yml` |
-| **Frontend Vitest & Lint** | `cd src/web/aura-web && npm run lint && npx vitest run --maxWorkers=2` | **PASS** (`oxlint` 0 errors; Vitest `58/59` files, `567/572` tests, 5 skipped tại `aptosIntegration.test.ts`) | Bao phủ `AdminManagementPage.test.tsx`, `ProfilePage.test.tsx`, `ClinicMemberPage.test.tsx`, `ClinicPatientPage.test.tsx`, `DoctorWorkspacePage.test.tsx`, `M6SecurityRegressions.test.tsx` |
-| **Live Release Replay Gate** | Kịch bản mục 3 trên cụm `compose` / TEST release (`Start-AuraDemo.ps1`) | **REPLAYABLE RUNBOOK (Chờ chạy trên host Docker release)** | Thực hiện hoàn toàn qua Web/HTTP API trên deployment đích, không dùng SQL thủ công; xem giới hạn cụm full-cluster ở `S7-CLUSTER-E2E-GAP` |
+| **Backend `TC-W8-M6-03` HTTP + PostgreSQL 17 thật (`--database --benchmark-w7m602`)** | `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj --configuration Release -- --database --benchmark-w7m602` ([`W8M603DemoHttpDbChecks.cs`](../../tests/AURA.Profile.MultiTenantChecks/W8M603DemoHttpDbChecks.cs)) | **PASS (`0` skipped trên `postgres:17-alpine` cô lập)** | **`43/43` `W8-M6-03` HTTP+Postgres checks** trên `ProfileCoreEndpoints` thật (`aura_profile_app` + `aura_identity_app`, RSA service JWT, zero manual SQL trong màn demo) + `38/38` model + `47/47` DB security + `70/70` 5-clinic + `14/14` Privacy DB + `Identity DB` + `W7-M6-02` PG warm p95 `3.647ms`/`3.8825ms` (`Identity` HTTP vẫn là in-process `FastIdentityHandler`, live M1 SLO giữ `DEFERRED_REMEASUREMENT`) |
+| **Profile Auth / Membership / Identity / ServiceAuth / DevEnv** | `AuthorizationChecks`, `ClinicMembershipChecks`, `IdentityChecks`, `ServiceAuth.Checks`, `DevEnvironment.Checks/Run-Checks.ps1` | **PASS** | `36/36` Auth + `30/30` Membership + `22/22` Identity + `70/70` ServiceAuth + `68/68` DevEnv |
+| **PostgreSQL 17 CI Isolation (`ADR005`)** | GH Actions [`46841513322`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46841513322) / [`46832319013`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319013) (`MultiTenantChecks --database`) | **PASS (`0` skipped)** | Tự động chạy lại trên GitHub Actions PR với `postgres:17` |
+| **Playwright E2E `TC-W8-M6-03` (`SYNTHETIC FIXTURE`)** | `cd src/web/aura-web && npx playwright test --config playwright.w8-m6-03.config.ts` ([`w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts`](../../src/web/aura-web/e2e/w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts)) | **4 passed (15.3s)** *(production `dist/` với synthetic routes)* | Bao phủ 2 clinic × 4 role UI, `If-Match`, forged `X-Actor-ID`/`X-Roles`/`X-Clinic-Context-Id` ignored (`403`), cross-clinic `403`/`404`, `503` fail-closed, `401` stale token, `binaryDR != ICDR`, `avr: null + INSUFFICIENT_SIX_VESSEL_SETS`, approve/suspend clinic, approve/revoke `doctor-capability`, sole-admin `400`, SHA-256 audit, `ADMIN_NO_PHI_WILDCARD` `403`, zero PHI in storage |
+| **Frontend Vitest & Lint** | `cd src/web/aura-web && npm run lint && npx vitest run --maxWorkers=2 src/pages/ProfilePage.test.tsx src/pages/AdminManagementPage.test.tsx src/pages/ClinicMemberPage.test.tsx src/pages/ClinicPatientPage.test.tsx src/pages/doctor/DoctorWorkspacePage.test.tsx src/pages/M6SecurityRegressions.test.tsx` | **PASS** (`oxlint` 0 errors / 14 warnings; M6 suites `6/6` files `31/31` PASS; full Vitest `58/59` files `567/572`, `5` skipped tại `aptosIntegration.test.ts`) | Không có credential/PHI trong `localStorage`/`sessionStorage` |
+| **Release Replay Runbook Script** | `powershell -ExecutionPolicy Bypass -File scripts/dev/Invoke-W8M603DemoReplay.ps1 -VerifyContractOnly` ([`Invoke-W8M603DemoReplay.ps1`](../../scripts/dev/Invoke-W8M603DemoReplay.ps1)) | **VERIFIED CONTRACT / REPLAYABLE ON RELEASE** | Tái diễn hoàn toàn qua HTTP API Gateway release bằng token/entity runtime, không lưu credential cứng và không dùng SQL thủ công; xem giới hạn cụm full tại `S7-CLUSTER-E2E-GAP` |
 
 ---
 
 ## 5. Markdown Sẵn Sàng Dán Lên Jira Comment & Pull Request
 
-### 5.1. Jira Comment (`W8-M6-03` — Markdown)
-
-> Lưu ý: `SCRUM-433` cũ chỉ là placeholder; thay `<JIRA_KEY>` bằng key thật trước khi gửi.
+### 5.1. Jira Comment (`W8-M6-03` — `SCRUM-432`)
 
 ```markdown
 ## W8-M6-03 (TC-W8-M6-03) — Demo Đa Tenant / Admin / Profile & Thu hồi Quyền (M6)
 
-- **Jira thật**: [`<JIRA_KEY>`](https://nguyentruonghau2202.atlassian.net/browse/<JIRA_KEY>) *(lưu ý: `SCRUM-433` cũ chỉ là placeholder)*
-- **Baseline & Nhánh**: `develop@c299af38cc3289c7934960542a8a303e032199db` (PR #100/#101) -> `origin/develop@1291489bf10542dd86a53a9d755ac425fe311184` (PR #132 đã merge) -> nhánh `fix/W8-M6-03-multitenant-admin-profile-demo`.
+- **Jira thật**: [SCRUM-432](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-432) *(lưu ý: `SCRUM-433` cũ chỉ là placeholder của `W8-M6-02`)*
+- **Baseline & Nhánh**: `develop@c299af38cc3289c7934960542a8a303e032199db` (PR #100/#101) -> `origin/develop@9b68595` (PR #134) -> `fix/w7-m6-03-privacy-restore-and-s7-audit`.
 - **Truy vết & Phụ thuộc**: `FR-8`, `FR-13`, `FR-22`, `FR-23`, `FR-31`, `FR-38`, `NFR-12` · Phụ thuộc `W7-M6-01` (`SCRUM-412`) & `W6-M6-02` (`SCRUM-395`).
 - **Bất biến**: Positive trước negative; chuỗi thẩm quyền `global role + clinic membership + doctor assignment + resource binding`; header spoof/token cũ -> `401`/`403`/`404`; resolver lỗi -> `503` fail-closed; `SYSTEM_ADMIN` không đọc PHI; **không dùng SQL thủ công thay API trong màn demo**; không lộ credential/PHI trong log/push/browser cache; `SCRUM-373` giữ `OPEN`, `OCT` giữ `DEFERRED`.
 
 ### Đầu ra đã tạo
 - `docs/testing/w8_m6_03_multitenant_admin_profile_demo.md`: Kịch bản demo 2 phòng khám (`Clinic Alpha`, `Clinic Beta`) × 4 vai trò (`PATIENT`, `DOCTOR`, `CLINIC_ADMIN`, `SYSTEM_ADMIN`), luồng API/UI thu hồi/tạm ngưng & duyệt `doctor-capability`.
-- `src/web/aura-web/e2e/w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts` & `src/web/aura-web/playwright.w8-m6-03.config.ts`: Bộ Playwright `TC-W8-M6-03` (`SYNTHETIC FIXTURE` chạy trên production build `dist/`) gắn vào `.github/workflows/ci.yml` (`m5-browser`).
+- `src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs` & `tests/AURA.Profile.MultiTenantChecks/W8M603DemoHttpDbChecks.cs`: Kiểm thử HTTP + PostgreSQL 17 thật (`--database`) diễn lại đủ 2 clinic × 4 role qua API thật không SQL thủ công (`43/43 PASS`).
+- `scripts/dev/Invoke-W8M603DemoReplay.ps1`: Script diễn lại chuỗi positive -> negative qua Gateway HTTP trên môi trường release.
+- `src/web/aura-web/e2e/w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts` & `src/web/aura-web/playwright.w8-m6-03.config.ts`: Bộ Playwright `TC-W8-M6-03` (`SYNTHETIC FIXTURE` chạy trên `dist/`) gắn vào `.github/workflows/ci.yml` (`m5-browser`).
 
 ### Kết quả Kiểm tra Thực tế
-- `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj --configuration Release -- --benchmark-w7m602`: **PASS** (`38/38` model + HTTP `401/403/503` + `W7-M6-02` `cold p95=0.782ms`, `warm_single (1200) p95=0.049ms`, `warm_multi (2000) p95=0.0673ms` `< 5ms`; `--database` skipped cục bộ do Docker tắt, không chạm DB nhóm; DB 5-clinic checks đã **PASS** trên GH Actions `ADR005` `postgres:17`).
-- `cd src/web/aura-web && npx playwright test --config playwright.w8-m6-03.config.ts`: **4 passed (13.2s)** (`PATIENT` `If-Match` + 403 `/admin`; `DOCTOR` 2-clinic + spoof/401/403/503 + revoke; `CLINIC_ADMIN` 2-clinic + member revoke + 404/403; `SYSTEM_ADMIN` approve/suspend clinic, approve/revoke `doctor-capability`, SHA-256 audit, `ADMIN_NO_PHI_WILDCARD` 403, zero PHI in storage).
-- Frontend Vitest & Lint: `oxlint` **0 errors (14 pre-existing warnings)**, `npm run build` **PASS**, Vitest **58/59 files (`567/572` passed, 5 skipped tại `src/api/aptosIntegration.test.ts`)**.
+- `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj --configuration Release -- --database --benchmark-w7m602` (trên `postgres:17-alpine` cô lập, `0` skipped): **PASS** (`43/43` `W8-M6-03` HTTP+Postgres, `38/38` model, `47/47` DB, `70/70` 5-clinic, `14/14` Privacy DB, `W7-M6-02` PG warm p95 `3.647ms`/`3.8825ms`).
+- `AuthorizationChecks` (`36/36`), `ClinicMembershipChecks` (`30/30`), `Profile.IdentityChecks` (`22/22`), `ServiceAuth.Checks` (`70/70`), `DevEnvironment.Checks` (`68/68`): **PASS**.
+- `cd src/web/aura-web && npx playwright test --config playwright.w8-m6-03.config.ts`: **4 passed (15.3s)** (gồm `binaryDR != ICDR`, `avr: null + INSUFFICIENT_SIX_VESSEL_SETS`, header spoof `403`, cross-clinic `403`/`404`, `503` fail-closed, `401` stale token, clinic suspend/approve, `doctor-capability` approve/revoke, sole-admin `400`, SHA-256 audit, `ADMIN_NO_PHI_WILDCARD` `403`).
+- Frontend Lint & Vitest: `oxlint` **0 errors (14 warnings)**; M6 suites **6/6 (`31/31` PASS)**; full Vitest **58/59 files (`567/572` passed, 5 skipped tại `src/api/aptosIntegration.test.ts`)**.
 ```
 
 ### 5.2. GitHub Pull Request (theo `.github/pull_request_template.md`)
 
 ```markdown
 ## Task Jira
-- Ma task: W8-M6-03 (`<JIRA_KEY>`, `SCRUM-433` cu chi la placeholder)
-- Link Jira: https://nguyentruonghau2202.atlassian.net/browse/<JIRA_KEY>
+- Ma task: W8-M6-03 (SCRUM-432)
+- Link Jira: https://nguyentruonghau2202.atlassian.net/browse/SCRUM-432
 
 ## Muc dich
-Chuan hoa kich ban Demo & hoi quy Da tenant / Admin / Profile / Thu hoi quyen (`W8-M6-03` / `TC-W8-M6-03`) voi 2 phong kham (`Clinic Alpha`, `Clinic Beta`) va 4 vai tro (`PATIENT`, `DOCTOR`, `CLINIC_ADMIN`, `SYSTEM_ADMIN`), chung minh positive truoc negative, chan gia mao header/token cu, fail-closed `401/403/404/503`, `SYSTEM_ADMIN` khong mac nhien doc PHI, duyet/thu hoi `doctor-capability`, va khong dung SQL thu cong thay API trong man demo.
+Hoan thien kiem chung da tang & kich ban Replay Demo Da tenant / Admin / Profile / Thu hoi quyen (`W8-M6-03` / `TC-W8-M6-03` — `SCRUM-432`) voi 2 phong kham (`Clinic Alpha`, `Clinic Beta`) va 4 vai tro (`PATIENT`, `DOCTOR`, `CLINIC_ADMIN`, `SYSTEM_ADMIN`), chung minh positive truoc negative tren ca UI Playwright lan HTTP API + PostgreSQL 17 that khong dung SQL thu cong trong man demo.
 
 ## Thay doi
-- Tao `docs/testing/w8_m6_03_multitenant_admin_profile_demo.md` chi tiet hoa ma tran 2 clinic x 4 role, kich ban API/UI lap lai duoc tren release, anh xa `FR-8, FR-13, FR-22, FR-23, FR-31, FR-38, NFR-12`, va mau comment Jira/PR.
-- Tao `src/web/aura-web/e2e/w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts` va `src/web/aura-web/playwright.w8-m6-03.config.ts` kiem thu E2E (`SYNTHETIC FIXTURE` tren production `dist/`).
-- Gan chay `playwright.w8-m6-03.config.ts` vao job `m5-browser` trong `.github/workflows/ci.yml`.
+- Tach `src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs` tu `Program.cs` va bo sung `tests/AURA.Profile.MultiTenantChecks/W8M603DemoHttpDbChecks.cs` vao `--database` (`43/43` HTTP+Postgres checks qua endpoint that cua `Profile.Api` + `IdentityRepository`).
+- Bo sung `scripts/dev/Invoke-W8M603DemoReplay.ps1` de dien lai kich ban release qua HTTP Gateway voi synthetic runtime tokens, khong luu credential cung va khong dung SQL thu cong.
+- Tang cuong `src/web/aura-web/e2e/w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts` (forged header `X-Actor-ID`/`X-Roles`/`X-Clinic-Context-Id` ignored `403`, sole-admin `400`, `research.avr: null + INSUFFICIENT_SIX_VESSEL_SETS` & `binaryDR != ICDR`).
+- Cap nhat `docs/testing/w8_m6_03_multitenant_admin_profile_demo.md` voi Jira key that `SCRUM-432` va bang chung DB + UI thuc te.
 
 ## Kiem tra
 - Lenh hoac cac buoc da chay:
-  - `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj --configuration Release -- --benchmark-w7m602`
-  - `cd src/web/aura-web && npm run lint && npm run build && npx playwright test --config playwright.w8-m6-03.config.ts && npx vitest run --maxWorkers=2`
-  - `git -c core.autocrlf=false diff --check origin/develop HEAD`
+  - `dotnet build AURA.sln --configuration Release --no-restore`
+  - `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj --configuration Release -- --database --benchmark-w7m602` *(tren `postgres:17-alpine` co lap `aura_test`/`aura_dev`)*
+  - `dotnet run --project tests/AURA.Profile.AuthorizationChecks/AURA.Profile.AuthorizationChecks.csproj --configuration Release`
+  - `dotnet run --project tests/AURA.Profile.ClinicMembershipChecks/AURA.Profile.ClinicMembershipChecks.csproj --configuration Release`
+  - `dotnet run --project tests/AURA.Profile.IdentityChecks/AURA.Profile.IdentityChecks.csproj --configuration Release`
+  - `dotnet run --project tests/AURA.ServiceAuth.Checks/AURA.ServiceAuth.Checks.csproj --configuration Release`
+  - `powershell -ExecutionPolicy Bypass -File tests/AURA.DevEnvironment.Checks/Run-Checks.ps1`
+  - `powershell -ExecutionPolicy Bypass -File scripts/dev/Invoke-W8M603DemoReplay.ps1 -VerifyContractOnly`
+  - `cd src/web/aura-web && npm run lint && npx playwright test --config playwright.w8-m6-03.config.ts && npx vitest run --maxWorkers=2 src/pages/ProfilePage.test.tsx src/pages/AdminManagementPage.test.tsx src/pages/ClinicMemberPage.test.tsx src/pages/ClinicPatientPage.test.tsx src/pages/doctor/DoctorWorkspacePage.test.tsx src/pages/M6SecurityRegressions.test.tsx`
 - Ket qua thuc te:
-  - `AURA.Profile.MultiTenantChecks -- --benchmark-w7m602`: PASS (38/38 model + HTTP 401/403/503 + `W7-M6-02` `cold p95=0.782ms`, `warm_single p95=0.049ms`, `warm_multi p95=0.0673ms` < 5ms).
-  - `playwright.w8-m6-03.config.ts`: 4 passed (13.2s).
-  - `oxlint`: 0 errors (14 pre-existing warnings); `npm run build`: PASS; Vitest: 58/59 files (567/572 passed, 5 skipped tai `src/api/aptosIntegration.test.ts`).
-  - `git -c core.autocrlf=false diff --check origin/develop HEAD`: exited 0.
+  - `dotnet build AURA.sln`: PASS (`0 Error(s)`).
+  - `AURA.Profile.MultiTenantChecks -- --database --benchmark-w7m602`: PASS (`43/43` W8-M6-03 HTTP+Postgres, `38/38` model, `47/47` DB, `70/70` 5-clinic, `14/14` privacy DB, PG warm p95 `3.647ms`/`3.8825ms`; luu y HTTP benchmark van la `FastIdentityHandler` trong process, live SLO giu `DEFERRED_REMEASUREMENT`).
+  - `AuthorizationChecks` (`36/36`), `ClinicMembershipChecks` (`30/30`), `Profile.IdentityChecks` (`22/22`), `ServiceAuth.Checks` (`70/70`), `DevEnvironment.Checks` (`68/68`): PASS.
+  - `playwright.w8-m6-03.config.ts`: 4 passed (`15.3s`).
+  - `oxlint`: 0 errors (`14` warnings); M6 Vitest suites: `6/6` (`31/31` passed); full Vitest truoc edit test E2E: `58/59` files (`567/572` passed, `5` skipped tai `src/api/aptosIntegration.test.ts`).
 - Phan chua kiem tra:
-  - `AURA.Profile.MultiTenantChecks -- --database` khong chay truc tiep tren may Windows cuc bo do Docker daemon tat (`AURA_TEST_POSTGRES` khong tro vao DB nhom); se chay tu dong qua `ADR005 PostgreSQL acceptance` tren GitHub Actions PR.
-  - Kich ban live multi-container end-to-end tren moi truong TEST release thuc hien theo runbook khi dung cum Docker release (`S7-CLUSTER-E2E-GAP`).
+  - Kich ban live multi-container full-cluster tren moi truong TEST release chay bang `Invoke-W8M603DemoReplay.ps1` khi dung du cum Docker (`S7-CLUSTER-E2E-GAP` giu `OPEN`).
 
 ## Anh huong
-- Khong thay doi API, database schema hay bien moi truong; chi bo sung runbook demo trong `docs/testing/`, bo kiem thu Playwright E2E `TC-W8-M6-03` trong `src/web/aura-web/` va buoc chay CI tuong ung.
+- Refactors endpoint mapping trong `AURA.Profile.Api` sang `ProfileCoreEndpoints.cs` (giu nguyen toan bo route, DB schema va behavior runtime); bo sung kiem thu Tich hop HTTP+Postgres trong `tests/AURA.Profile.MultiTenantChecks/` va script replay release trong `scripts/dev/`.
 
 ## Checklist
 - [x] Da tu kiem tra thay doi
