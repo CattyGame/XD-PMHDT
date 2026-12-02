@@ -4,6 +4,8 @@ Jira thật: SCRUM-398 (security), 399 (DR), 400 (capacity), 401 (resilience). K
 
 ## Hướng dẫn hiện hành ngày 02/12/2026
 
+[Bàn giao develop cho các thành viên Sprint 7](M1_SPRINT7_BAN_GIAO_DEVELOP_20261202.md) ghi quyết định hoãn đo lại, migration mới và yêu cầu dựng lại artifact sau tích hợp M6.
+
 [Sửa đổi NFR-9 ngày 30/11](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận **XTS-AES 128 hoặc XTS-AES 256**, mã hóa 100%, Protection On cho mọi ổ thực tế chứa dữ liệu. Bằng chứng quản trị ngày 01/12 của C/D đạt profile mới. Backup AES-256 và TLS vẫn giữ nguyên; không dùng mã hóa backup thay cho mã hóa volume.
 
 Source Sprint 7 đã merge vào `develop` ở `ecb86062bbfff39009d7304a788757eb4363f3dd`; [biên bản merge](../testing/m1_sprint7_merge_20261202.md) không tự nghiệm thu runtime. Xem [đối soát bổ sung ngày 02/12](../testing/m1_sprint7_acceptance_20261202.md) cho các image, restore, batch và gate resolver hiện tại. Các ghi nhận AES-256/PR draft và phép đo ngày 23–24/11 bên dưới là **lịch sử tại thời điểm đó**, không thay thế quyết định hiện hành hoặc đóng các gate còn thiếu.

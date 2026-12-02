@@ -1,4 +1,5 @@
 # SCRUM-398 TEST candidate: exact local images must be built/loaded and verified first.
+# Snapshot before M6 merge; rebuild changed services, scan and refresh IDs for the integrated source.
 services:
   ai-core:
     image: sha256:590ee5172cc8808b80c93d349802f65b769b43f080cdd3d99ef965c2459ff3dd

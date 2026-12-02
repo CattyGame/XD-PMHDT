@@ -2,6 +2,8 @@
 
 `compose.security.yaml` ghim **13 image** của security candidate TEST; bộ ngày 01/12 được cập nhật ở lần đối soát ngày 02/12. Dùng overlay này **cuối** danh sách cấu hình TEST/TLS đã render và kiểm tra. Nó chỉ chọn image; credentials, TLS, volumes, model weights và port phải đến từ profile riêng đã xác minh. Không chứng nhận default Compose hoặc deployment đang chạy đã được cập nhật.
 
+Sau khi tích hợp M6/PR #132, các ID này vẫn là snapshot artifact trước merge. Xem [bàn giao develop](../../docs/development/M1_SPRINT7_BAN_GIAO_DEVELOP_20261202.md): dựng lại các service đổi source và cập nhật lock/manifest sau scan trước rollout; không dùng lock cũ làm bằng chứng cho source tích hợp.
+
 ## Dựng lại và quét
 
 ```powershell
