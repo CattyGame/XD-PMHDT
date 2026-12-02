@@ -11,20 +11,36 @@ public partial class ProfileRepository
     private Task<AccountAuthoritySnapshot?> AccountAsync(Guid id, CancellationToken ct) =>
         (_accountAuthority ?? throw new InvalidOperationException("Identity authority not configured.")).GetAsync(id, ct);
 
-    public async Task<ClinicAccessDecision> ResolveClinicAccessAsync(Guid actor, Guid clinic, string action, CancellationToken ct = default)
+    private sealed record ClinicMembershipScope(bool Found, Guid TenantId, string Status, string? Role, bool ActorTombstoned);
+
+    private async Task<ClinicMembershipScope> ReadClinicMembershipScopeAsync(Guid actor, Guid clinic, CancellationToken ct)
     {
-        var account = await AccountAsync(actor, ct);
-        if (account?.AccountStatus != "ACTIVE") return new(false, Guid.Empty, null, "ACCOUNT_DISABLED");
         await using var connection = await _dataSource.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
-            SELECT c.tenant_id,c.status,m.role FROM profile.clinics c
-            JOIN profile.memberships m ON m.clinic_id=c.clinic_id AND m.account_id=$2 AND m.status='ACTIVE'
-            WHERE c.clinic_id=$1;
+            SELECT c.tenant_id, c.status, m.role,
+                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = $2)
+            FROM profile.clinics c
+            LEFT JOIN profile.memberships m ON m.clinic_id = c.clinic_id AND m.account_id = $2 AND m.status = 'ACTIVE'
+            WHERE c.clinic_id = $1;
             """, connection);
-        cmd.Parameters.AddWithValue(clinic); cmd.Parameters.AddWithValue(actor);
+        cmd.Parameters.AddWithValue(clinic);
+        cmd.Parameters.AddWithValue(actor);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
-        if (!await reader.ReadAsync(ct)) return new(false, Guid.Empty, null, "NOT_A_MEMBER");
-        var tenant=reader.GetGuid(0); var status=reader.GetString(1); var role=reader.GetString(2);
+        if (!await reader.ReadAsync(ct)) return new(false, Guid.Empty, string.Empty, null, false);
+        return new(true, reader.GetGuid(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetBoolean(3));
+    }
+
+    public async Task<ClinicAccessDecision> ResolveClinicAccessAsync(Guid actor, Guid clinic, string action, CancellationToken ct = default)
+    {
+        var accountTask = AccountAsync(actor, ct);
+        var scopeTask = ReadClinicMembershipScopeAsync(actor, clinic, ct);
+        await Task.WhenAll(accountTask, scopeTask);
+        var account = await accountTask;
+        if (account?.AccountStatus != "ACTIVE") return new(false, Guid.Empty, null, "ACCOUNT_DISABLED");
+        var scope = await scopeTask;
+        if (scope.ActorTombstoned) return new(false, Guid.Empty, null, "ACCOUNT_DISABLED");
+        if (!scope.Found || scope.Role is null) return new(false, Guid.Empty, null, "NOT_A_MEMBER");
+        var tenant = scope.TenantId; var status = scope.Status; var role = scope.Role;
         var read = action is "CAMPAIGN_READ" or "BILLING_READ" or "REGISTRY_READ" or "ANALYTICS_READ";
         if (status != "ACTIVE" && !(status == "SUSPENDED" && read)) return new(false, Guid.Empty, role, "CLINIC_INACTIVE");
         var doctor = role == "DOCTOR" && account.Roles.Contains("DOCTOR", StringComparer.Ordinal);
@@ -56,6 +72,11 @@ public partial class ProfileRepository
             LEFT JOIN profile.clinics c ON c.clinic_id=$2::uuid
             LEFT JOIN profile.memberships m ON m.clinic_id=c.clinic_id AND m.account_id=$3 AND m.status='ACTIVE'
             WHERE p.patient_id=$1 AND p.status='ACTIVE'
+              AND NOT EXISTS (
+                  SELECT 1 FROM profile.privacy_tombstones t
+                  WHERE (t.entity_type = 'ACCOUNT' AND t.entity_id = $3)
+                     OR (t.entity_type = 'PATIENT' AND t.entity_id = $1)
+              )
             """,connection);
         p.Parameters.AddWithValue(patient);
         p.Parameters.AddWithValue((object?)clinic??DBNull.Value);
@@ -111,9 +132,15 @@ public partial class ProfileRepository
         return allowed?new(true,"ACTIVE",patient,tenant,"CLINIC",clinic.Value,new BillingOwnerDto("CLINIC",clinic.Value),1):Deny("NOT_ASSIGNED");
     }
 
-    public async Task<ConsultationAccessResolveResponse> ResolveConsultationAccessAsync(
+    public Task<ConsultationAccessResolveResponse> ResolveConsultationAccessAsync(
         ConsultationAccessResolveRequest request,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        ResolveConsultationAccessCoreAsync(request, preResolvedActor: null, ct);
+
+    private async Task<ConsultationAccessResolveResponse> ResolveConsultationAccessCoreAsync(
+        ConsultationAccessResolveRequest request,
+        AccountAuthoritySnapshot? preResolvedActor,
+        CancellationToken ct)
     {
         ConsultationAccessResolveResponse Deny(string reason, bool revoked) => new(
             Allowed: false,
@@ -142,7 +169,9 @@ public partial class ProfileRepository
 
         var bindingTask = (_analysisBindingAuthority ?? throw new InvalidOperationException("Analysis binding authority not configured."))
             .GetAsync(request.AnalysisId, ct);
-        var actorTask = AccountAsync(request.ActorAccountId, ct);
+        var actorTask = preResolvedActor is not null
+            ? Task.FromResult<AccountAuthoritySnapshot?>(preResolvedActor)
+            : AccountAsync(request.ActorAccountId, ct);
         await Task.WhenAll(bindingTask, actorTask);
 
         var actorAccount = await actorTask;
@@ -156,8 +185,10 @@ public partial class ProfileRepository
         Guid clinicTenantId;
         string clinicStatus;
         string? actorClinicRole = null;
+        bool actorTombstoned;
         const string clinicSql = @"
-            SELECT c.tenant_id, c.status, m.role
+            SELECT c.tenant_id, c.status, m.role,
+                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = $2)
             FROM profile.clinics c
             LEFT JOIN profile.memberships m
               ON m.clinic_id = c.clinic_id
@@ -179,6 +210,12 @@ public partial class ProfileRepository
             clinicTenantId = reader.GetGuid(0);
             clinicStatus = reader.GetString(1);
             actorClinicRole = reader.IsDBNull(2) ? null : reader.GetString(2);
+            actorTombstoned = reader.GetBoolean(3);
+        }
+
+        if (actorTombstoned)
+        {
+            return Deny("ACCOUNT_DISABLED", true);
         }
 
         var binding = await bindingTask;
@@ -205,6 +242,7 @@ public partial class ProfileRepository
             SELECT tenant_id, owner_principal_id, linked_account_id
             FROM profile.patients
             WHERE patient_id = $1 AND status = 'ACTIVE'
+              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'PATIENT' AND t.entity_id = $1)
             LIMIT 1;";
 
         await using (var patientCmd = new NpgsqlCommand(patientSql, connection))
@@ -255,6 +293,7 @@ public partial class ProfileRepository
               AND da.patient_id = $2
               AND da.status = 'ACTIVE'
               AND (da.analysis_id IS NULL OR da.analysis_id = $3)
+              AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = da.doctor_account_id)
             ORDER BY da.assigned_at DESC, da.doctor_account_id ASC;";
 
         var candidates = new List<(Guid AssignmentId, Guid DoctorId, string DisplayName)>();
@@ -400,7 +439,7 @@ public partial class ProfileRepository
                 return DenyOp("INVALID_REQUEST");
             }
 
-            var chatDecision = await ResolveConsultationAccessAsync(
+            var chatDecision = await ResolveConsultationAccessCoreAsync(
                 new ConsultationAccessResolveRequest(
                     request.ActorAccountId,
                     chatClinicId,
@@ -408,6 +447,7 @@ public partial class ProfileRepository
                     ConsultationActions.ChatParticipate,
                     request.DoctorAccountId,
                     request.PatientId),
+                actorAccount,
                 ct);
 
             return new OperationAuthorityResponse(
@@ -469,8 +509,10 @@ public partial class ProfileRepository
         Guid clinicTenantId;
         string clinicStatus;
         string? memberRole;
+        bool actorTombstoned;
         const string clinicMemberSql = @"
-            SELECT c.tenant_id, c.status, m.role
+            SELECT c.tenant_id, c.status, m.role,
+                   EXISTS(SELECT 1 FROM profile.privacy_tombstones t WHERE t.entity_type = 'ACCOUNT' AND t.entity_id = $2)
             FROM profile.clinics c
             LEFT JOIN profile.memberships m
               ON m.clinic_id = c.clinic_id
@@ -492,6 +534,12 @@ public partial class ProfileRepository
             clinicTenantId = reader.GetGuid(0);
             clinicStatus = reader.GetString(1);
             memberRole = reader.IsDBNull(2) ? null : reader.GetString(2);
+            actorTombstoned = reader.GetBoolean(3);
+        }
+
+        if (actorTombstoned)
+        {
+            return DenyOp("ACCOUNT_DISABLED", revoked: true);
         }
 
         if (memberRole is null)
