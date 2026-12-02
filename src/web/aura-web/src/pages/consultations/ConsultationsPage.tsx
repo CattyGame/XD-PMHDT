@@ -94,7 +94,7 @@ function Thread({ context, conversation, changed, revoked }: {
     {thread.olderAvailable && <button className={surfaces.secondary} type="button" onClick={() => void thread.older()}>Tải tin cũ hơn</button>}
     {thread.loading && <p role="status">Đang tải tin nhắn…</p>}
     {!thread.loading && !thread.messages.length && !thread.error && <p>Chưa có tin nhắn.</p>}
-    {thread.messages.length > 0 && <ol className={styles.messages} aria-label="Tin nhắn đã lưu">
+    {thread.messages.length > 0 && <ol className={styles.messages} aria-label="Tin nhắn đã lưu" tabIndex={0}>
       {thread.messages.map(message => {
         const own = message.senderAccountId === context.accountId.toLowerCase()
         return <li key={message.messageId} className={own ? styles.own : styles.received}>
