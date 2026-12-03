@@ -1,5 +1,11 @@
 # SCRUM-409 · Web Vitals và hành trình ba click
 
+## Trạng thái ngày 03/12/2026
+
+- **PASS mock** · Luồng clinician đã đăng nhập và chọn bệnh nhân vẫn thực hiện ba click trên Chrome, Edge và Firefox. Test kiểm mở hộp chọn tệp, gửi ảnh rồi mở đúng ca và phạm vi clinic.
+- **DEFERRED_REMEASUREMENT / KNOWN_LIMITATION** · Chủ dự án hoãn đo lại theo hướng dẫn cập nhật ngày 02/12. Ngưỡng Dashboard và Result p95 dưới 3 giây vẫn áp dụng khi mở lại phép đo. LCP 1,8 giây là mục tiêu bổ sung. Số liệu 25/11 và 02/12 dưới đây là bằng chứng lịch sử với từng profile, backend và ca tổng hợp tương ứng.
+- Khi thực hiện lại, ghim image/model/config, browser/mạng/cache và readiness. Dùng waterfall đã lưu để chuẩn hóa các hop và đối chiếu request ID của M2/M6. Giữ xác thực, grant và vòng đời ảnh riêng tư.
+
 ## Đo chẩn đoán ngày 02/12/2026
 
 Build Vite production từ `f1d07c1` trên `develop@ecb8606`, mở bằng Chrome channel 158.0.8127.88 headless trên Windows ở 1366×768. Chạy Gateway local và đăng nhập bằng tài khoản bác sĩ TEST. Sau một lượt warm-up, tắt HTTP cache bằng Chrome DevTools Protocol và chạy 20 navigation mỗi route, 150 ms latency, 1,6 Mbps xuống và 0,75 Mbps lên. Backend và phiên đã được khởi động trước lượt đo. p95 lấy mẫu thứ 19 theo thứ tự tăng. Dashboard ready khi hiện heading tài khoản. Result ready khi ca tổng hợp `isMock=true` ở trạng thái đã xử lý và ảnh gốc riêng tư từ Blob có `naturalWidth > 0`. Phép đo không tính thời gian chạy job AI mới.

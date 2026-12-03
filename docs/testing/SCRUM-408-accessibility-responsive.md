@@ -1,5 +1,22 @@
 # SCRUM-408 · Accessibility và responsive
 
+## Kiểm lại theo hướng dẫn cập nhật ngày 03/12/2026
+
+Candidate mã `3ed9ccb0fddb107676fb54c4ce1931e2fdeff1a5` từ `develop@9c49995`. Form tiếp nhận bệnh nhân dùng hộp thoại native thông qua `AppModal`. Mở bằng Enter đưa focus đến ô họ tên. Escape đóng và trả focus về nút mở. Lỗi 403 hiện trong hộp thoại. Khi đang lưu, nút hủy và Escape bị chặn. Playwright mock xác nhận luồng bàn phím, thông báo 403 và reflow ở 390×844 và 768×1024 trên Chromium, Chrome, Edge và Firefox. Giữ kiểm thử cuộn lịch sử Chat bằng Tab, End và Shift+Tab ở 390×844.
+
+| Màn hình | Vai trò TEST | Ca thủ công cần ghi | 390×844 | 768×1024 | Desktop và zoom 200% |
+| --- | --- | --- | --- | --- | --- |
+| Login | Chưa đăng nhập | Thứ tự focus, label, lỗi đăng nhập | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+| Upload và Batch | Patient, Doctor, Clinic Admin | Chọn file, trạng thái chờ, retry, bảng cuộn | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+| Result | Patient, Doctor | Ảnh riêng tư, AVR null kèm lý do, lỗi và thu hồi quyền | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+| Doctor và tiếp nhận bệnh nhân | Doctor, Clinic Admin | Focus vào và trở về dialog, 409, 403, trạng thái đang lưu | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+| Admin | System Admin | Điều hướng tab Arrow/Home/End, focus sau reload, deny | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+| Consultation Chat | Patient, Doctor | Tab qua lịch sử, tin dài, lỗi offline, dọn dữ liệu sau revoke | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+
+Ma trận trên dành cho kiểm thủ công trên build TEST đã xác nhận. Phiên điều khiển Chrome desktop bị gián đoạn trước khi quan sát được trạng thái Login ở 200%. Screen reader và contrast theo từng trạng thái vẫn NOT_TESTED. Khi chạy, lưu browser, thiết bị, zoom, vai trò, bước, expected/actual và ảnh fixture không chứa PHI.
+
+## Kết quả ngày 02/12/2026
+
 ## Kiểm lại ngày 02/12/2026
 
 Chat đã có trong mã tích hợp. `f1d07c1` cho vùng lịch sử tin nhắn nhận focus bằng Tab, cuộn bằng phím và có viền focus. Ca Chat Playwright hiện có kiểm Tab từ Đồng bộ lịch sử đến danh sách, End thực sự cuộn, Shift+Tab trở lại nút trước và không tràn ngang ở 390×844. Ca này cũng kiểm mất ACK, offline và xóa nội dung khi nhận sự kiện thu hồi quyền. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131).

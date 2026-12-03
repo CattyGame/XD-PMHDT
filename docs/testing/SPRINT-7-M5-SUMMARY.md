@@ -1,5 +1,19 @@
 # AURA · Sprint 7 M5
 
+## Cập nhật ngày 03/12/2026
+
+Base mới `develop@9c49995`. Candidate mã `3ed9ccb0fddb107676fb54c4ce1931e2fdeff1a5`, tree `7cf9c912b54bc40f1369422231af4b5437ddc382`. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131) · [CI candidate](https://github.com/CattyGame/XD-PMHDT/commit/3ed9ccb0fddb107676fb54c4ce1931e2fdeff1a5/checks).
+
+| Jira | Kết quả | Gate còn mở |
+| --- | --- | --- |
+| SCRUM-408 | Hộp thoại tiếp nhận native. Xác minh focus/Enter/Escape, lỗi 403 trong hộp thoại và reflow ở 390×844, 768×1024 trên ba browser | Manual trên TEST, gồm zoom 200%, screen reader và contrast mọi trạng thái |
+| SCRUM-409 | Ba click PASS browser mock. Waterfall đã ghi ở lượt 02/12 | DEFERRED_REMEASUREMENT theo quyết định chủ dự án. Ngưỡng p95 &lt; 3 giây giữ nguyên |
+| SCRUM-410 | Giữ đúng scope modal khi clinic đến muộn và bảo toàn privacy export của develop. 569 Vitest, lint/build và 57 mock đa trình duyệt PASS | 5 APTOS opt-in SKIPPED vì thiếu artifact, live SCRUM-397 và FCM trên thiết bị RETEST_REQUIRED |
+
+22/22 GitHub checks qua ở candidate mã. PDF 503, worklist thiếu ca và cảnh báo audit ghi ngày 02/12 thuộc lượt local trước. Báo cáo SCRUM-397 ngày 29/11 có bằng chứng PDF/worklist trên candidate riêng. Cần retest trên đúng deployment hiện hành để chốt live.
+
+[SCRUM-408](./SCRUM-408-accessibility-responsive.md) · [SCRUM-409](./SCRUM-409-web-vitals.md) · [SCRUM-410](./SCRUM-410-browser-regression.md)
+
 ## Cập nhật theo audit nhóm trưởng ngày 02/12/2026
 
 | Jira | Kết quả | Việc còn lại |
