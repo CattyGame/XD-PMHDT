@@ -1,6 +1,6 @@
 /// <reference types="node" />
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ClinicPatientPage from './ClinicPatientPage'
 import { BackendSessionContext } from '../auth/backendSession'
@@ -32,6 +32,21 @@ const json = (data: unknown, status = 200) =>
     status,
     headers: { 'Content-Type': 'application/json' },
   })
+
+const dialogPrototype = HTMLDialogElement.prototype
+const needsDialogStub = typeof dialogPrototype.showModal !== 'function'
+beforeAll(() => {
+  if (!needsDialogStub) return
+  Object.defineProperties(dialogPrototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false } },
+  })
+})
+afterAll(() => {
+  if (!needsDialogStub) return
+  Reflect.deleteProperty(dialogPrototype, 'showModal')
+  Reflect.deleteProperty(dialogPrototype, 'close')
+})
 
 describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
   const fetchMock = vi.fn<typeof fetch>()
@@ -80,7 +95,12 @@ describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
     let clinicReads = 0
     fetchMock.mockImplementation(async url => {
       const path = String(url).split('?')[0]
-      if (path === '/api/v1/clinics') return ++clinicReads === 1 ? initial : refresh
+      if (path === '/api/v1/clinics') {
+        clinicReads++
+        if (clinicReads === 1) return initial
+        if (clinicReads === 2) return refresh
+        return json({ error: { code: 'ERR_FORBIDDEN' } }, 403)
+      }
       const clinicId = path.includes(clinicBetaId) ? clinicBetaId : clinicAlphaId
       return json({ clinicId, totalCount: 0, items: [] })
     })
@@ -100,6 +120,52 @@ describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
     fireEvent.change(screen.getByLabelText('Phòng khám:'), { target: { value: clinicBetaId } })
     expect(screen.queryByLabelText('Họ và tên bệnh nhân (*):')).toBeNull()
     fireEvent.click(registrationButton())
+    expect(screen.getByLabelText('Họ và tên bệnh nhân (*):')).toHaveProperty('value', '')
+    view.rerender(page({ ...context }))
+    expect((await screen.findByRole('alert')).textContent).toContain('không có quyền truy cập')
+    expect(screen.queryByRole('button', { name: '+ Đăng ký Bệnh nhân mới' })).toBeNull()
+    expect(screen.queryByLabelText('Họ và tên bệnh nhân (*):')).toBeNull()
+  })
+
+  it('aborts a late clinic refresh and discards an open draft when switching accounts', async () => {
+    const alpha = { clinicId: clinicAlphaId, clinicName: 'Alpha', role: 'CLINIC_ADMIN', status: 'ACTIVE' }
+    const beta = { clinicId: clinicBetaId, clinicName: 'Beta', role: 'CLINIC_ADMIN', status: 'ACTIVE' }
+    let resolveOld!: (response: Response) => void
+    const late = new Promise<Response>(resolve => { resolveOld = resolve })
+    let oldSignal: AbortSignal | undefined
+    let clinicReads = 0
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url).split('?')[0]
+      if (path === '/api/v1/clinics') {
+        clinicReads++
+        if (clinicReads === 1) return json({ items: [alpha] })
+        if (clinicReads === 2) {
+          oldSignal = init?.signal ?? undefined
+          return late
+        }
+        return json({ items: [beta] })
+      }
+      const clinicId = path.includes(clinicBetaId) ? clinicBetaId : clinicAlphaId
+      return json({ clinicId, totalCount: 0, items: [] })
+    })
+    const context: BackendContext = { ...doctorContext, roles: ['PATIENT'] }
+    const view = renderPage(context)
+    const open = () => screen.getByRole('button', { name: '+ Đăng ký Bệnh nhân mới' })
+    await screen.findByRole('option', { name: 'Alpha' })
+    fireEvent.click(open())
+    fireEvent.change(screen.getByLabelText('Họ và tên bệnh nhân (*):'), { target: { value: 'Bản nháp Alpha' } })
+    view.rerender(page({ ...context }))
+    await waitFor(() => expect(oldSignal).toBeDefined())
+
+    const next = { ...context, accountId: '11111111-1111-4111-8111-400000000002', firebaseUid: 'next-test-user' }
+    m.auth.mockReturnValue({ currentUser: { uid: next.firebaseUid, getIdToken: async () => 'next-test-token' } })
+    view.rerender(page(next))
+    await screen.findByRole('option', { name: 'Beta' })
+    expect(oldSignal?.aborted).toBe(true)
+    await act(async () => resolveOld(json({ items: [alpha] })))
+    expect(screen.queryByRole('option', { name: 'Alpha' })).toBeNull()
+    expect(screen.queryByLabelText('Họ và tên bệnh nhân (*):')).toBeNull()
+    fireEvent.click(open())
     expect(screen.getByLabelText('Họ và tên bệnh nhân (*):')).toHaveProperty('value', '')
   })
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { useBackendSession } from '../auth/backendSession'
 import BackendSessionNotice from '../auth/BackendSessionNotice'
@@ -14,6 +14,7 @@ import {
   type RegisterClinicPatientInput,
 } from '../api/clinicManagement'
 import { AnalysisResultError } from '../api/analysisResult'
+import AppModal from '../components/common/AppModal'
 import './ClinicPatientPage.css'
 
 const emptyRegistration: RegisterClinicPatientInput = {
@@ -23,6 +24,7 @@ const emptyRegistration: RegisterClinicPatientInput = {
 
 function ClinicPatientContent({ context }: { context: BackendContext }) {
   const navigate = useNavigate()
+  const registrationFormId = useId()
   const uploadHandoff = useOutletContext<ClinicUploadHandoff | null>()
   const uploadInput = useRef<HTMLInputElement>(null)
   const setUploadDraft = uploadHandoff?.setDraft
@@ -35,6 +37,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>('')
+  const [clinicsError, setClinicsError] = useState('')
   const [successMsg, setSuccessMsg] = useState<string>('')
   const [reloadTrigger, setReloadTrigger] = useState(0)
   const [registrationClinicId, setRegistrationClinicId] = useState<string | null>(null)
@@ -71,6 +74,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     getActorClinics(context, controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return
+        setClinicsError('')
         setClinics(items)
         setSelectedClinicId(previous => items.some(clinic => clinic.clinicId === previous)
           ? previous
@@ -78,8 +82,12 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setError(
-            err instanceof AnalysisResultError && err.status === 403
+          if (err instanceof AnalysisResultError && [401, 403].includes(err.status)) {
+            setClinics([])
+            setSelectedClinicId('')
+          }
+          setClinicsError(
+            err instanceof AnalysisResultError && [401, 403].includes(err.status)
               ? 'Bạn không có quyền truy cập quản lý phòng khám này.'
               : 'Không thể tải danh sách phòng khám.',
           )
@@ -192,7 +200,8 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
         </nav>
       </header>
 
-      {error && <div className="status-alert error" role="alert">{error}</div>}
+      {(clinicsError || (!registrationOpen && error)) &&
+        <div className="status-alert error" role="alert">{clinicsError || error}</div>}
       {successMsg && <div className="status-alert success" role="status">{successMsg}</div>}
 
       <div className="patient-controls-bar">
@@ -396,11 +405,22 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       )}
 
       {/* Modal đăng ký bệnh nhân mới */}
-      {registrationOpen && (
-        <div className="patient-modal-overlay">
-          <div className="patient-modal">
-            <h2>Tiếp Nhận Bệnh Nhân Phòng Khám Mới</h2>
-            <form onSubmit={handleRegister}>
+      <AppModal
+        isOpen={registrationOpen}
+        title="Tiếp Nhận Bệnh Nhân Phòng Khám Mới"
+        className="patient-modal"
+        closeLabel="Hủy bỏ"
+        closeDisabled={saving}
+        onClose={() => setRegistrationClinicId(null)}
+        actions={registrationOpen && (
+          <button type="submit" form={registrationFormId} className="btn-primary" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
+          </button>
+        )}
+      >
+        {registrationOpen && (
+            <form id={registrationFormId} onSubmit={handleRegister}>
+              {error && <div className="status-alert error" role="alert">{error}</div>}
               <div className="form-group">
                 <label htmlFor="reg-fullname">Họ và tên bệnh nhân (*):</label>
                 <input
@@ -519,23 +539,9 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
               </div>
 
               </>}
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setRegistrationClinicId(null)}
-                  disabled={saving}
-                >
-                  Hủy bỏ
-                </button>
-                <button type="submit" className="btn-primary" disabled={saving}>
-                  {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+        )}
+      </AppModal>
     </div>
   )
 }

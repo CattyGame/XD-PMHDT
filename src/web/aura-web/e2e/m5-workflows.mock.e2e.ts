@@ -218,6 +218,32 @@ test('MOCK: small screens reflow and Admin tabs can be activated from the keyboa
   await expect(admin.getByRole('searchbox', { name: 'Tìm tài khoản' })).toBeFocused()
 })
 
+test('MOCK: SCRUM-408 clinic registration supports keyboard focus and Escape', async ({ page }) => {
+  await fixture(page, ['PATIENT'])
+  await page.route(url => url.pathname === '/api/v1/clinics/' + clinic + '/patients', route =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 403, json: { error: { code: 'ERR_FORBIDDEN' } } })
+      : route.fulfill({ json: { clinicId: clinic, items: [], totalCount: 0 } }))
+  for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/clinics/patients')
+    const trigger = page.getByRole('button', { name: '+ Đăng ký Bệnh nhân mới' })
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Tiếp Nhận Bệnh Nhân Phòng Khám Mới' })
+    await expect(dialog.getByLabel('Họ và tên bệnh nhân (*):')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true)
+    expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+    await dialog.getByLabel('Họ và tên bệnh nhân (*):').fill('Hồ sơ tổng hợp')
+    await dialog.getByRole('button', { name: 'Lưu hồ sơ' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('Bạn không có quyền tiếp nhận bệnh nhân')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  }
+})
+
 test('MOCK: clinician opens the result in three clicks after selecting a clinic patient', async ({ page }) => {
   await fixture(page, ['DOCTOR'])
   const record = { patientId: patient, clinicId: clinic, fullName: 'Synthetic selected patient', status: 'ACTIVE' }

@@ -153,25 +153,28 @@
   color: #991b1b;
 }
 
-.patient-modal-overlay {
-  position: fixed;
-  inset: 0;
+.patient-modal::backdrop {
   background-color: rgba(0, 0, 0, 0.4);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 50;
 }
 
 .patient-modal {
   background: #ffffff;
+  border: 0;
+  box-sizing: border-box;
   border-radius: 10px;
   padding: 24px;
-  width: 100%;
-  max-width: 540px;
+  width: min(540px, calc(100% - 32px));
   max-height: 90vh;
   overflow-y: auto;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.patient-modal .aura-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .form-row {
