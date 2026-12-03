@@ -247,4 +247,14 @@ public sealed class NotificationInboxRepository(
             accountId, notificationId);
         return MarkReadOutcome.Forbidden;
     }
+
+    public async Task<bool> IsTombstonedAsync(Guid accountId, CancellationToken ct)
+    {
+        if (accountId == Guid.Empty) return false;
+        const string sql = "SELECT EXISTS(SELECT 1 FROM notification.privacy_tombstones WHERE account_id = @account_id);";
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand(sql, connection);
+        cmd.Parameters.AddWithValue("account_id", accountId);
+        return (bool)(await cmd.ExecuteScalarAsync(ct) ?? false);
+    }
 }

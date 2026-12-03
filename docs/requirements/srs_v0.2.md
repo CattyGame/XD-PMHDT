@@ -4,7 +4,7 @@ Ngày 16/11/2026. Chủ dự án yêu cầu chốt sáu vấn đề chuẩn bị
 
 ## Quyết định chung bắt buộc
 
-- Baseline source: `develop@c299af38cc3289c7934960542a8a303e032199db`, tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`. Đã có M1/M2/M4/M5/M6; PR100 và PR101 đã merge. Không lấy checkout D: đang có nhiều chỉnh sửa làm baseline sạch.
+- Baseline source: `develop@c299af38cc3289c7934960542a8a303e032199db`, tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`. Đã có M1/M2/M4/M5/M6; PR100 và PR101 đã merge. Không lấy checkout D: đang có nhiều chỉnh sửa làm baseline sạch. Ghi chú cập nhật hậu kiểm (`develop@ecb8606` + `feature/W7-M6-05-rtm-verification`): AI ResNet34 sử dụng profile `A384` hiện hành (`HRF224` chỉ còn trong bằng chứng lịch sử trước rollout M4) và NFR-9 áp dụng sửa đổi `XTS-AES 128` tối thiểu (`nfr9_xts128_amendment_20261130.md`).
 - Bản bàn giao môn học: FUNDUS JPEG/PNG, phân tích nghiên cứu V2, doctor review, clinic/campaign/batch, report, Sandbox credit, notification; hoàn thiện Admin/Analytics/Alert/Chat theo backlog này. Mục tiêu là phần mềm có luồng đúng, không phải chứng nhận y khoa.
 - Giữ FR2 gốc để truy vết; phần OCT inference **DEFERRED** trong bản này, input OCT phải bị từ chối rõ. DICOM/FHIR, thanh toán production, grading ICDR nhiều mức, clinical calibration và tối ưu ONNX/FP16/INT8 bắt buộc cũng ngoài release bắt buộc. Không tự ghi các phần này PASS.
 - AI: binary DR không tự thành ICDR; Frangi/ResNet/Grad-CAM/AVR ghi đúng phương pháp và geometry. AVR/CRAE/CRVE không khả dụng phải `null` cùng reason; không đổi thành 0, LOW hoặc pending vô hạn. Không dùng GT/reference trong predict, không sinh duyệt bác sĩ giả. Gate khoa học SCRUM-373 vẫn mở, độc lập với nghiệm thu chức năng V2.
@@ -112,8 +112,7 @@ Hạn cứng: trước 29/11 00:00 UTC+7. Giữ sáu giờ cuối 28/11 làm buf
 
 ## Contract và bằng chứng
 
-- Baseline source/contracts: `../releases/SPRINT6_BASELINE_2026-11-16.json`.
-- Interface mới: `../contracts/SPRINT6_INTERFACE_CONTRACTS_V1.md` và OpenAPI draft đi kèm; chưa là endpoint đã chạy.
-- Traceability: `requirements_traceability_matrix_v0.2.md`.
-- Kế hoạch/issue: `../development/KE_HOACH_CHI_TIET_SPRINT_5_6_7.md`.
-- M5/M6 integrated tree đã có523frontend,422Analysis,29Billing,37Worker khôngskip, ProfileHTTP14 vàPG29 cùng4workflowCI; nguồn `../reviews/M5_M6_MERGED_DEVELOP_2026-11-16.md`. Các số này không tự chứng minh tất cảFR/NFR đã hoàn tất.
+- Bộ tài liệu khởi động `AURA_SPRINT6_READY_2026-11-16.zip` (gồm `SPRINT6_BASELINE_2026-11-16.json`, `SPRINT6_INTERFACE_CONTRACTS_V1.md`, `M5_M6_MERGED_DEVELOP_2026-11-16.md`) được lưu ngoài Git theo quy tắc bản quyền/bảo mật ở trên; endpoint mới trong OpenAPI giữ trạng thái `PLANNED` cho tới khi owner implement, version canonical contract và có test chứng minh.
+- Traceability trong Git: [`requirements_traceability_matrix_v0.2.md`](requirements_traceability_matrix_v0.2.md) (`W7-M6-05` / `SCRUM-415`).
+- Kế hoạch/issue tham chiếu lịch sử: [`KE_HOACH_CHI_TIET_SPRINT_5_6_7.md`](../development/KE_HOACH_CHI_TIET_SPRINT_5_6_7.md).
+- Báo cáo kiểm định & Evidence Index thống nhất: [`w7_m6_05_rtm_verification_report.md`](../testing/w7_m6_05_rtm_verification_report.md), [`w8_m6_01_coursework_report_and_evidence_index.md`](../testing/w8_m6_01_coursework_report_and_evidence_index.md).

@@ -26,10 +26,16 @@ public sealed record NotificationPrivacyEraseResponse(
     int InvalidatedTokens,
     bool TombstoneRecorded);
 
+public sealed record NotificationTokenReconcileResult(
+    int DeletedTokens,
+    int CompletedAccounts,
+    int PendingAccounts);
+
 public interface INotificationPrivacyService
 {
     Task<NotificationPrivacyExportResponse> ExportAsync(Guid accountId, Guid requestId, CancellationToken ct);
     Task<NotificationPrivacyEraseResponse> EraseAsync(Guid accountId, Guid requestId, CancellationToken ct);
+    Task<NotificationTokenReconcileResult> ReconcilePendingTokenDeletionsAsync(CancellationToken ct = default);
 }
 
 public sealed class NotificationServiceTokenValidator(
@@ -188,32 +194,53 @@ public sealed class NotificationServiceTokenValidator(
 
 public sealed class NotificationPrivacyService(
     NpgsqlDataSource dataSource,
+    IAccountResolver? accountResolver = null,
     IAuditWriter? audit = null) : INotificationPrivacyService
 {
+    private const int ExportLimit = 500;
+
     public async Task<NotificationPrivacyExportResponse> ExportAsync(Guid accountId, Guid requestId, CancellationToken ct)
     {
         if (accountId == Guid.Empty || requestId == Guid.Empty)
             throw new ArgumentException("Valid accountId and requestId are required.");
 
+        string? firebaseUid = null;
+        if (accountResolver is not null)
+        {
+            firebaseUid = await accountResolver.ResolveFirebaseUidForPrivacyAsync(accountId, ct);
+        }
+
         await using var conn = await dataSource.OpenConnectionAsync(ct);
+        var retentionReasons = new HashSet<string>(StringComparer.Ordinal);
 
         var devices = new List<object>();
-        await using (var cmd = conn.CreateCommand())
+        if (!string.IsNullOrWhiteSpace(firebaseUid))
         {
+            await using var cmd = conn.CreateCommand();
             cmd.CommandText = """
-                SELECT device_id, registered_at, updated_at
+                SELECT project_id, device_id, platform, created_at, updated_at
                 FROM notification.device_registrations
-                WHERE account_id = @accountId
+                WHERE firebase_uid = @firebaseUid
+                ORDER BY created_at DESC, device_id ASC
+                LIMIT @limitPlusOne
                 """;
-            cmd.Parameters.AddWithValue("accountId", accountId);
+            cmd.Parameters.AddWithValue("firebaseUid", firebaseUid);
+            cmd.Parameters.AddWithValue("limitPlusOne", ExportLimit + 1);
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
             {
+                if (devices.Count == ExportLimit)
+                {
+                    retentionReasons.Add("EXPORT_TRUNCATED");
+                    break;
+                }
                 devices.Add(new
                 {
-                    deviceId = reader.GetGuid(0),
-                    registeredAt = reader.GetFieldValue<DateTimeOffset>(1),
-                    updatedAt = reader.GetFieldValue<DateTimeOffset>(2)
+                    projectId = reader.GetString(0),
+                    deviceId = reader.GetGuid(1),
+                    platform = reader.GetString(2),
+                    registeredAt = reader.GetFieldValue<DateTimeOffset>(3),
+                    updatedAt = reader.GetFieldValue<DateTimeOffset>(4)
                 });
             }
         }
@@ -222,16 +249,22 @@ public sealed class NotificationPrivacyService(
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT notification_id, type, title, created_at, read_at
+                SELECT id, type, title, created_at, read_at
                 FROM notification.inbox_items
                 WHERE account_id = @accountId
-                ORDER BY created_at DESC
-                LIMIT 500
+                ORDER BY created_at DESC, id DESC
+                LIMIT @limitPlusOne
                 """;
             cmd.Parameters.AddWithValue("accountId", accountId);
+            cmd.Parameters.AddWithValue("limitPlusOne", ExportLimit + 1);
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
             {
+                if (inboxItems.Count == ExportLimit)
+                {
+                    retentionReasons.Add("EXPORT_TRUNCATED");
+                    break;
+                }
                 inboxItems.Add(new
                 {
                     notificationId = reader.GetGuid(0),
@@ -239,6 +272,36 @@ public sealed class NotificationPrivacyService(
                     title = reader.GetString(2),
                     createdAt = reader.GetFieldValue<DateTimeOffset>(3),
                     readAt = reader.IsDBNull(4) ? (DateTimeOffset?)null : reader.GetFieldValue<DateTimeOffset>(4)
+                });
+            }
+        }
+
+        var consultationMessages = new List<object>();
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT message_id, conversation_id, sent_at, body_text
+                FROM notification.consultation_messages
+                WHERE sender_account_id = @accountId
+                ORDER BY sent_at DESC, message_id DESC
+                LIMIT @limitPlusOne
+                """;
+            cmd.Parameters.AddWithValue("accountId", accountId);
+            cmd.Parameters.AddWithValue("limitPlusOne", ExportLimit + 1);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                if (consultationMessages.Count == ExportLimit)
+                {
+                    retentionReasons.Add("EXPORT_TRUNCATED");
+                    break;
+                }
+                consultationMessages.Add(new
+                {
+                    messageId = reader.GetGuid(0),
+                    conversationId = reader.GetGuid(1),
+                    sentAt = reader.GetFieldValue<DateTimeOffset>(2),
+                    bodyText = reader.GetString(3)
                 });
             }
         }
@@ -258,9 +321,9 @@ public sealed class NotificationPrivacyService(
         return new NotificationPrivacyExportResponse(
             "notification",
             accountId,
-            devices.Count + inboxItems.Count,
-            new { devices, inboxItems },
-            Array.Empty<string>());
+            devices.Count + inboxItems.Count + consultationMessages.Count,
+            new { devices, inboxItems, consultationMessages },
+            retentionReasons.OrderBy(x => x, StringComparer.Ordinal).ToArray());
     }
 
     public async Task<NotificationPrivacyEraseResponse> EraseAsync(Guid accountId, Guid requestId, CancellationToken ct)
@@ -268,19 +331,81 @@ public sealed class NotificationPrivacyService(
         if (accountId == Guid.Empty || requestId == Guid.Empty)
             throw new ArgumentException("Valid accountId and requestId are required.");
 
+        string? firebaseUid = null;
+        if (accountResolver is not null)
+        {
+            firebaseUid = await accountResolver.ResolveFirebaseUidForPrivacyAsync(accountId, ct);
+        }
+
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
 
-        int deletedTokens;
-        await using (var cmd = conn.CreateCommand())
+        // 1. Durable tombstone first inside the transaction so consumers/registrations fail closed immediately.
+        await using (var tomb = conn.CreateCommand())
         {
+            tomb.Transaction = tx;
+            tomb.CommandText = """
+                INSERT INTO notification.privacy_tombstones (account_id, request_id, erased_at)
+                VALUES (@accountId, @requestId, now())
+                ON CONFLICT (account_id) DO NOTHING
+                """;
+            tomb.Parameters.AddWithValue("accountId", accountId);
+            tomb.Parameters.AddWithValue("requestId", requestId);
+            await tomb.ExecuteNonQueryAsync(ct);
+        }
+
+        var deletedTokens = 0;
+        var tokenCleanupPending = string.IsNullOrWhiteSpace(firebaseUid);
+        if (!tokenCleanupPending)
+        {
+            await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = "DELETE FROM notification.device_registrations WHERE account_id = @accountId";
-            cmd.Parameters.AddWithValue("accountId", accountId);
+            cmd.CommandText = "DELETE FROM notification.device_registrations WHERE firebase_uid = @firebaseUid";
+            cmd.Parameters.AddWithValue("firebaseUid", firebaseUid!);
             deletedTokens = await cmd.ExecuteNonQueryAsync(ct);
+
+            await using var doneCmd = conn.CreateCommand();
+            doneCmd.Transaction = tx;
+            doneCmd.CommandText = """
+                INSERT INTO notification.privacy_token_deletions (account_id, request_id, completed_at, attempts, last_error)
+                VALUES (@accountId, @requestId, now(), 1, NULL)
+                ON CONFLICT (account_id) DO UPDATE
+                SET request_id = EXCLUDED.request_id,
+                    completed_at = now(),
+                    attempts = notification.privacy_token_deletions.attempts + 1,
+                    last_error = NULL
+                """;
+            doneCmd.Parameters.AddWithValue("accountId", accountId);
+            doneCmd.Parameters.AddWithValue("requestId", requestId);
+            await doneCmd.ExecuteNonQueryAsync(ct);
+        }
+        else
+        {
+            await using var pendingCmd = conn.CreateCommand();
+            pendingCmd.Transaction = tx;
+            pendingCmd.CommandText = """
+                INSERT INTO notification.privacy_token_deletions (account_id, request_id, completed_at, attempts, last_error)
+                VALUES (@accountId, @requestId, NULL, 1, 'FIREBASE_UID_UNRESOLVED')
+                ON CONFLICT (account_id) DO UPDATE
+                SET request_id = EXCLUDED.request_id,
+                    completed_at = NULL,
+                    attempts = notification.privacy_token_deletions.attempts + 1,
+                    last_error = 'FIREBASE_UID_UNRESOLVED'
+                """;
+            pendingCmd.Parameters.AddWithValue("accountId", accountId);
+            pendingCmd.Parameters.AddWithValue("requestId", requestId);
+            await pendingCmd.ExecuteNonQueryAsync(ct);
         }
 
         var erasedCount = 0;
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM notification.delivery_jobs WHERE account_id = @accountId";
+            cmd.Parameters.AddWithValue("accountId", accountId);
+            erasedCount += await cmd.ExecuteNonQueryAsync(ct);
+        }
+
         await using (var cmd = conn.CreateCommand())
         {
             cmd.Transaction = tx;
@@ -297,29 +422,27 @@ public sealed class NotificationPrivacyService(
             erasedCount += await cmd.ExecuteNonQueryAsync(ct);
         }
 
+        // Redact body_text via owner-controlled SECURITY DEFINER function while preserving payload_fingerprint & client_message_id.
         await using (var cmd = conn.CreateCommand())
         {
             cmd.Transaction = tx;
-            cmd.CommandText = """
-                UPDATE notification.consultation_messages
-                SET body = '[ERASED]'
-                WHERE sender_account_id = @accountId AND body <> '[ERASED]'
-                """;
+            cmd.CommandText = "SELECT notification.erase_account_consultation_messages(@accountId)";
             cmd.Parameters.AddWithValue("accountId", accountId);
-            erasedCount += await cmd.ExecuteNonQueryAsync(ct);
+            erasedCount += Convert.ToInt32(await cmd.ExecuteScalarAsync(ct) ?? 0);
         }
 
-        await using (var tomb = conn.CreateCommand())
+        bool hasRetainedAudit;
+        await using (var auditCheck = conn.CreateCommand())
         {
-            tomb.Transaction = tx;
-            tomb.CommandText = """
-                INSERT INTO notification.privacy_tombstones (account_id, request_id, erased_at)
-                VALUES (@accountId, @requestId, now())
-                ON CONFLICT (account_id) DO NOTHING
+            auditCheck.Transaction = tx;
+            auditCheck.CommandText = """
+                SELECT EXISTS (
+                    SELECT 1 FROM notification.audit_events
+                    WHERE payload->>'actorAccountId' = @accountText
+                )
                 """;
-            tomb.Parameters.AddWithValue("accountId", accountId);
-            tomb.Parameters.AddWithValue("requestId", requestId);
-            await tomb.ExecuteNonQueryAsync(ct);
+            auditCheck.Parameters.AddWithValue("accountText", accountId.ToString("D"));
+            hasRetainedAudit = (bool)(await auditCheck.ExecuteScalarAsync(ct) ?? false);
         }
 
         if (audit is not null)
@@ -336,14 +459,135 @@ public sealed class NotificationPrivacyService(
 
         await tx.CommitAsync(ct);
 
+        var retentionReasons = new List<string>();
+        if (hasRetainedAudit) retentionReasons.Add("AUDIT_LOG_RETENTION");
+        if (tokenCleanupPending) retentionReasons.Add("DEVICE_TOKEN_CLEANUP_PENDING");
+
         return new NotificationPrivacyEraseResponse(
             "notification",
             accountId,
-            false,
-            Array.Empty<string>(),
+            retentionReasons.Count > 0,
+            retentionReasons,
             erasedCount,
             0,
             deletedTokens,
             true);
+    }
+
+    public async Task<NotificationTokenReconcileResult> ReconcilePendingTokenDeletionsAsync(CancellationToken ct = default)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        var pendingRows = new List<(Guid AccountId, Guid RequestId)>();
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT account_id, request_id
+                FROM notification.privacy_token_deletions
+                WHERE completed_at IS NULL
+                ORDER BY created_at ASC, account_id ASC
+                """;
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                pendingRows.Add((reader.GetGuid(0), reader.GetGuid(1)));
+            }
+        }
+
+        var deletedTokens = 0;
+        var completedAccounts = 0;
+        var pendingAccounts = 0;
+
+        foreach (var (accountId, _) in pendingRows)
+        {
+            try
+            {
+                if (accountResolver is null)
+                {
+                    await MarkPendingFailureAsync(conn, accountId, "ACCOUNT_RESOLVER_UNAVAILABLE");
+                    pendingAccounts++;
+                    continue;
+                }
+
+                var firebaseUid = await accountResolver.ResolveFirebaseUidForPrivacyAsync(accountId, ct);
+                if (string.IsNullOrWhiteSpace(firebaseUid))
+                {
+                    await MarkPendingFailureAsync(conn, accountId, "FIREBASE_UID_UNRESOLVED");
+                    pendingAccounts++;
+                    continue;
+                }
+
+                await using var tx = await conn.BeginTransactionAsync(ct);
+                await using (var delCmd = conn.CreateCommand())
+                {
+                    delCmd.Transaction = tx;
+                    delCmd.CommandText = "DELETE FROM notification.device_registrations WHERE firebase_uid = @firebaseUid";
+                    delCmd.Parameters.AddWithValue("firebaseUid", firebaseUid);
+                    deletedTokens += await delCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                await using (var markCmd = conn.CreateCommand())
+                {
+                    markCmd.Transaction = tx;
+                    markCmd.CommandText = """
+                        UPDATE notification.privacy_token_deletions
+                        SET completed_at = now(), attempts = attempts + 1, last_error = NULL
+                        WHERE account_id = @accountId
+                        """;
+                    markCmd.Parameters.AddWithValue("accountId", accountId);
+                    await markCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                await tx.CommitAsync(ct);
+                completedAccounts++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                await MarkPendingFailureAsync(conn, accountId, ex.GetType().Name);
+                pendingAccounts++;
+            }
+        }
+
+        return new NotificationTokenReconcileResult(deletedTokens, completedAccounts, pendingAccounts);
+    }
+
+    private static async Task MarkPendingFailureAsync(NpgsqlConnection conn, Guid accountId, string error)
+    {
+        await using var failCmd = conn.CreateCommand();
+        failCmd.CommandText = """
+            UPDATE notification.privacy_token_deletions
+            SET attempts = attempts + 1, last_error = @err
+            WHERE account_id = @accountId
+            """;
+        failCmd.Parameters.AddWithValue("accountId", accountId);
+        failCmd.Parameters.AddWithValue("err", error);
+        await failCmd.ExecuteNonQueryAsync(CancellationToken.None);
+    }
+}
+
+public sealed class NotificationPrivacyDrainWorker(
+    INotificationPrivacyService privacyService,
+    ILogger<NotificationPrivacyDrainWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                var result = await privacyService.ReconcilePendingTokenDeletionsAsync(stoppingToken);
+                await Task.Delay(
+                    result.PendingAccounts == 0 ? TimeSpan.FromSeconds(15) : TimeSpan.FromSeconds(5),
+                    stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning("NotificationPrivacyDrainWorker iteration failed: {ErrorType}", ex.GetType().Name);
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            }
+        }
     }
 }

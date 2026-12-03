@@ -7,6 +7,9 @@ param(
     [string]$PostgresHost = '127.0.0.1', [int]$PostgresPort = 5432,
     [string]$User = 'postgres', [string]$Password = $env:PGPASSWORD, [string]$Container = '',
     [string]$AssetRoot = '', [string]$EncryptionKey = $env:AURA_BACKUP_KEY,
+    [string]$TombstoneJournalPath = '',
+    [switch]$InvokePrivacyOwnerCleanup,
+    [switch]$RequireZeroPrivacyPending,
     [ValidateRange(1,86400)][int]$MaxRtoSeconds = 720,
     [Alias('MaxRpoSeconds')][ValidateRange(1,31536000)][int]$MaxBackupAgeSeconds = 3600
 )
@@ -79,6 +82,21 @@ try {
             Copy-Item -LiteralPath (Join-Path $assets $item.path) -Destination $destination -Force
             if ((Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash -ne $item.sha256) { throw 'Restored asset checksum mismatch.' }
         }
+    }
+    if ($TombstoneJournalPath) {
+        $reconcileArgs = @{
+            Mode = 'Apply'
+            JournalPath = $TombstoneJournalPath
+            PostgresHost = $PostgresHost
+            PostgresPort = $PostgresPort
+            Database = $Database
+            User = $User
+            Password = $Password
+            Container = $Container
+        }
+        if ($InvokePrivacyOwnerCleanup) { $reconcileArgs.InvokeOwnerCleanup = $true }
+        if ($RequireZeroPrivacyPending) { $reconcileArgs.RequireZeroPending = $true }
+        & (Join-Path $PSScriptRoot 'Reconcile-PrivacyTombstones.ps1') @reconcileArgs
     }
     $timer.Stop()
     if ($timer.Elapsed.TotalSeconds -gt $MaxRtoSeconds) { throw 'Restore completed but exceeded the requested RTO.' }

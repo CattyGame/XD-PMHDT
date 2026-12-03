@@ -3,7 +3,7 @@
 > **Người biên soạn ban đầu**: Đào Duy Quân (M4 — AI Engineer)
 > **Phiên bản tài liệu**: 2.0.0 (cập nhật Sprint 6 — `W6-M4-03`)
 > **Ngày cập nhật**: 2026-11-18
-> **Trạng thái**: Runtime mặc định chạy thuật toán Frangi v0.2 thật (Sprint 3/4-5) và hỗ trợ profile nghiên cứu V2 opt-in (binary DR ResNet34/Grad-CAM + AVR V8); chế độ mock chỉ cho phép opt-in tường minh khi unit test, tuyệt đối không làm fallback. Gate khoa học `SCRUM-373` (bias AVR trên Iowa <= 0.02) giữ mở riêng (`OPEN_NOT_PASSED`).
+> **Trạng thái**: Runtime mặc định chạy thuật toán Frangi v0.2 thật (Sprint 3/4-5) và cấu hình AI nghiên cứu hiện hành (`ResNet34 APTOS A` + `RRWNet RITE`, không suy `NO_DR` hoặc thiếu `AVR` thành nguy cơ thấp); đường chạy `AURA_AI_ENGINE=mock` và `HRF224` đã được gỡ bỏ hoàn toàn khỏi runtime (`503 SERVICE_NOT_READY`, xem [`docs/ai/resnet34_a_only.md`](../ai/resnet34_a_only.md)), unit test chỉ dùng test doubles nội bộ trong test suite. Gate khoa học `SCRUM-373` (bias AVR trên Iowa <= 0.02) giữ mở riêng (`OPEN_NOT_PASSED`).
 
 ---
 

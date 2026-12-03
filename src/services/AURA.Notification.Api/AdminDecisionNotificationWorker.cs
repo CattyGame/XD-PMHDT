@@ -18,8 +18,11 @@ public sealed class AdminDecisionNotificationWorker(NotificationAuthorityClient 
         {
             if (row.EventId == Guid.Empty || row.AccountId == Guid.Empty || row.TenantId == Guid.Empty || !AdminDecisionStore.Titles.Contains(row.Title))
                 throw new HttpRequestException("Invalid admin decision metadata.");
-            // A lost ACK replays the same (recipient,event) into the existing durable inbox dedup key.
-            await inbox.SaveAsync(new(row.AccountId, row.TenantId, row.EventId, null, "ADMIN_DECISION", row.Title, "/notifications"), ct);
+            if (!await inbox.IsTombstonedAsync(row.AccountId, ct))
+            {
+                // A lost ACK replays the same (recipient,event) into the existing durable inbox dedup key.
+                await inbox.SaveAsync(new(row.AccountId, row.TenantId, row.EventId, null, "ADMIN_DECISION", row.Title, "/notifications"), ct);
+            }
             using var ack = await authority.SendAsync("aura-profile", "profile:notify",
                 $"/internal/v1/profile/admin-decisions/{row.EventId:D}/{row.AccountId:D}/ack", new { }, ct);
             ack.EnsureSuccessStatusCode();

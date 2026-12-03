@@ -8,6 +8,11 @@
 - **Baseline `develop`**: `c3d32ee` (`Merge pull request #118` sau baseline `c299af38cc3289c7934960542a8a303e032199db` / tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`, PR #100/#101 đã merge)
 - **Phạm vi**: Kế hoạch môn học (`not clinical/production acceptance`); `Scope V2: FUNDUS + Sandbox + explicit unavailable`; `SCRUM-373` giữ `OPEN` (`autoCloseAllowed: false`); `OCT` giữ `DEFERRED`.
 
+> **Cập nhật đối soát 02/12/2026 (`develop@2b16db3`, tách `COMPONENT / MOCK` vs `CI_VERIFIED` vs `LIVE_PENDING`)**:
+> - Các số liệu bảng Mục 2 bên dưới thuộc snapshot lịch sử `32988b5` (`43` SQL migrations khi đó; `Invoke-W7M604Regression.ps1` và `.github/workflows/ci.yml` đã gỡ hoàn toàn `AURA_AI_ENGINE=mock` từ `0098480` và chạy `frangi` thật qua `Test-AuraRealAiSmoke.ps1`, đạt `CI_VERIFIED` ở GH Actions `AURA CI` Run [`46832319173`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319173)).
+> - Suite `w7-m6-04-four-role-regression.mock.e2e.ts` là bằng chứng **`COMPONENT / MOCK`** (`SYNTHETIC FIXTURE` trên `dist/`), không thay thế live full-cluster.
+> - Hạng mục **`LIVE_PENDING` (`S7-CLUSTER-E2E-GAP`, P1 OPEN)**: chưa có một candidate manifest đủ 9+1 image digests chạy live Web/Firebase/Gateway/API/PG/RabbitMQ/AI/private storage cùng lúc (xem [`w7_m6_04_defect_log.md`](w7_m6_04_defect_log.md)).
+
 ---
 
 ## 1. Thành phần Bổ sung cho `TC-W7-M6-04`
@@ -47,7 +52,7 @@
 | Contracts & DevEnv | `validate_openapi.py`, `m4_compose_checks.cjs`, `validate_analysis_responses.cjs` (13), `validate_billing_responses.cjs` (8), `test_m1_harnesses.py`, `test_audit_registry.py`, `test_camera_flow.py`, `DevEnvironment.Checks` (65), `compose.yaml` | **PASS** | 0 errors |
 | Release Gate (`SCRUM-397`) | `test_sprint7_entry_gate.py` (4/4) + `verify_sprint7_entry_gate.py` | **OK (`BLOCKED`)** | `errors: []`; còn 4 open blockers (`W6-M1-01/02/04`, `W6-M2-03`, `W6-M4-02/03`, `W6-M5-01/03`) |
 | AI Core Python (`pytest`) | Docker `python:3.12-slim` từ `src/ai-core` (`unset AURA_RUNTIME_STATE_PATH`) | **269 passed, 4 skipped** | 4 skipped đều là test dataset ngoài (`INSPIRE_AVR`, `HRF`) không lưu trong Git |
-| AI Core Runtime Smoke | Container `aura-w7qa-*-ai-core:candidate` (`TEST` mock) | **PASS** | `/health` OK, `FUNDUS` -> `SUCCESS`, `OCT` -> `HTTP 422` |
+| AI Core Runtime Smoke | Container `aura-w7qa-*-ai-core:candidate` *(lịch sử `32988b5` trước commit `0098480` gỡ mock)* | **PASS (Historical)** | `/health` OK, `FUNDUS` -> `SUCCESS`, `OCT` -> `HTTP 422` *(từ `0098480` / `develop@ecb8606`, `AURA_AI_ENGINE=mock` đã bị gỡ, CI dùng `frangi` thật qua `Test-AuraRealAiSmoke.ps1`)* |
 | Frontend Lint & Vitest | `npm run lint` + `npx vitest run --maxWorkers=2` | **58/58 files (569/569) PASS** | Lint 0 errors (17 pre-existing warnings); Vitest 0 skipped (xem `DEFECT-W7-02` cho race từng gặp lần đầu) |
 | Frontend Build | `npm run build` (`tsc -b` + SW + Vite) | **PASS** | `public/firebase-messaging-sw.js` + `dist/` |
 | Playwright M5 Mock | `npx playwright test --config playwright.m5-mock.config.ts` | **16/16 PASS** | 0 failed, 0 skipped (synthetic fixture) |

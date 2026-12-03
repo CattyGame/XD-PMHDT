@@ -3,8 +3,8 @@
 - **Task**: `W7-M6-05` (`TC-W7-M6-05`) — Owner: **M6 (QA Lead)** — Dự toán: `4h`
 - **Jira thật**: [SCRUM-415](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-415) (`SCRUM-406` cũ chỉ là placeholder)
 - **Sprint 7**: `2026-11-21` đến `2026-11-25` · Feature freeze `20/11 18:00` · QA gate `25/11 18:00` · Bàn giao `28/11 18:00` · Hạn cứng `< 29/11/2026 UTC+7`
-- **Baseline `develop`**: `c299af38cc3289c7934960542a8a303e032199db` (tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`, PR #100/#101 đã merge)
-- **Code SHA đối soát**: `ccb86b557c3b7a6da35920de344f0c319e94f5d0` (tree `be792dcc408e68cd35b581c4111a0dd9ae4dd747`, nhánh `feature/W7-M6-05-rtm-verification`)
+- **Baseline `develop`**: `ecb86062bbfff39009d7304a788757eb4363f3dd` (kế thừa `c299af38`, PR #130 & `feat/m1-sprint7-completion` đã merge)
+- **Nhánh đối soát hiện tại**: `feature/W7-M6-05-rtm-verification` (đã sync với `develop@ecb8606` và bổ sung khắc phục hậu kiểm W7-M6-01/02/03/04/05)
 - **Truy vết**: `NFR-17`, `NFR-18`, `NFR-23`
 - **Đầu ra chính**:
   - [`docs/requirements/srs_v0.2.md`](../requirements/srs_v0.2.md)
@@ -15,35 +15,41 @@
 
 ## 1. Kiểm định Phụ thuộc Tiên quyết (Prerequisites)
 
-| Task | Jira | Hiện trạng trên `develop@ccb86b5` | Bằng chứng tham chiếu |
+| Task | Jira | Hiện trạng trên `feature/W7-M6-05-rtm-verification` | Bằng chứng tham chiếu |
 |---|---|---|---|
-| **W7-M6-04** | [SCRUM-411](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-411) | **Merged** (PR #125) | `docs/testing/w7_m6_04_verification_report.md`, `w7_m6_04_defect_log.md` |
-| **W7-M6-01** | [SCRUM-412](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-412) | **Merged** (PR #126) | 5-clinic multi-tenant, fail-closed 503, no-wildcard-PHI audit tests |
-| **W7-M6-03** | [SCRUM-414](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-414) | **Merged** (PR #128) | Privacy export/erase orchestration, OpenAPI 0.9, `TC-W7-M6-03` |
-| **W7-M6-02** | [SCRUM-413](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-413) | **Partial / Open** | Role/permission checks ở `MultiTenantChecks` & `ClinicMembershipChecks` |
+| **W7-M6-04** | [SCRUM-411](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-411) | **Partial / Open Cluster Gap** | Đã bỏ `AURA_AI_ENGINE=mock` trên CI/`Invoke-W7M604Regression.ps1` (`frangi` + `Test-AuraRealAiSmoke.ps1` trên `develop@ecb8606`), sửa `DEFECT-W7-02`; còn mở `S7-CLUSTER-E2E-GAP` |
+| **W7-M6-01** | [SCRUM-412](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-412) | **Merged + Partial DB Pending** | PR #126 đã merge; Model + HTTP `MultiTenantChecks` 61 `PASS:`; `--database` chưa chạy cục bộ do Docker daemon tắt |
+| **W7-M6-03** | [SCRUM-414](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-414) | **CI Postgres Verified (`e97241c`) + Post-Restore Cleanup Hardened** | Đã sửa durable lease/progress, SQL schema thật (`025`, `analysis/015`), strict owner DTOs, tombstone guards & UI download export (**PASS trên `ADR005` Run [`46832319013`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319013)**, `S7-PRIVACY-DB-RETEST` CLOSED). Đợt rà soát 02/12 bổ sung `026_privacy_restore_cleanup.sql`, `analysis/016_analysis_privacy_restore_cleanup.sql`, `--privacy-reconcile`, drain workers, `DEVICE_TOKEN_CLEANUP_PENDING` & `Test-PrivacyRestoreReconcile.ps1` (`S7-PRIVACY-RESTORE-CLEANUP` P2). |
+| **W7-M6-02** | [SCRUM-413](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-413) | **`KNOWN_LIMITATION / DEFERRED_REMEASUREMENT`** | `W7M602ResolverBenchmark` (`0.0361 ms` / `0.0485 ms`) chỉ là microbenchmark `FastIdentityHandler` trong process; phép đo live M1 dưới tải (9.000 mẫu/chế độ) đạt **`6.5139 ms` (1 worker) / `5.8304 ms` (4 worker) > `5 ms`** ([`m1_sprint7_acceptance_20261202.md`](m1_sprint7_acceptance_20261202.md)). Đã thống nhất hoãn đo lại khi hoàn thiện triển khai, không dùng số giả lập để chốt SLO. |
 | **W7-M1-04** | [SCRUM-401](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-401) | **Partial / Open** | Load/soak 24h (`NFR-4`) & 100-image AI capacity benchmark còn mở |
-| **W7-M4-01** | [SCRUM-405](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-405) | **Verified (M4)** | `f60f713` ResNet34 A rollout & `docs/testing/w8_m4_rtm_and_acceptance_verification.md` |
+| **W7-M4-01** | [SCRUM-405](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-405) | **Verified (M4)** | `f60f713` ResNet34 A384 rollout & `docs/testing/w8_m4_rtm_and_acceptance_verification.md` |
 
 ---
 
-## 2. Kết quả Thực thi Trực tiếp trên `ccb86b5` (Phiên kiểm định hiện tại)
+## 2. Kết quả Thực thi Trực tiếp trên `feature/W7-M6-05-rtm-verification` (Sau chỉnh sửa)
 
-> Tất cả các lệnh dưới đây được thực thi trực tiếp trên nhánh `feature/W7-M6-05-rtm-verification` tại `ccb86b5`. Không giả lập hoặc bỏ qua kết quả `SKIP`/`FAIL`.
+> Tất cả các lệnh dưới đây được thực thi trực tiếp trên nhánh `feature/W7-M6-05-rtm-verification` (dựa trên `develop@ecb8606`). Mọi bài test phụ thuộc Docker/PostgreSQL chưa chạy được do Docker daemon tắt được ghi rõ `SKIP`/`NOT_RUN`, không giả lập `PASS`.
 
 | Hạng mục | Lệnh thực thi | Kết quả thực tế | Ghi chú / Giới hạn |
 |---|---|---|---|
-| **Build `.NET` Release** | `dotnet build AURA.sln --configuration Release --no-restore` | **PASS** (`0 Error(s)`, `27 Warning(s)`, `28.75s`) | Biên dịch sạch toàn bộ solution |
-| **Profile Multi-Tenant (Model)** | `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj` | **38/38 PASS** | Bao gồm `TC-AC1..AC3` và `TC-W7-M6-03` privacy HTTP checks; không thay thế `--database` |
-| **Profile Multi-Tenant (DB)** | `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj -- --database` | **NOT_RUN (Blocked)** | `AURA_TEST_POSTGRES` chưa cấu hình và Docker daemon trên máy hiện đang tắt (không chạm DB nhóm) |
-| **Profile Authorization** | `dotnet run --project tests/AURA.Profile.AuthorizationChecks/AURA.Profile.AuthorizationChecks.csproj --no-build --configuration Release` | **36/36 PASS** | Đủ 100% AC1, AC2, AC3 (model/fixture) |
-| **Profile Clinic Membership** | `dotnet run --project tests/AURA.Profile.ClinicMembershipChecks/AURA.Profile.ClinicMembershipChecks.csproj --no-build --configuration Release` | **30/30 PASS** | Last-admin, DOCTOR capability, AuditEventDto SHA-256 non-PHI |
-| **Profile Identity** | `dotnet run --project tests/AURA.Profile.IdentityChecks/AURA.Profile.IdentityChecks.csproj --no-build --configuration Release` | **21/21 PASS** | Fake HTTP; không phải Firebase live |
-| **Notification Crypto** | `dotnet run --project tests/AURA.Notification.CryptoChecks/AURA.Notification.CryptoChecks.csproj --no-build --configuration Release` | **12/12 PASS** | AES-GCM tag/nonce/key checks |
-| **Notification Inbox** | `dotnet run --project tests/AURA.Notification.InboxChecks/AURA.Notification.InboxChecks.csproj --no-build --configuration Release` | **NOT_RUN (Blocked)** | Yêu cầu `AURA_NOTIFICATION_TEST_CONNECTION` trỏ DB test cô lập |
-| **Service Auth** | `dotnet run --project tests/AURA.ServiceAuth.Checks/AURA.ServiceAuth.Checks.csproj --no-build --configuration Release` | **70/70 PASS** | Synthetic keys/credentials |
-| **Release Gate Unit Tests** | `python -m unittest scripts/release/test_sprint7_entry_gate.py` | **13/13 PASS** | `5.267s` |
-| **Release Gate Verifier** | `python scripts/release/verify_sprint7_entry_gate.py` | **FAIL (Đúng kỳ vọng fail-closed)** | `openBlockers: []`, `openP0P1Defects: []`, `migrationCount: 47`, báo `A candidate manifest with required evidence is missing.` do chưa truyền `--candidate-manifest` |
-| **Frontend Vitest** | `cd src/web/aura-web && npx vitest run --maxWorkers=2` | **58/59 files PASS (1 skipped); 566/571 tests PASS (5 skipped)** | 5 skipped thuộc `src/api/aptosIntegration.test.ts` |
+| **Build `.NET` Release** | `dotnet build AURA.sln --configuration Release --no-restore` | **PASS** (`0 Error(s)`, `24 Warning(s)`, `17.01s`) | Biên dịch sạch toàn bộ solution |
+| **Profile Multi-Tenant & Privacy + W7-M6-02 Benchmark** | `dotnet run --project tests/AURA.Profile.MultiTenantChecks/AURA.Profile.MultiTenantChecks.csproj --configuration Release --no-build -- --benchmark-w7m602` | **61 checks PASS + Warm HTTP Benchmark PASS** | Cold `p95=0.8254ms`; Warm single (`1200`) `p95=0.0361ms`; Warm multi (`2000`) `p95=0.0485ms`; PG benchmark & `--database` (`47+` + `W7M603PrivacyDbChecks`) **SKIPPED / NOT_RUN** (thiếu `AURA_TEST_POSTGRES`/Docker) |
+| **Profile Authorization** | `dotnet run --project tests/AURA.Profile.AuthorizationChecks/AURA.Profile.AuthorizationChecks.csproj --configuration Release --no-build` | **36/36 PASS** | Đủ 100% AC1, AC2, AC3 (model/fixture) |
+| **Profile Clinic Membership** | `dotnet run --project tests/AURA.Profile.ClinicMembershipChecks/AURA.Profile.ClinicMembershipChecks.csproj --configuration Release --no-build` | **30/30 PASS** | Last-admin, DOCTOR capability, AuditEventDto SHA-256 non-PHI |
+| **Profile Identity** | `dotnet run --project tests/AURA.Profile.IdentityChecks/AURA.Profile.IdentityChecks.csproj --configuration Release` | **22/22 PASS** | Fake HTTP gồm kiểm tra service-token cache không cache user status |
+| **Notification Crypto** | `dotnet run --project tests/AURA.Notification.CryptoChecks/AURA.Notification.CryptoChecks.csproj --configuration Release --no-build` | **12/12 PASS** | AES-GCM tag/nonce/key checks |
+| **Notification Consultation** | `dotnet run --project tests/AURA.Notification.ConsultationChecks/AURA.Notification.ConsultationChecks.csproj --configuration Release` | **11/11 non-DB PASS (DB SKIP)** | `SKIP: PostgreSQL checks need an isolated AURA_NOTIFICATION_TEST_CONNECTION` (bao gồm `PrivacyDbChecks`) |
+| **Notification Inbox** | `dotnet run --project tests/AURA.Notification.InboxChecks/AURA.Notification.InboxChecks.csproj` | **NOT_RUN (Blocked)** | Yêu cầu `AURA_NOTIFICATION_TEST_CONNECTION` trỏ DB test cô lập |
+| **Analysis Api Tests (xUnit)** | `dotnet test src/services/AURA.Analysis.Api.Tests/AURA.Analysis.Api.Tests.csproj --configuration Release --no-build` | **492 PASS / 30 SKIP / 0 FAIL (522 total)** | 30 `[PostgresFact]` skipped (bao gồm `AnalysisPrivacyPostgresTests` PG case; non-DB privacy contract tests đã PASS) |
+| **Billing Api Tests (xUnit)** | `dotnet test src/services/AURA.Billing.Api.Tests/AURA.Billing.Api.Tests.csproj --configuration Release --no-build` | **21 PASS / 13 SKIP / 0 FAIL (34 total)** | 13 `[PostgresFact]` skipped (bao gồm `BillingPrivacyPostgresTests` PG case; non-DB privacy tests đã PASS) |
+| **Worker Analysis Tests (xUnit)** | `dotnet test tests/Aura.Worker.Analysis.Tests/Aura.Worker.Analysis.Tests.csproj --configuration Release --no-build` | **54 PASS / 6 SKIP / 0 FAIL (60 total)** | 6 `[PostgresFact]` skipped (Postgres/Azurite) |
+| **Analysis Journal & Campaign** | `Analysis.JournalStateChecks` & `Analysis.CampaignChecks` | **41/41 + 43/43 PASS** | Model + in-memory HTTP TestServer |
+| **Service Auth** | `dotnet run --project tests/AURA.ServiceAuth.Checks/AURA.ServiceAuth.Checks.csproj --configuration Release --no-build` | **70/70 PASS** | Synthetic keys/credentials |
+| **DevEnv & Migrations Checks** | `./tests/AURA.DevEnvironment.Checks/Run-Checks.ps1` | **68/68 PASS** | Kiểm định thứ tự 52 migration SQL (gồm `025`, `analysis/015`, `026`, `analysis/016`) |
+| **Python Dev & OpenAPI Suites** | `python -m unittest discover -s scripts/dev -p "test_*.py"` & `python scripts/validate_openapi.py` | **41/41 PASS + OpenAPI 0.9 PASS** | Kiểm định harness M1, audit registry và 44 route OpenAPI 0.9 |
+| **Release Gate Unit Tests** | `python -m unittest scripts/release/test_sprint7_entry_gate.py` | **14/14 PASS** | Gồm test P1 defect giữ gate ở `BLOCKED` |
+| **Release Gate Verifier** | `python scripts/release/verify_sprint7_entry_gate.py` | **FAIL (Đúng kỳ vọng fail-closed)** | `openBlockers: []`, `openP0P1Defects: [S7-CLUSTER-E2E-GAP]` (`S7-PRIVACY-DB-RETEST` đã CLOSED trên Run `46832319013`, `S7-PRIVACY-RESTORE-CLEANUP` P2), `migrationCount: 52`, báo `A candidate manifest with required evidence is missing.` |
+| **Frontend Vitest & Lint** | `cd src/web/aura-web && npm run lint && npx vitest run --maxWorkers=2 && npm run build` | **Lint 0 err; Vitest 58/59 files (567/572 tests PASS, 5 skipped); Build checked** | 5 skipped thuộc `src/api/aptosIntegration.test.ts`; đã thêm test export JSON trên `ProfilePage.test.tsx` |
 | **RTM 62-ID Integrity Check** | Python parser kiểm tra `docs/requirements/requirements_traceability_matrix_v0.2.md` | **62/62 PASS** | `39 FR + 23 NFR = 62`, 0 trùng, 0 thiếu; `53 PARTIAL`, `8 PLANNED`, `1 NOT_TESTED` |
 
 ---
@@ -55,9 +61,9 @@
    - `PARTIAL`: **53** | `PLANNED`: **8** (`FR-5`, `FR-19`, `FR-21`, `FR-25`, `FR-29`, `FR-35`, `FR-36`, `FR-39`) | `NOT_TESTED`: **1** (`NFR-4`).
    - `OCT` (`FR-2`), `DICOM/FHIR` (`NFR-20`), `Production Billing` (`FR-11`/`FR-28`), và `Clinical ICDR calibration` (`FR-3`) giữ đúng trạng thái `DEFERRED` / ngoài scope.
 3. **Không tự đóng Gate Khoa học `SCRUM-373`**: Giữ `OPEN` (`autoCloseAllowed = false`), `clinicalValidation = false`, `binaryDR != ICDR`, `unavailable = null + reason`.
-4. **Không có P0/P1 vô chủ**: `openP0P1Defects: []` trong `sprint7-entry-gate.json`; các defect mở ở `w7_m6_04_defect_log.md` đều có owner rõ (`M1`, `M2`, `M5`, `M6`).
+4. **Không có P0/P1 vô chủ**: Mọi defect P1 trong `sprint7-entry-gate.json` và `w7_m6_04_defect_log.md` đều có owner và `scopeReductionPlan` rõ ràng: `S7-PRIVACY-DB-RETEST` (`M6`) đã **CLOSED** sau Run [`46832319013`](https://github.com/CattyGame/XD-PMHDT/actions/runs/46832319013) (`e97241c`); còn `S7-CLUSTER-E2E-GAP` (owner `M1,M2,M5,M6`) mở minh bạch, giữ release gate không thể qua giả tạo cho tới khi đóng đủ bằng chứng cụm full.
 5. **Endpoint OpenAPI mới**: Giữ nguyên trạng thái `PLANNED` cho tới khi owner implement, version canonical contract và có test chứng minh.
-6. **Giới hạn phiên chạy cục bộ**: Vì Docker daemon tắt và `AURA_TEST_POSTGRES` chưa thiết lập trên máy này, các suite cần PostgreSQL/RabbitMQ/Docker (`--database`, `Analysis.Api.Tests`, `Billing.Api.Tests`, `M1.RegressionTests`, `ConsultationChecks`, `ai-core pytest`, `create_candidate_manifest.py --mode TEST`) **chưa được chạy lại trên `ccb86b5`** và phải được kích hoạt lại trên môi trường Docker cô lập hoặc CI trước khi ký release manifest cuối cùng (`W8-M6-01`/`W8-M6-02`).
+6. **Giới hạn phiên chạy cục bộ vs. CI `e97241c`**: Trên máy Windows cục bộ (Docker daemon tắt, `AURA_TEST_POSTGRES` chưa đặt), các suite PG/Docker chưa chạy trực tiếp tại chỗ; trên GitHub Actions PR #132 (commit `e97241c3d31ef89551f24a7cffc7fec861138b34`), toàn bộ `ADR005 PostgreSQL acceptance` (Run `46832319013`), `AURA CI` (Run `46832319173`, 5/5 jobs), `Repository checks` (`46832319209`), và `Sprint 3 handoff contracts` (`46832319106`) đã **PASS**. Phần còn mở cho release manifest cuối cùng (`W8-M6-01`) là cụm full-stack live E2E + đủ 9+1 image digests (`S7-CLUSTER-E2E-GAP`) và lỗi `M1 Sprint 7 security` kế thừa từ `develop@ecb8606`.
 
 ---
 
