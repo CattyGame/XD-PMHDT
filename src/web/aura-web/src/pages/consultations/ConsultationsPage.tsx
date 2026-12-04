@@ -208,7 +208,16 @@ function Workspace({ context, scope, initialConversationId }: {
       })
       setActive(conversation); setRevokedNotice(false); update()
     }} />}
-    {revokedNotice && <p role="alert" className={surfaces.error}>403 · Quyền truy cập cuộc trò chuyện đã thay đổi.</p>}
+    {revokedNotice && <>
+      <p role="alert" className={surfaces.error}>403 · Quyền truy cập cuộc trò chuyện đã thay đổi.</p>
+      <button type="button" className={surfaces.secondary} onClick={() => {
+        // A closed stream never grants access; discard the old view and ask the authority again.
+        userSelectedRef.current = false
+        setActive(undefined); setListing(undefined); setError('')
+        setRevokedNotice(false); setDeepLinkDenied(false); setListDenied(false)
+        setRevokedIds(new Set()); setCursor(null); setReload(value => value + 1)
+      }}>Kiểm tra quyền lại</button>
+    </>}
     {deepLinkDenied && !revokedNotice && <p role="alert" className={surfaces.error}>403 · Không tìm thấy cuộc trò chuyện hoặc bạn không còn quyền truy cập.</p>}
     <div className={styles.workspace}>
       <section className={surfaces.panel} aria-label="Danh sách cuộc trò chuyện">
