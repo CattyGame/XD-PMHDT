@@ -98,6 +98,8 @@ builder.Services.AddNotificationTestPush();
 builder.Services.AddOwnerAudit(builder.Configuration, AuditSource.Notification);
 var app = builder.Build();
 
+// Authenticate WebSocket query tokens before dispatching the SignalR endpoint.
+app.UseWebSockets();
 app.UseExceptionHandler();
 
 _ = app.Services.GetRequiredService<FirebaseAuth>();
