@@ -1,0 +1,13 @@
+{
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "status": "PASS",
+  "scope": "Readback of native result processed by fbe1151; not a new inference measurement",
+  "analysisId": "6fb00624-f698-564a-a819-6864ed6329b5",
+  "isMock": false,
+  "processingStatus": "COMPLETED",
+  "backendAiMigrationsByteIdenticalToPreviousRuntime": true,
+  "reportId": "652c2bb2-a846-4bd9-abe7-1e984a477406",
+  "historicalReportReadbackStatus": 404,
+  "pdfSha256": "69ccae298c7d2ed5140ab158dd077ad72352d9d89a4b51e77857e868297f4402",
+  "anonymousPdfStatus": 401
+}

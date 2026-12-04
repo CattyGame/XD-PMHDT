@@ -1,0 +1,25 @@
+{
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "sourceTree": "76767f6f3db6606241f3bb364755ff3e86f0377f",
+  "file": "candidate.zip",
+  "bytes": 423680956,
+  "sha256": "ccffc2bc373dbbf5df4bd2d7d449c8995c763ae04832779bdd208e3fb185b5b3",
+  "releaseReady": false,
+  "releaseBlockers": [
+    "Check evidence missing: ai-tests",
+    "Check evidence missing: ai-validation",
+    "Check evidence missing: end-to-end",
+    "Check evidence missing: frontend-journeys",
+    "Check evidence missing: frontend-tests",
+    "Release acceptance evidence missing",
+    "Required check not PASS: ai-tests",
+    "Required check not PASS: ai-validation",
+    "Required check not PASS: end-to-end",
+    "Required check not PASS: frontend-journeys",
+    "Required check not PASS: frontend-tests"
+  ],
+  "trxPassed": 678,
+  "trxSkipped": 0,
+  "includesSourceArchive": false,
+  "imagesTransportedSeparately": true
+}

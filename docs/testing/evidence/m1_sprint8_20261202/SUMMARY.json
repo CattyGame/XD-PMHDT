@@ -1,0 +1,94 @@
+{
+  "status": "PASS_FOR_EXISTING_HOST_REHEARSAL",
+  "source": {
+    "dirty": false,
+    "sha": "ce69ef7f2e91ac5192ee10f72d1c34ccd47c545e",
+    "tree": "c095c3d9e44b6450bb17b1cb1536294d13e34af5"
+  },
+  "candidateZipSha256": "d3a6fb6efb3e0150c53b55ecf51b09754c96b72c504952b5adb1417260b3250c",
+  "mode": "TEST",
+  "migrations": 50,
+  "runtimeImages": 13,
+  "models": {
+    "dr-resnet34": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+    "avr-descriptor": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa",
+    "rrwnet": "32d93fa770f2f1c52359cc30ae524346043443b972b108974dbf524db8104485",
+    "optic-disc": "f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f"
+  },
+  "releaseControls": 69,
+  "ciWorkflowsSuccessful": 6,
+  "setupSeconds": 191.25,
+  "smokeSeconds": 60.40600000000268,
+  "rollbackSeconds": 33.93800000000192,
+  "schemaUnchanged": true,
+  "protectedRowsUnchanged": true,
+  "rollbackBehavioralVersionChangeTested": false,
+  "sharedRuntimeRestored": {
+    "status": "RESTORED",
+    "project": "aura-resnet34-a",
+    "count": 13,
+    "sameContainerIds": true,
+    "sameImageIds": true,
+    "sameMounts": true,
+    "volumesDeleted": false,
+    "restoreRequired": false
+  },
+  "releaseReady": false,
+  "freshMachineVerified": false,
+  "secondOperatorVerified": false,
+  "twoAccountBrowserVerified": false,
+  "realDeviceFcmVerified": false,
+  "performanceRemeasurement": "DEFERRED_BY_OWNER",
+  "clinicalValidationClaimed": false,
+  "firstAttempt": {
+    "smokeStatus": "FAIL",
+    "errorType": "HTTPError",
+    "httpStatusNotCaptured": true,
+    "concurrentScanner": true,
+    "databaseTimeoutsObserved": true,
+    "securityBlockingCount": 2,
+    "fixedBy": "Rebuild stale apk upgrade cache; OpenSSL packages 3.5.10-r0; serialize scan and runtime tests."
+  },
+  "evidence": [
+    {
+      "file": "ci-status.json",
+      "bytes": 1789,
+      "sha256": "561adbb80de355eb8c9c28869a4885a28f104120f4a2209761c15e86857ea77d"
+    },
+    {
+      "file": "install.json",
+      "bytes": 4017,
+      "sha256": "627aa46fde3513b9e922d17ba947f4c6ccd641ac66c850671057b18a88f21281"
+    },
+    {
+      "file": "release-controls.log",
+      "bytes": 358,
+      "sha256": "6ae97c5c9945e4fde81de88226e79ec2beab4f221dd90c9062048489876ba2d6"
+    },
+    {
+      "file": "rollback.json",
+      "bytes": 4690,
+      "sha256": "db848fad1fad29d872ea144fa55d463b0415d340032dfe2695a9ef138ec769af"
+    },
+    {
+      "file": "sandbox.json",
+      "bytes": 1945,
+      "sha256": "331acc358cd0ff20da0e7df2dd62b045ef2a50faca5723cce1b3cca45cc2b119"
+    },
+    {
+      "file": "security-summary.json",
+      "bytes": 1998,
+      "sha256": "0eda16533eb8f2b6f6b348f66f3d0cd4d95477660b10c6a862bbd2a78eacddf7"
+    },
+    {
+      "file": "shared-restored.json",
+      "bytes": 211,
+      "sha256": "4f59158fad2e80ff727241a68416f73ee6a277567daf7114d546510cd6fcb535"
+    },
+    {
+      "file": "smoke.json",
+      "bytes": 3430,
+      "sha256": "7495121609c96d5b31aba5568c7625ea313d21a693fbb4f2612a1d086725b744"
+    }
+  ]
+}

@@ -127,6 +127,9 @@ builder.Services
         builder.Services.AddGatewayFirebaseAuth(builder.Configuration);
 var app = builder.Build();
 
+// Browser SignalR query-token checks need the upgrade feature before authentication.
+app.UseWebSockets();
+
 app.Use(async (context, next) =>
 {
     var suppliedValues = context.Request.Headers[correlationHeader];

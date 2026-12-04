@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "stage": "complete",
+  "mode": "TEST",
+  "browserReplayVerified": false,
+  "externalPaymentClaimed": false,
+  "operatorReplayConfirmed": false,
+  "driverSha256": "4c6667981d9d7ea1be5d0741df84c3c7b11ff3dc03d7b1738161662bbe861c7d",
+  "candidateSource": {
+    "dirty": false,
+    "sha": "ce69ef7f2e91ac5192ee10f72d1c34ccd47c545e",
+    "tree": "c095c3d9e44b6450bb17b1cb1536294d13e34af5"
+  },
+  "candidateSha256": "d3a6fb6efb3e0150c53b55ecf51b09754c96b72c504952b5adb1417260b3250c",
+  "privateConfigurationSha256": "bce5da20d3b5320cff62a581951d9ef5daaccebd3ea431e6e9aefaabb8b3e265",
+  "actorAccountSha256": "e8a0d0552967256f2dd0902d804b4be1ab0d7a844b2ad2d834d749de1e507292",
+  "catalogSnapshot": {
+    "id": 1,
+    "priceVersionId": "93e1191c-aca5-47ad-bdfe-4a175996c508",
+    "price": 20000.0,
+    "credits": 1,
+    "currency": "VND"
+  },
+  "successOrderId": "b8799ab0-0bf5-433b-9789-37360593a57d",
+  "success": {
+    "orderId": "b8799ab0-0bf5-433b-9789-37360593a57d",
+    "status": "COMPLETED",
+    "environment": "TEST",
+    "transactionId": "SANDBOX-TX-1796227371406-9792",
+    "beforeBalance": 0,
+    "afterBalance": 1,
+    "expectedCreditDelta": 1,
+    "creditLedgerCount": 1,
+    "catalogMatchesSnapshot": true,
+    "createReplaySameOrder": true
+  },
+  "replay": {
+    "orderId": "b8799ab0-0bf5-433b-9789-37360593a57d",
+    "transactionId": "SANDBOX-TX-1796227376141-2800",
+    "replayed": true,
+    "balanceUnchanged": true,
+    "creditLedgerCount": 1
+  },
+  "failureOrderId": "37390236-25ba-4fed-9401-fca63c070718",
+  "failure": {
+    "orderId": "37390236-25ba-4fed-9401-fca63c070718",
+    "transactionId": "SANDBOX-TX-1796227381541-1815",
+    "status": "CANCELLED",
+    "balanceUnchanged": true,
+    "creditLedgerCount": 0
+  },
+  "actualImagesUnchanged": true,
+  "scope": "Real Firebase/Sandbox API and durable ledger on owned existing-host TEST fixture; no two-browser, real-device FCM or LIVE payment acceptance"
+}

@@ -1,0 +1,129 @@
+{
+  "schema": "AURA_M1_S8_LOCAL_COMPLETION_20261204_R2",
+  "status": "LOCAL_VERIFIED_RELEASE_DRAFT",
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "sourceTree": "c9e0ee87374340554cb6ad4ebc9f02e54e63db83",
+  "pr": "https://github.com/CattyGame/XD-PMHDT/pull/135",
+  "ciWorkflowsPassed": 6,
+  "requiredPostgresTestsPassed": 678,
+  "requiredPostgresTestsSkipped": 0,
+  "chatFullBrowserRehearsal": "PASS",
+  "profileOutageRecovery": "PASS",
+  "revokeRegrantRetry": "PASS",
+  "realDeviceFcmVerified": true,
+  "operatorConfirmedOsToastClick": true,
+  "independentOperatorFullReplayConfirmed": false,
+  "nativeReadbackAndFreshPrivatePdf": "PASS_NOT_NEW_INFERENCE",
+  "securityBlockingCount": 0,
+  "securityExceptionCount": 0,
+  "rollbackSeconds": 27.452999999999975,
+  "sharedRuntimeRestored": true,
+  "temporaryRootCaRemoved": true,
+  "freshMachineVerified": false,
+  "releaseReady": false,
+  "performanceRemeasurement": "DEFERRED_BY_USER",
+  "clinicalValidation": false,
+  "IowaScrum373": "OPEN",
+  "artifacts": [
+    {
+      "file": "bundle-receipt.json",
+      "bytes": 907,
+      "sha256": "ca65e6a3edc7a2e12480f3be31ce8040cce2e51b01919b12916016a4e1c73a23"
+    },
+    {
+      "file": "chat-access-regrant.json",
+      "bytes": 685,
+      "sha256": "d3902d4353f1922cfc485b86afce60923e33c08e6701ddc814d48f6a7e443d26"
+    },
+    {
+      "file": "chat-browser.json",
+      "bytes": 1383,
+      "sha256": "1418ceff82e88b6363076509b43049dd658a3caec2a3bebcc5eb418acfeddd21"
+    },
+    {
+      "file": "chat-outage-recovery.json",
+      "bytes": 820,
+      "sha256": "ffb5d5414c188b5ca93153f0acfc36a65543c69afcb802017084290ccaac3353"
+    },
+    {
+      "file": "ci-identity.json",
+      "bytes": 883,
+      "sha256": "e52849090d337c0a8288ece5ead093e96e4d80a1727df5509a026a1414677c4b"
+    },
+    {
+      "file": "ci.json",
+      "bytes": 2033,
+      "sha256": "38a6df431ff94dbd0807e9a137824f94247cd85a649c8229df674df92c952646"
+    },
+    {
+      "file": "fcm-browser.json",
+      "bytes": 1269,
+      "sha256": "b29d50f16a92bf0a447761191705f17ad7f2f2e15e5aa0c0e5a9d32a425e2bbb"
+    },
+    {
+      "file": "fcm-operator-response.json",
+      "bytes": 251,
+      "sha256": "da9808f311067f45124e538a73760cce14e6427b157223657ff6065fd1db0ed3"
+    },
+    {
+      "file": "fixture-stopped.json",
+      "bytes": 193,
+      "sha256": "6da78c811f428012f9f761e4bd9d91570bc4c4e3b86b04ca05d53d3bba30f742"
+    },
+    {
+      "file": "historical-report-diagnostic.json",
+      "bytes": 40,
+      "sha256": "45c7326fefe1e1827a078cfa28687cd490edd8dc74f5b7b5a3c469b7e98aee75"
+    },
+    {
+      "file": "native-readback.json",
+      "bytes": 554,
+      "sha256": "529996db91645d4999546ed0942a6a89ef7f348ef061dbee4b2bc0379b252aaa"
+    },
+    {
+      "file": "outage-harness-correction.json",
+      "bytes": 466,
+      "sha256": "423816cb3a51d524f1529acce08c75ed45baf8a0e3fafd35ee6407c2a8ac5b0e"
+    },
+    {
+      "file": "required-tests.json",
+      "bytes": 2894,
+      "sha256": "53c5dc3f31be5d0b2d16fe2397cfef0b9838cc420a49ba15657d871e5dbd3716"
+    },
+    {
+      "file": "rollback-current-restored.json",
+      "bytes": 166,
+      "sha256": "2beaad21d7f38f338f6565ff6218fe093ec5635ac236e47971dfbd185c17e384"
+    },
+    {
+      "file": "rollback.json",
+      "bytes": 4691,
+      "sha256": "61ad037f60a42973a7f332a61c023b4562b9947bc5414fbd48d36b1568cd451c"
+    },
+    {
+      "file": "runtime-identity.json",
+      "bytes": 1514,
+      "sha256": "3ed0f04a2779c25e53d5abedcad2d9d2c488ea54d2fc75f8ed6b5243a1c73fcd"
+    },
+    {
+      "file": "security.json",
+      "bytes": 531,
+      "sha256": "e9f5f8c30e6255ca9bd7f7d47f07b9a8bbbd6f966d0b5021625a7ae221f429e8"
+    },
+    {
+      "file": "shared-restored.json",
+      "bytes": 203,
+      "sha256": "a83ab537060302f4c7c7f981ec6c2379dd1dd92b5123b8839413b25acf5e9840"
+    },
+    {
+      "file": "targeted-tests.json",
+      "bytes": 388,
+      "sha256": "6976c8e1be43e0609abcee9ff5b131440e32f3b51162ad20b5e9fee913ebcc41"
+    },
+    {
+      "file": "trust-cleanup.json",
+      "bytes": 142,
+      "sha256": "b3986d98ab02695a2e56e6ee356044530e0a615bdf754075a24adf3c675d1630"
+    }
+  ]
+}

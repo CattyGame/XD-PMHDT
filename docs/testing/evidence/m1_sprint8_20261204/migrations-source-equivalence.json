@@ -1,0 +1,10 @@
+{
+  "testedSourceSha": "5aab0e51808f2491e749674a3e443ca0a9b66eb8",
+  "candidateSourceSha": "004db660fd758b5feb4e35a0b32f8cb884cb7358",
+  "changedFiles": [
+    "src/web/aura-web/package-lock.json",
+    "src/web/aura-web/package.json"
+  ],
+  "initializerAnd52SqlFilesByteIdentical": true,
+  "freshMigrationsRerunClaimed": false
+}

@@ -1,0 +1,90 @@
+{
+  "applicationMutationStarted": true,
+  "authorizedProbe": {
+    "analysisId": "096dd735-cb76-5a4a-97fb-eb92f64fd9d6",
+    "isMock": false
+  },
+  "currentImagesRestored": false,
+  "dataScope": [
+    "billing.credit_ledger_entries",
+    "billing.credit_reservations",
+    "billing.settlement_inbox",
+    "notification.inbox_items",
+    "analysis.images",
+    "analysis.analysis_results",
+    "analysis.annotation_refs",
+    "analysis.report_snapshots"
+  ],
+  "elapsedSeconds": 36.45300000000134,
+  "mode": "TEST",
+  "plan": {
+    "applicationImages": {
+      "ai-core": "sha256:d5547378e83030eb37eb7b6b505015425f3c1d195404ff0d17a73e995d43f81d",
+      "analysis-api": "sha256:52738767f208a750df0589c0441c46bc37628766378c5feb5a46f653dfcde950",
+      "analysis-worker": "sha256:d82b0c291cb98798509325629fc321f7d5d316faf266d9dc4cdb1a149ecd6884",
+      "api-gateway": "sha256:3050f2aced92c5a2dc6a64f8000d92d3c3bbef43adfe31c0a53718762733fc27",
+      "aura-web": "sha256:87b4670011ca5c57098aa6ce295ab1b08dff5c252976dba9e76ec33a20278f7b",
+      "billing-api": "sha256:82b755f45438dc0376cabaac7605fbacf1819d46e813868eaa6f7e5ecfd4acf7",
+      "identity-api": "sha256:e385f1272542d7e1bb4fb46c909a0093db9a7c389429d3176b64e87598ca4ea3",
+      "notification-api": "sha256:a63444224989ecb858682067a271cc27c383095e497744697bdb6e163db01ab7",
+      "profile-api": "sha256:7871664b9d2965da9008bd7aade7df69178645630c19958d93bc8a3ccedd3f3d"
+    },
+    "changesDatabaseSchema": false,
+    "changesInfrastructureImages": false,
+    "currentImages": {
+      "ai-core": "sha256:0ba2aee8001b3537001b676c97078d9c0698d8b9fcda0a4f86d5fe1bb05d2bcf",
+      "analysis-api": "sha256:2df3fbbc15660da4560870804ca754e0864b20e16aafd5f80e712c29c573e0fe",
+      "analysis-worker": "sha256:9a0fc0da0a9c664c6c45f28282a42f4baa86bf1c4c9410bb751744da8df383e2",
+      "api-gateway": "sha256:ddf100a40e33369787cee9ec29d0c53d7a098bc499e0a82a7720eb61615167dd",
+      "aura-web": "sha256:c030dbb11b12d48e58220be1158a781100cfd5d2fe77ce8c8885f52abeac298e",
+      "azurite": "sha256:f41f8daa8e2d491429fb277027e2e5e0803e2decf02ba89ac7e6d5a048f8a9cc",
+      "billing-api": "sha256:31c6bcc5d6ca950bcce14c9e72d3f26dd356278bbf0bb86082baa0033da2a8a7",
+      "identity-api": "sha256:fd0bd7d7263468ca50d5f119906ca91281723d7152710c81e7889b8c17fafdf2",
+      "notification-api": "sha256:60ddf03f9bc4beca600d9f9454781006773f4e6472c9bfdc3029d5b1d94fc248",
+      "postgres": "sha256:815eb6606f0447ceb54191fcd2c532c2f868f1c6a38ea9306d0805bb19d8e4ea",
+      "profile-api": "sha256:cee86d2d17e0e7d837e2cb78b0a524f14c6f26061c4b8e5f109771f748eb85b9",
+      "rabbitmq": "sha256:890b5c882c3adb9e036395eb24569d86302cd7f2af6e31aa1fb071cea1b13710",
+      "redis": "sha256:8f2138a76c0ffbb4adaa3d4cfa6c9b4cab7a8094cb8fe241651c7695fedaa797"
+    },
+    "currentSource": {
+      "dirty": false,
+      "sha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+      "tree": "76767f6f3db6606241f3bb364755ff3e86f0377f"
+    },
+    "mode": "TEST",
+    "releaseApprovalClaimed": false,
+    "scope": "Exact migration/contract/model/config compatibility only. Draft fixture rehearsal is not release approval.",
+    "targetSource": {
+      "dirty": false,
+      "sha": "004db660fd758b5feb4e35a0b32f8cb884cb7358",
+      "tree": "712c4487bcfd3e89daeb1b44a4f0c7a7dba021c2"
+    }
+  },
+  "privateAssetVolumesModified": false,
+  "protectedAfter": {
+    "analysis.analysis_results": "d53afa2f0563aed67a1a086bf285f884",
+    "analysis.annotation_refs": "23eb9e751c28f3c74661b18727615064",
+    "analysis.images": "b71f37922e6d3f11b4d47af007c0cd5b",
+    "analysis.report_snapshots": "48ddbe125956c5f6ffaa9a27dd8799f8",
+    "billing.credit_ledger_entries": "a08e7f8deede679e64f65a1b11d4fa69",
+    "billing.credit_reservations": "8b2df7db5cef0e52f9aad959355640ca",
+    "billing.settlement_inbox": "6f32e621a1947562f1725a645bd0a78c",
+    "notification.inbox_items": "9014385bed5d62051e8ba68532fb3846"
+  },
+  "protectedBefore": {
+    "analysis.analysis_results": "d53afa2f0563aed67a1a086bf285f884",
+    "analysis.annotation_refs": "23eb9e751c28f3c74661b18727615064",
+    "analysis.images": "b71f37922e6d3f11b4d47af007c0cd5b",
+    "analysis.report_snapshots": "48ddbe125956c5f6ffaa9a27dd8799f8",
+    "billing.credit_ledger_entries": "a08e7f8deede679e64f65a1b11d4fa69",
+    "billing.credit_reservations": "8b2df7db5cef0e52f9aad959355640ca",
+    "billing.settlement_inbox": "6f32e621a1947562f1725a645bd0a78c",
+    "notification.inbox_items": "9014385bed5d62051e8ba68532fb3846"
+  },
+  "protectedRowsUnchanged": true,
+  "releaseApprovalClaimed": false,
+  "schemaAfter": "d37ad8c794f6bf6143a1eb89f9842552",
+  "schemaBefore": "d37ad8c794f6bf6143a1eb89f9842552",
+  "status": "PASS",
+  "targetSeconds": 300
+}

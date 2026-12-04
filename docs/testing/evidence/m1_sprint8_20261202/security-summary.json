@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "startedAt": "2026-12-02T15:55:07.659816+00:00",
+  "completedAt": "2026-12-02T15:56:11.183422+00:00",
+  "scanner": "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+  "scope": "Source/lockfiles and explicitly listed images; not host volume encryption",
+  "images": [
+    "sha256:8bc5bf0326d0e39982eff9bc2ee428db9a7e772b96cf3473b082a22aaea8b04c",
+    "sha256:aa6ea26d098b26826dea0de6864e4917c92463ec9f349a4671a7bc82f6dbbd51",
+    "sha256:cd671f2862e62e02ebabbace35b5efead4931cd440f19b88a0d29a2a737b562b",
+    "sha256:99362a8d5bf80fdffc5e5843a39c8fd2196b12f5452eb6faf4364bfc38afde1a",
+    "sha256:da90212213c35e891717199a8cc44ab92445f47650f3ad7a635614a197575bbf",
+    "sha256:1c559d2037ff47e0f6c92b3a9275e66de9492e1e46e30794f335f22085a6f362",
+    "sha256:d7aece654f95a0a3d6e6669f85a5adb31cd7f1fcfa93e83e2ea2936b936510e2",
+    "sha256:91b6966ce70fd86d7abb6afb9dac17abcf91df475f5c026939ed8ef5a7bbcb94",
+    "sha256:4f51b4c7d903b2b99e98d51894f9b9e1b1cc1c2d19632b48dd80868e1f367c0e",
+    "sha256:815eb6606f0447ceb54191fcd2c532c2f868f1c6a38ea9306d0805bb19d8e4ea",
+    "sha256:890b5c882c3adb9e036395eb24569d86302cd7f2af6e31aa1fb071cea1b13710",
+    "sha256:8f2138a76c0ffbb4adaa3d4cfa6c9b4cab7a8094cb8fe241651c7695fedaa797",
+    "sha256:f41f8daa8e2d491429fb277027e2e5e0803e2decf02ba89ac7e6d5a048f8a9cc"
+  ],
+  "commit": "ce69ef7f2e91ac5192ee10f72d1c34ccd47c545e",
+  "workingTree": [],
+  "nugetAudit": "NOT_TESTED",
+  "inputsSha256": {
+    "infra/security/trivy-secret.yaml": "182922e3e9379216d8609e20b35bfef548da13bf7aa8b5e5f0ca00e8d4537145",
+    "src/web/aura-web/package-lock.json": "024a1b09f811b9efa9e13ad720aef224b8d5450db993a66b590aa8e06fef0c65",
+    "src/ai-core/requirements.lock": "9d898fe8855a380fc4b63b80c0b37a0b6d8104927477459ecc7c811a05414af4"
+  },
+  "blocking": [],
+  "exceptions": [],
+  "reportCount": 15,
+  "rawReportSha256": "a0e2d6fd6039dc99de7998db8227b9ca61e13c40fca98a6c7d53c8a1f9f3547b"
+}

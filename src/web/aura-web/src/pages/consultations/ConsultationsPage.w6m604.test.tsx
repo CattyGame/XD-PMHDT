@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from '../../routes/ProtectedRoute'
 import ConsultationsPage from './ConsultationsPage'
 import { BackendSessionContext } from '../../auth/backendSession'
 import type { BackendContext } from '../../api/backendContext'
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), mock: false }))
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), mock: false, events: new Map<string, (value: unknown) => void>() }))
 vi.mock('../../firebase/config', () => ({ getFirebaseAuth: mocks.auth }))
 vi.mock('../../api/client', () => ({ get isMockEnabled() { return mocks.mock } }))
 vi.mock('@microsoft/signalr', () => {
@@ -17,7 +17,7 @@ vi.mock('@microsoft/signalr', () => {
     build() {
       return {
         state: 'Disconnected',
-        on: vi.fn(),
+        on: vi.fn((name: string, callback: (value: unknown) => void) => mocks.events.set(name, callback)),
         off: vi.fn(),
         onclose: vi.fn(),
         onreconnecting: vi.fn(),
@@ -68,6 +68,7 @@ function renderDeepLink(state: { status: 'anonymous' } | { status: 'ready'; cont
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.mock = false
+  mocks.events.clear()
   mocks.auth.mockReturnValue({ currentUser: { uid: 'uid-w6m604', getIdToken: async () => 'jwt-w6m604' } })
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -143,5 +144,43 @@ describe('TC-W6-M6-04 — Consultation FCM deep-link authorization and re-auth',
     renderDeepLink({ status: 'ready', context }, `/consultations/${conversationId}`)
     expect(await screen.findByText('403 · Không có quyền')).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+
+describe('rechecking access after a closed consultation stream', () => {
+  const context: BackendContext = {
+    firebaseUid: 'uid-w6m604', accountId, patientId: '11111111-1111-4111-8111-700000000007',
+    personalTenantId: '11111111-1111-4111-8111-800000000008', roles: ['DOCTOR'], displayName: 'Doctor W6', profileVersion: 1,
+  }
+  async function closeStream() {
+    let status = 200
+    fetchMock.mockImplementation(async input => {
+      if (status !== 200) return json({ error: { code: status === 403 ? 'ERR_FORBIDDEN' : 'ERR_AUTHORITY_UNAVAILABLE' } }, status)
+      if (String(input).split('?')[0] === '/api/v1/consultations')
+        return json({ items: [{ conversationId, analysisId, clinicContextId, status: 'OPEN', unreadCount: 0 }], nextCursor: null })
+      return json({ items: [], nextBeforeId: null })
+    })
+    renderDeepLink({ status: 'ready', context }, `/consultations/${conversationId}`)
+    const composer = await screen.findByLabelText('Tin nhắn', { exact: true })
+    fireEvent.change(composer, { target: { value: 'Private draft before access changed' } })
+    status = 503
+    act(() => mocks.events.get('AccessRevoked')?.({ conversationId, code: 'ACCESS_REVOKED' }))
+    await waitFor(() => expect(screen.queryByLabelText('Tin nhắn', { exact: true })).toBeNull())
+    return (next: number) => { status = next }
+  }
+  it('reopens only after fresh authorization and never restores the old draft', async () => {
+    const setStatus = await closeStream(); setStatus(200)
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra quyền lại' }))
+    const composer = await screen.findByLabelText('Tin nhắn', { exact: true })
+    expect((composer as HTMLTextAreaElement).value).toBe('')
+  })
+  it.each([403, 503])('keeps the thread closed when rechecking returns %s', async status => {
+    const setStatus = await closeStream(); setStatus(status); fetchMock.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra quyền lại' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByText('Đang tải danh sách…')).toBeNull())
+    expect(screen.queryByLabelText('Tin nhắn', { exact: true })).toBeNull()
+    expect(fetchMock.mock.calls.some(([path]) => String(path).includes('/messages'))).toBe(false)
   })
 })

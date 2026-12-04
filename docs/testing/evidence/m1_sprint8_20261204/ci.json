@@ -1,0 +1,62 @@
+{
+  "capturedAt": "2026-12-04T06:31:24.101181+00:00",
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "pr": {
+    "number": 135,
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "prHeadSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "developSha": "c7af78bc9e36d3abe1b061360ae9f7f54d66e680",
+  "runs": [
+    {
+      "id": 47280110989,
+      "name": "Release candidate controls",
+      "head_sha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47280110989"
+    },
+    {
+      "id": 47280111030,
+      "name": "ADR005 PostgreSQL acceptance",
+      "head_sha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47280111030"
+    },
+    {
+      "id": 47280110867,
+      "name": "Repository checks",
+      "head_sha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47280110867"
+    },
+    {
+      "id": 47280110848,
+      "name": "Sprint 3 handoff contracts",
+      "head_sha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47280110848"
+    },
+    {
+      "id": 47280110853,
+      "name": "M1 Sprint 7 security",
+      "head_sha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47280110853"
+    },
+    {
+      "id": 47280111056,
+      "name": "AURA CI",
+      "head_sha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47280111056"
+    }
+  ]
+}

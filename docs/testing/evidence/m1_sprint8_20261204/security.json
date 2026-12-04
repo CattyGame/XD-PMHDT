@@ -1,0 +1,14 @@
+{
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "status": "PASS",
+  "scanner": "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+  "reportCount": 15,
+  "imageCount": 13,
+  "blockingCount": 0,
+  "exceptionCount": 0,
+  "nugetAudit": "NOT_TESTED",
+  "scope": "Source/lockfiles and explicitly listed images; not host volume encryption",
+  "fullReportSha256": "86ed0cef5e6103b60e2bdfff8fd81c9dc7bf3f8710a9349450ad76b9dc8def89",
+  "startedAt": "2026-12-04T09:42:45.369513+00:00",
+  "completedAt": "2026-12-04T09:46:10.756286+00:00"
+}

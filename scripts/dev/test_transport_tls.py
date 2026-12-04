@@ -7,6 +7,32 @@ import transport_tls
 
 
 class TransportTlsTests(unittest.TestCase):
+    def test_browser_hub_transport_features_exist_before_token_transport_checks(self):
+        root=Path(__file__).resolve().parents[2]
+        for relative,auth in (
+            ('src/gateway/AURA.ApiGateway/Program.cs','app.UseMiddleware<GatewayFirebaseAuthMiddleware>()'),
+            ('src/services/AURA.Notification.Api/Program.cs','var isConsultationHub ='),
+        ):
+            with self.subTest(component=relative):
+                source=(root/relative).read_text(encoding='utf-8-sig')
+                self.assertIn('app.UseWebSockets();',source)
+                self.assertLess(source.index('app.UseWebSockets();'),source.index(auth))
+
+    def test_browser_proxies_stream_hub_without_logging_query_bearers(self):
+        root=Path(__file__).resolve().parents[2]
+        for relative in ('infra/security/nginx_tls.conf','src/web/aura-web/nginx.conf'):
+            with self.subTest(config=relative):
+                nginx=(root/relative).read_text()
+                self.assertIn('log_format aura_safe',nginx)
+                safe_format=nginx.split('log_format aura_safe',1)[1].split(';',1)[0]
+                self.assertIn('$uri',safe_format)
+                for sensitive in ('$request"','$request_uri','$args','$http_referer','$http_authorization'):
+                    self.assertNotIn(sensitive,safe_format)
+                hub=nginx.split('location /hubs/',1)[1].split('}',1)[0]
+                self.assertIn('proxy_buffering off;',hub)
+                self.assertIn('error_log /dev/null;',hub)
+                self.assertIn('access_log /var/log/nginx/access.log aura_safe;',nginx)
+
     def test_missing_config_files_cannot_become_directory_bind_mounts(self):
         with tempfile.TemporaryDirectory() as temporary:
             home=Path(temporary);config=self.fixture(home)

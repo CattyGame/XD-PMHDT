@@ -1,0 +1,44 @@
+name: Release candidate controls
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate-controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Package rollback and fresh-install guards
+        run: python -m unittest discover -s scripts/release -p "test_*candidate.py"
+      - name: Retain existing manifest entry guards
+        run: python -m unittest discover -s scripts/release -p test_sprint7_entry_gate.py
+      - name: Approved XTS-AES volume policy controls (CIM test doubles)
+        shell: pwsh
+        run: ./scripts/release/Test-AuraAtRestEncryption.Checks.ps1
+      - name: A real incomplete candidate must remain draft
+        shell: python
+        run: |
+          import json, os, pathlib, subprocess, sys
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'candidate-draft'
+          root.mkdir()
+          manifest=root/'manifest.json';archive=root/'candidate.zip'
+          subprocess.run([sys.executable,'scripts/release/create_candidate_manifest.py','--mode','TEST','--output',str(manifest),'--evidence-run-id',os.environ['GITHUB_RUN_ID']],check=True)
+          subprocess.run([sys.executable,'scripts/release/release_candidate.py','package','--manifest',str(manifest),'--output',str(archive)],check=True)
+          result=subprocess.run([sys.executable,'scripts/release/release_candidate.py','verify',str(archive),'--require-release'])
+          assert result.returncode==1, 'Missing images/models/acceptance must not pass release'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-draft-${{ matrix.os }}-${{ github.sha }}
+          path: ${{ runner.temp }}/candidate-draft/
+          if-no-files-found: warn
