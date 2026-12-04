@@ -197,6 +197,140 @@ public sealed class AnalysisPrivacyPostgresTests
         }
     }
 
+    [PostgresFact]
+    public async Task ReconcilePendingAsync_drains_post_restore_blob_and_cache_outbox_idempotently_and_preserves_clinic_and_other()
+    {
+        var connStr = Environment.GetEnvironmentVariable("AURA_SCRUM345_TEST_CONNECTION_STRING")!;
+        var appConnStr = new NpgsqlConnectionStringBuilder(connStr) { Options = "-c role=aura_analysis_app" }.ConnectionString;
+        await using var db = NpgsqlDataSource.Create(appConnStr);
+
+        var accountA = Guid.NewGuid();
+        var accountB = Guid.NewGuid();
+        var clinicId = Guid.NewGuid();
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+        var tenantClinic = Guid.NewGuid();
+        var patientA = Guid.NewGuid();
+        var patientB = Guid.NewGuid();
+        var patientClinic = Guid.NewGuid();
+
+        var batchA = Guid.NewGuid();
+        var imageA = Guid.NewGuid();
+        var reportA = Guid.NewGuid();
+        var batchClinic = Guid.NewGuid();
+        var imageClinic = Guid.NewGuid();
+        var batchB = Guid.NewGuid();
+        var imageB = Guid.NewGuid();
+
+        async Task Sql(string sql, params object[] values)
+        {
+            await using var cmd = db.CreateCommand(sql);
+            foreach (var v in values) cmd.Parameters.AddWithValue(v);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        await Sql("INSERT INTO analysis.batches(id, tenant_id, owner_id, requester_id, patient_id, clinic_id, total_images, completed_images, status) VALUES ($1, $2, $3, $3, $4, NULL, 1, 1, 'COMPLETED')",
+            batchA, tenantA, accountA, patientA);
+        await Sql("""
+            INSERT INTO analysis.analysis_requests(id, tenant_id, owner_id, requester_id, patient_id, idempotency_key, request_fingerprint, request_schema_version, accepted_response, correlation_id, clinic_context_id)
+            VALUES ($1, $2, $3, $3, $4, $5, repeat('a', 64), '0.9', '{}', 'restore-a', NULL)
+            """, batchA, tenantA, accountA, patientA, Guid.NewGuid());
+        await Sql("""
+            INSERT INTO analysis.images(id, tenant_id, analysis_request_id, batch_id, file_id, modality, eye_side, object_key, mime_type, size_bytes, width, height, sha256, processing_status, review_status)
+            VALUES ($1, $2, $3, $3, $4, 'FUNDUS', 'left', $5, 'image/png', 100, 100, 100, repeat('b', 64), 'COMPLETED', 'PENDING')
+            """, imageA, tenantA, batchA, Guid.NewGuid(), $"restore/orig-{imageA:N}.png");
+        await Sql("""
+            INSERT INTO analysis.report_snapshots(id, tenant_id, batch_id, analysis_id, requester_id, clinic_id, format, object_key, content_type, snapshot, snapshot_sha256, expires_at)
+            VALUES ($1, $2, $3, $4, $5, NULL, 'pdf', $6, 'application/pdf', '{}'::jsonb, repeat('c', 64), now() + interval '1 day')
+            """, reportA, tenantA, batchA, imageA, accountA, $"restore/report-{reportA:N}.pdf");
+
+        await Sql("""
+            INSERT INTO analysis.analysis_requests(id, tenant_id, owner_id, requester_id, patient_id, idempotency_key, request_fingerprint, request_schema_version, accepted_response, correlation_id, clinic_context_id)
+            VALUES ($1, $2, $3, $4, $5, $6, repeat('d', 64), '0.9', '{}', 'restore-clinic', $3)
+            """, batchClinic, tenantClinic, clinicId, accountA, patientClinic, Guid.NewGuid());
+        await Sql("""
+            INSERT INTO analysis.images(id, tenant_id, analysis_request_id, file_id, modality, eye_side, object_key, mime_type, size_bytes, width, height, sha256, processing_status, review_status)
+            VALUES ($1, $2, $3, $4, 'FUNDUS', 'right', $5, 'image/png', 100, 100, 100, repeat('e', 64), 'COMPLETED', 'PENDING')
+            """, imageClinic, tenantClinic, batchClinic, Guid.NewGuid(), $"restore/clinic-{imageClinic:N}.png");
+
+        await Sql("""
+            INSERT INTO analysis.analysis_requests(id, tenant_id, owner_id, requester_id, patient_id, idempotency_key, request_fingerprint, request_schema_version, accepted_response, correlation_id, clinic_context_id)
+            VALUES ($1, $2, $3, $3, $4, $5, repeat('f', 64), '0.9', '{}', 'restore-b', NULL)
+            """, batchB, tenantB, accountB, patientB, Guid.NewGuid());
+        await Sql("""
+            INSERT INTO analysis.images(id, tenant_id, analysis_request_id, file_id, modality, eye_side, object_key, mime_type, size_bytes, width, height, sha256, processing_status, review_status)
+            VALUES ($1, $2, $3, $4, 'FUNDUS', 'left', $5, 'image/png', 100, 100, 100, repeat('0', 64), 'COMPLETED', 'PENDING')
+            """, imageB, tenantB, batchB, Guid.NewGuid(), $"restore/other-{imageB:N}.png");
+
+        var tempDir = Path.Combine(Path.GetTempPath(), "aura-restore-reconcile-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var localStorage = new LocalPrivateFileStorage(tempDir);
+            var storageOpts = new StorageOptions();
+            await localStorage.PutAsync(storageOpts.OriginalContainer, $"restore/orig-{imageA:N}.png", new MemoryStream(Encoding.UTF8.GetBytes("origA")), "image/png", default);
+            await localStorage.PutAsync(storageOpts.ReportContainer, $"restore/report-{reportA:N}.pdf", new MemoryStream(Encoding.UTF8.GetBytes("repA")), "application/pdf", default);
+            await localStorage.PutAsync(storageOpts.OriginalContainer, $"restore/clinic-{imageClinic:N}.png", new MemoryStream(Encoding.UTF8.GetBytes("clinic")), "image/png", default);
+            await localStorage.PutAsync(storageOpts.OriginalContainer, $"restore/other-{imageB:N}.png", new MemoryStream(Encoding.UTF8.GetBytes("other")), "image/png", default);
+
+            // Simulate Reconcile-PrivacyTombstones.ps1 -Mode Apply invoked twice against a restored pre-erase DB/storage snapshot.
+            var eraseRequestId = Guid.NewGuid();
+            for (var i = 0; i < 2; i++)
+            {
+                await Sql("SELECT * FROM analysis.erase_personal_account_data($1, $2)", accountA, eraseRequestId);
+            }
+
+            // Before owner reconcile runs, blobs are still present and outbox entries are pending.
+            await using (var pendingCmd = db.CreateCommand("""
+                SELECT (SELECT COUNT(*) FROM analysis.privacy_blob_deletions WHERE request_id = $1 AND deleted_at IS NULL),
+                       (SELECT COUNT(*) FROM analysis.privacy_cache_invalidations WHERE request_id = $1 AND invalidated_at IS NULL)
+                """))
+            {
+                pendingCmd.Parameters.AddWithValue(eraseRequestId);
+                await using var r = await pendingCmd.ExecuteReaderAsync();
+                Assert.True(await r.ReadAsync());
+                Assert.Equal(2L, r.GetInt64(0));
+                Assert.Equal(1L, r.GetInt64(1));
+            }
+
+            // First reconcile with transient failure on 1st blob: leaves failed blob pending while deleting the 2nd.
+            var flakyStorage = new FlakyDeleteStorage(localStorage) { FailNextDelete = true };
+            var flakyService = new AnalysisPrivacyService(db, flakyStorage, storageOpts);
+            var partialReconcile = await flakyService.ReconcilePendingAsync(default);
+            Assert.Equal(1, partialReconcile.DeletedBlobs);
+            Assert.True(partialReconcile.PendingBlobs >= 1);
+            Assert.True(partialReconcile.PendingCaches >= 1);
+
+            // Second reconcile with healthy storage converges remaining blob deletion without touching clinic or accountB.
+            var healthyService = new AnalysisPrivacyService(db, localStorage, storageOpts);
+            var finalReconcile = await healthyService.ReconcilePendingAsync(default);
+            Assert.Equal(1, finalReconcile.DeletedBlobs);
+            Assert.Equal(0, finalReconcile.PendingBlobs);
+
+            // Idempotent re-run performs zero extra deletions.
+            var idempotentReconcile = await healthyService.ReconcilePendingAsync(default);
+            Assert.Equal(0, idempotentReconcile.DeletedBlobs);
+            Assert.Equal(0, idempotentReconcile.PendingBlobs);
+
+            await Assert.ThrowsAsync<FileNotFoundException>(() =>
+                localStorage.OpenReadAsync(storageOpts.OriginalContainer, $"restore/orig-{imageA:N}.png", default));
+            await Assert.ThrowsAsync<FileNotFoundException>(() =>
+                localStorage.OpenReadAsync(storageOpts.ReportContainer, $"restore/report-{reportA:N}.pdf", default));
+            await using (var sClinic = await localStorage.OpenReadAsync(storageOpts.OriginalContainer, $"restore/clinic-{imageClinic:N}.png", default))
+            {
+                Assert.True(sClinic.Length > 0);
+            }
+            await using (var sOther = await localStorage.OpenReadAsync(storageOpts.OriginalContainer, $"restore/other-{imageB:N}.png", default))
+            {
+                Assert.True(sOther.Length > 0);
+            }
+        }
+        finally
+        {
+            Directory.Delete(tempDir, true);
+        }
+    }
+
     private sealed class FlakyDeleteStorage(IPrivateFileStorage inner) : IPrivateFileStorage
     {
         public bool FailNextDelete { get; set; }

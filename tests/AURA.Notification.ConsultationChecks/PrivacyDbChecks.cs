@@ -159,7 +159,73 @@ internal static class PrivacyDbChecks
         if (!await inboxRepo.IsTombstonedAsync(accountA, default))
             throw new InvalidOperationException("NotificationInboxRepository.IsTombstonedAsync must return true after erase.");
 
-        Console.WriteLine("PASS: TC-W7-M6-03 Notification privacy SQL, consultation body_text redaction, and tombstone checks passed.");
+        // 4. Unresolved UID during EraseAsync keeps token deletion pending and marks DEVICE_TOKEN_CLEANUP_PENDING
+        var accountUnresolved = Guid.NewGuid();
+        var firebaseUidUnresolved = $"fb-restore-{accountUnresolved:N}";
+        var otherAccount = Guid.NewGuid();
+        var otherUid = $"fb-other-{otherAccount:N}";
+        await deviceRepo.RegisterAsync(projectId, firebaseUidUnresolved, Guid.NewGuid(), "fcm-restore-token-1", default);
+        await deviceRepo.RegisterAsync(projectId, otherUid, Guid.NewGuid(), "fcm-other-token-keep", default);
+
+        var mutableResolver = new MutableAccountResolver(accountUnresolved, firebaseUidUnresolved) { ReturnNullUid = true };
+        var pendingService = new NotificationPrivacyService(db, mutableResolver);
+        var pendingReqId = Guid.NewGuid();
+        var pendingErase = await pendingService.EraseAsync(accountUnresolved, pendingReqId, default);
+        if (!pendingErase.Retained || !pendingErase.RetentionReasons.Contains("DEVICE_TOKEN_CLEANUP_PENDING"))
+            throw new InvalidOperationException("Null UID during Notification erase must remain pending with DEVICE_TOKEN_CLEANUP_PENDING.");
+
+        // Resolver outage during ReconcilePendingTokenDeletionsAsync keeps row pending and increments attempts
+        mutableResolver.ReturnNullUid = false;
+        mutableResolver.ThrowOutage = true;
+        var outageReconcile = await pendingService.ReconcilePendingTokenDeletionsAsync(default);
+        if (outageReconcile.PendingAccounts != 1 || outageReconcile.CompletedAccounts != 0)
+            throw new InvalidOperationException("Resolver outage must keep pending device token deletion unresolved.");
+
+        // Recovery: resolver succeeds -> device token is deleted, pending count becomes 0, idempotent re-run is a no-op, other account preserved
+        mutableResolver.ThrowOutage = false;
+        var resolvedReconcile = await pendingService.ReconcilePendingTokenDeletionsAsync(default);
+        if (resolvedReconcile.DeletedTokens != 1 || resolvedReconcile.CompletedAccounts != 1 || resolvedReconcile.PendingAccounts != 0)
+            throw new InvalidOperationException($"Expected 1 token deleted and 0 pending, got deleted={resolvedReconcile.DeletedTokens}, pending={resolvedReconcile.PendingAccounts}.");
+
+        var secondReconcile = await pendingService.ReconcilePendingTokenDeletionsAsync(default);
+        if (secondReconcile.DeletedTokens != 0 || secondReconcile.CompletedAccounts != 0 || secondReconcile.PendingAccounts != 0)
+            throw new InvalidOperationException("ReconcilePendingTokenDeletionsAsync must be idempotent on re-run.");
+
+        await using (var tokenCheck = db.CreateCommand("""
+            SELECT
+                (SELECT COUNT(*) FROM notification.device_registrations WHERE firebase_uid = $1),
+                (SELECT COUNT(*) FROM notification.device_registrations WHERE firebase_uid = $2),
+                (SELECT completed_at IS NOT NULL FROM notification.privacy_token_deletions WHERE account_id = $3)
+            """))
+        {
+            tokenCheck.Parameters.AddWithValue(firebaseUidUnresolved);
+            tokenCheck.Parameters.AddWithValue(otherUid);
+            tokenCheck.Parameters.AddWithValue(accountUnresolved);
+            await using var tr = await tokenCheck.ExecuteReaderAsync();
+            if (!await tr.ReadAsync() || tr.GetInt64(0) != 0 || tr.GetInt64(1) != 1 || !tr.GetBoolean(2))
+                throw new InvalidOperationException("Post-restore token cleanup did not delete target tokens cleanly or touched another account.");
+        }
+
+        Console.WriteLine("PASS: TC-W7-M6-03 Notification privacy SQL, consultation body_text redaction, pending token reconcile, and tombstone checks passed.");
+    }
+
+    private sealed class MutableAccountResolver(Guid accountId, string firebaseUid) : IAccountResolver
+    {
+        public bool ReturnNullUid { get; set; }
+        public bool ThrowOutage { get; set; }
+
+        public Task<Guid?> ResolveAccountIdAsync(string uid, CancellationToken ct) =>
+            Task.FromResult<Guid?>(uid == firebaseUid ? accountId : null);
+
+        public Task<string?> ResolveFirebaseUidAsync(Guid id, CancellationToken ct) =>
+            Task.FromResult<string?>(id == accountId ? firebaseUid : null);
+
+        public Task<string?> ResolveFirebaseUidForPrivacyAsync(Guid id, CancellationToken ct)
+        {
+            if (ThrowOutage) throw new HttpRequestException("Simulated Identity directory outage");
+            if (ReturnNullUid) return Task.FromResult<string?>(null);
+            return Task.FromResult<string?>(id == accountId ? firebaseUid : null);
+        }
     }
 
     private sealed class StaticAccountResolver(Guid accountId, string firebaseUid) : IAccountResolver

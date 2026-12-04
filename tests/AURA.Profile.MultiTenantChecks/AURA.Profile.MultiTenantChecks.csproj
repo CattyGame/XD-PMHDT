@@ -21,6 +21,15 @@
     <Compile Include="../../src/services/AURA.Profile.Api/ProfileRepository.Security.cs" Link="ProfileRepository.Security.cs" />
     <Compile Include="../../src/services/AURA.Profile.Api/AnalysisBindingAuthority.cs" Link="AnalysisBindingAuthority.cs" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.12" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.4.0" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.4.0" />
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <Compile Include="../../src/services/AURA.Profile.Api/ServiceTokenValidator.cs" Link="ServiceTokenValidator.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs" Link="ProfileCoreEndpoints.cs" />
+    <Compile Include="../../src/services/AURA.Profile.Api/AuditEndpoints.cs" Link="AuditEndpoints.cs" />
     <Compile Include="../../src/services/AURA.Profile.Api/UserIdentityResolver.cs" Link="UserIdentityResolver.cs" />
     <Compile Include="../../src/services/AURA.Profile.Api/ProfilePublicMembershipEndpoints.cs" Link="ProfilePublicMembershipEndpoints.cs" />
     <Compile Include="../../src/services/AURA.Profile.Api/ProfilePatientEndpoints.cs" Link="ProfilePatientEndpoints.cs" />

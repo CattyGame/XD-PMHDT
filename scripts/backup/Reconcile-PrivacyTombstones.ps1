@@ -16,7 +16,20 @@ param(
     [string]$Database = 'aura_dev',
     [string]$User = 'aura_dev',
     [string]$Password = $env:PGPASSWORD,
-    [string]$Container = ''
+    [string]$Container = '',
+    [switch]$InvokeOwnerCleanup,
+    [switch]$RequireZeroPending,
+    [string]$AnalysisPostgresConnection = $env:AURA_ANALYSIS_PRIVACY_CONNECTION,
+    [string]$AnalysisStorageProvider = $env:AURA_PRIVACY_STORAGE_PROVIDER,
+    [string]$AnalysisLocalStorageRoot = $env:AURA_PRIVACY_LOCAL_STORAGE_ROOT,
+    [string]$AnalysisStorageConnection = $env:AURA_STORAGE_CONNECTION_STRING,
+    [string]$AnalysisPublicBlobEndpoint = $env:AURA_STORAGE_PUBLIC_BLOB_ENDPOINT,
+    [string]$AnalysisRedisConnection = $env:AURA_ANALYSIS_REDIS_CONNECTION,
+    [string]$NotificationAppUser = 'aura_notification_app',
+    [string]$NotificationAppPassword = $env:NOTIFICATION_DB_PASSWORD,
+    [string]$IdentityBaseUrl = $env:AURA_IDENTITY_BASE_URL,
+    [string]$NotificationServiceClientId = $env:NOTIFICATION_SERVICE_CLIENT_ID,
+    [string]$NotificationServiceClientSecret = $env:NOTIFICATION_SERVICE_CLIENT_SECRET
 )
 
 $ErrorActionPreference = 'Stop'
@@ -160,8 +173,87 @@ foreach ($row in @($doc.notificationTombstones)) {
     [void]$sb.AppendLine("DELETE FROM notification.inbox_items WHERE account_id = '$aid'::uuid;")
     [void]$sb.AppendLine("DELETE FROM notification.consultation_read_cursors WHERE account_id = '$aid'::uuid;")
     [void]$sb.AppendLine("SELECT notification.erase_account_consultation_messages('$aid'::uuid);")
+    [void]$sb.AppendLine("INSERT INTO notification.privacy_token_deletions (account_id, request_id) VALUES ('$aid'::uuid, '$rid'::uuid) ON CONFLICT (account_id) DO NOTHING;")
 }
 
 [void]$sb.AppendLine('COMMIT;')
 $null = Invoke-PsqlQuery -Sql $sb.ToString()
-Write-Output "TOMBSTONE_JOURNAL_APPLIED: profile=$(@($doc.profileTombstones).Count) analysis=$(@($doc.analysisTombstones).Count) billing=$(@($doc.billingTombstones).Count) notification=$(@($doc.notificationTombstones).Count)"
+
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+
+if ($InvokeOwnerCleanup) {
+    $savedEnv = @{}
+    function Set-ScopedEnv([string]$Name, [string]$Value) {
+        if (-not $savedEnv.ContainsKey($Name)) {
+            $savedEnv[$Name] = [Environment]::GetEnvironmentVariable($Name, 'Process')
+        }
+        [Environment]::SetEnvironmentVariable($Name, $Value, 'Process')
+    }
+
+    try {
+        if (-not [string]::IsNullOrWhiteSpace($AnalysisPostgresConnection)) {
+            Set-ScopedEnv 'ConnectionStrings__Postgres' $AnalysisPostgresConnection
+            if (-not [string]::IsNullOrWhiteSpace($AnalysisRedisConnection)) {
+                Set-ScopedEnv 'ConnectionStrings__Redis' $AnalysisRedisConnection
+            }
+            if ([string]::Equals($AnalysisStorageProvider, 'Local', [StringComparison]::OrdinalIgnoreCase)) {
+                Set-ScopedEnv 'Storage__Provider' 'Local'
+                Set-ScopedEnv 'Storage__LocalRoot' $AnalysisLocalStorageRoot
+            }
+            else {
+                Set-ScopedEnv 'Storage__Provider' 'AzureBlob'
+                if (-not [string]::IsNullOrWhiteSpace($AnalysisStorageConnection)) {
+                    Set-ScopedEnv 'Storage__ConnectionString' $AnalysisStorageConnection
+                }
+                if (-not [string]::IsNullOrWhiteSpace($AnalysisPublicBlobEndpoint)) {
+                    Set-ScopedEnv 'Storage__PublicBlobEndpoint' $AnalysisPublicBlobEndpoint
+                }
+            }
+            $analysisArgs = @('run', '--project', (Join-Path $repoRoot 'src/services/AURA.Analysis.Api/AURA.Analysis.Api.csproj'), '--no-launch-profile', '--', '--privacy-reconcile')
+            $analysisOut = & dotnet @analysisArgs
+            if ($LASTEXITCODE -ne 0) { throw "Analysis privacy owner reconcile failed with exit code $LASTEXITCODE" }
+            Write-Output "ANALYSIS_OWNER_RECONCILE: $($analysisOut -join ' ')"
+        }
+
+        if (-not [string]::IsNullOrWhiteSpace($IdentityBaseUrl) -and -not [string]::IsNullOrWhiteSpace($NotificationAppPassword)) {
+            Set-ScopedEnv 'NotificationDatabase__Host' $PostgresHost
+            Set-ScopedEnv 'NotificationDatabase__Port' "$PostgresPort"
+            Set-ScopedEnv 'NotificationDatabase__Database' $Database
+            Set-ScopedEnv 'NotificationDatabase__Username' $NotificationAppUser
+            Set-ScopedEnv 'NotificationDatabase__Password' $NotificationAppPassword
+            Set-ScopedEnv 'Services__Identity__BaseUrl' $IdentityBaseUrl
+            Set-ScopedEnv 'ServiceAuth__ClientId' $(if ([string]::IsNullOrWhiteSpace($NotificationServiceClientId)) { 'notification-api' } else { $NotificationServiceClientId })
+            Set-ScopedEnv 'ServiceAuth__ClientSecret' $NotificationServiceClientSecret
+            $notifArgs = @('run', '--project', (Join-Path $repoRoot 'src/services/AURA.Notification.Api/AURA.Notification.Api.csproj'), '--no-launch-profile', '--', '--privacy-reconcile')
+            $notifOut = & dotnet @notifArgs
+            if ($LASTEXITCODE -ne 0) { throw "Notification privacy owner reconcile failed with exit code $LASTEXITCODE" }
+            Write-Output "NOTIFICATION_OWNER_RECONCILE: $($notifOut -join ' ')"
+        }
+    }
+    finally {
+        foreach ($entry in $savedEnv.GetEnumerator()) {
+            [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
+        }
+    }
+}
+
+$pendingSql = @'
+SELECT json_build_object(
+    'pendingAnalysisBlobs', (SELECT COUNT(*) FROM analysis.privacy_blob_deletions WHERE deleted_at IS NULL),
+    'pendingAnalysisCaches', (SELECT COUNT(*) FROM analysis.privacy_cache_invalidations WHERE invalidated_at IS NULL),
+    'pendingNotificationTokens', (SELECT COUNT(*) FROM notification.privacy_token_deletions WHERE completed_at IS NULL)
+)::text;
+'@
+$pendingRaw = Invoke-PsqlQuery -Sql $pendingSql
+$pending = $pendingRaw | ConvertFrom-Json
+
+Write-Output ("TOMBSTONE_JOURNAL_APPLIED: profile={0} analysis={1} billing={2} notification={3} pendingAnalysisBlobs={4} pendingAnalysisCaches={5} pendingNotificationTokens={6}" -f `
+    @($doc.profileTombstones).Count, @($doc.analysisTombstones).Count, @($doc.billingTombstones).Count, @($doc.notificationTombstones).Count, `
+    $pending.pendingAnalysisBlobs, $pending.pendingAnalysisCaches, $pending.pendingNotificationTokens)
+
+if ($RequireZeroPending) {
+    $cacheBlocking = (-not [string]::IsNullOrWhiteSpace($AnalysisRedisConnection)) -and ([int]$pending.pendingAnalysisCaches -gt 0)
+    if ([int]$pending.pendingAnalysisBlobs -gt 0 -or [int]$pending.pendingNotificationTokens -gt 0 -or $cacheBlocking) {
+        throw "Privacy restore cleanup still has pending physical deletions: blobs=$($pending.pendingAnalysisBlobs), caches=$($pending.pendingAnalysisCaches), tokens=$($pending.pendingNotificationTokens)"
+    }
+}

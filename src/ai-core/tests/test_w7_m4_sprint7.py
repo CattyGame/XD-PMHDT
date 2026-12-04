@@ -440,6 +440,9 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
         "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
         "resnet34_a_only.md",
         "w7_m4_v2_evaluation_inventory.md",
+        "M1_SPRINT7_BAN_GIAO_DEVELOP_20261202.md",
+        "FairInferenceSlot",
+        "DEFERRED_REMEASUREMENT",
         "IMAGENET_CENTER_CROP_224",
         "Resize(shorter_edge=256)",
         "CenterCrop(224x224)",
@@ -461,8 +464,13 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
         "FUNDUS_FOV_PAD_384_V1",
         "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
         "SCRUM-373 = OPEN_NOT_PASSED",
+        "NOT_TESTED_IN_LOCAL_CHECKOUT",
         "NOT_TESTED_MISSING_EXTERNAL_DATASET",
-        "NOT_TESTED_DOCKER_OFF_COORDINATE_WITH_M1",
+        "DEFERRED_REMEASUREMENT",
+        "m1_sprint7_acceptance_20261202.md",
+        "13.273,95 ms",
+        "13.216,34 ms",
+        "FairInferenceSlot",
         "v2_evaluation_report_s7.json",
         "w7_latency_ram_profile_v1.0.json",
     ):
@@ -470,6 +478,10 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
 
 
 def test_w7_m4_03_utf8_contract_reads_and_deny_controls_enforced(monkeypatch):
+    from app.inference_admission import FairInferenceSlot
+
+    assert isinstance(main_module.CNN_SLOT, FairInferenceSlot)
+
     tests_dir = REPO_ROOT / "src" / "ai-core" / "tests"
     for rel_name in (
         "test_dr_aptos_candidate.py",
@@ -482,7 +494,7 @@ def test_w7_m4_03_utf8_contract_reads_and_deny_controls_enforced(monkeypatch):
             f"{rel_name} contains bare .read_text() without explicit encoding='utf-8' (fails on Windows cp1252)."
         )
 
-    # Deny controls: missing JWT -> 401; wrong scope -> 403
+    # Deny controls: missing JWT -> 401; wrong scope -> 403; retired mock engine -> 503 SERVICE_NOT_READY
     keypair = generate_deterministic_rsa_keypair(seed=20261201, bits=2048)
     monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
     monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
@@ -517,6 +529,11 @@ def test_w7_m4_03_utf8_contract_reads_and_deny_controls_enforced(monkeypatch):
             json=sample_body,
         )
         assert r_forbidden.status_code == 403
+
+        monkeypatch.setenv("AURA_AI_ENGINE", "mock")
+        r_mock_ready = client.get("/ready")
+        assert r_mock_ready.status_code == 503
+        assert r_mock_ready.json()["error_code"] == "SERVICE_NOT_READY"
 
 
 def test_w7_m4_02_cgroup_memory_helper_reports_honest_status():
