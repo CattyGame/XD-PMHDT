@@ -27,7 +27,7 @@
 
 .admin-subtitle {
   margin: 0;
-  color: #495057;
+  color: var(--color-muted);
   font-size: 0.92rem;
 }
 
@@ -45,7 +45,7 @@
   background: transparent;
   cursor: pointer;
   font-weight: 600;
-  color: #495057;
+  color: var(--color-muted);
   border-bottom: 2px solid transparent;
 }
 
@@ -78,7 +78,7 @@
 
 .admin-action-panel {
   background: #f8f9fa;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-control);
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 20px;
@@ -111,7 +111,7 @@
 
 .admin-reason-field textarea {
   padding: 8px 10px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-control);
   border-radius: 6px;
   font-family: inherit;
 }
@@ -139,7 +139,7 @@
 .admin-search-form input,
 .admin-toolbar select {
   padding: 6px 10px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-control);
   border-radius: 6px;
 }
 
@@ -150,7 +150,7 @@
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid #dee2e6;
 }
 
@@ -205,8 +205,8 @@
 .admin-btn-secondary {
   padding: 6px 10px;
   border-radius: 6px;
-  border: 1px solid #ced4da;
-  background: #fff;
+  border: 1px solid var(--color-control);
+  background: var(--color-surface);
   cursor: pointer;
 }
 
