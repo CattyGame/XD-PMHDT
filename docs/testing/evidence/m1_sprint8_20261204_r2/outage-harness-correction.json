@@ -1,0 +1,6 @@
+{
+  "initialReceiptSha256": "a76bdd737007ad1b9c713e40c61f285d9e6a607e5ac2446a2509a62d7a3a8b0b",
+  "initialStatus": "FAIL",
+  "cause": "Harness expected AccessRevoked delivery on every authority outage; server may abort the socket before that event arrives.",
+  "finalAssertions": "Real reads and sends return503 during Profile outage; restore service and re-authorize. Revocation event handling is separately covered by actual revoke/regrant and component tests."
+}

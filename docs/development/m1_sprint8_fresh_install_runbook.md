@@ -2,7 +2,7 @@
 
 Phạm vi FUNDUS nghiên cứu, Sandbox/TEST, AVR thiếu giữ `null` và lý do. Không tự nghiệm thu SCRUM-373 hoặc các gate release còn mở. Một Docker project mới không chứng minh máy/VM sạch hoặc người khác đã chạy.
 
-**Bản đã thử 04/12:** runtime `fbe1151`, AI1.4.0/ResNet34 A384, 52 migration entries theo manifest. [Trạng thái/bằng chứng hiện hành](m1_sprint8_handoff_status_20261204.md) giữ rõ các gate chưa đạt. Các ZIP 02/12 (50 entries) và 30/11 (HRF224/45 entries) là lịch sử; không dùng image archive cũ để chốt runtime mới.
+**Bản đã thử 04/12:** runtime `7ba86b1`, AI1.4.0/ResNet34 A384, 52 migration entries theo manifest. [Trạng thái/bằng chứng hiện hành](m1_sprint8_local_completion_20261204_r2.md) giữ rõ các gate chưa đạt. Các ZIP 02/12 (50 entries) và 30/11 (HRF224/45 entries) là lịch sử; không dùng image archive cũ để chốt runtime mới.
 
 Khi chạy FCM qua HTTPS, đặt `PUBLIC_WEB_BASE_URL` và giá trị effective `Notification__PublicBaseUrl` đúng HTTPS origin của web; khai báo Firebase web config/VAPID đúng project. Không lấy HTTP origin mặc định cho fixture HTTPS. CA phát triển chỉ trust tạm theo phép của operator, gỡ sau kiểm thử; không bỏ xác minh TLS.
 

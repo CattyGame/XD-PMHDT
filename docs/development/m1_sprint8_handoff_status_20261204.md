@@ -1,5 +1,7 @@
 # M1 Sprint 8 — đối soát local ngày 04/12/2026
 
+> Bổ sung R2: [bản sửa và xác minh local mới](m1_sprint8_local_completion_20261204_r2.md) đã kiểm Chat/reconnect/revoke/regrant và FCM click thật trên7ba86b1. Các FAIL, hash và giới hạn của lượt fbe1151 dưới đây giữ nguyên lịch sử.
+
 Runtime được thử là `fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f`, tree `76767f6f3db6606241f3bb364755ff3e86f0377f`, tích hợp `develop@c7af78bc9e36d3abe1b061360ae9f7f54d66e680`. Commit tài liệu sau đó không được coi là một lượt build runtime mới. [Draft PR #135](https://github.com/CattyGame/XD-PMHDT/pull/135) chưa merge; báo cáo này không chuyển Jira sang Done.
 
 ## Các sửa đổi đã triển khai

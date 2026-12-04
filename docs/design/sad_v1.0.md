@@ -4,7 +4,7 @@
 
 ## Baseline và quyết định
 
-- Baseline tích hợp: `origin/develop@c7af78bc9e36d3abe1b061360ae9f7f54d66e680`; runtime đã thử `fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f`, tree `76767f6f3db6606241f3bb364755ff3e86f0377f`, bàn giao qua draft `fix/m1-sprint8-completion`. Initializer có **52 migration entries** theo đúng thứ tự, gồm các lần reapply roles; không lấy danh sách45/50 của candidate lịch sử. Xem [trạng thái 04/12](../development/m1_sprint8_handoff_status_20261204.md).
+- Baseline tích hợp: `origin/develop@c7af78bc9e36d3abe1b061360ae9f7f54d66e680`; runtime đã thử `7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0`, tree `c9e0ee87374340554cb6ad4ebc9f02e54e63db83`, bàn giao qua draft `fix/m1-sprint8-completion`. Initializer có **52 migration entries** theo đúng thứ tự, gồm các lần reapply roles; không lấy danh sách45/50 của candidate lịch sử. Xem [trạng thái 04/12](../development/m1_sprint8_local_completion_20261204_r2.md).
 - Source ứng dụng đã thử ngày30/11: `1f559e8a7f1e7403a42e4798800e38b3e58b07d0`, tree `160838239f9d02df6f58d9b740b0faaf0ffe68f3`, là **bằng chứng lịch sử HRF224/45 migrations**, không phải phép đo cho bản tích hợp mới.
 - Công cụ cài TEST tại `32c33e636ad64aa00bf2596bdcec509f7bc15729`; xem [diễn tập cài](../development/m1_sprint8_scrum427_rehearsal_20261130.md) và [rollback](../development/m1_sprint8_scrum416_rollback_20261129.md).
 - [ADR-005 D1–D6](../adr/ADR-005-shared-design-decisions-d1-d6.md) là chuẩn quyết định. [ADR-004](../adr/ADR-004-private-storage.md) giữ lịch sử storage/roles; đường browser tải PHI bằng SAS trực tiếp đã được D2 thay thế.

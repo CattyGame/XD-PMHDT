@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "test": "ACTUAL_PROFILE_OUTAGE_AND_FRESH_AUTHORIZATION_RETRY",
+  "executionKind": "ONE_BROWSER_REAL_FIREBASE_REAL_PROFILE_OUTAGE",
+  "googlePopupClaimed": false,
+  "operatorReplayConfirmed": false,
+  "realDeviceFcmVerified": false,
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "steps": [],
+  "outageReadStatus": 503,
+  "outageSendStatus": 503,
+  "revocationNoticeDelivered": false,
+  "freshAuthorizationRestoredThread": true,
+  "draftPolicy": "PRESERVED_DURING_TRANSPORT_OUTAGE",
+  "profileServiceRestarted": true,
+  "derivedFromPrivateReceiptSha256": "ae91796b1a6d13702e30268299ca145c346254cd7327cbfba1cc3741403f95b9",
+  "metadataCorrection": "Original harness reused a two-browser execution label; this case used one browser and two real REST identities. Outcomes unchanged."
+}
