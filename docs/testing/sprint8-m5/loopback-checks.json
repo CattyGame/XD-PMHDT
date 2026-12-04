@@ -1,0 +1,107 @@
+{
+  "origin": "https://localhost:5450",
+  "metrics": [
+    {
+      "viewport": "1920x1080",
+      "overflow": false,
+      "path": "/",
+      "video": 0,
+      "lcpMs": 1056,
+      "transferBytes": 256845,
+      "heroBytes": 32154,
+      "invalidAnchors": 0,
+      "errors": []
+    },
+    {
+      "viewport": "1440x900",
+      "overflow": false,
+      "path": "/",
+      "video": 0,
+      "lcpMs": 660,
+      "transferBytes": 525,
+      "heroBytes": 32154,
+      "invalidAnchors": 0,
+      "errors": []
+    },
+    {
+      "viewport": "1366x768",
+      "overflow": false,
+      "path": "/",
+      "video": 0,
+      "lcpMs": 492,
+      "transferBytes": 525,
+      "heroBytes": 32154,
+      "invalidAnchors": 0,
+      "errors": []
+    },
+    {
+      "viewport": "768x1024",
+      "overflow": false,
+      "path": "/",
+      "video": 0,
+      "lcpMs": 576,
+      "transferBytes": 525,
+      "heroBytes": 32154,
+      "invalidAnchors": 0,
+      "errors": []
+    },
+    {
+      "viewport": "390x844",
+      "overflow": false,
+      "path": "/",
+      "video": 0,
+      "lcpMs": 516,
+      "transferBytes": 525,
+      "heroBytes": 32154,
+      "invalidAnchors": 0,
+      "errors": []
+    }
+  ],
+  "deep": {
+    "status": 200,
+    "cache": "no-store",
+    "mime": "text/html",
+    "scope": null,
+    "hsts": true
+  },
+  "sw": {
+    "status": 200,
+    "cache": "no-store",
+    "mime": "application/javascript",
+    "scope": "/firebase-messaging-scope/",
+    "hsts": true
+  },
+  "api": {
+    "status": 401,
+    "cache": "no-store",
+    "mime": "application/json; charset=utf-8",
+    "scope": null,
+    "hsts": true
+  },
+  "hub": {
+    "status": 401,
+    "cache": "no-store",
+    "mime": "application/json; charset=utf-8",
+    "scope": null,
+    "hsts": true
+  },
+  "missing": {
+    "status": 404,
+    "cache": "no-store",
+    "mime": "text/html",
+    "scope": null,
+    "hsts": true
+  },
+  "staticAsset": {
+    "status": 200,
+    "cache": "public, max-age=31536000, immutable",
+    "mime": "application/javascript",
+    "scope": null,
+    "hsts": true
+  },
+  "registrations": {
+    "scope": "/firebase-messaging-scope/",
+    "caches": [],
+    "mockWorker": false
+  }
+}
