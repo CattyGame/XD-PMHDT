@@ -314,6 +314,54 @@ internal static class W8M603DemoHttpDbChecks
             Verify(regBeta.StatusCode == HttpStatusCode.Created && dto.Status == "PENDING" && dto.Version == 1,
                 "Screen 2.2: POST /api/v1/clinics creates Clinic Beta in PENDING v1");
         }
+        using (var defaultPendingCheck = await SendProfileAsync(HttpMethod.Get, "/api/v1/clinics", "tok-admin-alpha"))
+        {
+            var list = await defaultPendingCheck.Content.ReadFromJsonAsync<ActorClinicList>();
+            Verify(defaultPendingCheck.StatusCode == HttpStatusCode.OK && list is { Items.Length: 0 },
+                "Screen 2.2a: Default GET /api/v1/clinics excludes PENDING clinics");
+        }
+        using (var ownPendingCheck = await SendProfileAsync(HttpMethod.Get, "/api/v1/clinics?includePending=true", "tok-admin-alpha"))
+        {
+            var list = await ownPendingCheck.Content.ReadFromJsonAsync<ActorClinicList>();
+            Verify(ownPendingCheck.StatusCode == HttpStatusCode.OK
+                && list is { Items.Length: 1 }
+                && list.Items[0].ClinicId == clinicAlphaId
+                && list.Items[0].Role == "CLINIC_ADMIN"
+                && list.Items[0].Status == "ACTIVE"
+                && list.Items[0].ClinicStatus == "PENDING",
+                "Screen 2.2b: GET /api/v1/clinics?includePending=true returns creator's own PENDING clinic only");
+        }
+        using (var betaPendingCheck = await SendProfileAsync(HttpMethod.Get, "/api/v1/clinics?includePending=true", "tok-admin-beta"))
+        {
+            var list = await betaPendingCheck.Content.ReadFromJsonAsync<ActorClinicList>();
+            Verify(betaPendingCheck.StatusCode == HttpStatusCode.OK
+                && list is { Items.Length: 1 }
+                && list.Items[0].ClinicId == clinicBetaId
+                && list.Items[0].ClinicStatus == "PENDING",
+                "Screen 2.2c: Clinic Beta creator sees only Clinic Beta PENDING, never Clinic Alpha");
+        }
+        using (var patientPendingCheck = await SendProfileAsync(HttpMethod.Get, "/api/v1/clinics?includePending=true", "tok-patient"))
+        {
+            var list = await patientPendingCheck.Content.ReadFromJsonAsync<ActorClinicList>();
+            Verify(patientPendingCheck.StatusCode == HttpStatusCode.OK && list is { Items.Length: 0 },
+                "Screen 2.2d: Unrelated account sees empty list even with includePending=true");
+        }
+        using (var invalidIncludePending = await SendProfileAsync(HttpMethod.Get, "/api/v1/clinics?includePending=invalid", "tok-admin-alpha"))
+        {
+            Verify(invalidIncludePending.StatusCode == HttpStatusCode.BadRequest,
+                "Screen 2.2e: Invalid includePending query returns 400 BadRequest");
+        }
+        using (var pendingPatientsDenied = await SendProfileAsync(HttpMethod.Get, $"/api/v1/clinics/{clinicAlphaId:D}/patients", "tok-admin-alpha"))
+        {
+            Verify(pendingPatientsDenied.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound,
+                "Screen 2.2f: PENDING clinic creator cannot access clinic patients before SYSTEM_ADMIN approval");
+        }
+        using (var pendingInviteDenied = await SendProfileAsync(HttpMethod.Post, $"/api/v1/clinics/{clinicAlphaId:D}/memberships/invite", "tok-admin-alpha",
+            new { email = "blocked-pending@example.invalid", role = "STAFF" }))
+        {
+            Verify(pendingInviteDenied.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound,
+                "Screen 2.2g: PENDING clinic creator cannot invite members before SYSTEM_ADMIN approval");
+        }
         using (var staleApprove = await SendProfileAsync(HttpMethod.Patch, $"/api/v1/admin/clinics/{clinicAlphaId:D}/status", "tok-sysadmin",
             new { status = "ACTIVE", expectedVersion = 99, reason = "Stale version test" }))
         {
@@ -327,6 +375,15 @@ internal static class W8M603DemoHttpDbChecks
             var dto = await approve.Content.ReadFromJsonAsync<ClinicDto>();
             Verify(approve.StatusCode == HttpStatusCode.OK && dto?.Status == "ACTIVE" && dto.Version == 2,
                 $"Screen 2.4: SYSTEM_ADMIN approves Clinic {label} PENDING -> ACTIVE (v2) via API");
+        }
+        using (var activeAfterApproval = await SendProfileAsync(HttpMethod.Get, "/api/v1/clinics", "tok-admin-alpha"))
+        {
+            var list = await activeAfterApproval.Content.ReadFromJsonAsync<ActorClinicList>();
+            Verify(activeAfterApproval.StatusCode == HttpStatusCode.OK
+                && list is { Items.Length: 1 }
+                && list.Items[0].ClinicId == clinicAlphaId
+                && list.Items[0].ClinicStatus == "ACTIVE",
+                "Screen 2.5: Approved Clinic Alpha appears in default GET /api/v1/clinics with clinicStatus=ACTIVE");
         }
 
         // === Screen 3: CLINIC_ADMIN 2-Clinic Operations, Membership Invite/Accept, STAFF Redaction, Doctor Capability Separation ===
@@ -590,6 +647,7 @@ internal static class W8M603DemoHttpDbChecks
     }
 
     private sealed record VerifyIdentityContextReq(string UserToken);
+    private sealed record ActorClinicList(ActorClinic[] Items);
     private sealed record DoctorCapabilityPayload(bool Approved, string Reason);
     private sealed record AccountStatusPayload(string Status, int ExpectedVersion, string Reason);
 

@@ -10,9 +10,17 @@ public static class ProfilePublicMembershipEndpoints
     {
 app.MapGet("/api/v1/clinics", async Task<IResult> (HttpRequest request,UserIdentityResolver identities,ProfileRepository repository,CancellationToken ct) =>
 {
+    request.HttpContext.Response.Headers.CacheControl="no-store";
+    var correlationId=request.HttpContext.Items["CorrelationId"] as string ?? "";
     var identity=await identities.ResolveAsync(request,ct);
-    if(!identity.Succeeded)return Results.Json(new ErrorEnvelope(new ErrorDetails(identity.Code,identity.Message,request.HttpContext.Items["CorrelationId"] as string ?? "",identity.Retryable)),statusCode:identity.StatusCode);
-    return Results.Ok(new { items=await repository.ListActorClinicsAsync(identity.AccountId,ct) });
+    if(!identity.Succeeded)return Results.Json(new ErrorEnvelope(new ErrorDetails(identity.Code,identity.Message,correlationId,identity.Retryable)),statusCode:identity.StatusCode);
+    var includePendingFlag=false;
+    if(request.Query.TryGetValue("includePending",out var includePendingValues))
+    {
+        if(includePendingValues.Count!=1 || !bool.TryParse(includePendingValues[0],out includePendingFlag))
+            return Results.Json(new ErrorEnvelope(new ErrorDetails("ERR_VALIDATION","Tham số includePending phải là true hoặc false.",correlationId,false)),statusCode:StatusCodes.Status400BadRequest);
+    }
+    return Results.Ok(new { items=await repository.ListActorClinicsAsync(identity.AccountId,includePendingFlag,ct) });
 });
 app.MapPost("/api/v1/clinics/invitations/{membershipId:guid}/accept", async (
     Guid membershipId,
