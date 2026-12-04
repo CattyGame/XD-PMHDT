@@ -49,9 +49,10 @@ def verify_v2_acceptance(
     if data.get("taskId") != "W8-M4-02" or data.get("jiraKey") != "SCRUM-424":
         errors.append("Summary must specify taskId=W8-M4-02 and jiraKey=SCRUM-424.")
 
-    # Verify reference artifacts SHA-256 digests
+    # Verify reference artifacts SHA-256 digests (current serving registry + 4 immutable historical snapshots)
     refs = data.get("referenceArtifacts", {})
     ref_pairs = (
+        ("currentServingRegistryPath", "currentServingRegistrySha256Lf"),
         ("w8ArtifactRegistryPath", "w8ArtifactRegistrySha256Lf"),
         ("modelCardV2RegistryPath", "modelCardV2RegistrySha256Lf"),
         ("v2EvaluationReportS7Path", "v2EvaluationReportS7Sha256Lf"),
@@ -75,12 +76,26 @@ def verify_v2_acceptance(
     sci = data.get("scientificValidation", {})
     if func.get("status") != "VERIFIED_IN_SCOPE_V2":
         errors.append("functionalSoftwareHandoff.status must be VERIFIED_IN_SCOPE_V2.")
+    if func.get("contractVersion") != "1.4.0" or func.get("legacyHistoryContractVersion") != "1.3.0":
+        errors.append("functionalSoftwareHandoff must declare contractVersion='1.4.0' and legacyHistoryContractVersion='1.3.0'.")
+    cur_prof = func.get("currentServingProfile", {})
+    if (
+        cur_prof.get("drModelProfile") != "aptos_a"
+        or cur_prof.get("drGradcamGeometry") != "FUNDUS_FOV_PAD_384_V1"
+        or cur_prof.get("legacyHistoryGradcamGeometry") != "IMAGENET_CENTER_CROP_224"
+    ):
+        errors.append("functionalSoftwareHandoff.currentServingProfile must pin aptos_a / FUNDUS_FOV_PAD_384_V1 and historical IMAGENET_CENTER_CROP_224.")
+    if func.get("concurrencyBackpressure", {}).get("mechanism") != "FairInferenceSlot":
+        errors.append("functionalSoftwareHandoff.concurrencyBackpressure.mechanism must be 'FairInferenceSlot'.")
     if func.get("expertConfirmedGeneratedFromAuto") is not False or sci.get("expertConfirmedGeneratedFromAuto") is not False:
         errors.append("expertConfirmedGeneratedFromAuto must be explicitly false in both functional and scientific blocks.")
     if sci.get("clinicalValidation") is not False or sci.get("icdrGradingSupported") is not False:
         errors.append("scientificValidation must keep clinicalValidation=false and icdrGradingSupported=false.")
     if sci.get("autoCloseScrum373Allowed") is not False:
         errors.append("autoCloseScrum373Allowed must remain false.")
+    aptos_ref = sci.get("aptos529RetrospectiveReference", {})
+    if aptos_ref.get("patientIndependence") != "NOT_ESTABLISHED" or aptos_ref.get("clinicalCertification") is not False:
+        errors.append("aptos529RetrospectiveReference must declare patientIndependence='NOT_ESTABLISHED' and clinicalCertification=false.")
 
     gate = sci.get("scientificGateScrum373", {})
     if gate.get("status") != "OPEN_NOT_PASSED" or gate.get("thresholdAbsBias") != 0.02:
@@ -135,14 +150,14 @@ def verify_v2_acceptance(
         if item.get("status") != "PARTIAL":
             errors.append(f"RTM requirement {req_id} must preserve honest PARTIAL status without claiming clinical PASS.")
 
-    # Verify V2 UI, client contract, and PDF renderers on disk still show V2 scope boundaries
+    # Verify V2 UI, client contract, and PDF renderers on disk support BOTH current 384 and historical 224 geometries
     ui_rel = func.get("v2ScopeSurfaces", {}).get("webUi", {}).get("file", "")
     ui_path = root / ui_rel
     if not ui_path.is_file():
         errors.append(f"Missing Web UI file: {ui_rel}")
     else:
         ui_txt = ui_path.read_text(encoding="utf-8")
-        for needle in ("224×224", "gradcam_geometry", "ICDR", "Chưa có kết quả AVR"):
+        for needle in ("FUNDUS_FOV_PAD_384_V1", "384×384", "224×224", "gradcam_geometry", "ICDR", "Chưa có kết quả AVR"):
             if needle not in ui_txt:
                 errors.append(f"Web UI {ui_rel} missing V2 scope marker: {needle!r}")
 
@@ -151,7 +166,7 @@ def verify_v2_acceptance(
         errors.append("Missing Web UI API contract file: src/web/aura-web/src/api/analysisResult.ts")
     else:
         api_txt = ui_api_path.read_text(encoding="utf-8")
-        for needle in ("IMAGENET_CENTER_CROP_224", "measurement_available", "unavailable_reason"):
+        for needle in ("FUNDUS_FOV_PAD_384_V1", "IMAGENET_CENTER_CROP_224", "measurement_available", "unavailable_reason"):
             if needle not in api_txt:
                 errors.append(f"Web UI contract missing V2 scope marker: {needle!r}")
 
@@ -161,13 +176,34 @@ def verify_v2_acceptance(
         errors.append(f"Missing PDF renderer file: {pdf_rel}")
     else:
         pdf_txt = pdf_path.read_text(encoding="utf-8")
-        for needle in ("RESEARCH OUTPUTS - NOT A CLINICAL DIAGNOSIS", "224x224", "AVR unavailable", "ICDR grading"):
+        for needle in (
+            "RESEARCH OUTPUTS - NOT A CLINICAL DIAGNOSIS",
+            "FUNDUS_FOV_PAD_384_V1",
+            "384x384",
+            "224x224",
+            "AVR unavailable",
+            "ICDR grading",
+        ):
             if needle not in pdf_txt:
                 errors.append(f"PDF renderer {pdf_rel} missing V2 scope marker: {needle!r}")
 
-    # Verify markdown reports on disk preserve honest numbers and forbidden-claim guard
+    # Verify markdown reports on disk preserve honest numbers, dual geometry, and forbidden-claim guard
     md_checks = (
-        ("docs/ai/w8_m4_v2_software_and_scientific_acceptance.md", ("0.420052", "0.888889", "-0.2136", "OPEN_NOT_PASSED", "NOT_TESTED_MISSING_EXTERNAL_DATASET")),
+        (
+            "docs/ai/w8_m4_v2_software_and_scientific_acceptance.md",
+            (
+                "0.420052",
+                "0.888889",
+                "-0.2136",
+                "OPEN_NOT_PASSED",
+                "NOT_TESTED_MISSING_EXTERNAL_DATASET",
+                "FUNDUS_FOV_PAD_384_V1",
+                "IMAGENET_CENTER_CROP_224",
+                "FairInferenceSlot",
+                "1.4.0",
+                "DEFERRED_REMEASUREMENT",
+            ),
+        ),
         ("docs/testing/w8_m4_rtm_and_acceptance_verification.md", ("FR-3", "FR-4", "NFR-15", "NFR-22", "NFR-23", "PARTIAL")),
         ("docs/data_cards/model_card_v1.3.md", ("w8_artifact_registry_v1.0.json", "OPEN_NOT_PASSED")),
         ("docs/data_cards/dataset_card.md", ("w8_artifact_registry_v1.0.json", "OPEN_NOT_PASSED")),

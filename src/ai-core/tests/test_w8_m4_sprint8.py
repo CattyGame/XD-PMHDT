@@ -31,6 +31,7 @@ from scripts import verify_w8_v2_acceptance as w8_acc
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 W8_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_artifact_registry_v1.0.json"
+W8_CURRENT_SERVING_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_current_serving_registry_v1.1.json"
 W8_ACCEPTANCE_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_v2_acceptance_summary.json"
 W8_DEFENSE_DOC_PATH = REPO_ROOT / "docs" / "ai" / "w8_m4_3min_defense_script_and_cases.md"
 
@@ -146,6 +147,124 @@ def test_w8_m4_01_negative_controls_fail_closed(tmp_path: Path):
     assert any("SCRUM-373" in err for err in tampered_result["errors"])
 
 
+def test_w8_m4_01_current_serving_registry_separates_metadata_from_serving_binaries(tmp_path: Path):
+    # 1. Docs/CI checkout lacking external serving binaries: metadataVerified=True, servingReady=False (NOT clean-machine ready)
+    fake_root = tmp_path / "docs_checkout"
+    for rel in (
+        "docs/benchmarks/w8_artifact_registry_v1.0.json",
+        "src/ai-core/config/artifact-manifests.json",
+        "src/ai-core/config/ai-frangi.yaml",
+        "src/ai-core/config/ai-frangi-v1.3.yaml",
+        "src/ai-core/config/ai-frangi-hrf.yaml",
+        "src/ai-core/app/services/third_party/NOTICE",
+        "src/ai-core/app/services/third_party/pvbm/LICENSE",
+        "src/ai-core/app/services/third_party/rrwnet/LICENSE",
+    ):
+        dst = fake_root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes((REPO_ROOT / rel).read_bytes())
+
+    meta_only = w8_reg.verify_current_serving_registry(
+        W8_CURRENT_SERVING_REGISTRY_PATH,
+        root=fake_root,
+        require_serving_binaries=False,
+    )
+    assert meta_only["ok"] is True, meta_only["errors"]
+    assert meta_only["metadataVerified"] is True
+    assert meta_only["servingReady"] is False
+    assert meta_only["cleanMachineReadinessSigned"] is False
+    assert meta_only["servingReadinessStatus"] == "NOT_TESTED_MISSING_SERVING_BINARIES"
+    assert any("dr-resnet34-aptos-a-v2-pytorch" in m for m in meta_only["missingServingBinaries"])
+
+    # 2. Strict serving readiness check MUST fail closed when A or AVR binaries are missing
+    strict_missing = w8_reg.verify_current_serving_registry(
+        W8_CURRENT_SERVING_REGISTRY_PATH,
+        root=fake_root,
+        require_serving_binaries=True,
+    )
+    assert strict_missing["ok"] is False
+    assert strict_missing["servingReady"] is False
+    assert any("dr-resnet34-aptos-a-v2-pytorch" in err for err in strict_missing["errors"])
+
+    # 3. Selecting retired HRF or mock DR profile MUST fail closed
+    for retired in ("hrf", "mock"):
+        retired_res = w8_reg.verify_current_serving_registry(
+            W8_CURRENT_SERVING_REGISTRY_PATH,
+            root=fake_root,
+            require_serving_binaries=False,
+            dr_profile=retired,
+        )
+        assert retired_res["ok"] is False
+        assert retired_res["servingReady"] is False
+        assert retired_res["servingReadinessStatus"] == "FAILED_RETIRED_DR_PROFILE"
+
+    # 4. Wrong SHA-256 on A checkpoint fails closed even in metadata mode
+    bad_a = fake_root / "model-artifacts/dr-resnet34-aptos-a-v2/model.pt"
+    bad_a.parent.mkdir(parents=True, exist_ok=True)
+    bad_a.write_bytes(b"tampered-aptos-a-bytes")
+    mismatch_res = w8_reg.verify_current_serving_registry(
+        W8_CURRENT_SERVING_REGISTRY_PATH,
+        root=fake_root,
+        require_serving_binaries=False,
+    )
+    assert mismatch_res["ok"] is False
+    assert mismatch_res["servingReady"] is False
+    assert mismatch_res["servingReadinessStatus"] == "FAILED_SERVING_ARTIFACT_MISMATCH"
+    assert any("SHA-256 mismatch" in err for err in mismatch_res["errors"])
+
+    # 5. Positive control: matching all 5 required serving binary SHA-256s in an isolated fixture yields SERVING_READY
+    reg_copy = json.loads(W8_CURRENT_SERVING_REGISTRY_PATH.read_text(encoding="utf-8"))
+    staged_bytes = {
+        "dr-resnet34-aptos-a-v2-pytorch": b"fixture-aptos-a-checkpoint",
+        "avr-rrwnet-rite-safetensors": b"fixture-rrwnet-weights",
+        "avr-lunetv2-odc-onnx": b"fixture-lunet-onnx",
+        "avr-rrwnet-rite-runtime-descriptor": b'{"fixture":"runtime"}',
+        "avr-rrwnet-rite-weights-license": b"CC-BY-NC-4.0 fixture",
+    }
+    pinned_override = {}
+    for item in reg_copy["artifacts"]:
+        if item["id"] in staged_bytes:
+            target_file = fake_root / item["path"]
+            target_file.parent.mkdir(parents=True, exist_ok=True)
+            target_file.write_bytes(staged_bytes[item["id"]])
+            digest = hashlib.sha256(staged_bytes[item["id"]]).hexdigest()
+            item["sha256Raw"] = digest
+            pinned_override[item["id"]] = digest
+
+    temp_reg = tmp_path / "fixture_current_reg.json"
+    temp_reg.write_text(json.dumps(reg_copy), encoding="utf-8")
+    saved = (
+        w8_reg.CURRENT_DR_APTOS_A_SHA256,
+        w8_reg.CURRENT_AVR_RRWNET_SHA256,
+        w8_reg.CURRENT_AVR_OD_ONNX_SHA256,
+        w8_reg.CURRENT_AVR_DESCRIPTOR_SHA256,
+        w8_reg.CURRENT_AVR_LICENSE_SHA256,
+    )
+    try:
+        w8_reg.CURRENT_DR_APTOS_A_SHA256 = pinned_override["dr-resnet34-aptos-a-v2-pytorch"]
+        w8_reg.CURRENT_AVR_RRWNET_SHA256 = pinned_override["avr-rrwnet-rite-safetensors"]
+        w8_reg.CURRENT_AVR_OD_ONNX_SHA256 = pinned_override["avr-lunetv2-odc-onnx"]
+        w8_reg.CURRENT_AVR_DESCRIPTOR_SHA256 = pinned_override["avr-rrwnet-rite-runtime-descriptor"]
+        w8_reg.CURRENT_AVR_LICENSE_SHA256 = pinned_override["avr-rrwnet-rite-weights-license"]
+        ready_res = w8_reg.verify_current_serving_registry(
+            temp_reg,
+            root=fake_root,
+            require_serving_binaries=True,
+        )
+        assert ready_res["ok"] is True, ready_res["errors"]
+        assert ready_res["servingReady"] is True
+        assert ready_res["cleanMachineReadinessSigned"] is True
+        assert ready_res["servingReadinessStatus"] == "SERVING_READY"
+    finally:
+        (
+            w8_reg.CURRENT_DR_APTOS_A_SHA256,
+            w8_reg.CURRENT_AVR_RRWNET_SHA256,
+            w8_reg.CURRENT_AVR_OD_ONNX_SHA256,
+            w8_reg.CURRENT_AVR_DESCRIPTOR_SHA256,
+            w8_reg.CURRENT_AVR_LICENSE_SHA256,
+        ) = saved
+
+
 # ==============================================================================
 # TC-W8-M4-02 (SCRUM-424): V2 functional handoff vs. scientific validation
 # ==============================================================================
@@ -222,7 +341,7 @@ def test_w8_m4_03_negative_controls_reject_zero_avr_or_false_icdr_claims(tmp_pat
     zero_errors = w8_def.verify_defense_doc(p_zero, root=REPO_ROOT)
     assert zero_errors
 
-    # 2. Schema directly refuses unavailable AVR with numeric avr
+    # 2. Schema directly refuses unavailable AVR with numeric avr OR clinical LOW risk
     unavail_payload = w8_def._extract_tagged_json(raw_doc, "CASE_UNAVAILABLE_JSON")
     bad_payload = copy.deepcopy(unavail_payload)
     bad_payload["research"]["avr"]["avr"] = 0.0
@@ -230,10 +349,34 @@ def test_w8_m4_03_negative_controls_reject_zero_avr_or_false_icdr_claims(tmp_pat
     with pytest.raises(ValueError):
         AnalysisResponse.model_validate(bad_payload)
 
-    # 3. False clinical claim or dropping crop geometry fails verify_defense_doc
-    tampered_claim = raw_doc.replace("IMAGENET_CENTER_CROP_224", "FULL_IMAGE_LESION_MASK") + "\nchẩn đoán ICDR 5 mức\n"
+    low_risk_payload = copy.deepcopy(unavail_payload)
+    low_risk_payload["risk_available"] = True
+    low_risk_payload["risk_assessment"] = {
+        "risk_level": "LOW",
+        "risk_score": 0.1,
+        "confidence_score": 0.9,
+        "indicators": ["fabricated"],
+        "disclaimer": "fabricated",
+    }
+    with pytest.raises(ValueError):
+        AnalysisResponse.model_validate(low_risk_payload)
+
+    # 3. False clinical claim or confusing 224/384 geometry fails verify_defense_doc
+    tampered_claim = raw_doc.replace("FUNDUS_FOV_PAD_384_V1", "IMAGENET_CENTER_CROP_224") + "\nchẩn đoán ICDR 5 mức\n"
     p_claim = tmp_path / "tampered_claim.md"
     p_claim.write_text(tampered_claim, encoding="utf-8")
     claim_errors = w8_def.verify_defense_doc(p_claim, root=REPO_ROOT)
-    assert any("imagenet_center_crop_224" in err.lower() for err in claim_errors)
+    assert any("fundus_fov_pad_384_v1" in err.lower() for err in claim_errors)
     assert any("icdr" in err.lower() for err in claim_errors)
+
+    # 4. Rewriting historical 224 fixture into 384 fails verify_defense_doc (preserves dual geometry boundary)
+    idx_hist = raw_doc.index("<!-- CASE_HISTORICAL_224_JSON -->")
+    swapped_hist = raw_doc[:idx_hist] + raw_doc[idx_hist:].replace(
+        '"gradcam_geometry": "IMAGENET_CENTER_CROP_224"',
+        '"gradcam_geometry": "FUNDUS_FOV_PAD_384_V1"',
+        1,
+    )
+    p_hist = tmp_path / "swapped_hist.md"
+    p_hist.write_text(swapped_hist, encoding="utf-8")
+    hist_errors = w8_def.verify_defense_doc(p_hist, root=REPO_ROOT)
+    assert any("CASE_HISTORICAL_224_JSON" in err and "IMAGENET_CENTER_CROP_224" in err for err in hist_errors)
