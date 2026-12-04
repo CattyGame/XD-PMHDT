@@ -18,6 +18,8 @@ RUN apk del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-
     && apk add --upgrade --no-cache 'nginx>=1.30.7-r0' \
     && apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx-policy.conf /etc/nginx/conf.d/00-aura-policy.conf
+COPY nginx-site.conf /etc/nginx/aura/site.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 USER 101
 EXPOSE 8080
