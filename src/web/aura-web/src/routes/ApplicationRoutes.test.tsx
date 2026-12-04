@@ -87,7 +87,15 @@ describe('Điều hướng tài khoản thật và khu vực minh họa', () => 
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/clinics', expect.anything())
     expect(context.roles).not.toContain('DOCTOR')
   })
-  it.each(['/', '/upload', '/demo'])('chặn route %s khi anonymous', (path) => {
+  it('mở trang giới thiệu công khai và dẫn khách tới đăng nhập qua hành động phân tích', () => {
+    show({ status: 'anonymous' })
+    expect(screen.getByRole('heading', { name: 'Chủ động bảo vệ thị lực.' })).toBeTruthy()
+    expect(screen.queryByText(context.displayName)).toBeNull()
+    fireEvent.click(screen.getAllByRole('link', { name: 'Bắt đầu phân tích' })[0])
+    expect(screen.getByTestId('current-route').textContent).toBe('/login')
+  })
+
+  it.each(['/upload', '/demo'])('chặn route %s khi anonymous', (path) => {
     show({ status: 'anonymous' }, path)
     expect(screen.getByRole('heading', { name: 'AURA — Đăng nhập' })).toBeTruthy()
     expect(screen.getByTestId('current-route').textContent).toBe('/login')

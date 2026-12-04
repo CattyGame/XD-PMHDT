@@ -1,0 +1,13 @@
+.personal-upload { width: min(780px, 100% - 32px); margin: 0 auto; padding-block: var(--space-6) 55px; overflow-wrap: anywhere; }
+.personal-upload h1 { margin: 14px 0 4px; font-size: var(--font-page-title); }
+.personal-upload header p { margin: 2px 0 15px; color: var(--color-muted); }
+.personal-upload form, .personal-upload > section { margin-top: var(--space-4); padding: clamp(15px, 4vw, 26px); border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); box-shadow: var(--shadow-panel); }
+.personal-upload label { font-weight: 700; }
+.personal-upload select { display: block; width: min(100%, 320px); padding: 8px 12px; margin-top: 6px; border: 1px solid var(--color-control); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); }
+.personal-drop { padding: var(--space-4); margin: 18px 0; border: 1px dashed var(--color-control); border-radius: var(--radius-panel); background: #f5faf6; }
+.personal-drop p { margin: 5px 0 10px; color: var(--color-muted); }
+.personal-drop input { max-width: 100%; }
+.personal-upload button { min-height: 42px; border: 1px solid var(--color-control); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-primary); padding: 8px 13px; }
+.personal-upload button[type='submit'] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; font-weight: 700; }
+.personal-upload button[type='submit']:hover:not(:disabled) { background: var(--color-primary-hover); }
+.personal-upload [role='alert'] { padding: 10px; border-radius: var(--radius-control); background: var(--color-danger-bg); color: var(--color-danger); }

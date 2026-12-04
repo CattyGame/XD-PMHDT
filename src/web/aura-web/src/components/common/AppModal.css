@@ -6,8 +6,8 @@
   padding: 28px;
   border: none;
   border-radius: 12px;
-  background: #ffffff;
-  color: #101828;
+  background: var(--color-surface);
+  color: var(--color-text);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
 }
 
@@ -20,7 +20,7 @@
 .aura-modal h2 {
   margin: 0 0 16px;
   font-size: 22px;
-  color: #101828;
+  color: var(--color-text);
 }
 
 /* Nội dung */
@@ -28,15 +28,15 @@
   margin-bottom: 24px;
   font-size: 15px;
   line-height: 1.6;
-  color: #475467;
+  color: var(--color-muted);
 }
 
 /* Nút đóng */
 .aura-modal button {
   padding: 10px 24px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--color-control);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--color-surface);
   color: #344054;
   font-size: 14px;
   font-weight: 600;
@@ -48,6 +48,6 @@
 }
 
 .aura-modal button:focus-visible {
-  outline: 2px solid #155eef;
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }

@@ -20,16 +20,16 @@
   width: 100%;
   box-sizing: border-box;
   padding: 12px 14px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--color-control);
   border-radius: 8px;
   background: white;
   font-size: 15px;
-  color: #101828;
+  color: var(--color-text);
 }
 
 /* Khi người dùng chọn ô nhập */
 .aura-form-field input:focus {
-  outline: 2px solid #155eef;
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
 

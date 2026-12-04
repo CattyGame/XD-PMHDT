@@ -1,22 +1,22 @@
-.inbox-page { max-width: 1050px; margin: 0 auto; padding: 28px 20px 64px; color: #20324a; }
+.inbox-page { max-width: 1050px; margin: 0 auto; padding: 28px 20px 64px; color: var(--color-text); }
 .inbox-page nav { margin-bottom: 20px; }
-.inbox-page a { color: #146a83; }
+.inbox-page a { color: var(--color-primary); }
 .inbox-page h1 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 8px; }
 .inbox-page h2 { font-size: 1.2rem; margin: 0 0 8px; }
 .inbox-page p { line-height: 1.55; }
 .inbox-page code { overflow-wrap: anywhere; font-size: 0.85em; }
-.inbox-page button { border: 1px solid #146a83; border-radius: 9px; padding: 9px 14px; background: #146a83; color: white; cursor: pointer; font: inherit; }
+.inbox-page button { border: 1px solid var(--color-primary); border-radius: 9px; padding: 9px 14px; background: var(--color-primary); color: white; cursor: pointer; font: inherit; }
 .inbox-page button:disabled { cursor: not-allowed; opacity: .55; }
 .inbox-page button:focus-visible, .inbox-page a:focus-visible { outline: 3px solid #e1a943; outline-offset: 3px; }
 .inbox-page [role='alert'] { color: #9b2424; }
-.inbox-panel { margin-top: 18px; padding: 20px; background: white; border: 1px solid #dce7ed; border-radius: 16px; }
+.inbox-panel { margin-top: 18px; padding: 20px; background: white; border: 1px solid var(--color-border); border-radius: 16px; }
 .inbox-toolbar { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
 .inbox-toolbar p { margin: 4px 0 0; }
 .inbox-filter { display: flex; align-items: center; gap: 8px; margin: 18px 0; cursor: pointer; }
-.inbox-filter input { width: 17px; height: 17px; accent-color: #146a83; }
+.inbox-filter input { width: 17px; height: 17px; accent-color: var(--color-primary); }
 .inbox-list { display: grid; gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; }
 .inbox-item { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px; min-width: 0; padding: 16px; border: 1px solid #dde7ee; border-radius: 12px; }
-.inbox-item-unread { border-left: 4px solid #146a83; background: #f4fafc; }
+.inbox-item-unread { border-left: 4px solid var(--color-primary); background: #f4fafc; }
 .inbox-item-read { background: #f9fbfc; }
 .inbox-item-body { flex: 1 1 300px; min-width: 0; }
 .inbox-item-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }

@@ -15,7 +15,7 @@
 .profile-back-link {
   display: inline-block;
   margin-bottom: 8px;
-  color: #0d6efd;
+  color: var(--color-primary);
   text-decoration: none;
   font-weight: 500;
 }
@@ -27,15 +27,15 @@
 
 .profile-subtitle {
   margin: 0;
-  color: #495057;
+  color: var(--color-muted);
   font-size: 0.95rem;
 }
 
 .profile-refresh-btn {
   padding: 8px 14px;
   border-radius: 6px;
-  border: 1px solid #ced4da;
-  background: #fff;
+  border: 1px solid var(--color-control);
+  background: var(--color-surface);
   cursor: pointer;
 }
 
@@ -69,7 +69,7 @@
 }
 
 .profile-card {
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid #dee2e6;
   border-radius: 8px;
   padding: 20px;
@@ -115,7 +115,7 @@
 
 .profile-field input {
   padding: 8px 10px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-control);
   border-radius: 6px;
   font-size: 0.95rem;
 }
@@ -124,7 +124,7 @@
   padding: 10px 18px;
   border: none;
   border-radius: 6px;
-  background: #0d6efd;
+  background: var(--color-primary);
   color: #fff;
   font-weight: 600;
   cursor: pointer;
