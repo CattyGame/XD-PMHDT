@@ -1,10 +1,10 @@
 # SAD v1.0 — kiến trúc AURA theo mã nguồn và candidate TEST
 
-**SCRUM-417 · M1 · cập nhật ngày 02/12/2026.** Phạm vi môn học: FUNDUS, thanh toán Sandbox/credit TEST, AI nghiên cứu và trạng thái không đo được tường minh. Đây là mô tả implementation, không phải biên bản nghiệm thu production hoặc lâm sàng.
+**SCRUM-417 · M1 · cập nhật ngày 04/12/2026.** Phạm vi môn học: FUNDUS, thanh toán Sandbox/credit TEST, AI nghiên cứu và trạng thái không đo được tường minh. Đây là mô tả implementation, không phải biên bản nghiệm thu production hoặc lâm sàng.
 
 ## Baseline và quyết định
 
-- Baseline tích hợp hiện hành: `origin/develop@5ce676a0aa2943373fe9a45f3c6d4266cc75ca0f`, tiếp tục trên `fix/m1-sprint8-completion`; candidate manifest ghi SHA/tree build thực. Initializer hiện có **50 migrations** theo thứ tự, gồm privacy hardening; không dùng danh sách45 của candidate cũ.
+- Baseline tích hợp: `origin/develop@c7af78bc9e36d3abe1b061360ae9f7f54d66e680`; runtime đã thử `fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f`, tree `76767f6f3db6606241f3bb364755ff3e86f0377f`, bàn giao qua draft `fix/m1-sprint8-completion`. Initializer có **52 migration entries** theo đúng thứ tự, gồm các lần reapply roles; không lấy danh sách45/50 của candidate lịch sử. Xem [trạng thái 04/12](../development/m1_sprint8_handoff_status_20261204.md).
 - Source ứng dụng đã thử ngày30/11: `1f559e8a7f1e7403a42e4798800e38b3e58b07d0`, tree `160838239f9d02df6f58d9b740b0faaf0ffe68f3`, là **bằng chứng lịch sử HRF224/45 migrations**, không phải phép đo cho bản tích hợp mới.
 - Công cụ cài TEST tại `32c33e636ad64aa00bf2596bdcec509f7bc15729`; xem [diễn tập cài](../development/m1_sprint8_scrum427_rehearsal_20261130.md) và [rollback](../development/m1_sprint8_scrum416_rollback_20261129.md).
 - [ADR-005 D1–D6](../adr/ADR-005-shared-design-decisions-d1-d6.md) là chuẩn quyết định. [ADR-004](../adr/ADR-004-private-storage.md) giữ lịch sử storage/roles; đường browser tải PHI bằng SAS trực tiếp đã được D2 thay thế.

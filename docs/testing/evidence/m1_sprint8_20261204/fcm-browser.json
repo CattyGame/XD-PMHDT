@@ -1,0 +1,38 @@
+{
+  "status": "NOT_VERIFIED",
+  "stage": "WAITING_OPERATOR_OS_NOTIFICATION_CLICK",
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "executionKind": "REAL_EDGE_FIREBASE_FCM_TEST_PROFILE",
+  "foregroundReceived": true,
+  "backgroundNotificationObserved": true,
+  "clickObserved": false,
+  "realDeviceFcmVerified": false,
+  "deviceId": "a9559985-80a2-46d3-8cbb-e3e370c2d73e",
+  "deviceRegistered": true,
+  "foregroundMessageId": "67cb3e8c-77f5-429a-920d-7add04cf3774",
+  "foregroundPayloads": [
+    {
+      "messageId": "c25ede10-face-4355-8940-64087077ed42",
+      "data": {
+        "notificationId": "536dd469-1436-4ba7-98aa-f79fcf5a6f61",
+        "targetPath": "/consultations/f1e22d13-a81c-4c71-a1ea-9fd2c3be6c8b"
+      },
+      "title": "AURA",
+      "body": "Có thông báo mới. Đăng nhập để xem chi tiết."
+    }
+  ],
+  "backgroundMode": "AURA_TAB_CLOSED_REAL_SERVICE_WORKER_BROWSER_STILL_RUNNING",
+  "backgroundMessageId": "8495e510-b544-454b-af95-32ba42383ec9",
+  "backgroundNotifications": [
+    {
+      "title": "AURA",
+      "body": "Có thông báo mới. Đăng nhập để xem chi tiết.",
+      "targetPath": "/consultations/f1e22d13-a81c-4c71-a1ea-9fd2c3be6c8b"
+    }
+  ],
+  "errorType": "TimeoutError",
+  "errorMessage": "browserContext.waitForEvent: Timeout 240000ms exceeded while waiting for event \"page\"",
+  "pushErrors": [],
+  "uiStatus": [],
+  "unregisterStatus": 204
+}

@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "containerCount": 13,
+  "currentImagesRestored": true,
+  "volumesDeleted": false
+}

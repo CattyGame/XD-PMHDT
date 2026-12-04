@@ -1,0 +1,136 @@
+{
+  "schema": "AURA_M1_S8_LOCAL_REVIEW_20261204",
+  "status": "DRAFT_PARTIAL_ACCEPTANCE",
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "sourceTree": "76767f6f3db6606241f3bb364755ff3e86f0377f",
+  "sourceFixesPushed": true,
+  "pr": "https://github.com/CattyGame/XD-PMHDT/pull/135",
+  "ciWorkflowsPassed": 6,
+  "postgresTrxPassed": 678,
+  "postgresTrxSkipped": 0,
+  "migrationEntries": 52,
+  "securityBlockingCount": 0,
+  "nativeSmoke": "PASS",
+  "sandbox": "PASS",
+  "chatTwoWayAndDedup": "PASS",
+  "chatFullRehearsal": "FAIL_AUTHORITY_AVAILABILITY",
+  "fcmForegroundReceived": true,
+  "fcmServiceWorkerNotificationObservedWithAuraTabsClosed": true,
+  "fcmOsClickVerified": false,
+  "operatorReplayConfirmed": false,
+  "rollbackSeconds": 36.45300000000134,
+  "releaseReady": false,
+  "freshMachineVerified": false,
+  "performanceRemeasurement": "DEFERRED_BY_USER",
+  "clinicalValidation": false,
+  "IowaScrum373": "OPEN",
+  "artifacts": [
+    {
+      "file": "bundle-receipt.json",
+      "bytes": 930,
+      "sha256": "d0b801f1a7dabb90f14b6ca0768dbb4d944c75026a85e4e294578409f78ad6a4"
+    },
+    {
+      "file": "business-smoke.json",
+      "bytes": 1169,
+      "sha256": "9af93420f495e11ca1ae2adb7406c3c8a184a43439ee18a18536b7301c9fc150"
+    },
+    {
+      "file": "chat-browser.json",
+      "bytes": 1176,
+      "sha256": "16752651c0f8cc14455d52312a15497725b3c8dfd47850445999192ca1265246"
+    },
+    {
+      "file": "ci-identity.json",
+      "bytes": 910,
+      "sha256": "0081c15dce9b01941d82d4cd02aa8ad8f423421e0f62c2652adec2108fb17b93"
+    },
+    {
+      "file": "ci.json",
+      "bytes": 2093,
+      "sha256": "8f62ecf7e09125534f8f9ff326320bd096bd6bec7f75e3fcf2cf97001a69d7e5"
+    },
+    {
+      "file": "fcm-browser.json",
+      "bytes": 1418,
+      "sha256": "6e85719cc03b2fc1b847118a00ca5bc5faf61170d57bf076780a3b1d9119f8f2"
+    },
+    {
+      "file": "fcm-operator-response.json",
+      "bytes": 267,
+      "sha256": "6a53cf9ecac6beb495c94006e00ff13b66b24ecccfdb811f8317e8d03cf94572"
+    },
+    {
+      "file": "fixture-stopped.json",
+      "bytes": 199,
+      "sha256": "89bfcda4d605383f24c7a9acda66ba8cb92962b6e754fb28162b0bc1e5a1e014"
+    },
+    {
+      "file": "migrations-source-equivalence.json",
+      "bytes": 336,
+      "sha256": "02deac8f29d4e83eb66cfa7dde038f93b3486f9c94fc01004037dc115f1d8353"
+    },
+    {
+      "file": "migrations.json",
+      "bytes": 14573,
+      "sha256": "d32fc0647928655b793ebce633e551f2c52515b90a131f4354708ad29a81b890"
+    },
+    {
+      "file": "negative-observations.json",
+      "bytes": 681,
+      "sha256": "2a49260cba99270b50a4452fa6ded747aa09e545c89a70a59e36c7c3729bd642"
+    },
+    {
+      "file": "required-tests.json",
+      "bytes": 2992,
+      "sha256": "6ada29af826995e614e0514721e192ecfbb6ed99e0dae33de1256245482e2c13"
+    },
+    {
+      "file": "rollback-current-restored.json",
+      "bytes": 171,
+      "sha256": "54aca676bea6b13ec7d75e92f3cb0d1af6e52e5269c2ff73585626b041b7016b"
+    },
+    {
+      "file": "rollback.json",
+      "bytes": 4690,
+      "sha256": "24cc5b6c0900c3266f6261d680e873728fd2dfd25512f768728a2ed4c8265b57"
+    },
+    {
+      "file": "runtime-identity.json",
+      "bytes": 1579,
+      "sha256": "2ee084ea9a3ad5306245ec2e2aca9e993b86b9570b8b06992f0f3e1215a27be5"
+    },
+    {
+      "file": "sandbox.json",
+      "bytes": 413,
+      "sha256": "81d702e57997e20a4070dcdc2799ed65d007c78f67b98e4db0abfe053e7bf52c"
+    },
+    {
+      "file": "security.json",
+      "bytes": 594,
+      "sha256": "4530f9aff6775352d3af2f309e4508d424ad890b1f4a286d37b6b552996b177c"
+    },
+    {
+      "file": "shared-restored.json",
+      "bytes": 211,
+      "sha256": "4f59158fad2e80ff727241a68416f73ee6a277567daf7114d546510cd6fcb535"
+    },
+    {
+      "file": "transport-log-check.json",
+      "bytes": 251,
+      "sha256": "d3c8cd419e548bd3a62606c6a5c59467ca0ecf9bc64f066a7985dcaed01eaa8e"
+    },
+    {
+      "file": "trust-cleanup.json",
+      "bytes": 226,
+      "sha256": "9bdbf2938bbaddf52c2705d3df108421067cf0a1486e4b26d65180a952731f2f"
+    },
+    {
+      "file": "worker-source-equivalence.json",
+      "bytes": 371,
+      "sha256": "56a73b2cd054c979b33a18bb244da0e60bd611f8351705853abab6b31fc262f7"
+    }
+  ],
+  "sharedRuntimeRestored": true,
+  "temporaryRootCaRemoved": true
+}

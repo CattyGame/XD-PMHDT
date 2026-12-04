@@ -1,0 +1,14 @@
+{
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "mode": "TEST",
+  "status": "PASS",
+  "orderId": "3b9120d7-2010-4eda-afa3-1036503d2e22",
+  "failureOrderId": "7905cf32-1a46-483a-a48a-3aa64b5932c3",
+  "beforeBalance": 0,
+  "afterBalance": 5,
+  "credits": 5,
+  "successCreditLedgerCount": 1,
+  "replayNoAdditionalCredit": true,
+  "failureCreditLedgerCount": 0,
+  "wrongOwnerStatus": 403
+}

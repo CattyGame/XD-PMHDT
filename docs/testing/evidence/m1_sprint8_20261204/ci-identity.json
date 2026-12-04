@@ -1,0 +1,29 @@
+{
+  "candidateSourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "candidateSourceTree": "76767f6f3db6606241f3bb364755ff3e86f0377f",
+  "actualCiCheckout": {
+    "sha": "5300d04db603c80a1870bfe3d1fc6eb6305e3c1a",
+    "tree": "76767f6f3db6606241f3bb364755ff3e86f0377f",
+    "dirty": false
+  },
+  "sameSourceTree": true,
+  "ciChecks": {
+    "ai-tests": "NOT_RUN",
+    "ai-validation": "NOT_RUN",
+    "analysis-tests": "PASS",
+    "billing-tests": "PASS",
+    "consultation-cross-checks": "PASS",
+    "consultation-tests": "PASS",
+    "contract-tests": "PASS",
+    "dotnet-build": "PASS",
+    "end-to-end": "NOT_RUN",
+    "frontend-journeys": "NOT_RUN",
+    "frontend-tests": "NOT_RUN",
+    "m1-regression": "PASS",
+    "migrations-fresh": "PASS",
+    "migrations-upgrade": "PASS",
+    "notification-tests": "PASS",
+    "profile-security": "PASS",
+    "worker-tests": "PASS"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "workflow": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47280111030",
+  "artifactId": 15816070519,
+  "artifactZipSha256": "02773bc592203d1caeec6faa3ef660569127baaee301301ca7dc0d41617e06d2",
+  "suites": [
+    {
+      "path": "results/analysis/_runnervm5g69j_2026-12-04_06_18_57_net10.0.trx",
+      "sha256": "32704cf300be44537bc0d5a681037df3058bc63665f51a53304578686e285cc2",
+      "counters": {
+        "total": "523",
+        "executed": "523",
+        "passed": "523",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "path": "results/billing/_runnervm5g69j_2026-12-04_06_19_25_net10.0.trx",
+      "sha256": "892614916caa6e7f2b26b2fd4f6d8001c33fd043e1009846a339aa9790f9da2b",
+      "counters": {
+        "total": "34",
+        "executed": "34",
+        "passed": "34",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "path": "results/m1/_runnervm5g69j_2026-12-04_06_19_36_net10.0.trx",
+      "sha256": "c4746cd71fe550d9507a527ba7c23feaa9ae59bcea8fb99ee79e8bd5f1a6201e",
+      "counters": {
+        "total": "61",
+        "executed": "61",
+        "passed": "61",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "path": "results/worker/_runnervm5g69j_2026-12-04_06_19_32_net8.0.trx",
+      "sha256": "389db42f72f3fe3006e49da06056d290fc3341170584ccceaae2f5a96a4eb529",
+      "counters": {
+        "total": "60",
+        "executed": "60",
+        "passed": "60",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    }
+  ],
+  "status": "PASS",
+  "notExecuted": 0,
+  "executedOn": "GITHUB_ACTIONS_UBUNTU_ISOLATED_FIXTURES",
+  "localExecutionClaimed": false
+}

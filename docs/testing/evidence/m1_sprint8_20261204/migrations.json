@@ -1,0 +1,427 @@
+{
+  "status": "PASS",
+  "sourceSha": "5aab0e51808f2491e749674a3e443ca0a9b66eb8",
+  "count": 52,
+  "freshIsolatedDatabase": true,
+  "freshMachineClaimed": false,
+  "upgradeExistingR2Fixture": true,
+  "nativeAnalysisPreserved": true,
+  "plan": [
+    {
+      "order": 1,
+      "path": "infra/postgres/migrations/001_notification_devices.sql",
+      "exists": true,
+      "bytes": 2485,
+      "sha256": "0b77f5f743f713be42f6412fb5b747b24621948d71ad304793ff9db96ea3e154",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 2,
+      "path": "infra/postgres/migrations/002_service_database_roles.sql",
+      "exists": true,
+      "bytes": 11080,
+      "sha256": "16258dd2c4adf6c376036594ac62a730b450bf9c5e75bceadb229f7c03b81bf5",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 3,
+      "path": "infra/postgres/migrations/002_identity_and_profile.sql",
+      "exists": true,
+      "bytes": 7089,
+      "sha256": "cb4fb7d0514addbb8a7c5252e939b95399f5f1e29deda18528f30302bda39916",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 4,
+      "path": "infra/postgres/migrations/003_doctor_assignments.sql",
+      "exists": true,
+      "bytes": 1670,
+      "sha256": "2635efffbc95c8e3357ea6933c034b3945f141d4338dbfd41d979cbd7fcf0f18",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 5,
+      "path": "infra/postgres/migrations/003_billing_poc_packages.sql",
+      "exists": true,
+      "bytes": 711,
+      "sha256": "a17bdd7b1d1e76d788f03b6296550d45453d4ed87db1008a2e08e5f9c27d5827",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 6,
+      "path": "infra/postgres/migrations/004_billing_business_schema.sql",
+      "exists": true,
+      "bytes": 17676,
+      "sha256": "ca113631720886a4f69d8640e1f8f0fbbfb6681eb5c47b75ffb17e93c8c39668",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 7,
+      "path": "infra/postgres/migrations/analysis/001_analysis_core.sql",
+      "exists": true,
+      "bytes": 14702,
+      "sha256": "eba343a66548b00dc111a985ade207a51b455f6f24b03f84fd6e7e55e601a143",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 8,
+      "path": "infra/postgres/migrations/analysis/002_upload_recovery.sql",
+      "exists": true,
+      "bytes": 3566,
+      "sha256": "e44717751dbb359acfd559d00c1a0ce96f43dff07ec120f2472dd42f67f8c1b0",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 9,
+      "path": "infra/postgres/migrations/analysis/002_outbox_publisher.sql",
+      "exists": true,
+      "bytes": 2508,
+      "sha256": "a98debf479ffa79b636f151e3c45b7ca92a85e485ea0d56918df30c3684b6b5a",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 10,
+      "path": "infra/postgres/migrations/analysis/003_outbox_claim_generation.sql",
+      "exists": true,
+      "bytes": 953,
+      "sha256": "7b6e59dbe2036c071f10ff1a6e510119ebe8ef5bd97415f7ee184f4db3a2d012",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 11,
+      "path": "infra/postgres/migrations/analysis/004_batch_processing.sql",
+      "exists": true,
+      "bytes": 2716,
+      "sha256": "368c71fa990469d97e337bb9f2cdafb60bbc3fbb15eb6737cc52e44faabca002",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 12,
+      "path": "infra/postgres/migrations/analysis/005_doctor_review_concurrency.sql",
+      "exists": true,
+      "bytes": 1070,
+      "sha256": "4bf076319872c14b13d70acd57cc386bb205cbf64176552539e83afc655c7ca2",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 13,
+      "path": "infra/postgres/migrations/analysis/006_screening_campaigns.sql",
+      "exists": true,
+      "bytes": 2585,
+      "sha256": "88b4cfd79b7bd0277616c197597798f5aec691556b69a160d563ac64c42ab305",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 14,
+      "path": "infra/postgres/migrations/analysis/007_batch_engine_progress.sql",
+      "exists": true,
+      "bytes": 4260,
+      "sha256": "40afc458a346aed1a1262448ed735ccd6a498bb037e0b379abdb7d59e9ac45fc",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 15,
+      "path": "infra/postgres/migrations/analysis/008_doctor_review_icdr.sql",
+      "exists": true,
+      "bytes": 732,
+      "sha256": "558f0f2267608193c8abc9232de6eddc4470008789ac414474c540af6bbf4471",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 16,
+      "path": "infra/postgres/migrations/analysis/007_worker_fencing_and_lease.sql",
+      "exists": true,
+      "bytes": 545,
+      "sha256": "a6b34e58459427d59e5e0bfa331c93cd8639a0f14fa693ad833bb3ada3fe545f",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 17,
+      "path": "infra/postgres/migrations/analysis/008_worker_consistency.sql",
+      "exists": true,
+      "bytes": 3629,
+      "sha256": "e3a5886c3e4fa70e53b2ef6d1bf3891b90502dede686f01b4f0f6fda344e42cd",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 18,
+      "path": "infra/postgres/migrations/analysis/009_upload_sessions.sql",
+      "exists": true,
+      "bytes": 1124,
+      "sha256": "24e46bacdccfdc2e28483a6457f2f3ec21014b133be5a67920e7bc51129ff7d7",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 19,
+      "path": "infra/postgres/migrations/analysis/010_report_snapshots.sql",
+      "exists": true,
+      "bytes": 727,
+      "sha256": "4977be242334529286d7b533a29400fd34c05c1aae1f02143ac7d6ffffa51816",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 20,
+      "path": "infra/postgres/migrations/analysis/011_research_annotations.sql",
+      "exists": true,
+      "bytes": 338,
+      "sha256": "af1dfe4a8f7fd61663bf0539a639b4eebf2aeaa74cab6ae771e260567def2896",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 21,
+      "path": "infra/postgres/migrations/analysis/012_scrum385_alert_feedback_exports.sql",
+      "exists": true,
+      "bytes": 4936,
+      "sha256": "2d983eb948194d528845e2f7064f7a77b2f7e1449e8f43510d4937f593b71701",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 22,
+      "path": "infra/postgres/migrations/005_camera_grants.sql",
+      "exists": true,
+      "bytes": 2084,
+      "sha256": "26abb84ea9ba01f0eb912feae94fc38e9a521bb235c8983e7bf1b63a084cf72a",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 23,
+      "path": "infra/postgres/migrations/005_notification_inbox.sql",
+      "exists": true,
+      "bytes": 2247,
+      "sha256": "8941b79a7ebb2cf5d586091f9f0ac4dde58e221813ef8114b4a66000c56e80d2",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 24,
+      "path": "infra/postgres/migrations/006_billing_settlement_inbox.sql",
+      "exists": true,
+      "bytes": 7343,
+      "sha256": "bb7047bedd6d7ba15616653a482a15aa53184bddd417c5f1188c3ac09ede1797",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 25,
+      "path": "infra/postgres/migrations/008_billing_payments.sql",
+      "exists": true,
+      "bytes": 2337,
+      "sha256": "dcc2a3b1e5cd251e3262651b7d14d960fc3cc581e63d994ba6044275ce1c4a06",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 26,
+      "path": "infra/postgres/migrations/009_billing_clinic_and_reconciliation.sql",
+      "exists": true,
+      "bytes": 1429,
+      "sha256": "bf32de1df85ce770f0a14bdf96d3d2db5e7f559ccc6a816306e8b2283aa461ac",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 27,
+      "path": "infra/postgres/migrations/010_billing_clinic_campaign_packages.sql",
+      "exists": true,
+      "bytes": 1119,
+      "sha256": "00d52692e657fb857ffdf291514e0cbe42457c6cc7890763b6aec8ca3146dfdc",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 28,
+      "path": "infra/postgres/migrations/010_clinic_lifecycle_and_memberships.sql",
+      "exists": true,
+      "bytes": 2375,
+      "sha256": "c51d86b2e88dc621ef079ee7930ff4c1e2b5ed10b5212ec7967ef309bc60ea81",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 29,
+      "path": "infra/postgres/migrations/011_clinic_patients_and_assignments.sql",
+      "exists": true,
+      "bytes": 2791,
+      "sha256": "5aadcf1e745c14add340a1ecba2e491d41c98b2b80ff8ce4927ba35147e553e0",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 30,
+      "path": "infra/postgres/migrations/012_clinic_invitations.sql",
+      "exists": true,
+      "bytes": 463,
+      "sha256": "60d63c2a1e8da857abc3672b8b26ce97022e5494978a23f13f835b5145dfd405",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 31,
+      "path": "infra/postgres/migrations/013_billing_refunds.sql",
+      "exists": true,
+      "bytes": 2037,
+      "sha256": "896fc24cc91c2223cb0c863abc61baf266ab2f46352f7516d83892e053c12e91",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 32,
+      "path": "infra/postgres/migrations/014_identity_doctor_capability_audit.sql",
+      "exists": true,
+      "bytes": 418,
+      "sha256": "5fe12f540e9af324a2312db75c1a3689a80daa1e4a1a4a13564ffb268c52cbcc",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 33,
+      "path": "infra/postgres/migrations/019_admin_lifecycle_and_chat_authority.sql",
+      "exists": true,
+      "bytes": 2836,
+      "sha256": "ae8a91031a3cd936cf20b108c9ac8cb5625efb638f5f4e777aadc43b6e22a5d1",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 34,
+      "path": "infra/postgres/migrations/002_service_database_roles.sql",
+      "exists": true,
+      "bytes": 11080,
+      "sha256": "16258dd2c4adf6c376036594ac62a730b450bf9c5e75bceadb229f7c03b81bf5",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 35,
+      "path": "infra/postgres/migrations/015_runtime_boundary_hardening.sql",
+      "exists": true,
+      "bytes": 2657,
+      "sha256": "540615d7658a64be53acb104eab4e447b56029565d657f4922d5f7adea1aec7f",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 36,
+      "path": "infra/postgres/migrations/016_billing_event_compatibility.sql",
+      "exists": true,
+      "bytes": 229,
+      "sha256": "4ca639a679b6dadcf15294f4a324fecbe49b95c106a9e60010db746416269a4f",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 37,
+      "path": "infra/postgres/migrations/017_notification_payment_and_delivery_jobs.sql",
+      "exists": true,
+      "bytes": 3179,
+      "sha256": "915ef2205dbed3a099b97c618496022703090e223d5a58bf2cf3843e2dea340e",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 38,
+      "path": "infra/postgres/migrations/018_billing_payment_outbox.sql",
+      "exists": true,
+      "bytes": 1476,
+      "sha256": "844244963ac72f51e48ec420a94384b31508e031da9b0c6a00d1a17c741a638a",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 39,
+      "path": "infra/postgres/migrations/020_notification_consultations.sql",
+      "exists": true,
+      "bytes": 7678,
+      "sha256": "b84bb314037616ed40c8927b0490c5315a846b5cfcaa05fdf0fbee36098d3ade",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 40,
+      "path": "infra/postgres/migrations/analysis/013_ai_config_commands.sql",
+      "exists": true,
+      "bytes": 1972,
+      "sha256": "d1aadd2a4362d4a748194ed4030a2d8746a0fe8d095f392d2f11cc7413d36c86",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 41,
+      "path": "infra/postgres/migrations/024_privacy_requests_and_tombstones.sql",
+      "exists": true,
+      "bytes": 3282,
+      "sha256": "14abfee846406ceaadc865aed7700e33444a1ad982e29a6f0afc5c3bfd623026",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 42,
+      "path": "infra/postgres/migrations/analysis/014_analysis_privacy_tombstones.sql",
+      "exists": true,
+      "bytes": 648,
+      "sha256": "8c89e38823a821e85c074cf31ed479b1e9ae7d63239aac977aa44cc0f7188ebb",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 43,
+      "path": "infra/postgres/migrations/025_privacy_durable_lease_and_progress.sql",
+      "exists": true,
+      "bytes": 2847,
+      "sha256": "636a10c07c7fd9ca744070114629ca3b9072b90ae94b3d27ed85fe3d55dcd098",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 44,
+      "path": "infra/postgres/migrations/analysis/015_analysis_privacy_hardening.sql",
+      "exists": true,
+      "bytes": 10373,
+      "sha256": "5122cb1882332a69a52139d91f9622fb6c7d9feb44695dc81f6b44125ed639b3",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 45,
+      "path": "infra/postgres/migrations/026_privacy_restore_cleanup.sql",
+      "exists": true,
+      "bytes": 1008,
+      "sha256": "73ac56a9b3a78978715ad47f661dfce551123be2712baa9a41cf09561548ba9f",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 46,
+      "path": "infra/postgres/migrations/analysis/016_analysis_privacy_restore_cleanup.sql",
+      "exists": true,
+      "bytes": 10682,
+      "sha256": "c40972058bb532c8d3331d5d208b01acf3715fa4a3e3dceccc8d0cab84784424",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 47,
+      "path": "infra/postgres/migrations/019_shared_audit.sql",
+      "exists": true,
+      "bytes": 5337,
+      "sha256": "9f523349be0cdb0e6fd1fae5dcb674e0264bbd051e37b8f4c2ac7f1e6781e40a",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 48,
+      "path": "infra/postgres/migrations/020_camera_clinic_binding.sql",
+      "exists": true,
+      "bytes": 626,
+      "sha256": "e8098a081eb45a9a27b166ff9a196464b4ddcc2746bef31aa3d9cf0858060552",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 49,
+      "path": "infra/postgres/migrations/021_versioned_catalog_and_push_templates.sql",
+      "exists": true,
+      "bytes": 1783,
+      "sha256": "a988334954ab5d4557bb066baf0908e4c9764633110612b9b143468a9a931620",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 50,
+      "path": "infra/postgres/migrations/023_admin_decision_notifications.sql",
+      "exists": true,
+      "bytes": 1852,
+      "sha256": "9c57d58461b8a2722a5fa78ff4aebfbbf430847d54f70c96f602a7be85c053be",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 51,
+      "path": "infra/postgres/migrations/022_outbox_publisher_role.sql",
+      "exists": true,
+      "bytes": 954,
+      "sha256": "340263a230bc6e396e565e84dceb35232dd0e366c8afb11b06529ee187e0b402",
+      "lfsPointerOnly": false
+    },
+    {
+      "order": 52,
+      "path": "infra/postgres/migrations/022_release_runtime_audit_hardening.sql",
+      "exists": true,
+      "bytes": 534,
+      "sha256": "d4206d660f6832b1d1e022b2041e3316d5c0d64374b7ee95fbc920e152a906e9",
+      "lfsPointerOnly": false
+    }
+  ]
+}

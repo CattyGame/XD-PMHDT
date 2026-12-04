@@ -1,5 +1,7 @@
 # M1 Sprint 8 — candidate nghiên cứu hiện hành, 02/12/2026
 
+> Release notes lịch sử, khóa identity 02/12. [Đối soát 04/12](../development/m1_sprint8_handoff_status_20261204.md) ghi runtime mới, các sửa transport/FCM/dependency và những gate còn thiếu; không tái sử dụng số đo cũ cho source mới.
+
 ## Identity và phạm vi
 
 Nhánh sửa: `fix/m1-sprint8-completion`, tích hợp `origin/develop@5ce676a0aa2943373fe9a45f3c6d4266cc75ca0f` vào công cụ Sprint8. **Source baseline không phải image digest hoặc kết quả runtime**; manifest/receipt mới khóa full SHA/tree thực tế sau commit, image IDs và model/config/contracts/migrations.

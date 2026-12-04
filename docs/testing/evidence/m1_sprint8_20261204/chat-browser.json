@@ -1,0 +1,31 @@
+{
+  "status": "FAIL",
+  "executionKind": "PLAYWRIGHT_TWO_REAL_FIREBASE_SESSIONS_REAL_GATEWAY_POSTGRES_SIGNALR",
+  "googlePopupClaimed": false,
+  "operatorReplayConfirmed": false,
+  "realDeviceFcmVerified": false,
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "steps": [
+    "TWO_ISOLATED_REAL_FIREBASE_BROWSER_SESSIONS",
+    "TWO_WAY_PERSISTED_CHAT_AND_PEER_READ_CURSOR",
+    "SAME_CLIENT_INTENT_REST_REPLAY_ONE_DURABLE_MESSAGE"
+  ],
+  "conversationId": "f1e22d13-a81c-4c71-a1ea-9fd2c3be6c8b",
+  "marker": "DEMO-422-20261204-633099b2",
+  "persistedMessages": [
+    {
+      "messageId": "5dfc8918-e93a-4c77-983b-00632f677231",
+      "clientMessageId": "8285abc3-2c75-4770-b0aa-00681423e4d3",
+      "senderAccountId": "b47d89fd-9745-4ed0-85a9-3afc43ebf97c"
+    },
+    {
+      "messageId": "1fd011ff-0311-4ace-b401-af34a89ff918",
+      "clientMessageId": "482307cf-7cee-4b10-beab-782d5e10eb93",
+      "senderAccountId": "edd93941-ee10-43ae-9ab3-9764c8d2699e"
+    }
+  ],
+  "error": {
+    "name": "TimeoutError",
+    "message": "locator.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Tin nhắn', { exact: true })\u001b[22m\n"
+  }
+}

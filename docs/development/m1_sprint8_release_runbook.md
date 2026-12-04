@@ -2,7 +2,7 @@
 
 **Sửa đổi yêu cầu 30/11/2026:** [NFR-9 hiện hành](../requirements/nfr9_xts128_amendment_20261130.md) chấp nhận volume XTS-AES 128/256, hoàn tất 100%, Protection On. Các nhận xét AES-256 chưa đạt trong báo cáo/lượt đo trước sửa đổi là lịch sử; không yêu cầu nâng Windows/đổi cipher nữa. Vẫn cần evidence quản trị và mapping storage; TLS, security, hiệu năng và các prerequisite khác giữ nguyên.
 
-Phạm vi môn học: **TEST, FUNDUS, thanh toán Sandbox, AVR thiếu giữ null + reason**. SCRUM-373 tiếp tục mở. Bản hiện hành ngày02/12 trên `fix/m1-sprint8-completion` tích hợp `origin/develop@5ce676a`; [release notes mới](../releases/m1_sprint8_research_candidate_20261202.md) xác định A384/AI1.4 và50 migrations. Các kết quả HRF224 ngày29–30/11 giữ nguyên phạm vi lịch sử.
+Phạm vi môn học: **TEST, FUNDUS, thanh toán Sandbox, AVR thiếu giữ null + reason**. SCRUM-373 tiếp tục mở. Bản thử ngày04/12 `fbe1151` trên draft `fix/m1-sprint8-completion` tích hợp `origin/develop@c7af78b`; [trạng thái hiện hành](m1_sprint8_handoff_status_20261204.md) xác định A384/AI1.4 và52 migration entries. Các kết quả HRF224 ngày29–30/11 giữ nguyên phạm vi lịch sử.
 
 ## 1. Trạng thái triển khai và điều kiện nghiệm thu
 

@@ -1,5 +1,7 @@
 # M1 Sprint 8 — trạng thái bàn giao hiện hành, 02/12/2026
 
+> Hồ sơ lịch sử của candidate 02/12. [Trạng thái hiện hành ngày 04/12](m1_sprint8_handoff_status_20261204.md) bổ sung source, 52 migrations và kết quả browser/FCM; không chuyển các số đo dưới đây sang candidate mới.
+
 Nhánh `fix/m1-sprint8-completion` tích hợp develop5ce676a, giữ công việc M2/M4/M5/M6. Các key là Jira thật; thứ tự khác placeholder của kế hoạch cũ.
 
 ## Theo từng task

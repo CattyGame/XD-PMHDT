@@ -6,7 +6,7 @@ Phạm vi: đúng candidate đã cài thành công bằng SCRUM-427, một Worke
 
 ## Điều kiện và vật liệu
 
-**Bản hiện hành 02/12:** [candidate mới](../releases/m1_sprint8_research_candidate_20261202.md), AI1.4/ResNet34 A384 + RITE/LU-Net; smoke kiểm result checkpoint/descriptor hashes và geometry `FUNDUS_FOV_PAD_384_V1`. Driver giữ HTTPS theo Gateway của profile private, dùng CA trust mặc định, không hạ xuống HTTP khi TLS lỗi. Rehearsal30/11 không được đổi SHA thành kết quả chạy mới.
+**Bản thử 04/12:** [trạng thái hiện hành](../development/m1_sprint8_handoff_status_20261204.md), runtime fbe1151/52 migration entries, AI1.4/ResNet34 A384 + RITE/LU-Net; smoke kiểm result checkpoint/descriptor hashes và geometry `FUNDUS_FOV_PAD_384_V1`. Driver giữ HTTPS theo Gateway của profile private, dùng CA trust mặc định, không hạ xuống HTTP khi TLS lỗi. Rehearsal30/11 không được đổi SHA thành kết quả chạy mới.
 
 - Driver/source commit, candidate ZIP/hash, installer report `status=PASS` và private effective Compose có hash khớp report. Dùng đúng bộ model/config đã pin, không thay checkpoint Kaggle.
 - Đủ13container thuộc project `aura-m1-s8-install-*`, image/source labels/health đúng manifest. Token Firebase thực còn hạn đặt trong `AURA_TEST_FIREBASE_TOKEN`, không đưa vào CLI arguments, Git hoặc evidence công khai.
