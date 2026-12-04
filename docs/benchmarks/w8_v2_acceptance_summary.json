@@ -1,5 +1,6 @@
 {
-  "acceptanceSchemaVersion": "1.0.0",
+  "acceptanceSchemaVersion": "1.1.0",
+  "updatedDate": "2026-12-04",
   "taskId": "W8-M4-02",
   "jiraKey": "SCRUM-424",
   "owner": "M4 - Dao Duy Quan",
@@ -11,6 +12,8 @@
     "NFR-23"
   ],
   "referenceArtifacts": {
+    "currentServingRegistryPath": "docs/benchmarks/w8_current_serving_registry_v1.1.json",
+    "currentServingRegistrySha256Lf": "7cf54e99f3433372b52cc21cc712a9eb1bb17e53e97645d46e2099cced559569",
     "w8ArtifactRegistryPath": "docs/benchmarks/w8_artifact_registry_v1.0.json",
     "w8ArtifactRegistrySha256Lf": "3771c85c0665e2e884239c6d2428341c42e870e5dc4033610f62b8add7876a68",
     "modelCardV2RegistryPath": "docs/benchmarks/model_card_v2_registry.json",
@@ -22,9 +25,23 @@
   },
   "functionalSoftwareHandoff": {
     "status": "VERIFIED_IN_SCOPE_V2",
-    "contractVersion": "1.3.0",
-    "contractFile": "contracts/ai-openapi-1.3.yaml",
+    "contractVersion": "1.4.0",
+    "contractFile": "contracts/ai-openapi-1.4.yaml",
+    "legacyHistoryContractVersion": "1.3.0",
+    "legacyHistoryContractFile": "contracts/ai-openapi-1.3.yaml",
     "schemaModule": "src/ai-core/app/schemas/analysis.py",
+    "currentServingProfile": {
+      "drModelProfile": "aptos_a",
+      "drModelVersion": "resnet34-aptos-25e2fb41f73539e9",
+      "drCheckpointSha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+      "drGradcamGeometry": "FUNDUS_FOV_PAD_384_V1",
+      "legacyHistoryGradcamGeometry": "IMAGENET_CENTER_CROP_224",
+      "avrRuntimeDescriptorSha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa",
+      "retiredDrProfiles": [
+        "hrf",
+        "mock"
+      ]
+    },
     "serviceAuth": {
       "mechanism": "RS256_SERVICE_JWT_FAIL_CLOSED",
       "issuer": "aura-identity-s3-v1",
@@ -33,16 +50,22 @@
       "maxTtlSeconds": 300
     },
     "frangiGoldenParity": {
+      "profileScope": "FRANGI_ONLY_HISTORICAL_NOT_FULL_PIPELINE",
       "passed": true,
       "dice": 1.0,
       "mismatchedPixels": 0,
+      "coldMs": 1518.05,
+      "warmP50Ms": 1458.8,
       "warmP95Ms": 1653.1,
       "srsHardSlaMaxP95Ms": 20000.0,
       "peakRssMb": 157.51,
-      "containerMemLimitMib": 2048
+      "containerMemLimitMib": 2048,
+      "integratedRemeasurementStatus": "DEFERRED_REMEASUREMENT"
     },
     "concurrencyBackpressure": {
-      "mechanism": "BoundedSemaphore(1)",
+      "mechanism": "FairInferenceSlot",
+      "admissionModule": "src/ai-core/app/inference_admission.py",
+      "historicalBaselineMechanism": "BoundedSemaphore(1)",
       "httpStatus": 429,
       "errorCode": "RESEARCH_MODEL_BUSY",
       "retryAfter": "1"
@@ -53,7 +76,9 @@
       "webUi": {
         "file": "src/web/aura-web/src/pages/AnalysisResultPage.tsx",
         "showsResearchSection": true,
+        "showsGradcamFovPad384": true,
         "showsGradcamCenterCrop224": true,
+        "selectsGeometryFromMetadata": true,
         "showsNotIcdrDisclaimer": true,
         "showsAvrNullAbstention": true,
         "separatesAiFromDoctorReview": true
@@ -61,7 +86,9 @@
       "singleCasePdf": {
         "file": "src/services/AURA.Analysis.Api/Upload/MedicalReportPdfRenderer.cs",
         "header": "RESEARCH OUTPUTS - NOT A CLINICAL DIAGNOSIS",
+        "showsGradcamFovPad384": true,
         "showsGradcamCenterCrop224": true,
+        "selectsGeometryFromMetadata": true,
         "showsArtifactSha256": true,
         "icdrOnlyWhenDoctorApproved": true
       },
@@ -81,6 +108,19 @@
     "icdrGradingSupported": false,
     "autoCloseScrum373Allowed": false,
     "expertConfirmedGeneratedFromAuto": false,
+    "aptos529RetrospectiveReference": {
+      "modelVersion": "resnet34-aptos-25e2fb41f73539e9",
+      "checkpointSha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+      "geometry": "FUNDUS_FOV_PAD_384_V1",
+      "pairedArchiveSha256": "09fe4006ccf91e47da21de04153c940253334a248b6d9feda7ada5b145e811b8",
+      "denominator": 529,
+      "auc": 0.997655,
+      "bce": 0.196933,
+      "correct": 515,
+      "patientIndependence": "NOT_ESTABLISHED",
+      "retrospectiveInternalHoldout": true,
+      "clinicalCertification": false
+    },
     "scientificGateScrum373": {
       "jiraKey": "SCRUM-373",
       "status": "OPEN_NOT_PASSED",
@@ -136,6 +176,7 @@
           "frangiTest9MeanDice": 0.483415,
           "bias": null
         },
+        "historicalSnapshotNote": "Metrics pinned from immutable 2026-11-21 HRF224 snapshot (8c9114...); current serving ResNet34 A external HRF check is tracked separately in w7_m4_v2_evaluation_inventory.md.",
         "referenceBenchmarkPath": "docs/benchmarks/v2_evaluation_report_s7.json",
         "referenceBenchmarkSha256Lf": "7c7f536bd3b7f4a6d01043ff3aa7a1d39fcd5cc5ef55f39edd36234fbe517275",
         "annotationSource": "Friedrich-Alexander-Universitat (FAU) HRF original clinical categories (15 diabetic retinopathy, 15 healthy, 15 glaucoma OOD) and expert vessel FOV/vessel masks.",
@@ -165,7 +206,7 @@
         },
         "referenceBenchmarkPath": "docs/benchmarks/inspire_avr_benchmark_v1.0.json",
         "referenceBenchmarkSha256Lf": "e8cbdf68e9579892172d0f9da5441e8c25a68097792a42b9b4dccc0192da9120",
-        "annotationSource": "AVRDB Mendeley (DOI: 10.17632/3csr652p9y.2) vector/image artery-vein masks (surrogate mask Knudtson AVR baseline over 29 val+test cases; CI runtime coverage 0/99 due to non-bundled CC-BY-NC-4.0 weights).",
+        "annotationSource": "AVRDB Mendeley (DOI: 10.17632/3csr652p9y.2) vector/image artery-vein masks (surrogate mask Knudtson AVR baseline over 29 val+test cases; S7 script reference-only coverage 0/99).",
         "expertConfirmedGeneratedFromAuto": false
       },
       "Iowa40": {
@@ -196,7 +237,7 @@
       "id": "FR-3",
       "owner": "M4",
       "status": "PARTIAL",
-      "rationale": "Research V2 results, risk_available=false separation, null+reason AVR abstention, and DoctorReview distinction verified across AI Core, Web UI, and PDF; clinical risk validation remains out of scope.",
+      "rationale": "Research V2 results (current ResNet34 A/pad384 + RRWNet RITE), risk_available=false separation, null+reason AVR abstention, and DoctorReview distinction verified across AI Core, Web UI, and PDF; clinical risk validation remains out of scope.",
       "m4Evidence": [
         "src/ai-core/tests/test_w7_m4_sprint7.py",
         "src/ai-core/tests/test_w8_m4_sprint8.py",
@@ -212,9 +253,9 @@
       "id": "FR-4",
       "owner": "M4, M5",
       "status": "PARTIAL",
-      "rationale": "Mask/overlay native geometry and Grad-CAM IMAGENET_CENTER_CROP_224 explainability verified with unit/contract checks; full Doctor UI E2E approval rests with cross-module QA gate.",
+      "rationale": "Mask/overlay native geometry and dual-labeled Grad-CAM explainability (active FUNDUS_FOV_PAD_384_V1 and historical IMAGENET_CENTER_CROP_224 readback) verified with unit/contract checks; full Doctor UI E2E approval rests with cross-module QA gate.",
       "m4Evidence": [
-        "src/ai-core/app/services/dr_cnn_service.py",
+        "src/ai-core/app/services/dr_aptos_service.py",
         "src/web/aura-web/src/pages/AnalysisResultPage.tsx",
         "src/services/AURA.Analysis.Api/Upload/MedicalReportPdfRenderer.cs"
       ],
@@ -228,7 +269,7 @@
       "id": "NFR-15",
       "owner": "M4, M5",
       "status": "PARTIAL",
-      "rationale": "Crop coordinates, non-ICDR disclaimers, native-pixel AVR units, and abstention reasons documented and displayed consistently; formal clinical usability sign-off is outside coursework scope.",
+      "rationale": "Pad384 active and 224 historical coordinates, non-ICDR disclaimers, native-pixel AVR units, and abstention reasons documented and displayed consistently by metadata; formal clinical usability sign-off is outside coursework scope.",
       "m4Evidence": [
         "docs/ai/w7_m4_research_limitations_handover.md",
         "docs/ai/w8_m4_v2_software_and_scientific_acceptance.md",
@@ -243,11 +284,11 @@
       "id": "NFR-16",
       "owner": "M1, M4",
       "status": "PARTIAL",
-      "rationale": "RuntimeManifestRegistry atomic switch with smoke check, SHA-256 verification, in-flight snapshot pinning, and rollback verified in M4; production blue-green deployment rests with M1.",
+      "rationale": "RuntimeManifestRegistry atomic switch with smoke check, SHA-256 verification, in-flight snapshot pinning, and rollback verified in M4; current serving registry v1.1 separates metadata vs serving-ready binary verification; production rollout rests with M1.",
       "m4Evidence": [
         "src/ai-core/app/services/runtime_registry.py",
         "src/ai-core/scripts/manage_w8_artifact_registry.py",
-        "docs/benchmarks/w8_artifact_registry_v1.0.json"
+        "docs/benchmarks/w8_current_serving_registry_v1.1.json"
       ],
       "testIds": [
         "TC-NFR-16",
@@ -258,11 +299,11 @@
       "id": "NFR-21",
       "owner": "M1, M2, M4, M5, M6",
       "status": "PARTIAL",
-      "rationale": "AI Service OpenAPI 1.3.0 REST contract, Draft 2020-12 schema checks, and RS256 fail-closed service JWT verified in M4.",
+      "rationale": "AI Service OpenAPI 1.4.0 REST contract (preserving 1.3.0 historical readback), Draft 2020-12 schema checks, FairInferenceSlot backpressure, and RS256 fail-closed service JWT verified in M4.",
       "m4Evidence": [
-        "contracts/ai-openapi-1.3.yaml",
+        "contracts/ai-openapi-1.4.yaml",
         "src/ai-core/app/schemas/analysis.py",
-        "src/ai-core/tests/test_frangi_sprint3.py"
+        "src/ai-core/tests/test_integrated_inference.py"
       ],
       "testIds": [
         "TC-NFR-21",
@@ -273,11 +314,11 @@
       "id": "NFR-22",
       "owner": "M4, M5",
       "status": "PARTIAL",
-      "rationale": "Real layer4 autograd Grad-CAM on 224x224 center crop and Zone B A/V colored overlays verified algorithmically (no synthetic/fake heatmaps).",
+      "rationale": "Real layer4 autograd Grad-CAM on active FUNDUS_FOV_PAD_384_V1 (with readback support for historical 224x224) and Zone B A/V colored overlays verified algorithmically (no synthetic/fake heatmaps).",
       "m4Evidence": [
-        "src/ai-core/app/services/dr_cnn_service.py",
+        "src/ai-core/app/services/dr_aptos_service.py",
         "src/ai-core/app/services/avr_service.py",
-        "src/ai-core/tests/test_dr_screening_gradcam.py"
+        "src/ai-core/tests/test_dr_aptos_candidate.py"
       ],
       "testIds": [
         "TC-NFR-22",
@@ -288,9 +329,9 @@
       "id": "NFR-23",
       "owner": "M1, M2, M4, M5, M6",
       "status": "PARTIAL",
-      "rationale": "Every AI response and report snapshot pins model_version, config_version, threshold_version, artifact SHA-256 hashes, and review revision; cross-service export persistence shares ownership with M2.",
+      "rationale": "Every AI response and report snapshot pins model_version, config_version, threshold_version, artifact SHA-256 hashes, gradcam_geometry, and review revision; cross-service export persistence shares ownership with M2.",
       "m4Evidence": [
-        "docs/benchmarks/w8_artifact_registry_v1.0.json",
+        "docs/benchmarks/w8_current_serving_registry_v1.1.json",
         "docs/benchmarks/w8_v2_acceptance_summary.json",
         "src/services/AURA.Analysis.Api/Upload/MedicalReportPdfRenderer.cs"
       ],

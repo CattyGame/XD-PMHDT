@@ -1,27 +1,32 @@
 # Artifact Registry & Hướng dẫn Tái lập Đúng Giấy phép — Module M4 (`W8-M4-01` / `SCRUM-423`)
 
-**Truy vết RTM:** `NFR-16` (Cập nhật model/config không downtime & rollback), `NFR-21` (REST contract AI), `NFR-23` (Truy vết phiên bản model/config/threshold/hash trên từng báo cáo).
+**Cập nhật:** 04/12/2026 (đồng bộ với runtime serving hiện hành `ResNet34 APTOS A` / `REST 1.4.0` / `FairInferenceSlot`).
+**Truy vết RTM:** `NFR-16` (Cập nhật model/config không downtime & rollback), `NFR-21` (REST contract AI `1.4.0` + bảo toàn đọc `1.3.0`), `NFR-23` (Truy vết phiên bản model/config/threshold/hash trên từng báo cáo).
 **Test ID thiết kế:** `TC-W8-M4-01` (`src/ai-core/tests/test_w8_m4_sprint8.py`).
-**Registry máy đọc được:** [`docs/benchmarks/w8_artifact_registry_v1.0.json`](../benchmarks/w8_artifact_registry_v1.0.json).
+**Registry phục vụ hiện hành (04/12/2026):** [`docs/benchmarks/w8_current_serving_registry_v1.1.json`](../benchmarks/w8_current_serving_registry_v1.1.json).
+**Registry snapshot lịch sử (24/11/2026 — bất biến, HRF224/REST 1.3):** [`docs/benchmarks/w8_artifact_registry_v1.0.json`](../benchmarks/w8_artifact_registry_v1.0.json).
 **Trạng thái lâm sàng:** `clinicalValidation = false`, `icdrGradingSupported = false`, gate khoa học `SCRUM-373` giữ mở độc lập (`OPEN_NOT_PASSED`).
 
 ---
 
-## 1. Danh mục Artifact Thực tế, Định dạng, Hash & Giấy phép
+## 1. Danh mục Artifact Phục vụ Hiện hành (`04/12/2026`), Định dạng, SHA-256 & Giấy phép
 
-Git repository **không chứa** file trọng số nhị phân (`*.pt`, `*.safetensors`, `*.onnx`), bộ ảnh dataset giải nén (`datasets/`) hay credentials/keys (`.env`, `*.pem`, `*.key`). Người dùng có quyền hợp lệ kiểm tra và tái lập từ cấu hình + manifest đã pin SHA-256 bên dưới:
+Git repository **không chứa** file trọng số nhị phân (`*.pt`, `*.safetensors`, `*.onnx`), bộ ảnh dataset giải nén (`datasets/`) hay credentials/keys (`.env`, `*.pem`, `*.key`). Mọi SHA-256 bên dưới được lấy trực tiếp từ mã nguồn/manifest (không dùng tiền tố suy đoán) và kiểm tra fail-closed trước khi nạp:
 
-| Artifact ID | Định dạng thực tế | Đường dẫn | SHA-256 (`LF` với text / `Raw` với binary) | Nguồn & Cách lấy | Giấy phép |
-|---|---|---|---|---|---|
-| `frangi-baseline-config-v1.0` | YAML Config (`ONNX: không`) | `src/ai-core/config/ai-frangi.yaml` | `0b0451cad981b69471920b374c19042f169b991a26c49e2c3e29395db7c6a0ee` | Có sẵn trong Git (ngưỡng `0.02` chốt trên CHASE_DB1 val) | Internal coursework config (AURA SP26SE025) |
-| `frangi-vectorized-config-v1.3` | YAML Config (`ONNX: không`) | `src/ai-core/config/ai-frangi-v1.3.yaml` | `dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087` | Có sẵn trong Git (6-pass Hessian + heuristic tortuosity) | Internal coursework config (AURA SP26SE025) |
-| `frangi-hrf-clahe-config-v1.0` | YAML Config (`ONNX: không`) | `src/ai-core/config/ai-frangi-hrf.yaml` | `8af374dc5dc1e70df09e333730e46a27c40e51a9f76e554498d3fa8e27119aca` | Có sẵn trong Git (HRF OpenCV CLAHE research profile) | Internal coursework config (AURA SP26SE025) |
-| `dr-l2-spectral-13f-weights` | JSON weights (`không dùng pickle/joblib`) | `src/ai-core/config/dr_screening_weights.json` | `3916060233716b0d0435527464d8ad10d5bb3e63e5c7ff1011a43041c7a53446` | Tái lập bằng `train_dr_screening.py` từ `HRF45` | Academic Research derivative (FAU HRF) |
-| `dr-resnet34-hrf-v1-pytorch` | PyTorch `.pt` (`state_dict`) | `model-artifacts/dr-resnet34-hrf-v1/model.pt` | `8c9114c54f1b06300081bb82b80a0ea3a10e3d035232e1c5f3570b2db42df8f7` | Tái lập local bằng `train_dr_cnn.py` (`seed=42`, epoch `2`) | `BSD-3-Clause` (`IMAGENET1K_V1`) + FAU HRF Research |
-| `avr-rrwnet-rite-safetensors` | SafeTensors | `model-artifacts/avr-rrwnet-rite/model.safetensors` | `32d93fa770f2f1c52359cc30ae524346043443b972b108974dbf524db8104485` | Tải pin revision `9b61e904...` qua `fetch_avr_rrwnet.py` | **CC-BY-NC-4.0** (nghiên cứu phi thương mại; code wrapper MIT) |
-| `avr-lunetv2-odc-onnx` | **ONNX** (chỉ có cho OD localization) | `model-artifacts/avr-rrwnet-rite/lunetv2_odc.onnx` | `f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f` | Tải pin revision `cf1f116d...` qua `fetch_avr_rrwnet.py` | PVBM / RLAD Research License (`third_party/pvbm/LICENSE`) |
+| Artifact ID | Trạng thái | Định dạng | Đường dẫn | SHA-256 đầy đủ (`LF` text / `Raw` binary) | Nguồn & Cách nhận hợp lệ | Giấy phép |
+|---|---|---|---|---|---|---|
+| `dr-resnet34-aptos-a-v2-pytorch` | **ACTIVE SERVING (DR)** | PyTorch `.pt` (`state_dict`, `FUNDUS_FOV_PAD_384_V1`) | `model-artifacts/dr-resnet34-aptos-a-v2/model.pt` | `25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494` | Nhận ngoài Git từ gói phát hành nội bộ M4/M1, kiểm SHA-256 trước khi mount read-only (`/run/aura-dr-aptos/model.pt`) | `BSD-3-Clause` backbone + APTOS 2019 research derivative (phi lâm sàng, không phải ICDR) |
+| `avr-rrwnet-rite-safetensors` | **ACTIVE SERVING (A/V)** | SafeTensors | `model-artifacts/avr-rrwnet-rite/model.safetensors` | `32d93fa770f2f1c52359cc30ae524346043443b972b108974dbf524db8104485` | Tải pin revision `9b61e9042e7693f2538e01be9b15c68a3656718f` bằng `fetch_avr_rrwnet.py` | **CC-BY-NC-4.0** (nghiên cứu phi thương mại; code wrapper MIT) |
+| `avr-lunetv2-odc-onnx` | **ACTIVE SERVING (OD)** | **ONNX** (artifact ONNX duy nhất) | `model-artifacts/avr-rrwnet-rite/lunetv2_odc.onnx` | `f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f` | Tải pin revision `cf1f116d6b9898aa7b2aa3b075e071d3460e3a6e` bằng `fetch_avr_rrwnet.py` | PVBM / RLAD Research License (`third_party/pvbm/LICENSE`) |
+| `avr-rrwnet-rite-runtime-descriptor` | **ACTIVE SERVING (Descriptor)** | JSON Descriptor | `model-artifacts/avr-rrwnet-rite/runtime.json` | `a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa` | Sinh tất định bởi `fetch_avr_rrwnet.py`, mount read-only tại `/run/aura-avr/runtime.json` (`AURA_AVR_MODEL_PATH` + `AURA_AVR_MODEL_SHA256`) | CC-BY-NC-4.0 / Research descriptor |
+| `avr-rrwnet-rite-weights-license` | **ACTIVE SERVING (License)** | Text License | `model-artifacts/avr-rrwnet-rite/WEIGHTS_LICENSE_CC_BY_NC_4.0.txt` | `517acfe79046fca3d989a5a6f8b55b8c3919bb442609bd9ed0e81af6e25deb3a` | Tải tự động cùng bộ AVR qua `fetch_avr_rrwnet.py` | CC-BY-NC-4.0 upstream license |
+| `frangi-baseline-config-v1.0` | **ACTIVE SERVING** | YAML Config | `src/ai-core/config/ai-frangi.yaml` | `0b0451cad981b69471920b374c19042f169b991a26c49e2c3e29395db7c6a0ee` | Có sẵn trong Git (ngưỡng `0.02` chốt trên CHASE_DB1 val) | Internal coursework config (AURA SP26SE025) |
+| `frangi-vectorized-config-v1.3` | **ACTIVE SERVING (Integrated default)** | YAML Config | `src/ai-core/config/ai-frangi-v1.3.yaml` | `dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087` | Có sẵn trong Git (bootstrap manifest `11111111-1111-4111-8111-111111110405`; integrated ép `risk_available=false`) | Internal coursework config (AURA SP26SE025) |
+| `frangi-hrf-clahe-config-v1.0` | Optional research profile | YAML Config | `src/ai-core/config/ai-frangi-hrf.yaml` | `8af374dc5dc1e70df09e333730e46a27c40e51a9f76e554498d3fa8e27119aca` | Có sẵn trong Git (HRF OpenCV CLAHE research profile) | Internal coursework config (AURA SP26SE025) |
 
-> **Lưu ý về ONNX & Joblib:** Chỉ thành phần định vị đĩa thị `lunetv2_odc.onnx` thực sự dùng định dạng `ONNX`. Mô hình Frangi v0.2 là bộ lọc giải tích không có trọng số (không quy đổi sang ONNX/INT8/FP16), còn bộ phân loại tuyến tính 13 đặc trưng DR lưu hệ số bằng JSON thuần (`dr_screening_weights.json`) để loại bỏ hoàn toàn rủi ro deserialization của `pickle`/`joblib`.
+> **Hợp đồng hiệu chỉnh AVR (Calibration):** Cấu hình phục vụ mặc định dùng `vessel_threshold = 0.5` (`measurement_vessel_threshold = 0.5`). Mọi ngưỡng khác mặc định bắt buộc kèm tệp `calibration.json` + `calibration_sha256` khớp manifest AVRDB (`0481a7cad9b3a534067cc5facdaa85551eef4d6177c2c02fcfe13871d390f51f`), 15 ca validation cố định, `test_cases_used = false`, `iowa_references_used = false` (kiểm tra trong `src/ai-core/app/services/avr_rrwnet.py:verify_vessel_calibration`).
+>
+> **Artifact đã ngừng phục vụ (Lịch sử):** `dr-resnet34-hrf-v1/model.pt` (`8c9114c5...` trong snapshot W8 v1.0 / `fa7a72d4...` trong đối chiếu paired529), script `train_dr_cnn.py` và engine `mock` đã được gỡ bỏ khỏi serving từ 01/12/2026 (xem [resnet34_a_only.md](../ai/resnet34_a_only.md)). Khả năng đọc lại kết quả cũ `224×224` không đồng nghĩa còn chạy model HRF. Không tự đưa `RRWNet V4` hay nhánh SSL/APTOS thử nghiệm vào serving.
 
 ---
 
@@ -37,54 +42,56 @@ Git repository **không chứa** file trọng số nhị phân (`*.pt`, `*.safet
 
 ---
 
-## 3. Hướng dẫn Tái lập Từ Máy Sạch (Dành cho Người có Quyền)
+## 3. Hướng dẫn Dựng & Kiểm định Serving Hiện hành Từ Máy Sạch
 
-Thực thi lần lượt từ thư mục gốc repository:
+Mọi đường dẫn và script dưới đây đã được kiểm chứng tồn tại trên nhánh hiện hành (đã loại bỏ hoàn toàn lệnh `train_dr_cnn.py` đã xóa):
 
-```bash
-# Bước 1: Tạo môi trường Python 3.12 sạch theo lockfile runtime & research
+```powershell
+# Bước 1: Cài môi trường Python 3.12 theo lockfile
 python -m pip install -r src/ai-core/requirements.lock -r src/ai-core/requirements-dev.txt
-# (Tùy chọn nếu tái lập ResNet34 / RRWNet / ONNX OD trên máy nghiên cứu)
-python -m pip install torch torchvision safetensors onnxruntime
+# (Trên máy dựng serving AI neural: cài thêm torch, torchvision, safetensors, onnxruntime theo Dockerfile research)
 
-# Bước 2: Giải nén và xác minh manifest 3 dataset công khai (không có Iowa40)
-PYTHONPATH=src/ai-core python src/ai-core/scripts/prepare_chase_db1.py
-PYTHONPATH=src/ai-core python src/ai-core/scripts/prepare_hrf.py
-PYTHONPATH=src/ai-core python src/ai-core/scripts/prepare_avrdb.py
-
-# Bước 3: Tải trọng số AVR nghiên cứu (RRWNet CC-BY-NC-4.0 + LU-Net v2 ONNX) với kiểm tra SHA-256 fail-closed
+# Bước 2: Tải bộ artifact AVR nghiên cứu (RRWNet RITE CC-BY-NC-4.0 + LU-Net v2 ONNX + runtime.json + license)
 python src/ai-core/scripts/fetch_avr_rrwnet.py --destination model-artifacts/avr-rrwnet-rite
 
-# Bước 4: Tái huấn luyện checkpoint DR nhị phân HRF45 (tách bệnh nhân, epoch theo Val AUC)
-PYTHONPATH=src/ai-core python src/ai-core/scripts/train_dr_cnn.py --output model-artifacts/dr-resnet34-hrf-v1/model.pt --epochs 100
+# Bước 3: Đặt checkpoint ResNet34 APTOS A đã nhận ngoài Git vào model-artifacts/dr-resnet34-aptos-a-v2/model.pt
+# và kiểm tra SHA-256 fail-closed trước khi chạy serving:
+python src/ai-core/scripts/manage_w8_artifact_registry.py --profile current --verify-artifact dr-resnet34-aptos-a-v2-pytorch --file model-artifacts/dr-resnet34-aptos-a-v2/model.pt
+python src/ai-core/scripts/manage_w8_artifact_registry.py --profile current --verify-artifact avr-rrwnet-rite-runtime-descriptor --file model-artifacts/avr-rrwnet-rite/runtime.json
 
-# Bước 5: Chạy kiểm định toàn bộ Registry, Protocol V2, Latency/RAM và Bộ test Sprint 6-8
+# Bước 4A: Kiểm metadata registry + Git hygiene (môi trường docs/CI không cần binary; KHÔNG ký clean-machine readiness)
 python src/ai-core/scripts/manage_w8_artifact_registry.py --verify
-python src/ai-core/scripts/verify_model_card_v2_registry.py
-PYTHONPATH=src/ai-core python src/ai-core/scripts/evaluate_v2_protocol.py --verify docs/benchmarks/v2_evaluation_report_s7.json
-python src/ai-core/scripts/benchmark_w7_latency_ram.py --verify docs/benchmarks/w7_latency_ram_profile_v1.0.json
-cd src/ai-core && python -m pytest tests -q
 
-# Bước 6 (Chỉ khi người đánh giá có quyền sở hữu ngoài bộ dữ liệu Iowa40):
-PYTHONPATH=src/ai-core python src/ai-core/scripts/benchmark_expert_references.py --dataset iowa --root <iowa40_dir> --output /tmp/iowa40_eval.json
+# Bước 4B: Kiểm đủ binary để dựng serving thật (FAIL-CLOSED nếu thiếu bất kỳ binary A/RRWNet/LU-Net/descriptor hoặc sai SHA)
+python src/ai-core/scripts/manage_w8_artifact_registry.py --profile current --require-serving-binaries
+
+# Bước 5: Biến môi trường bắt buộc khi chạy Compose tích hợp (compose.research-avr.yaml + compose.research-integrated.yaml)
+#   AURA_INTEGRATED_RESEARCH_ENABLED=true
+#   AURA_INTEGRATED_DR_MODEL=aptos_a
+#   AURA_DR_APTOS_CHECKPOINT=/run/aura-dr-aptos/model.pt
+#   AURA_DR_APTOS_SHA256=25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494
+#   AURA_AVR_MODEL_PATH=/run/aura-avr/runtime.json
+#   AURA_AVR_MODEL_SHA256=a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa
+
+# Bước 6: Kiểm toàn bộ verifier & regression tests
+python src/ai-core/scripts/verify_model_card_v2_registry.py
+python src/ai-core/scripts/evaluate_v2_protocol.py --verify docs/benchmarks/v2_evaluation_report_s7.json
+python src/ai-core/scripts/benchmark_w7_latency_ram.py --verify docs/benchmarks/w7_latency_ram_profile_v1.0.json
+python src/ai-core/scripts/verify_w8_v2_acceptance.py --verify
+python src/ai-core/scripts/verify_w8_defense_script.py --verify
+python -m pytest src/ai-core/tests/test_w8_m4_sprint8.py src/ai-core/tests/test_resnet34_a_rollout.py -q
+
+# Bước 7 (Chỉ khi người đánh giá có quyền sở hữu ngoài bộ dữ liệu Iowa40):
+$env:PYTHONPATH = "src/ai-core"
+python src/ai-core/scripts/benchmark_expert_references.py --dataset iowa --root <iowa40_dir> --output <iowa40_eval.json>
 ```
 
 ---
 
-## 4. Cơ chế Fail-Closed khi Sai Hash & Rollout Không Downtime (`NFR-16`, `NFR-23`)
+## 4. Phân tách Mức Kiểm định (Metadata-Only vs. Serving-Ready) & Bàn giao M1/M6
 
-1. **Sai SHA-256 luôn dừng ngay (Fail-Closed):**
-   - Trong `manage_w8_artifact_registry.py --verify` hoặc `--verify-artifact <id> --file <path>`, chỉ cần sai `1` byte so với digest trong registry sẽ thoát với mã lỗi khác `0`.
-   - Trong runtime API `RuntimeManifestRegistry` (`src/ai-core/app/services/runtime_registry.py`), kích hoạt manifest sai hash trả `HTTP 409 ERR_HASH_MISMATCH`; thiếu hoặc hỏng checkpoint DR/AVR trong chế độ tích hợp trả `HTTP 503 RESEARCH_MODEL_UNAVAILABLE` — **tuyệt đối không fallback sang `mock` hoặc tải trọng số từ URL tự do**.
-2. **Đóng gói Repro Pack Sạch (Không gồm Iowa / Secrets):**
-   - Lệnh `python src/ai-core/scripts/manage_w8_artifact_registry.py --bundle-repro-pack <out.zip>` chỉ đóng gói cấu hình YAML/JSON, split manifests CSV, license/NOTICE, registry JSON và hướng dẫn này kèm `PACK_MANIFEST.json`, đồng thời từ chối fail-closed nếu phát hiện bất kỳ file Iowa, key/token hay ảnh thô nào.
-3. **Cập nhật không downtime:** Quản trị viên chuyển đổi giữa 3 manifest đã ký sẵn trong `src/ai-core/config/artifact-manifests.json` qua cơ chế `smoke_runner` trước chuyển mạch nguyên tử, giữ nguyên snapshot cho request đang chạy (`in-flight pinning`) và hỗ trợ rollback về manifest liền trước.
-
----
-
-## 5. Giới hạn & Protocol đi kèm Registry
-
-- **Không dùng nhãn tham chiếu lúc suy luận (`rgbOnlyInference = true`):** Toàn bộ hàm dự đoán chỉ nhận ảnh RGB.
-- **Binary DR không phải ICDR:** Mô hình `ResNet34` trên `HRF45` chỉ phân biệt `DR` vs `Healthy`, bản đồ giải thích `GRAD_CAM` bám đúng geometry `IMAGENET_CENTER_CROP_224` (`Resize 256 -> CenterCrop 224×224`).
-- **AVR `unavailable -> null + reason`:** Không thay bằng `0` hay mức `LOW`; luôn tính ca `unavailable` vào mẫu số `coverage`.
-- **Không tự đóng `SCRUM-373`:** Gate độ lệch `|bias| <= 0.02` trên `Iowa40` giữ nguyên trạng thái `OPEN_NOT_PASSED`.
+- **Kiểm metadata (`--verify`):** xác minh schema, khóa SHA-256 config/manifest/notices/historical baseline và Git hygiene (`gitHygieneClean=True`). Nếu thiếu binary ngoài Git trên máy docs/CI, kết quả báo tường minh `servingReady=False`, `servingReadinessStatus=NOT_TESTED_MISSING_SERVING_BINARIES` — **không ký `clean-machine readiness`**.
+- **Kiểm sẵn sàng serving (`--profile current --require-serving-binaries`):** bắt buộc đủ cả 5 artifact ngoài Git (`dr-resnet34-aptos-a-v2/model.pt`, `model.safetensors`, `lunetv2_odc.onnx`, `runtime.json`, `WEIGHTS_LICENSE_CC_BY_NC_4.0.txt`) đúng từng byte SHA-256 và chọn đúng `dr_profile=aptos_a` (mọi cấu hình `hrf` hoặc `mock` đều bị từ chối fail-closed).
+- **Đóng gói Repro Pack sạch:** `python src/ai-core/scripts/manage_w8_artifact_registry.py --bundle-repro-pack <out.zip>` chỉ đóng gói cấu hình/manifest/license/docs, từ chối fail-closed mọi file Iowa, credential hay ảnh/weights nhị phân.
+- **Bàn giao M1:** dùng `docs/benchmarks/w8_current_serving_registry_v1.1.json`, kiểm đủ 5 binary bằng `--profile current --require-serving-binaries` trước khi khóa candidate.
+- **Bàn giao M6:** đối chiếu rõ verifier nào chỉ kiểm metadata/invariant (`--verify`) và verifier nào kiểm artifact thực trên máy triển khai (`--require-serving-binaries`).

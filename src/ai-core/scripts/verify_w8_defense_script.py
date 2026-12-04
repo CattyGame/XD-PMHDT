@@ -50,6 +50,9 @@ FORBIDDEN_SPEECH_CLAIMS = (
 REQUIRED_TERMS = (
     "frangi-v0.2",
     "resnet34",
+    "aptos",
+    "fairinferenceslot",
+    "fundus_fov_pad_384_v1",
     "imagenet_center_crop_224",
     "grad_cam",
     "zone b",
@@ -60,6 +63,8 @@ REQUIRED_TERMS = (
     "scrum-373",
     "open_not_passed",
 )
+
+CURRENT_DR_APTOS_A_SHA256 = "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
 
 
 def _extract_tagged_json(text: str, marker: str) -> Dict[str, Any]:
@@ -176,8 +181,13 @@ def verify_defense_doc(
         if phrase in low_all:
             errors.append(f"Forbidden misleading claim in defense document: {phrase!r}")
 
-    # Validate both embedded AnalysisResponse examples against Pydantic 1.3.0 contract
-    for tag, expect_available in (("CASE_MEASURED_JSON", True), ("CASE_UNAVAILABLE_JSON", False)):
+    # Validate current A384 fixtures (measured + unavailable) and labeled historical 224 readback fixture
+    case_specs = (
+        ("CASE_MEASURED_JSON", True, "FUNDUS_FOV_PAD_384_V1", CURRENT_DR_APTOS_A_SHA256),
+        ("CASE_UNAVAILABLE_JSON", False, "FUNDUS_FOV_PAD_384_V1", CURRENT_DR_APTOS_A_SHA256),
+        ("CASE_HISTORICAL_224_JSON", True, "IMAGENET_CENTER_CROP_224", None),
+    )
+    for tag, expect_available, expected_geometry, expected_dr_sha in case_specs:
         try:
             payload = _extract_tagged_json(text, tag)
             parsed = AnalysisResponse.model_validate(payload)
@@ -190,24 +200,26 @@ def verify_defense_doc(
         if parsed.research is None:
             errors.append(f"{tag} must populate typed research payload.")
             continue
-        if parsed.research.dr.gradcam_method != "GRAD_CAM" or parsed.research.dr.gradcam_geometry != "IMAGENET_CENTER_CROP_224":
-            errors.append(f"{tag} must keep GRAD_CAM + IMAGENET_CENTER_CROP_224.")
+        if parsed.research.dr.gradcam_method != "GRAD_CAM" or parsed.research.dr.gradcam_geometry != expected_geometry:
+            errors.append(f"{tag} must keep GRAD_CAM + {expected_geometry} (got {parsed.research.dr.gradcam_geometry!r}).")
+        if expected_dr_sha is not None and parsed.research.dr.checkpoint_sha256 != expected_dr_sha:
+            errors.append(f"{tag} must pin active ResNet34 APTOS A checkpoint_sha256 ({expected_dr_sha}).")
 
         avr = parsed.research.avr
         if expect_available:
             if avr.measurement_available is not True or avr.avr is None or avr.avr <= 0:
-                errors.append("CASE_MEASURED_JSON must have measurement_available=true and positive avr.")
+                errors.append(f"{tag} must have measurement_available=true and positive avr.")
             if parsed.metrics.av_ratio != avr.avr:
-                errors.append("CASE_MEASURED_JSON metrics.av_ratio must match research.avr.avr.")
+                errors.append(f"{tag} metrics.av_ratio must match research.avr.avr.")
         else:
             if avr.measurement_available is not False or avr.avr is not None or avr.crae_px is not None or avr.crve_px is not None:
-                errors.append("CASE_UNAVAILABLE_JSON must have measurement_available=false and all AVR calibers null.")
+                errors.append(f"{tag} must have measurement_available=false and all AVR calibers null.")
             if not avr.unavailable_reason:
-                errors.append("CASE_UNAVAILABLE_JSON must specify non-empty unavailable_reason.")
+                errors.append(f"{tag} must specify non-empty unavailable_reason.")
             if parsed.metrics.av_ratio is not None:
-                errors.append("CASE_UNAVAILABLE_JSON metrics.av_ratio must be null.")
+                errors.append(f"{tag} metrics.av_ratio must be null.")
             if not any(w.code == "AVR_UNAVAILABLE" for w in parsed.warnings):
-                errors.append("CASE_UNAVAILABLE_JSON warnings must include AVR_UNAVAILABLE.")
+                errors.append(f"{tag} warnings must include AVR_UNAVAILABLE.")
 
     # Execute live AVR geometry check
     live = run_live_avr_case_pair()

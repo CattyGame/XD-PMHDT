@@ -1,0 +1,267 @@
+{
+  "registrySchemaVersion": "1.1.0-current-serving",
+  "effectiveDate": "2026-12-04",
+  "taskId": "W8-M4-01",
+  "jiraKey": "SCRUM-423",
+  "owner": "M4 - Dao Duy Quan",
+  "traceability": [
+    "NFR-16",
+    "NFR-21",
+    "NFR-23"
+  ],
+  "scope": "CURRENT_SERVING_RESEARCH_ONLY_NOT_CLINICAL_CERTIFICATION",
+  "clinicalValidation": false,
+  "icdrGradingSupported": false,
+  "iowaRedistributedInGit": false,
+  "iowaRedistributedInZip": false,
+  "gitContainsModelWeightsOrCredentials": false,
+  "historicalBaselineRegistry": {
+    "path": "docs/benchmarks/w8_artifact_registry_v1.0.json",
+    "sha256Lf": "3771c85c0665e2e884239c6d2428341c42e870e5dc4033610f62b8add7876a68",
+    "snapshotDate": "2026-11-24",
+    "status": "IMMUTABLE_HISTORICAL_BASELINE_HRF224_REST13"
+  },
+  "servingProfile": {
+    "contractVersion": "1.4.0",
+    "contractFile": "contracts/ai-openapi-1.4.yaml",
+    "legacyHistoryContractVersion": "1.3.0",
+    "legacyHistoryContractFile": "contracts/ai-openapi-1.3.yaml",
+    "drModelProfile": "aptos_a",
+    "drGradcamMethod": "GRAD_CAM",
+    "drGradcamGeometry": "FUNDUS_FOV_PAD_384_V1",
+    "legacyHistoryGradcamGeometry": "IMAGENET_CENTER_CROP_224",
+    "retiredDrProfiles": [
+      "hrf",
+      "mock"
+    ],
+    "concurrencyAdmission": "FairInferenceSlot",
+    "admissionModule": "src/ai-core/app/inference_admission.py",
+    "composeOverlays": [
+      "compose.yaml",
+      "compose.workers.yaml",
+      "compose.research-avr.yaml",
+      "compose.research-integrated.yaml"
+    ],
+    "researchCandidatesNotPromotedToServing": [
+      "RRWNet V4",
+      "Kaggle SSL / APTOS A/V experimental branches"
+    ]
+  },
+  "scientificGateScrum373": {
+    "jiraKey": "SCRUM-373",
+    "status": "OPEN_NOT_PASSED",
+    "autoCloseAllowed": false,
+    "iowaGatePassed": false,
+    "thresholdAbsBias": 0.02,
+    "requiredCohort": "Iowa40 (40-case verified two-observer table)",
+    "lastObservedBaselineBias": -0.2136,
+    "lastObservedBaselineMae": 0.2335
+  },
+  "runtimeManifestCatalog": {
+    "catalogPath": "src/ai-core/config/artifact-manifests.json",
+    "catalogSha256Lf": "ce448cf729de04d20adfc4353ad4f3698901bb76237399f9117b1427dcda8acd",
+    "defaultIntegratedBootstrapManifestId": "11111111-1111-4111-8111-111111110405",
+    "rolloutMechanism": "Atomic server-side manifest switch with candidate smoke verification, in-flight request snapshot pinning, and immediate previous-version rollback via RuntimeManifestRegistry (/api/v1/admin/ai/config; no public reload endpoint)."
+  },
+  "artifacts": [
+    {
+      "id": "frangi-baseline-config-v1.0",
+      "category": "config",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "YAML_CONFIG",
+      "onnxAvailable": false,
+      "path": "src/ai-core/config/ai-frangi.yaml",
+      "sha256Lf": "0b0451cad981b69471920b374c19042f169b991a26c49e2c3e29395db7c6a0ee",
+      "trackedInGit": true,
+      "license": "Internal coursework configuration (AURA SP26SE025; parameters validated on CHASE_DB1 CC BY 4.0)",
+      "source": "Repository server config (selected on CHASE_DB1 validation split, threshold=0.02)",
+      "datasetSplit": "CHASE_DB1 validation (6 images)",
+      "modelVersion": "frangi-v0.2",
+      "configVersion": "s3-frangi-1.0.0"
+    },
+    {
+      "id": "frangi-vectorized-config-v1.3",
+      "category": "config",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "YAML_CONFIG",
+      "onnxAvailable": false,
+      "path": "src/ai-core/config/ai-frangi-v1.3.yaml",
+      "sha256Lf": "dd444ce85afdcda830cdc825ace92d34d13e476739bdd2575890be13e8305087",
+      "trackedInGit": true,
+      "license": "Internal coursework configuration (AURA SP26SE025)",
+      "source": "Repository server config (default integrated Frangi bootstrap manifest 11111111-1111-4111-8111-111111110405; risk_available forced false in integrated research mode)",
+      "datasetSplit": "CHASE_DB1 validation/test (6 val / 6 test parity Dice=1.0)",
+      "modelVersion": "frangi-v0.2",
+      "configVersion": "s45-frangi-1.3.0"
+    },
+    {
+      "id": "frangi-hrf-clahe-config-v1.0",
+      "category": "config",
+      "servingStatus": "OPTIONAL_RESEARCH_PROFILE",
+      "requiredForCurrentServing": false,
+      "format": "YAML_CONFIG",
+      "onnxAvailable": false,
+      "path": "src/ai-core/config/ai-frangi-hrf.yaml",
+      "sha256Lf": "8af374dc5dc1e70df09e333730e46a27c40e51a9f76e554498d3fa8e27119aca",
+      "trackedInGit": true,
+      "license": "Internal coursework configuration (AURA SP26SE025)",
+      "source": "Repository server config (HRF OpenCV CLAHE normalized Frangi proxy)",
+      "datasetSplit": "HRF45 (research proxy profile; risk_available=false)",
+      "modelVersion": "frangi-hrf-proxy-v1",
+      "configVersion": "s5-hrf-opencv-clahe-1280-v1"
+    },
+    {
+      "id": "dr-resnet34-aptos-a-v2-pytorch",
+      "category": "model_weights",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "PYTORCH_STATE_DICT_PT",
+      "onnxAvailable": false,
+      "path": "model-artifacts/dr-resnet34-aptos-a-v2/model.pt",
+      "sha256Raw": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+      "trackedInGit": false,
+      "acquisitionMethod": "CONTROLLED_RELEASE_TRANSFER_WITH_SHA256_CHECK",
+      "license": "BSD-3-Clause backbone (torchvision ResNet34) + APTOS 2019 research-only derivative weights (non-commercial coursework research only; NOT clinical certification or ICDR 5-class grading)",
+      "source": "Released ResNet34 APTOS A checkpoint transferred out-of-band outside Git (mounted read-only at /run/aura-dr-aptos/model.pt via compose.research-integrated.yaml)",
+      "datasetSplit": "APTOS 2019 binary DR vs No-DR (retrospective 529-case internal holdout AUC=0.997655, 515/529; patient independence NOT established)",
+      "modelVersion": "resnet34-aptos-25e2fb41f73539e9",
+      "configVersion": "variant=A,task=dr_vs_no_dr,geometry=FUNDUS_FOV_PAD_384_V1",
+      "gradcamGeometry": "FUNDUS_FOV_PAD_384_V1",
+      "runtimeEnvVars": [
+        "AURA_INTEGRATED_DR_MODEL=aptos_a",
+        "AURA_DR_APTOS_CHECKPOINT",
+        "AURA_DR_APTOS_SHA256"
+      ],
+      "failClosedVerification": "Exact raw-byte SHA-256 and checkpoint metadata (architecture=resnet34, task=dr_vs_no_dr, input_geometry=FUNDUS_FOV_PAD_384_V1, variant=A, research_only=true, clinical_claim=false, cpu_smoke=false) verified before load in dr_aptos_service.py; mismatch fails closed with HTTP 503 RESEARCH_MODEL_UNAVAILABLE."
+    },
+    {
+      "id": "avr-rrwnet-rite-safetensors",
+      "category": "model_weights",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "SAFETENSORS",
+      "onnxAvailable": false,
+      "path": "model-artifacts/avr-rrwnet-rite/model.safetensors",
+      "sha256Raw": "32d93fa770f2f1c52359cc30ae524346043443b972b108974dbf524db8104485",
+      "revision": "9b61e9042e7693f2538e01be9b15c68a3656718f",
+      "trackedInGit": false,
+      "acquisitionMethod": "PINNED_HTTPS_DOWNLOAD_WITH_SHA256",
+      "license": "CC-BY-NC-4.0 (research/noncommercial weights only; upstream wrapper code MIT in src/ai-core/app/services/third_party/rrwnet/LICENSE)",
+      "licenseFileInRepo": "src/ai-core/app/services/third_party/rrwnet/LICENSE",
+      "licenseFileSha256Lf": "0e04ee50d07a7ae20b5ade11e0607964610768faf3ddad5b1872919947bed5e5",
+      "source": "https://huggingface.co/j-morano/rrwnet-rite/resolve/9b61e9042e7693f2538e01be9b15c68a3656718f/model.safetensors",
+      "datasetSplit": "Trained upstream on RITE; serving default vessel_threshold=0.5 (optional calibration strictly pinned to 15 AVRDB validation cases, test & Iowa40 untouched)",
+      "modelVersion": "avr-rrwnet_rite-native-edge-v8",
+      "configVersion": "iterations=5,max_width=584,preprocessing=author-enhancement-v1,vessel_threshold=0.5",
+      "fetchCommand": "python src/ai-core/scripts/fetch_avr_rrwnet.py --destination model-artifacts/avr-rrwnet-rite",
+      "failClosedVerification": "Verified on download in fetch_avr_rrwnet.py and at runtime via load_avr_model() / verify_rrwnet_artifact()."
+    },
+    {
+      "id": "avr-lunetv2-odc-onnx",
+      "category": "model_weights",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "ONNX",
+      "onnxAvailable": true,
+      "path": "model-artifacts/avr-rrwnet-rite/lunetv2_odc.onnx",
+      "sha256Raw": "f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f",
+      "revision": "cf1f116d6b9898aa7b2aa3b075e071d3460e3a6e",
+      "trackedInGit": false,
+      "acquisitionMethod": "PINNED_HTTPS_DOWNLOAD_WITH_SHA256",
+      "license": "PVBM / RLAD Research License (AIMLab MIT wrapper code in src/ai-core/app/services/third_party/pvbm/LICENSE; model weights non-clinical research only)",
+      "licenseFileInRepo": "src/ai-core/app/services/third_party/pvbm/LICENSE",
+      "licenseFileSha256Lf": "f909507bf67321bdda1090ea804cf7cca4a543e881969ef23ff8f05155b390bf",
+      "source": "https://huggingface.co/JonathanFhima/RLAD-SwinV2-Large/resolve/cf1f116d6b9898aa7b2aa3b075e071d3460e3a6e/pvbm/lunetv2_odc.onnx",
+      "datasetSplit": "Optic disc localization sub-component prior to Zone B annulus measurement",
+      "modelVersion": "lunetv2_odc.onnx",
+      "configVersion": "MODEL_PREDICTION_NOT_EXPERT_ANNOTATION",
+      "fetchCommand": "python src/ai-core/scripts/fetch_avr_rrwnet.py --destination model-artifacts/avr-rrwnet-rite",
+      "failClosedVerification": "Only ONNX artifact in AURA serving; verified via OD_SHA256 pin before inference."
+    },
+    {
+      "id": "avr-rrwnet-rite-runtime-descriptor",
+      "category": "runtime_descriptor",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "JSON_DESCRIPTOR",
+      "onnxAvailable": false,
+      "path": "model-artifacts/avr-rrwnet-rite/runtime.json",
+      "sha256Raw": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa",
+      "trackedInGit": false,
+      "acquisitionMethod": "GENERATED_DETERMINISTICALLY_BY_FETCH_AVR_RRWNET",
+      "license": "CC-BY-NC-4.0 / Research descriptor binding pinned RRWNet + LU-Net v2 ONNX artifacts",
+      "source": "Deterministic JSON generated by src/ai-core/scripts/fetch_avr_rrwnet.py (mounted read-only at /run/aura-avr/runtime.json via compose.research-avr.yaml)",
+      "datasetSplit": "AVRDB baseline protocol (vessel_threshold=0.5, measurement_vessel_threshold=0.5, Zone B 2R..3R, revised Knudtson 0.88/0.95)",
+      "modelVersion": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+      "configVersion": "baseline-runtime-descriptor-v1",
+      "runtimeEnvVars": [
+        "AURA_AVR_MODEL_PATH",
+        "AURA_AVR_MODEL_SHA256"
+      ],
+      "fetchCommand": "python src/ai-core/scripts/fetch_avr_rrwnet.py --destination model-artifacts/avr-rrwnet-rite",
+      "failClosedVerification": "Exact raw-byte SHA-256 verified against AURA_AVR_MODEL_SHA256 in load_avr_model() before loading sibling model.safetensors and lunetv2_odc.onnx."
+    },
+    {
+      "id": "avr-rrwnet-rite-weights-license",
+      "category": "license",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "TEXT_LICENSE",
+      "onnxAvailable": false,
+      "path": "model-artifacts/avr-rrwnet-rite/WEIGHTS_LICENSE_CC_BY_NC_4.0.txt",
+      "sha256Raw": "517acfe79046fca3d989a5a6f8b55b8c3919bb442609bd9ed0e81af6e25deb3a",
+      "trackedInGit": false,
+      "acquisitionMethod": "PINNED_HTTPS_DOWNLOAD_WITH_SHA256",
+      "license": "CC-BY-NC-4.0 upstream weights license file",
+      "source": "https://huggingface.co/j-morano/rrwnet-rite/resolve/9b61e9042e7693f2538e01be9b15c68a3656718f/LICENSE",
+      "datasetSplit": "Upstream RRWNet RITE weights license companion",
+      "modelVersion": "rrwnet-rite-license-cc-by-nc-4.0",
+      "configVersion": "pinned-license-v1",
+      "fetchCommand": "python src/ai-core/scripts/fetch_avr_rrwnet.py --destination model-artifacts/avr-rrwnet-rite"
+    }
+  ],
+  "avrCalibrationContract": {
+    "defaultServingVesselThreshold": 0.5,
+    "measurementVesselThreshold": 0.5,
+    "calibrationRequiredOnlyWhenNonDefaultThreshold": true,
+    "avrdbsplitManifestSha256": "0481a7cad9b3a534067cc5facdaa85551eef4d6177c2c02fcfe13871d390f51f",
+    "validationCaseCount": 15,
+    "testCasesUsed": false,
+    "iowaReferencesUsed": false,
+    "verifierFunction": "src/ai-core/app/services/avr_rrwnet.py:verify_vessel_calibration",
+    "calibrationScript": "src/ai-core/scripts/calibrate_avr_vessel_threshold.py"
+  },
+  "retiredHistoricalArtifacts": [
+    {
+      "id": "dr-resnet34-hrf-v1-pytorch",
+      "status": "RETIRED_NOT_FOR_SERVING",
+      "retiredDate": "2026-12-01",
+      "historicalSha256Sprint8Registry": "8c9114c54f1b06300081bb82b80a0ea3a10e3d035232e1c5f3570b2db42df8f7",
+      "historicalSha256Paired529Local": "fa7a72d4019d340de5a92c2ed94a4194f7a8acb38c1cc203f26a9d0dedc01bab",
+      "legacyGeometryReadSupportOnly": "IMAGENET_CENTER_CROP_224",
+      "note": "Removed from serving runtime and compose files on 2026-12-01; historical 224x224 patient records remain readable by consumers without re-enabling HRF inference."
+    },
+    {
+      "id": "mock-ai-engine",
+      "status": "RETIRED_REMOVED",
+      "retiredDate": "2026-12-01",
+      "note": "AURA_AI_ENGINE=mock fails closed with HTTP 503 SERVICE_NOT_READY."
+    }
+  ],
+  "thirdPartyNotices": [
+    {
+      "path": "src/ai-core/app/services/third_party/NOTICE",
+      "sha256Lf": "c31399a02d0c9ee1781078bf8e9148e0fda2e487fa2768d9680f497d0b031e9e"
+    },
+    {
+      "path": "src/ai-core/app/services/third_party/pvbm/LICENSE",
+      "sha256Lf": "f909507bf67321bdda1090ea804cf7cca4a543e881969ef23ff8f05155b390bf"
+    },
+    {
+      "path": "src/ai-core/app/services/third_party/rrwnet/LICENSE",
+      "sha256Lf": "0e04ee50d07a7ae20b5ade11e0607964610768faf3ddad5b1872919947bed5e5"
+    }
+  ]
+}

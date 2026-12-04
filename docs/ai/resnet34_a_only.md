@@ -13,6 +13,8 @@ Khởi động Docker Desktop, sau đó chạy `scripts/dev/Start-AuraDemo.ps1` 
 
 Xóa đường suy luận cũ cũng đồng nghĩa deployment này không còn rollback sang HRF. Muốn chạy lại một bản lịch sử cần khôi phục riêng mã nguồn và artifact tương ứng; không ghi đè kết quả bệnh nhân cũ.
 
-## Verification
+## Registry & Verification
 
-Python: 291 passed / 3 skipped; web: 565 passed / 5 skipped. Real TLS/JWT inference, A SHA/384px geometry, missing-auth401 and retired-path denial passed. See [cleanup evidence](../benchmarks/retired_ai_cleanup_20261201.json).
+- Registry phục vụ hiện hành (04/12/2026): [w8_current_serving_registry_v1.1.json](../benchmarks/w8_current_serving_registry_v1.1.json) (đầy đủ SHA-256 cho ResNet34 A, RRWNet RITE, LU-Net v2 ONNX, `runtime.json` `a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa`, license và Frangi configs; giữ nguyên snapshot lịch sử [w8_artifact_registry_v1.0.json](../benchmarks/w8_artifact_registry_v1.0.json)).
+- Hướng dẫn nhận artifact và kiểm readiness hai mức (`metadata-only` vs `serving-ready`): [w8_artifact_reproducibility_guide.md](../data_cards/w8_artifact_reproducibility_guide.md).
+- Kiểm chứng rollout 01/12/2026: Python 291 passed / 3 skipped; web 565 passed / 5 skipped. Real TLS/JWT inference, A SHA/384px geometry, missing-auth 401 and retired-path denial passed. See [cleanup evidence](../benchmarks/retired_ai_cleanup_20261201.json).
