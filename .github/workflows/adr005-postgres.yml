@@ -135,6 +135,7 @@ jobs:
           python3 -m unittest discover -s scripts/dev -p test_m1_harnesses.py
           python3 -m unittest discover -s scripts/dev -p test_audit_registry.py
           python3 -m unittest discover -s scripts/dev -p test_camera_flow.py
+          python3 -m unittest discover -s scripts/dev -p test_transport_tls.py
           python3 -m unittest discover -s scripts/release -p test_sprint7_entry_gate.py
 
       - name: Required Analysis, Billing and Worker tests including PostgreSQL
