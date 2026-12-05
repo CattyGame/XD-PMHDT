@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useBackendSession } from '../auth/backendSession'
 import { consultationError, listConsultations, type Consultation } from '../api/consultations'
 import type { BackendContext } from '../api/backendContext'
 import AuraIcon from './common/AuraIcons'
 import './QuickConsultationWidget.css'
 
+const QuickConsultationThread = lazy(() => import('./QuickConsultationThread'))
+
 type ThreadLoadState =
-  | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'ready'; items: readonly Consultation[] }
   | { kind: 'error'; message: string }
@@ -25,27 +26,31 @@ function AuthenticatedQuickPanel({
   context: BackendContext
   onClose: () => void
 }) {
-  const navigate = useNavigate()
   const [loadState, setLoadState] = useState<ThreadLoadState>({ kind: 'loading' })
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [revokedMessage, setRevokedMessage] = useState('')
   const requestAbort = useRef<AbortController | null>(null)
 
-  const fetchThreads = useCallback(() => {
-    requestAbort.current?.abort()
-    const controller = new AbortController()
-    requestAbort.current = controller
-    setLoadState({ kind: 'loading' })
-    void listConsultations(context, null, controller.signal)
-      .then((page) => {
-        if (!controller.signal.aborted) {
-          setLoadState({ kind: 'ready', items: page.items })
-        }
-      })
-      .catch((cause) => {
-        if (!controller.signal.aborted) {
-          setLoadState({ kind: 'error', message: consultationError(cause) })
-        }
-      })
-  }, [context])
+  const fetchThreads = useCallback(
+    (silent = false) => {
+      requestAbort.current?.abort()
+      const controller = new AbortController()
+      requestAbort.current = controller
+      if (!silent) setLoadState({ kind: 'loading' })
+      void listConsultations(context, null, controller.signal)
+        .then((page) => {
+          if (!controller.signal.aborted) {
+            setLoadState({ kind: 'ready', items: page.items })
+          }
+        })
+        .catch((cause) => {
+          if (!controller.signal.aborted && !silent) {
+            setLoadState({ kind: 'error', message: consultationError(cause) })
+          }
+        })
+    },
+    [context],
+  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -63,6 +68,45 @@ function AuthenticatedQuickPanel({
       })
     return () => controller.abort()
   }, [context])
+
+  const activeConversation =
+    loadState.kind === 'ready' && activeId
+      ? (loadState.items.find((item) => item.conversationId === activeId) ?? null)
+      : null
+
+  const handleThreadChanged = useCallback(() => {
+    fetchThreads(true)
+  }, [fetchThreads])
+
+  const handleThreadRevoked = useCallback(() => {
+    setActiveId(null)
+    setRevokedMessage('403 · Quyền truy cập cuộc trò chuyện đã thay đổi hoặc bị thu hồi.')
+    fetchThreads(true)
+  }, [fetchThreads])
+
+  if (activeConversation) {
+    return (
+      <Suspense
+        fallback={
+          <div className="quick-chat-body">
+            <div className="quick-chat-state" role="status">
+              Đang mở khung nhắn tin...
+            </div>
+          </div>
+        }
+      >
+        <QuickConsultationThread
+          key={activeConversation.conversationId}
+          context={context}
+          conversation={activeConversation}
+          onBack={() => setActiveId(null)}
+          onChanged={handleThreadChanged}
+          onRevoked={handleThreadRevoked}
+          onCloseWidget={onClose}
+        />
+      </Suspense>
+    )
+  }
 
   const unreadTotal =
     loadState.kind === 'ready'
@@ -82,11 +126,21 @@ function AuthenticatedQuickPanel({
             type="button"
             className="quick-chat-refresh"
             disabled={loadState.kind === 'loading'}
-            onClick={fetchThreads}
+            onClick={() => {
+              setRevokedMessage('')
+              fetchThreads(false)
+            }}
           >
             {loadState.kind === 'loading' ? 'Đang tải...' : 'Làm mới'}
           </button>
         </div>
+
+        {revokedMessage && (
+          <div className="quick-chat-error" role="alert">
+            <AuraIcon name="alert" size={16} />
+            <p style={{ margin: 0 }}>{revokedMessage}</p>
+          </div>
+        )}
 
         {loadState.kind === 'loading' && (
           <div className="quick-chat-state" role="status">
@@ -99,7 +153,11 @@ function AuthenticatedQuickPanel({
             <AuraIcon name="alert" size={16} />
             <div>
               <p>{loadState.message}</p>
-              <button type="button" className="quick-chat-retry" onClick={fetchThreads}>
+              <button
+                type="button"
+                className="quick-chat-retry"
+                onClick={() => fetchThreads(false)}
+              >
                 Thử lại
               </button>
             </div>
@@ -121,18 +179,18 @@ function AuthenticatedQuickPanel({
           <>
             {unreadTotal > 0 && (
               <p className="quick-chat-unread-summary" role="status">
-                Bạn có <strong>{unreadTotal}</strong> tin nhắn chưa đọc.
+                Bạn có <strong>{unreadTotal}</strong> tin nhắn chưa đọc. Chọn ca để nhắn trực tiếp.
               </p>
             )}
             <ul className="quick-chat-list" aria-label="Danh sách hội thoại nhanh">
-              {loadState.items.slice(0, 6).map((item) => (
+              {loadState.items.slice(0, 8).map((item) => (
                 <li key={item.conversationId}>
                   <button
                     type="button"
                     className="quick-chat-thread"
                     onClick={() => {
-                      onClose()
-                      void navigate(`/consultations/${item.conversationId}`)
+                      setRevokedMessage('')
+                      setActiveId(item.conversationId)
                     }}
                   >
                     <div className="quick-chat-thread-top">
@@ -149,8 +207,10 @@ function AuthenticatedQuickPanel({
                     </div>
                     <div className="quick-chat-thread-meta">
                       <span>Cơ sở: {item.clinicContextId.slice(0, 8)}</span>
-                      {item.unreadCount > 0 && (
+                      {item.unreadCount > 0 ? (
                         <span className="quick-chat-unread-pill">{item.unreadCount} mới</span>
+                      ) : (
+                        <span className="quick-chat-open-hint">Nhắn tin →</span>
                       )}
                     </div>
                   </button>
@@ -164,10 +224,10 @@ function AuthenticatedQuickPanel({
       <div className="quick-chat-footer">
         <Link
           to="/consultations"
-          className="aura-btn aura-btn-primary quick-chat-primary-link"
+          className="aura-btn aura-btn-secondary quick-chat-primary-link"
           onClick={onClose}
         >
-          Mở trung tâm tư vấn <span aria-hidden="true">→</span>
+          Mở toàn màn hình Tư vấn <span aria-hidden="true">↗</span>
         </Link>
       </div>
     </>
@@ -285,7 +345,7 @@ export default function QuickConsultationWidget() {
               </span>
               <div>
                 <h2 id={headingId}>Tư vấn nhanh AURA</h2>
-                <p>{canConsult ? 'Mở nhanh hội thoại bác sĩ' : 'Hỗ trợ & hướng dẫn tư vấn'}</p>
+                <p>{canConsult ? 'Nhắn tin trực tiếp với bác sĩ / bệnh nhân' : 'Hỗ trợ & hướng dẫn tư vấn'}</p>
               </div>
             </div>
             <button
