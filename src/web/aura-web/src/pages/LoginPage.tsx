@@ -87,12 +87,12 @@ export default function LoginPage() {
     <main className="aura-login">
       <div className="aura-login-container">
         <section className="aura-login-brand" aria-label="Giới thiệu AURA">
-          <Link to="/" className="aura-login-logo" aria-label="Trang chủ AURA">
-            <span className="aura-login-logo-icon" aria-hidden="true">
+          <div className="aura-login-logo" aria-hidden="true">
+            <span className="aura-login-logo-icon">
               <AuraIcon name="eye" size={20} />
             </span>
             <span>AURA</span>
-          </Link>
+          </div>
 
           <div className="aura-login-brand-content">
             <p className="aura-login-kicker">Hệ thống hỗ trợ sàng lọc võng mạc</p>

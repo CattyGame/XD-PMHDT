@@ -48,7 +48,11 @@ function ClinicMemberContent({ context }: { context: BackendContext }) {
     setSuccessMsg('')
     setLoading(true)
   }
-  useEffect(() => () => scope.current.abort(), [])
+  useEffect(() => {
+    const controller = new AbortController()
+    scope.current = controller
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()

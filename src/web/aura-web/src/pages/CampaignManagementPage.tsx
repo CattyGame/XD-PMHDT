@@ -81,13 +81,14 @@ function CampaignManagementContent({ context }: { context: BackendContext }) {
     if (nextId) setLoading(true)
   }
 
-  useEffect(
-    () => () => {
-      scope.current.abort()
+  useEffect(() => {
+    const controller = new AbortController()
+    scope.current = controller
+    return () => {
+      controller.abort()
       summaryRequest.current?.abort()
-    },
-    [],
-  )
+    }
+  }, [])
 
   // 1. Tải danh sách phòng khám
   useEffect(() => {

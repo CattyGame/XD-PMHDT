@@ -78,6 +78,8 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   const listAbort = useRef<AbortController | null>(null)
   const detailAbort = useRef<AbortController | null>(null)
   const imageAbort = useRef<AbortController | null>(null)
+  const discoveryAbort = useRef<AbortController | null>(null)
+  const userInteracted = useRef(false)
   const imageTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const imageUrls = useRef<string[]>([])
   const selection = useRef(0)
@@ -88,6 +90,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
 
   useEffect(
     () => () => {
+      discoveryAbort.current?.abort()
       listAbort.current?.abort()
       detailAbort.current?.abort()
       imageAbort.current?.abort()
@@ -172,16 +175,18 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
     const user = getFirebaseAuth()?.currentUser
     if (!user || user.uid !== context.firebaseUid) return
     const controller = new AbortController()
+    discoveryAbort.current = controller
     void getUploadClinics(context, controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return
         const doctorClinics = items.filter((item) => item.role === 'DOCTOR' || item.role === 'CLINIC_ADMIN')
         setAuthorizedClinics(doctorClinics)
+        if (userInteracted.current) return
         const target =
           (isGuid(initialClinic) && doctorClinics.some((c) => c.clinicId === initialClinic)
             ? initialClinic
             : doctorClinics[0]?.clinicId) ?? ''
-        if (target) {
+        if (target && !userInteracted.current) {
           setClinicInput(target)
           void loadWorklistForClinic(target)
         }
@@ -193,6 +198,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   }, [context, initialClinic, loadWorklistForClinic])
 
   async function loadWorklist() {
+    userInteracted.current = true
     await loadWorklistForClinic(clinicInput)
   }
 
@@ -416,6 +422,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                   type="button"
                   className={clinicId === clinic.clinicId ? styles.clinicChipActive : styles.clinicChip}
                   onClick={() => {
+                    userInteracted.current = true
                     setClinicInput(clinic.clinicId)
                     void loadWorklistForClinic(clinic.clinicId)
                   }}
@@ -432,7 +439,10 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
               Clinic Context ID (UUID)
               <input
                 value={clinicInput}
-                onChange={(event) => setClinicInput(event.target.value)}
+                onChange={(event) => {
+                  userInteracted.current = true
+                  setClinicInput(event.target.value)
+                }}
                 placeholder="UUID cơ sở y tế được phân quyền"
                 aria-label="Clinic Context ID"
               />

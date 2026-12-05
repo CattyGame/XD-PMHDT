@@ -75,13 +75,14 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     if (nextClinicId) setLoading(true)
   }
 
-  useEffect(
-    () => () => {
-      scope.current.abort()
+  useEffect(() => {
+    const controller = new AbortController()
+    scope.current = controller
+    return () => {
+      controller.abort()
       detailRequest.current?.abort()
-    },
-    [],
-  )
+    }
+  }, [])
 
   // 1. Load actor's clinics
   useEffect(() => {
