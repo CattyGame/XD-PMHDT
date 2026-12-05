@@ -75,7 +75,7 @@ def estimate_optic_disc(rgb, min_contrast=0.08):
     return max(candidates, key=lambda p: p["contrast"] * p["shape_score"])
 
 
-def native_edge_diameter(green, center_y, center_x, normal, estimated_radius):
+def native_edge_caliper(green, center_y, center_x, normal, estimated_radius):
     # A fixed 40-pixel cap misses both edges of wide vessels in native high-resolution photos.
     reach = max(5.0, 2.5 * estimated_radius)
     positions = np.arange(-reach, reach + 0.125, 0.25, dtype=np.float32)
@@ -101,7 +101,57 @@ def native_edge_diameter(green, center_y, center_x, normal, estimated_radius):
         return None
     if not max(1.5, estimated_radius * 0.7) <= width <= estimated_radius * 3.5:
         return None
-    return width
+    endpoints = np.array([center_x, center_y]) + positions[[li, ri], None] * normal[::-1]
+    return {"diameter_px": width, "p1_xy": endpoints[0].tolist(), "p2_xy": endpoints[1].tolist()}
+
+
+def native_edge_diameter(green, center_y, center_x, normal, estimated_radius):
+    """Compatibility API for callers that only need the measured width."""
+    caliper = native_edge_caliper(green, center_y, center_x, normal, estimated_radius)
+    return caliper["diameter_px"] if caliper is not None else None
+
+
+def _caliper_in_zone(caliper, optic_disc):
+    center = np.array([optic_disc["center_x"], optic_disc["center_y"]])
+    p1, p2 = np.array(caliper["p1_xy"]), np.array(caliper["p2_xy"])
+    delta = p2 - p1
+    length_squared = float(delta @ delta)
+    if not np.isfinite([*center, *p1, *p2, optic_disc["radius_px"]]).all() or length_squared <= 0:
+        return False
+    # Both endpoints may be outside the inner hole while their connecting chord enters it.
+    nearest = p1 + np.clip((center - p1) @ delta / length_squared, 0, 1) * delta
+    return bool(np.linalg.norm(nearest - center) >= 2 * optic_disc["radius_px"] - 1e-6
+                and max(np.linalg.norm(p1 - center), np.linalg.norm(p2 - center)) <= 3 * optic_disc["radius_px"] + 1e-6)
+
+
+def _ordered_centerline(points):
+    """Order a simple raster path; abstain on residual forks, cycles or disconnected pieces."""
+    pixels = {tuple(map(int, point)) for point in points}
+    neighbors = {}
+    for y, x in pixels:
+        adjacent = []
+        for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+            other = (y + dy, x + dx)
+            if other not in pixels:
+                continue
+            # Do not shortcut a raster corner and manufacture a triangle/fork.
+            if dy and dx and ((y + dy, x) in pixels or (y, x + dx) in pixels):
+                continue
+            adjacent.append(other)
+        neighbors[y, x] = adjacent
+    ends = sorted(point for point, adjacent in neighbors.items() if len(adjacent) == 1)
+    if len(ends) != 2 or any(len(adjacent) > 2 for adjacent in neighbors.values()):
+        return None
+    ordered, previous, current = [], None, ends[0]
+    while current is not None:
+        ordered.append(current)
+        following = [point for point in neighbors[current] if point != previous]
+        previous, current = current, following[0] if following else None
+    if len(ordered) != len(points):
+        return None
+    ordered = np.asarray(ordered, dtype=np.float32)
+    arc = np.r_[0., np.cumsum(np.linalg.norm(np.diff(ordered.astype(np.float64), axis=0), axis=1))]
+    return ordered, arc
 
 
 def trace_root_calibers(rgb, vessel_mask, artery_probability, optic_disc):
@@ -143,10 +193,15 @@ def trace_root_calibers(rgb, vessel_mask, artery_probability, optic_disc):
         if 0.4 < probability < 0.6:
             rejected.append({"branch": index, "reason": "AMBIGUOUS_AV_CLASS"})
             continue
-        points = np.column_stack((ys, xs)).astype(np.float32)
-        # Short valid branches still need at least three distinct cross-sections.
-        chosen = np.linspace(1, len(points) - 2, min(32, len(points) - 2)).astype(int)
+        ordered = _ordered_centerline(np.column_stack((ys, xs)))
+        if ordered is None:
+            rejected.append({"branch": index, "reason": "NON_SIMPLE_CENTERLINE"})
+            continue
+        points, arc = ordered
+        targets = np.linspace(arc[1], arc[-2], min(32, len(points) - 2))
+        chosen = np.unique(np.searchsorted(arc, targets))
         widths, cross_sections, excluded_junction_samples = [], [], 0
+        excluded_zone_samples, excluded_spacing_samples = 0, 0
         for selected in chosen:
             center = points[selected]
             # Splitting a graph at two pixels does not exclude the physical width of a crossing.
@@ -155,27 +210,35 @@ def trace_root_calibers(rgb, vessel_mask, artery_probability, optic_disc):
                 continue
             delta = points - center
             tangent_radius = max(8.0, 2 * distance[int(center[0]), int(center[1])])
-            neighbors = delta[np.sum(delta * delta, axis=1) <= tangent_radius ** 2]
+            neighbors = delta[np.abs(arc - arc[selected]) <= tangent_radius]
             if len(neighbors) < 5:
                 continue
             covariance = np.cov(neighbors.T)
             _, eigenvectors = np.linalg.eigh(covariance)
             tangent = eigenvectors[:, -1]
             normal = np.array([-tangent[1], tangent[0]])
-            measured = native_edge_diameter(green, center[0], center[1], normal, max(1, distance[int(center[0]), int(center[1])]))
+            measured = native_edge_caliper(green, center[0], center[1], normal, max(1, distance[int(center[0]), int(center[1])]))
             if measured is not None:
-                widths.append(measured)
+                if not _caliper_in_zone(measured, optic_disc):
+                    excluded_zone_samples += 1
+                    continue
+                if cross_sections and arc[selected] - cross_sections[-1]["arc_position_px"] + 1e-6 < 1.5 * max(measured["diameter_px"], widths[-1]):
+                    excluded_spacing_samples += 1
+                    continue
+                widths.append(measured["diameter_px"])
                 cross_sections.append({"center_y": float(center[0]), "center_x": float(center[1]),
-                                       "normal": normal.tolist(), "diameter_px": measured})
+                                       "normal": normal.tolist(), "arc_position_px": float(arc[selected]), **measured})
         if len(widths) < 3 or np.std(widths) / np.mean(widths) > 0.25:
             rejected.append({"branch": index, "reason": "UNSTABLE_NATIVE_EDGE_WIDTH", "valid_samples": len(widths),
                              "width_cv": float(np.std(widths) / np.mean(widths)) if widths else None,
                              "diameters_px": widths, "cross_sections": cross_sections,
-                             "excluded_junction_samples": excluded_junction_samples})
+                             "excluded_junction_samples": excluded_junction_samples,
+                             "excluded_zone_samples": excluded_zone_samples, "excluded_spacing_samples": excluded_spacing_samples})
             continue
         record = {"branch_id": index, "diameter_px": float(np.median(widths)), "samples": len(widths),
                   "artery_probability_uncalibrated": probability, "sample_center": points[len(points) // 2].tolist(),
-                  "cross_sections": cross_sections, "excluded_junction_samples": excluded_junction_samples}
+                  "cross_sections": cross_sections, "excluded_junction_samples": excluded_junction_samples,
+                  "excluded_zone_samples": excluded_zone_samples, "excluded_spacing_samples": excluded_spacing_samples}
         kind = 1 if probability >= 0.6 else 2
         component_ids = class_components[kind][ys, xs]
         component_ids = component_ids[component_ids > 0]

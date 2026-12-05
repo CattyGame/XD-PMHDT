@@ -1,0 +1,104 @@
+{
+  "schema": "AURA_NATIVE_CALIPER_V9_VERIFICATION",
+  "date": "2026-12-05",
+  "branch": "fix/m4-caliper-zoneb-arc",
+  "base_commit": "ae2da13",
+  "protocol": "zone-b-six-native-edge-graph-v9",
+  "implementation": {
+    "actual_endpoints": true,
+    "entire_segment_in_zone": true,
+    "ordered_centerline": true,
+    "arc_local_tangent": true,
+    "minimum_arc_spacing_factor": 1.5,
+    "minimum_calipers": 3,
+    "cv_limit": 0.25,
+    "av_confidence_thresholds": [
+      0.4,
+      0.6
+    ],
+    "vessels_per_class": 6,
+    "forced_counts": false
+  },
+  "tests": {
+    "linux_passed": 108,
+    "windows_git_passed": 2,
+    "unique_passed": 110,
+    "skipped": 1,
+    "skipped_test": "test_inspire_avr_real_case_if_present",
+    "skip_reason": "Legacy dataset path absent in fixture; not a clinical Iowa result",
+    "baseline_passed": 62,
+    "new_red_tests_failed_before_fix": 15,
+    "intentional_mutations_caught": 2,
+    "independent_review": "Two missing regression tests addressed; no implementation blocker reported"
+  },
+  "native_inputs": {
+    "count": 105,
+    "predicted_labels_match_previous": true,
+    "unchanged_frozen_predictor": true,
+    "soft_probabilities_preserved": true,
+    "hard_labels_not_substituted_for_probabilities": true,
+    "reference_masks_used_for_inference": false
+  },
+  "models": {
+    "baseline": {
+      "cases": 35,
+      "measured": 25,
+      "admitted_cases": 30,
+      "admitted_measured": 25,
+      "selected_calipers": 2195,
+      "endpoint_violations": 0,
+      "spacing_violations": 0,
+      "reference_class_flagged_selected_branches": 27,
+      "measurement_p95_seconds": 1.384015356000001,
+      "rejection_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 473,
+        "NON_SIMPLE_CENTERLINE": 2,
+        "AMBIGUOUS_AV_CLASS": 40
+      }
+    },
+    "s0": {
+      "cases": 35,
+      "measured": 27,
+      "admitted_cases": 30,
+      "admitted_measured": 26,
+      "selected_calipers": 2118,
+      "endpoint_violations": 0,
+      "spacing_violations": 0,
+      "reference_class_flagged_selected_branches": 17,
+      "measurement_p95_seconds": 1.7787938574000046,
+      "rejection_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 594,
+        "AMBIGUOUS_AV_CLASS": 39
+      }
+    },
+    "s2": {
+      "cases": 35,
+      "measured": 25,
+      "admitted_cases": 30,
+      "admitted_measured": 25,
+      "selected_calipers": 2075,
+      "endpoint_violations": 0,
+      "spacing_violations": 0,
+      "reference_class_flagged_selected_branches": 15,
+      "measurement_p95_seconds": 1.651962695299994,
+      "rejection_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 614,
+        "AMBIGUOUS_AV_CLASS": 34
+      }
+    }
+  },
+  "clinical_validation": false,
+  "runtime_promoted": false,
+  "merged": false,
+  "source_sha256": {
+    "src/ai-core/app/services/avr_geometry.py": "e91844f06f13defb99253662c26d0e3e2681f19a33073232da826e2ff1291e5d",
+    "src/ai-core/app/services/avr_service.py": "86bc51ad7f9cfe39a8ef11446ba36c917d493c08941cdbcee2f7d504c83bd116",
+    "src/ai-core/tests/test_avr_caliper_geometry.py": "e5a4d3b6edf57f906dd97adada911317057fd1ce8ca52d6ba3a287ae71870257",
+    "src/ai-core/tests/test_s373_measurement.py": "4112b7a316abccfb04bc4723095a4b7d4bf777633760e54a1b277e63ca4c9353"
+  },
+  "limits": [
+    "35-case cohort already opened and used for regression; not a new blind test",
+    "Offline measurement evaluation, not end-to-end latency/load or clinical AVR validation",
+    "Reference class flags are post-hoc diagnostics, not clinical errors or approval"
+  ]
+}

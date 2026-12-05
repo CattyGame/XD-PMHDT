@@ -39,9 +39,9 @@ def test_disc_localization_does_not_prefer_black_fov_border():
     assert 20 <= proposal['radius_px'] <= 31
 
 
-def test_short_valid_root_branch_has_enough_cross_sections():
+def test_valid_root_branch_has_enough_independent_cross_sections():
     mask = np.zeros((260, 260), bool)
-    mask[128:133, 185:202] = True
+    mask[128:133, 185:219] = True
     image = np.full((260, 260, 3), 180, np.uint8)
     image[mask] = 60
     result = trace_root_calibers(image, mask, np.ones(mask.shape), dict(center_x=130, center_y=130, radius_px=30))
@@ -55,7 +55,7 @@ def test_short_valid_root_branch_has_enough_cross_sections():
 def test_native_tracing_normalizes_pil_boolean_storage():
     from PIL import Image
     mask = np.zeros((260, 260), bool)
-    mask[128:133, 185:202] = True
+    mask[128:133, 185:219] = True
     pil_mask = np.asarray(Image.fromarray(mask))
     assert not pil_mask.flags.writeable
     image = np.full((260,260,3),180,np.uint8);image[mask]=60
@@ -214,29 +214,32 @@ def test_artifact_download_checks_hash_size_and_preserves_existing_files(tmp_pat
 
 
 def test_crossing_continuations_are_not_counted_as_extra_vessels():
-    artery = np.zeros((360, 360), bool)
+    # Leave room for three independent cuts on each side of the crossing.
+    artery = np.zeros((720, 720), bool)
     vein = np.zeros_like(artery)
-    artery[178:183, 240:321] = True
-    vein[130:231, 278:283] = True
+    artery[358:363, 480:641] = True
+    vein[260:461, 558:563] = True
     mask = artery | vein
-    image = np.full((360, 360, 3), 180, np.uint8)
+    image = np.full((720, 720, 3), 180, np.uint8)
     image[mask] = 60
     result = trace_root_calibers(image, mask, artery.astype(np.float32),
-                                 dict(center_x=180, center_y=180, radius_px=40))
+                                 dict(center_x=360, center_y=360, radius_px=80))
     assert len(result['arteries']) == len(result['veins']) == 1
     assert len(result['veins'][0]['source_branch_ids']) == 2
 
 
 def test_caliper_samples_stay_outside_the_physical_crossing_core(monkeypatch):
-    artery=np.zeros((360,360),bool);vein=np.zeros_like(artery)
-    artery[178:183,240:321]=True;vein[130:231,275:286]=True
+    artery=np.zeros((720,720),bool);vein=np.zeros_like(artery)
+    artery[358:363,480:641]=True;vein[260:461,555:566]=True
     sampled=[]
-    def measure(green,y,x,normal,radius):sampled.append((y,x));return 5.
-    monkeypatch.setattr('app.services.avr_geometry.native_edge_diameter',measure)
-    result=trace_root_calibers(np.full((360,360,3),180,np.uint8),artery|vein,artery.astype(np.float32),
-                              dict(center_x=180,center_y=180,radius_px=40))
+    def measure(green,y,x,normal,radius):
+        sampled.append((y,x));center=np.array([x,y])
+        return dict(diameter_px=5.,p1_xy=(center-2.5*normal[::-1]).tolist(),p2_xy=(center+2.5*normal[::-1]).tolist())
+    monkeypatch.setattr('app.services.avr_geometry.native_edge_caliper',measure)
+    result=trace_root_calibers(np.full((720,720,3),180,np.uint8),artery|vein,artery.astype(np.float32),
+                              dict(center_x=360,center_y=360,radius_px=80))
     assert sampled and result['arteries'] and result['veins']
-    assert not any(178<=y<=182 and 275<=x<=285 for y,x in sampled)
+    assert not any(358<=y<=362 and 555<=x<=565 for y,x in sampled)
     assert any(b['excluded_junction_samples'] for role in ('arteries','veins') for b in result[role])
 
 
@@ -248,8 +251,10 @@ def test_native_tangent_uses_enough_support_to_avoid_coarse_mask_staircase_alias
     truth=(np.abs(transverse)<10)&(longitudinal>70)&(longitudinal<210)
     mask=np.array(Image.fromarray(truth).resize((100,100),Image.Resampling.NEAREST).resize((600,600),Image.Resampling.NEAREST))
     normals=[]
-    def measure(green,y,x,normal,radius):normals.append(normal);return 20.
-    monkeypatch.setattr('app.services.avr_geometry.native_edge_diameter',measure)
+    def measure(green,y,x,normal,radius):
+        normals.append(normal);center=np.array([x,y])
+        return dict(diameter_px=20.,p1_xy=(center-10*normal[::-1]).tolist(),p2_xy=(center+10*normal[::-1]).tolist())
+    monkeypatch.setattr('app.services.avr_geometry.native_edge_caliper',measure)
     trace_root_calibers(np.full((600,600,3),180,np.uint8),mask,np.ones(mask.shape),dict(center_x=300,center_y=300,radius_px=60))
     exact=np.array([-np.cos(angle),np.sin(angle)])
     errors=np.degrees(np.arccos(np.clip(np.abs(np.asarray(normals)@exact),0,1)))
