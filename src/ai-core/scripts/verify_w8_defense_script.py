@@ -206,6 +206,8 @@ def verify_defense_doc(
             errors.append(f"{tag} must pin active ResNet34 APTOS A checkpoint_sha256 ({expected_dr_sha}).")
 
         avr = parsed.research.avr
+        if expected_dr_sha is not None and avr.model_version != "avr-rrwnet_rite-native-edge-v9-a0b4a83af4c6":
+            errors.append(f"{tag} must use the current AVR v9 postprocessing version.")
         if expect_available:
             if avr.measurement_available is not True or avr.avr is None or avr.avr <= 0:
                 errors.append(f"{tag} must have measurement_available=true and positive avr.")

@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using AURA.Analysis.Api.Http;
 using AURA.Analysis.Api.Upload;
 using AURA.Common.Cache;
 using Npgsql;
 using Xunit;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AURA.Analysis.Api.Tests;
 
@@ -100,8 +102,62 @@ public sealed class ItemUploadPostgresTests
         public override DateTimeOffset GetUtcNow()=>current;
         public void Advance(TimeSpan duration)=>current=current.Add(duration);
     }
+    private sealed class ScopedJournal(IUploadRecoveryJournal inner, IdempotencyScope scope) : IUploadRecoveryJournal
+    {
+        public Task<UploadRecoveryRecord?> ReadAsync(IdempotencyScope s,CancellationToken ct)=>inner.ReadAsync(s,ct);
+        public Task<UploadRecoveryRecord> PrepareAsync(BatchPlan p,string owner,string container,CancellationToken ct)=>inner.PrepareAsync(p,owner,container,ct);
+        public Task<UploadRecoveryRecord> RecordAsync(IdempotencyScope s,Guid id,long revision,UploadRecoveryEvent action,
+            Guid analysisId=default,Guid? reservationId=null,string? reason=null,CancellationToken ct=default)
+            =>inner.RecordAsync(s,id,revision,action,analysisId,reservationId,reason,ct);
+        public async Task<IReadOnlyList<UploadRecoveryCandidate>> FindDueAsync(int limit,CancellationToken ct)
+            =>(await inner.FindDueAsync(100,ct)).Where(x=>x.Scope==scope).Take(limit).ToArray();
+        public Task<IAsyncDisposable?> TryAcquireOperationLeaseAsync(IdempotencyScope s,CancellationToken ct)=>inner.TryAcquireOperationLeaseAsync(s,ct);
+        public Task<UploadRecoveryRecord> HoldAsync(IdempotencyScope s,Guid id,long revision,string reason,CancellationToken ct)=>inner.HoldAsync(s,id,revision,reason,ct);
+    }
     private static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     private static UploadManifestItem Item(Guid patient,string name,byte[] bytes)=>new(Guid.NewGuid(),patient,name,Hash(bytes),"FUNDUS","left");
+
+    [PostgresFact]
+    public async Task Recovery_hold_roundtrips_abort_provenance_and_fencing_in_postgres()
+    {
+        await using var f=new Fixture();var bytes=TestImages.Png(100,100);var item=Item(Guid.NewGuid(),"hold.png",bytes);
+        var parent=await f.Service.CreateAsync(f.Actor,f.Clinic,Guid.NewGuid(),new([item]),default);
+        await f.Service.PutAsync(f.Actor,f.Clinic,parent.BatchId,item.ItemId,new MemFile(item.FileName,bytes,"image/png"),default);
+        f.Storage.FailOnPut=2;
+        await Assert.ThrowsAsync<UploadFailure>(()=>f.Service.FinalizeAsync(f.Actor,f.Clinic,parent.BatchId,"hold-provenance",default));
+        var scope=new IdempotencyScope(f.Tenant,f.Actor,ItemUploadService.StableId($"aura-item-admission:{parent.BatchId:D}:{item.ItemId:D}"));
+        var journal=new PostgresUploadRecoveryRepository(f.Db);var pending=(await journal.ReadAsync(scope,default))!;
+        var aborting=await journal.RecordAsync(scope,pending.AttemptId,pending.Revision,UploadRecoveryEvent.BeginAbort,reason:"ANALYSIS_ABORT");
+        var held=await journal.HoldAsync(scope,aborting.AttemptId,aborting.Revision,"DEPENDENCY_OUTCOME_UNKNOWN",default);
+        var reloaded=(await journal.ReadAsync(scope,default))!;
+        Assert.Equal(UploadRecoveryPhase.Hold,reloaded.Phase);Assert.Equal("ANALYSIS_ABORT",reloaded.AbortReason);
+        Assert.Equal("DEPENDENCY_OUTCOME_UNKNOWN",reloaded.HoldReason);Assert.Equal(held.Revision,reloaded.Revision);
+        await Assert.ThrowsAsync<UploadFailure>(()=>journal.HoldAsync(scope,aborting.AttemptId,aborting.Revision,"STALE_REVISION",default));
+    }
+
+    [PostgresFact]
+    public async Task Grouped_unknown_item_finishes_rejected_after_child_abort_even_when_staging_is_missing()
+    {
+        await using var f=new Fixture();var bytes=TestImages.Png(100,100);var item=Item(Guid.NewGuid(),"missing-stage.png",bytes);
+        var parent=await f.Service.CreateAsync(f.Actor,f.Clinic,Guid.NewGuid(),new([item]),default);
+        await f.Service.PutAsync(f.Actor,f.Clinic,parent.BatchId,item.ItemId,new MemFile(item.FileName,bytes,"image/png"),default);
+        f.Storage.FailOnPut=2;
+        await Assert.ThrowsAsync<UploadFailure>(()=>f.Service.FinalizeAsync(f.Actor,f.Clinic,parent.BatchId,"child-unknown",default));
+        Assert.True(f.Storage.Files.TryRemove($"aura-originals/staging/{parent.BatchId:D}/{item.ItemId:D}",out _));
+        var scope=new IdempotencyScope(f.Tenant,f.Actor,ItemUploadService.StableId($"aura-item-admission:{parent.BatchId:D}:{item.ItemId:D}"));
+        var journal=new PostgresUploadRecoveryRepository(f.Db);var pending=(await journal.ReadAsync(scope,default))!;
+        await f.Count("UPDATE analysis.upload_recovery_attempts SET updated_at=now()-interval '20 minutes' WHERE id=$1 RETURNING 1",pending.AttemptId);
+        var worker=new UploadRecoveryReconciler(new ScopedJournal(journal,scope),f.Billing,f.Storage,NullLogger<UploadRecoveryReconciler>.Instance);
+        Assert.Equal(1,await worker.ReconcilePendingAsync(default));
+        Assert.Equal(UploadRecoveryPhase.Aborted,(await journal.ReadAsync(scope,default))!.Phase);
+        var result=await f.Service.FinalizeAsync(f.Actor,f.Clinic,parent.BatchId,"child-aborted",default);
+        Assert.Equal("REJECTED",Assert.Single(result.Items).ProcessingStatus);
+        Assert.Equal("FINALIZED",(await f.Service.GetAsync(f.Actor,f.Clinic,parent.BatchId,default)).Status);
+        Assert.Equal(1,f.Billing.ReserveCalls);Assert.Single(f.Billing.Released);
+        Assert.Equal(0,await f.Count("SELECT count(*) FROM analysis.images WHERE batch_id=$1",parent.BatchId));
+        var replay=await f.Service.FinalizeAsync(f.Actor,f.Clinic,parent.BatchId,"replay-terminal",default);
+        Assert.Equal(JsonSerializer.Serialize(result,UploadJson.Options),JsonSerializer.Serialize(replay,UploadJson.Options));
+    }
 
     [PostgresFact]
     public async Task Camera_replay_after_handler_restart_returns_original_receipt_without_new_job_or_credit()

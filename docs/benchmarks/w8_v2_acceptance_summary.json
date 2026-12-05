@@ -13,7 +13,7 @@
   ],
   "referenceArtifacts": {
     "currentServingRegistryPath": "docs/benchmarks/w8_current_serving_registry_v1.1.json",
-    "currentServingRegistrySha256Lf": "7cf54e99f3433372b52cc21cc712a9eb1bb17e53e97645d46e2099cced559569",
+    "currentServingRegistrySha256Lf": "441a47e3bcadf17ec6ac00dc048d9ca55e162683654b02aa1a29b8b888757e01",
     "w8ArtifactRegistryPath": "docs/benchmarks/w8_artifact_registry_v1.0.json",
     "w8ArtifactRegistrySha256Lf": "3771c85c0665e2e884239c6d2428341c42e870e5dc4033610f62b8add7876a68",
     "modelCardV2RegistryPath": "docs/benchmarks/model_card_v2_registry.json",

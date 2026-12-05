@@ -152,6 +152,25 @@ public sealed class ItemUploadService(NpgsqlDataSource db, IPatientAccessResolve
                     state=state with{Items=state.Items.Select(i=>i.ItemId==item.ItemId?item:i).ToArray()};
                     await SaveAsync(state,ct);continue;
                 }
+                if(item.UploadStatus=="UNKNOWN")
+                {
+                    var journal=new PostgresUploadRecoveryRepository(db);
+                    var scope=new IdempotencyScope(state.TenantId,state.RequesterId,StableId($"aura-item-admission:{batch:D}:{item.ItemId:D}"));
+                    await using var recoveryLease=await journal.TryAcquireOperationLeaseAsync(scope,ct);
+                    if(recoveryLease is null)throw UploadRecovery.InProgress();
+                    var recovery=await journal.ReadAsync(scope,ct);
+                    if(recovery?.Phase==UploadRecoveryPhase.Aborted)
+                    {
+                        var plan=recovery.Plan;
+                        if(plan.ParentBatchId!=batch||plan.OwnerId!=state.OwnerId||plan.PatientId!=item.PatientId||plan.ClinicId!=state.ClinicId
+                            ||plan.Fingerprint!=RequestFingerprint.Compute(item.PatientId,item.Modality,item.EyeSide,[item.Sha256])
+                            ||plan.Images.Count!=1||plan.Images[0].Sha256!=item.Sha256||plan.Images[0].Modality!=item.Modality||plan.Images[0].EyeSide!=item.EyeSide)
+                            throw UploadFailure.Dependency("Aborted item binding");
+                        item=item with{UploadStatus="REJECTED",Error=new("ERR_INVALID_STATE","Lượt tiếp nhận đã được đối soát và hủy an toàn. Tạo lượt tải ảnh mới.",false)};
+                        state=state with{Items=state.Items.Select(i=>i.ItemId==item.ItemId?item:i).ToArray()};
+                        await SaveAsync(state,ct);await CleanupAuditAsync(state,item.ItemId,"RECOVERY_ABORTED",ct);continue;
+                    }
+                }
                 await using var source=await storage.OpenReadAsync(Container,StageKey(batch,item.ItemId),ct);
                 var content=await ReadBoundedAsync(source,ct);
                 if(content.LongLength!=item.Length || Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant()!=item.Sha256)

@@ -19,6 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 56379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
       rabbitmq:
         image: rabbitmq:4-management
         ports:
@@ -197,7 +204,10 @@ jobs:
         shell: pwsh
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-        run: ./scripts/backup/Test-PrivacyRestoreReconcile.ps1 -Container $env:POSTGRES_CONTAINER -User aura_dev -PostgresPort 55432 -ConfigureTestRoleLogins
+          REDIS_CONTAINER: ${{ job.services.redis.id }}
+        run: |
+          ./scripts/backup/Test-PrivacyRestoreReconcile.Checks.ps1
+          ./scripts/backup/Test-PrivacyRestoreReconcile.ps1 -Container $env:POSTGRES_CONTAINER -User aura_dev -PostgresPort 55432 -ConfigureTestRoleLogins -RedisContainer $env:REDIS_CONTAINER -RedisConnection '127.0.0.1:56379,abortConnect=true' -Output "$env:RUNNER_TEMP/adr005/privacy-restore.json"
 
       - name: Custom-password Redis health and actual restart
         shell: pwsh

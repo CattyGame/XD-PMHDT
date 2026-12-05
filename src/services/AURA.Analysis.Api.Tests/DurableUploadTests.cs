@@ -263,6 +263,32 @@ public sealed class DurableUploadTests
         Assert.Equal(UploadRecoveryPhase.Hold,r.Journal.Current!.Phase);Assert.Equal("DEPENDENCY_OUTCOME_UNKNOWN",r.Journal.Current.HoldReason);
         Assert.Empty(r.Billing.Inner.Released);Assert.Empty(r.Storage.Inner.Deleted);
     }
+    [Fact] public async Task Recovery_worker_replays_the_original_release_reason_after_lost_abort_ack()
+    {
+        var r=new Rig();r.Billing.Inner.InsufficientAtCall=2;r.Billing.LoseRelease=true;
+        await Error(r,503,r.Command(2));
+        var original=Assert.Single(r.Billing.Inner.ReleaseRequests);
+        Assert.Equal("ANALYSIS_ABORT",original.Reason);
+        var worker=new UploadRecoveryReconciler(r.Journal,r.Billing,r.Storage,NullLogger<UploadRecoveryReconciler>.Instance);
+        Assert.Equal(1,await worker.ReconcilePendingAsync(default));
+        Assert.Equal(UploadRecoveryPhase.Aborted,r.Journal.Current!.Phase);
+        var replay=r.Billing.Inner.ReleaseRequests[1];
+        Assert.Equal(original.IdempotencyKey,replay.IdempotencyKey);
+        Assert.Equal(original.Reason,replay.Reason);
+    }
+    [Fact] public async Task Recovery_worker_holds_latest_revision_and_preserves_abort_provenance_after_release_outage()
+    {
+        var r=new Rig();r.Storage.LosePut=true;await Error(r,503);
+        var previousRevision=r.Journal.Current!.Revision;r.Billing.LoseRelease=true;
+        var worker=new UploadRecoveryReconciler(r.Journal,r.Billing,r.Storage,NullLogger<UploadRecoveryReconciler>.Instance);
+        Assert.Equal(0,await worker.ReconcilePendingAsync(default));
+        var held=r.Journal.Current!;
+        Assert.Equal(UploadRecoveryPhase.Hold,held.Phase);
+        Assert.Equal("DEPENDENCY_OUTCOME_UNKNOWN",held.HoldReason);
+        Assert.Equal("STORAGE_ABORT",held.AbortReason);
+        Assert.True(held.Revision>previousRevision+1);
+        UploadRecovery.Validate(held);
+    }
     [Fact] public async Task Blob_checkpoint_failure_replays_put_without_changing_attempt()
     {var r=new Rig();r.Journal.FailEvent=UploadRecoveryEvent.BlobStored;await Error(r,503);var id=r.Journal.Current!.AttemptId;await r.Service().CreateAsync(r.Command(),default);Assert.Equal(id,r.Journal.Current!.AttemptId);Assert.Equal(2,r.Storage.Inner.PutCalls);}
     [Fact] public async Task Failed_commit_keeps_resources_and_retry_skips_completed_effects()

@@ -167,8 +167,8 @@ public sealed class DoctorReviewTests
         await ExecuteAsync(dataSource, """
             INSERT INTO analysis.analysis_requests
                 (id,tenant_id,owner_id,requester_id,patient_id,idempotency_key,request_fingerprint,
-                 request_schema_version,accepted_response,correlation_id)
-            VALUES ($1,$2,$3,$3,$4,$5,repeat('a',64),'0.8.0',$6::jsonb,$7);
+                 request_schema_version,accepted_response,correlation_id,clinic_context_id)
+            VALUES ($1,$2,$3,$3,$4,$5,repeat('a',64),'0.8.0',$6::jsonb,$7,$3);
             """, requestId, tenant, owner, patient, Guid.NewGuid(), accepted, $"scrum345-{requestId:N}");
         await ExecuteAsync(dataSource, """
             INSERT INTO analysis.images

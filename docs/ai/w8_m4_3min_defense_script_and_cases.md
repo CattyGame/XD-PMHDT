@@ -83,7 +83,7 @@
       "crae_px": 10.744,
       "crve_px": 19.317,
       "unavailable_reason": null,
-      "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+      "model_version": "avr-rrwnet_rite-native-edge-v9-a0b4a83af4c6",
       "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
     },
     "dr": {
@@ -159,7 +159,7 @@
       "crae_px": null,
       "crve_px": null,
       "unavailable_reason": "INSUFFICIENT_SIX_VESSEL_SETS",
-      "model_version": "avr-rrwnet_rite-native-edge-v8-a0b4a83af4c6",
+      "model_version": "avr-rrwnet_rite-native-edge-v9-a0b4a83af4c6",
       "model_sha256": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
     },
     "dr": {

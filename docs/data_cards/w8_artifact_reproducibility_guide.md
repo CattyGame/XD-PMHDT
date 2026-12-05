@@ -65,13 +65,16 @@ python src/ai-core/scripts/manage_w8_artifact_registry.py --verify
 # Bước 4B: Kiểm đủ binary để dựng serving thật (FAIL-CLOSED nếu thiếu bất kỳ binary A/RRWNet/LU-Net/descriptor hoặc sai SHA)
 python src/ai-core/scripts/manage_w8_artifact_registry.py --profile current --require-serving-binaries
 
-# Bước 5: Biến môi trường bắt buộc khi chạy Compose tích hợp (compose.research-avr.yaml + compose.research-integrated.yaml)
-#   AURA_INTEGRATED_RESEARCH_ENABLED=true
-#   AURA_INTEGRATED_DR_MODEL=aptos_a
-#   AURA_DR_APTOS_CHECKPOINT=/run/aura-dr-aptos/model.pt
-#   AURA_DR_APTOS_SHA256=25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494
-#   AURA_AVR_MODEL_PATH=/run/aura-avr/runtime.json
-#   AURA_AVR_MODEL_SHA256=a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa
+# Bước 5: Biến HOST cho bind mount và descriptor của bốn Compose overlay
+$env:AURA_AVR_ARTIFACT_DIR = (Resolve-Path model-artifacts/avr-rrwnet-rite).Path
+$env:AURA_AVR_DESCRIPTOR_SHA256 = "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+$env:AURA_DR_APTOS_CHECKPOINT_FILE = (Resolve-Path model-artifacts/dr-resnet34-aptos-a-v2/model.pt).Path
+# Các overlay tự đặt đường dẫn trong container, aptos_a và SHA checkpoint đã khóa.
+# Chuẩn bị .env theo .env.example và cấu hình TLS/service credentials của môi trường nhận.
+# Chỉ kiểm cấu hình, không in secrets ra console:
+docker compose -f compose.yaml -f compose.workers.yaml -f compose.research-avr.yaml -f compose.research-integrated.yaml config -q
+if ($LASTEXITCODE -ne 0) { throw "Compose chưa hợp lệ; không khởi động serving." }
+docker compose -f compose.yaml -f compose.workers.yaml -f compose.research-avr.yaml -f compose.research-integrated.yaml up -d --build
 
 # Bước 6: Kiểm toàn bộ verifier & regression tests
 python src/ai-core/scripts/verify_model_card_v2_registry.py

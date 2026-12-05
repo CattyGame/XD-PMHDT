@@ -29,7 +29,11 @@ public sealed class UploadRecoveryReconciler(IUploadRecoveryJournal journal, ICr
                 var reason=ex is UploadFailure failure&&failure.Status==409?"FENCED_RECONCILIATION":"DEPENDENCY_OUTCOME_UNKNOWN";
                 try
                 {
-                    var held=await journal.HoldAsync(candidate.Scope,record.AttemptId,record.Revision,reason,ct);
+                    // Earlier checkpoints may have committed even when their acknowledgement was lost.
+                    var current=await journal.ReadAsync(candidate.Scope,ct);
+                    if(current is null||current.AttemptId!=record.AttemptId
+                        ||current.Phase is not (UploadRecoveryPhase.Pending or UploadRecoveryPhase.Aborting))continue;
+                    var held=await journal.HoldAsync(candidate.Scope,current.AttemptId,current.Revision,reason,ct);
                     logger.LogError("Upload recovery entered HOLD. AttemptId={AttemptId} Reason={Reason} Revision={Revision}",held.AttemptId,reason,held.Revision);
                 }
                 catch(Exception fenceError)
@@ -65,7 +69,7 @@ public sealed class UploadRecoveryReconciler(IUploadRecoveryJournal journal, ICr
             if(effect.ReservationId is { } reservation&&!effect.ReleaseConfirmed)
             {
                 await credits.ReleaseAsync(new(current.Plan.TenantId,reservation,effect.ReleaseKey)
-                    {Reason="STORAGE_ABORT",CorrelationId=current.Plan.CorrelationId},ct);
+                    {Reason=current.AbortReason!,CorrelationId=current.Plan.CorrelationId},ct);
                 current=await journal.RecordAsync(scope,current.AttemptId,current.Revision,UploadRecoveryEvent.Released,effect.AnalysisId,ct:ct);
             }
             if(effect.BlobStarted&&!effect.DeleteConfirmed)

@@ -29,6 +29,7 @@ CURRENT_AVR_RRWNET_SHA256 = "32d93fa770f2f1c52359cc30ae524346043443b972b108974db
 CURRENT_AVR_OD_ONNX_SHA256 = "f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f"
 CURRENT_AVR_DESCRIPTOR_SHA256 = "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
 CURRENT_AVR_LICENSE_SHA256 = "517acfe79046fca3d989a5a6f8b55b8c3919bb442609bd9ed0e81af6e25deb3a"
+CURRENT_AVR_MEASUREMENT_PROTOCOL = "zone-b-six-native-edge-graph-v9"
 
 _SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
 
@@ -357,6 +358,8 @@ def verify_current_serving_registry(
         errors.append("Current serving profile must declare legacyHistoryGradcamGeometry='IMAGENET_CENTER_CROP_224'.")
     if profile.get("concurrencyAdmission") != "FairInferenceSlot":
         errors.append("Current serving profile must declare concurrencyAdmission='FairInferenceSlot'.")
+    if profile.get("avrMeasurementProtocol") != CURRENT_AVR_MEASUREMENT_PROTOCOL:
+        errors.append(f"Current serving profile must declare avrMeasurementProtocol='{CURRENT_AVR_MEASUREMENT_PROTOCOL}'.")
 
     # Verify runtime manifest catalog pin
     manifest_block = data.get("runtimeManifestCatalog", {})
@@ -395,6 +398,8 @@ def verify_current_serving_registry(
     }
     for art_id, expected_digest in pinned_raw_digests.items():
         entry = by_id.get(art_id)
+        if entry is not None and (entry.get("requiredForCurrentServing") is not True or entry.get("trackedInGit") is not False):
+            errors.append(f"Current serving artifact {art_id} must remain a required external artifact.")
         if entry is not None and str(entry.get("sha256Raw", "")).strip().lower() != expected_digest:
             errors.append(
                 f"Current serving artifact {art_id} sha256Raw drifted from source pin ({expected_digest})."
@@ -434,7 +439,7 @@ def verify_current_serving_registry(
                     local_statuses[art_id] = "FAILED"
                     binary_hash_mismatch = True
             else:
-                if item.get("requiredForCurrentServing") is True:
+                if art_id in pinned_raw_digests or item.get("requiredForCurrentServing") is True:
                     missing_serving_binaries.append(f"{art_id} ({rel_path})")
                     if require_serving_binaries:
                         errors.append(f"{art_id}: missing required serving binary at {rel_path}")
@@ -461,9 +466,7 @@ def verify_current_serving_registry(
     git_violations = audit_git_hygiene(root)
     errors.extend(git_violations)
 
-    metadata_verified = len(errors) == 0 if not require_serving_binaries else all(
-        "missing required serving binary" not in err for err in errors
-    )
+    metadata_verified = not any("missing required serving binary" not in err for err in errors)
     if retired_dr_selected:
         serving_status = "FAILED_RETIRED_DR_PROFILE"
         serving_ready = False
@@ -511,17 +514,28 @@ def _assert_safe_repro_member(rel_posix: str) -> None:
 
 def build_reproducibility_pack(
     output_zip: Path,
-    registry_path: Path = DEFAULT_REGISTRY_PATH,
+    registry_path: Optional[Path] = None,
     root: Path = REPO_ROOT,
     extra_source_dir: Optional[Path] = None,
+    profile: str = "historical",
 ) -> Dict[str, Any]:
     """Create a deterministic metadata/config reproducibility ZIP after fail-closed verification."""
-    report = verify_w8_registry(registry_path=registry_path, root=root, require_local_weights=False)
-    if not report["ok"]:
-        raise ArtifactVerificationError(
-            "Refusing to build reproducibility pack because registry verification failed: "
-            + "; ".join(report["errors"])
-        )
+    if profile not in ("historical", "current", "both"):
+        raise ArtifactVerificationError(f"Unknown repro profile: {profile}")
+    historical = root / DEFAULT_REGISTRY_PATH.relative_to(REPO_ROOT)
+    current = root / DEFAULT_CURRENT_SERVING_REGISTRY_PATH.relative_to(REPO_ROOT)
+    registry_path = registry_path or (current if profile == "current" else historical)
+    registries = [(registry_path, verify_w8_registry)] if profile == "historical" else [
+        (historical if profile == "current" else registry_path, verify_w8_registry),
+        (registry_path if profile == "current" else current, verify_current_serving_registry),
+    ]
+    for path, verifier in registries:
+        report = verifier(registry_path=path, root=root)
+        if not report["ok"]:
+            raise ArtifactVerificationError(
+                "Refusing to build reproducibility pack because registry verification failed: "
+                + "; ".join(report["errors"])
+            )
 
     if extra_source_dir is not None:
         if not extra_source_dir.is_dir():
@@ -531,23 +545,21 @@ def build_reproducibility_pack(
                 rel = candidate.relative_to(extra_source_dir).as_posix()
                 _assert_safe_repro_member(rel)
 
-    reg_data = json.loads(registry_path.read_text(encoding="utf-8"))
-    bundle_paths: List[str] = [
-        registry_path.resolve().relative_to(root.resolve()).as_posix(),
-        reg_data["runtimeManifestCatalog"]["catalogPath"],
-    ]
-    for item in reg_data.get("artifacts", []):
-        if item.get("trackedInGit") is True:
-            bundle_paths.append(item["path"])
-        if item.get("licenseFileInRepo"):
-            bundle_paths.append(item["licenseFileInRepo"])
-    for ds_name, ds_info in reg_data.get("datasets", {}).items():
-        if ds_name == "Iowa40":
-            continue
-        bundle_paths.append(ds_info["manifestPath"])
-        bundle_paths.append(ds_info["validationReportPath"])
-    for notice in reg_data.get("thirdPartyNotices", []):
-        bundle_paths.append(notice["path"])
+    bundle_paths: List[str] = []
+    for path, _ in registries:
+        reg_data = json.loads(path.read_text(encoding="utf-8"))
+        bundle_paths.extend([path.resolve().relative_to(root.resolve()).as_posix(),
+                             reg_data["runtimeManifestCatalog"]["catalogPath"]])
+        for item in reg_data.get("artifacts", []):
+            if item.get("trackedInGit") is True:
+                bundle_paths.append(item["path"])
+            if item.get("licenseFileInRepo"):
+                bundle_paths.append(item["licenseFileInRepo"])
+        for ds_name, ds_info in reg_data.get("datasets", {}).items():
+            if ds_name != "Iowa40":
+                bundle_paths.extend([ds_info["manifestPath"], ds_info["validationReportPath"]])
+        for notice in reg_data.get("thirdPartyNotices", []):
+            bundle_paths.append(notice["path"])
     if (root / _REPRO_GUIDE_REL).is_file():
         bundle_paths.append(_REPRO_GUIDE_REL)
 
@@ -653,8 +665,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         try:
             summary = build_reproducibility_pack(
                 args.bundle_repro_pack,
-                registry_path=args.registry or DEFAULT_REGISTRY_PATH,
+                registry_path=args.registry or (DEFAULT_CURRENT_SERVING_REGISTRY_PATH if args.profile == "current" else DEFAULT_REGISTRY_PATH),
                 root=REPO_ROOT,
+                profile=args.profile,
             )
         except ArtifactVerificationError as exc:
             print(f"FAIL: {exc}", file=sys.stderr)

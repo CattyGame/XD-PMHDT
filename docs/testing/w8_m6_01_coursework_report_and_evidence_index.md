@@ -7,7 +7,8 @@
 - **Baseline & Candidate Provenance**:
   - Baseline chốt `16/11/2026`: `develop@c299af38cc3289c7934960542a8a303e032199db` (tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`, PR #100/#101 đã merge).
   - Mốc kiểm chứng lịch sử PR #132 (`W7-M6-05`): `feature/W7-M6-05-rtm-verification@e97241c3d31ef89551f24a7cffc7fec861138b34` (tree `42ce434223536daa8443dfea07163579a11c9a82`, trên nền `develop@ecb86062bbfff39009d7304a788757eb4363f3dd`) → nhánh bàn giao gốc `fix/W8-M6-01-coursework-report-evidence` (PR #133).
-  - Baseline tích hợp hiện hành trên `develop`: `develop@289cd4cb1221dc08b4fb3d4f8492b0c55cb06e6b` (đã merge M1 Sprint 8 `ae2da13` / PR #135 và M4 Sprint 8 `289cd4c` / PR #140); nhánh đối soát hiện tại: `feat/w8-m6-contract-pending-clinic`.
+  - Mốc tích hợp lịch sử trên `develop`: `develop@289cd4cb1221dc08b4fb3d4f8492b0c55cb06e6b` (đã merge M1 Sprint 8 `ae2da13` / PR #135 và M4 Sprint 8 `289cd4c` / PR #140); nhánh đối soát hiện tại: `feat/w8-m6-contract-pending-clinic`.
+- **Đối soát hiện hành 05/12/2026**: nhánh `fix/m2-m4-m6-completion`, nền `155e9334ce9f50ca26f44f7dd8fde28421c32117`; xem [biên bản sửa và kết quả](m2_m4_m6_completion_20261205.md) và [receipt](evidence/m2_m4_m6_20261205/verification.json). Recovery M2, verifier M4 và Redis restore M6 đã kiểm local; candidate chung Firebase/Gateway/browser, CI mới và người nhận độc lập vẫn chưa nghiệm thu. Các SHA/run ID bên dưới giữ nguyên phạm vi lịch sử.
 - **Truy vết yêu cầu trọng tâm**: `NFR-17`, `NFR-18`, `NFR-23` (và đối soát đủ `62/62` ID của RTM v0.2).
 
 ---
@@ -139,7 +140,7 @@ Báo cáo này áp dụng nghiêm ngặt các bất biến nghiệm thu đã ch�
 ## 5. Danh mục Phần Còn Mở trước Bàn giao Sản phẩm Cuối
 
 1. **Candidate Manifest 9+1 images & Live Full-Cluster (`S7-CLUSTER-E2E-GAP` — M1/M2/M5/M6)**: Cần build & inspect đủ 9 application images + `postgres` trên cùng một candidate SHA bằng `create_candidate_manifest.py --mode TEST --require-release` kèm bằng chứng full-cluster live (PDF live, worklist, Result p95 < 3s, FCM device click, NFR-4 24h soak) rồi chạy `verify_sprint7_entry_gate.py --strict`.
-2. **Phối hợp M6–M2–M5 & Privacy Restore (`S7-PRIVACY-RESTORE-CLEANUP`)**: Kế hoạch phối hợp chi tiết được chốt tại [`m6_m2_coordination_and_acceptance_plan.md`](../development/m6_m2_coordination_and_acceptance_plan.md). Phần cleanup DB/Blob/token (`026`, `analysis/016`, `Test-PrivacyRestoreReconcile.ps1`) đã có trên `develop`, nhưng bằng chứng restore có **Redis thật** và các bài kiểm thử sau chỉnh sửa của M2 (worklist > 200 bệnh nhân có cursor, lịch sử cá nhân, recovery) vẫn đang mở chờ thực thi sau tích hợp.
+2. **Phối hợp M6–M2–M5 & Privacy Restore (`S7-PRIVACY-RESTORE-CLEANUP`)**: Kế hoạch phối hợp chi tiết được chốt tại [`m6_m2_coordination_and_acceptance_plan.md`](../development/m6_m2_coordination_and_acceptance_plan.md). Phần cleanup DB/Blob/token (`026`, `analysis/016`, `Test-PrivacyRestoreReconcile.ps1`) đã có trên `develop`, nhưng restore có **Redis thật**, hai lượt owner drain và hồi quy M2 (worklist có patient 201, history, recovery) đã PASS local theo biên bản 05/12. CI mới và browser/live chung candidate vẫn OPEN; không gộp TestServer vào nghiệm thu Firebase.
 3. **Bàn giao chương M2 Billing/Notification/Chat (`W8-M2-04` / `SCRUM-421`)**: Chương M2 đã được bổ sung tại [`w8_m2_04_billing_fcm_consultation.md`](w8_m2_04_billing_fcm_consultation.md). Evidence ở các báo cáo nguồn thuộc các ngày/candidate khác nhau; cần common candidate manifest nếu dùng làm release acceptance.
 4. **Scientific Gate `SCRUM-373` (Ngoài scope phần mềm V2)**: Giữ nguyên **`OPEN_NOT_PASSED`** cho tới khi có tập `Iowa40` chuẩn ngoài và đạt `|bias| <= 0.02`.
 

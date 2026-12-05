@@ -1,5 +1,6 @@
 using AURA.Analysis.Api.Upload;
 using AURA.Common.Audit;
+using AURA.Common.Cache;
 using Npgsql;
 using StackExchange.Redis;
 
@@ -261,7 +262,7 @@ public sealed class AnalysisPrivacyService(
             var db = redis.GetDatabase();
             foreach (var batchId in batchIds)
             {
-                if (await db.KeyDeleteAsync($"analysis:batch:{batchId:D}"))
+                if (await DeleteBatchCachesAsync(db, batchId) > 0)
                     invalidatedCaches++;
             }
         }
@@ -386,7 +387,7 @@ public sealed class AnalysisPrivacyService(
         {
             try
             {
-                if (await db.KeyDeleteAsync($"analysis:batch:{batchId:D}"))
+                if (await DeleteBatchCachesAsync(db, batchId) > 0)
                     invalidated++;
 
                 await using var mark = conn.CreateCommand();
@@ -417,6 +418,12 @@ public sealed class AnalysisPrivacyService(
 
         return (invalidated, remaining);
     }
+
+    private static Task<long> DeleteBatchCachesAsync(IDatabase db, Guid batchId) => db.KeyDeleteAsync([
+        AuraCacheNamespaces.BuildKey(AuraCacheNamespaces.AnalysisBatch, batchId.ToString("D")),
+        BatchRedisProgressService.GetKey(batchId),
+        BatchRedisProgressService.CompletedImagesKey(batchId)
+    ]);
 }
 
 public sealed class AnalysisPrivacyDrainWorker(

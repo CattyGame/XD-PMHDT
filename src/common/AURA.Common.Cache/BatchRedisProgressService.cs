@@ -82,7 +82,7 @@ public sealed class BatchRedisProgressService : IBatchRedisProgressService
 
     public static string GetKey(Guid batchId) => $"batch:{batchId:D}:progress";
 
-    private static string CompletedImagesKey(Guid batchId) => $"batch:{batchId:D}:completed-images";
+    public static string CompletedImagesKey(Guid batchId) => $"batch:{batchId:D}:completed-images";
 
     public async Task InitializeBatchAsync(Guid batchId, int totalImages, TimeSpan? expiry = null)
     {

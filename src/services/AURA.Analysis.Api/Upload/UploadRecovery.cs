@@ -75,12 +75,12 @@ public static class UploadRecovery
         var owner = (r.BillingOwner ?? "").Split(':');
         if (owner.Length != 2 || owner[0] is not ("ACCOUNT" or "CLINIC") || !Guid.TryParse(owner[1], out var ownerId)
             || ownerId == Guid.Empty || (owner[0] == "ACCOUNT" && ownerId != p.OwnerId)) throw new ArgumentException("Invalid recovery billing owner.");
-        if (r.Phase is UploadRecoveryPhase.Aborting or UploadRecoveryPhase.Aborted
-            ? r.AbortReason is not ("ANALYSIS_ABORT" or "STORAGE_ABORT" or "VALIDATION_ABORT")
-            : r.AbortReason is not null)
+        if ((r.Phase is UploadRecoveryPhase.Aborting or UploadRecoveryPhase.Aborted && r.AbortReason is null)
+            || (r.AbortReason is not null && r.AbortReason is not ("ANALYSIS_ABORT" or "STORAGE_ABORT" or "VALIDATION_ABORT"))
+            || (r.Phase is not (UploadRecoveryPhase.Aborting or UploadRecoveryPhase.Aborted or UploadRecoveryPhase.Hold) && r.AbortReason is not null))
             throw new ArgumentException("Invalid recovery abort reason.");
         if ((r.Phase == UploadRecoveryPhase.Hold) != (r.HoldReason is not null)
-            || r.HoldReason is { Length: > 64 } || r.HoldReason?.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_') == true)
+            || r.HoldReason is { Length: < 1 or > 64 } || r.HoldReason?.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_') == true)
             throw new ArgumentException("Invalid recovery hold state.");
         if (p.Images.Select(i => i.AnalysisId).Distinct().Count() != p.Images.Count
             || p.Images.Select(i => i.FileId).Distinct().Count() != p.Images.Count) throw new ArgumentException("Duplicate recovery image identities.");

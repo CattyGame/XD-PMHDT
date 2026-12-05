@@ -3,8 +3,10 @@
 - **Task**: `W7-M6-05` — Jira thật: [SCRUM-415](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-415) (`SCRUM-406` cũ chỉ là placeholder)
 - **Owner**: M6 (QA Lead) — Dự toán: 4h
 - **Nguồn SRS**: [`docs/requirements/srs_v0.2.md`](srs_v0.2.md) (62 IDs: `FR-1`..`FR-39`, `NFR-1`..`NFR-23`)
-- **Baseline `develop`**: `ecb86062bbfff39009d7304a788757eb4363f3dd` (kế thừa `c299af38`, PR #130 & `feat/m1-sprint7-completion` đã merge)
-- **Nhánh đối soát hiện tại**: `feature/W7-M6-05-rtm-verification` (`e97241c`) & `fix/W8-M6-01-coursework-report-evidence` (đã sync với `develop@ecb8606` + khắc phục W7-M6-01..05, CI PR #132 PASS `ADR005` Run `46832319013` & `AURA CI` Run `46832319173`)
+- **Baseline lịch sử `develop`**: `ecb86062bbfff39009d7304a788757eb4363f3dd` (kế thừa `c299af38`, PR #130 & `feat/m1-sprint7-completion` đã merge)
+- **Nhánh đối soát lịch sử**: `feature/W7-M6-05-rtm-verification` (`e97241c`) & `fix/W8-M6-01-coursework-report-evidence` (đã sync với `develop@ecb8606` + khắc phục W7-M6-01..05, CI PR #132 PASS `ADR005` Run `46832319013` & `AURA CI` Run `46832319173`)
+- **Đối soát hiện hành 05/12/2026**: `fix/m2-m4-m6-completion` trên nền `155e9334ce9f50ca26f44f7dd8fde28421c32117`. [Biên bản và phạm vi](../testing/m2_m4_m6_completion_20261205.md), [receipt](../testing/evidence/m2_m4_m6_20261205/verification.json). Bảng gốc bên dưới giữ nguyên các run/SHA lịch sử, không được hiểu là mọi yêu cầu đã chạy live trên candidate mới.
+- **Bổ sung bằng chứng cho FR-2/FR-8 và NFR-17/NFR-18/NFR-21/NFR-23**: recovery/fencing, schema fresh/upgrade, restore DB/local assets/Redis/token và artifact current đã PASS trong fixture local. Nhóm 2 clinic/4 vai trò là TestServer + PostgreSQL; Firebase/Gateway/browser chung candidate, CI mới và người nhận khác còn OPEN. Không nâng các hàng PARTIAL thành VERIFIED hàng loạt.
 - **Mốc kế hoạch**: Feature Freeze `2026-11-20 18:00 UTC+7` · QA Gate `2026-11-25 18:00 UTC+7` · Bàn giao `2026-11-28 18:00 UTC+7` · Hạn cứng `< 2026-11-29 00:00 UTC+7`
 - **Phạm vi & Bất biến V2**:
   - `Scope V2`: **FUNDUS JPEG/PNG + AI nghiên cứu V2 + Doctor Review + Clinic/Campaign/Batch + Report + Billing Sandbox (`TEST`) + Notification/Chat**.

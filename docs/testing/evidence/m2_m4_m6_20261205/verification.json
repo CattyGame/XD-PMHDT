@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-05",
+  "timezone": "Asia/Saigon",
+  "branch": "fix/m2-m4-m6-completion",
+  "baseCommit": "155e9334ce9f50ca26f44f7dd8fde28421c32117",
+  "verificationKind": "PATCHED_WORKTREE_LOCAL_FIXTURES_NOT_COMMON_IMAGE_RELEASE_CANDIDATE",
+  "releaseReady": false,
+  "jiraUpdated": false,
+  "sharedApplicationImagesChanged": false,
+  "operationalChange": "Added only SHA-pinned RRWNet weights license to verified_models volume; weights unchanged, no restart",
+  "migrations": {
+    "status": "PASS",
+    "migrations": 54,
+    "fresh": true,
+    "populatedReapply": true,
+    "holdReasonUpdatePrivilege": true,
+    "sharedRuntimeMutated": false
+  },
+  "trx": {
+    "analysis-combined": {
+      "total": 143,
+      "passed": 143,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    "billing": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    "worker": {
+      "total": 43,
+      "passed": 43,
+      "failed": 0,
+      "notExecuted": 0
+    }
+  },
+  "aiFull": {
+    "passed": 316,
+    "skipped": 4,
+    "failed": 0,
+    "skipScope": "Optional local HRF/INSPIRE dataset tests (3), optional exported A checkpoint test (1)"
+  },
+  "aiHandoffFocused": {
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0
+  },
+  "profile": {
+    "postgresSecurityPassed": 47,
+    "fiveClinicDatabasePassed": 70,
+    "twoClinicFourRoleHttpPostgresPassed": 51,
+    "identityAndAnalysisAuthority": "TEST_DOUBLES"
+  },
+  "consultation": {
+    "status": "PASS",
+    "postgres": true,
+    "socketRevocation": true,
+    "fcm": "TEST_DOUBLE_NOT_DEVICE_RECEIPT"
+  },
+  "restore": {
+    "status": "PASS",
+    "startedAt": "2026-12-05T10:42:36.3573622+00:00",
+    "scope": "Isolated PostgreSQL snapshot + private local storage + Redis fixture + loopback Identity directory stub; no shared volume or DB mutation",
+    "sourceCommit": "155e9334ce9f50ca26f44f7dd8fde28421c32117",
+    "cleanupSummary": "TOMBSTONE_JOURNAL_APPLIED: profile=1 analysis=1 billing=1 notification=1 pendingAnalysisBlobs=0 pendingAnalysisCaches=0 pendingNotificationTokens=0",
+    "ownerDrainPasses": 2,
+    "redis": {
+      "legacyAndCurrentKeysVerified": true,
+      "unrelatedKeysPreserved": 6,
+      "erasedKeysRemaining": 0
+    },
+    "completedAt": "2026-12-05T10:43:38.9817476+00:00"
+  },
+  "servingArtifacts": {
+    "ok": true,
+    "metadataVerified": true,
+    "servingReady": true,
+    "cleanMachineReadinessSigned": true,
+    "servingReadinessStatus": "SERVING_READY",
+    "missingServingBinaries": [],
+    "drProfileChecked": "aptos_a",
+    "errors": [],
+    "localArtifactStatuses": {
+      "frangi-baseline-config-v1.0": "VERIFIED_IN_REPO",
+      "frangi-vectorized-config-v1.3": "VERIFIED_IN_REPO",
+      "frangi-hrf-clahe-config-v1.0": "VERIFIED_IN_REPO",
+      "dr-resnet34-aptos-a-v2-pytorch": "VERIFIED_LOCAL_BINARY",
+      "avr-rrwnet-rite-safetensors": "VERIFIED_LOCAL_BINARY",
+      "avr-lunetv2-odc-onnx": "VERIFIED_LOCAL_BINARY",
+      "avr-rrwnet-rite-runtime-descriptor": "VERIFIED_LOCAL_BINARY",
+      "avr-rrwnet-rite-weights-license": "VERIFIED_LOCAL_BINARY"
+    },
+    "gitHygieneClean": true,
+    "scope": "Actual serving binary volume mounted read-only; current metadata copied to disposable verifier root; not independent receiver acceptance"
+  },
+  "independentReview": {
+    "status": "NO_REMAINING_CONCRETE_P1_P2_AFTER_RECHECK",
+    "fixedFinding": "Direct API current-profile default registry resolved inside builder; RED/GREEN regression added"
+  },
+  "build": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 24
+  },
+  "contract": "PASS",
+  "reportRegressionTests": 4,
+  "releaseGateRegressionTests": 14,
+  "sourceInputs": [
+    {
+      "path": ".github/workflows/adr005-postgres.yml",
+      "sha256Raw": "ff0492eecbd5ea264bb9d60bf93687ca54eedd0903afb68f61621ac2583b10bb",
+      "sha256Lf": "ff0492eecbd5ea264bb9d60bf93687ca54eedd0903afb68f61621ac2583b10bb"
+    },
+    {
+      "path": "docs/benchmarks/w8_current_serving_registry_v1.1.json",
+      "sha256Raw": "441a47e3bcadf17ec6ac00dc048d9ca55e162683654b02aa1a29b8b888757e01",
+      "sha256Lf": "441a47e3bcadf17ec6ac00dc048d9ca55e162683654b02aa1a29b8b888757e01"
+    },
+    {
+      "path": "docs/benchmarks/w8_v2_acceptance_summary.json",
+      "sha256Raw": "50f761430bdfe8858cfb3cfedc3fba0f5ab32be8471088cbfa4c883d95c958ec",
+      "sha256Lf": "50f761430bdfe8858cfb3cfedc3fba0f5ab32be8471088cbfa4c883d95c958ec"
+    },
+    {
+      "path": "infra/postgres/migrations/analysis/018_upload_recovery_hold_provenance.sql",
+      "sha256Raw": "417cb4656f17e214365f7a87b55f6e341828b894f1f38a583ef5923584b3a9ea",
+      "sha256Lf": "417cb4656f17e214365f7a87b55f6e341828b894f1f38a583ef5923584b3a9ea"
+    },
+    {
+      "path": "scripts/backup/Test-PrivacyRestoreReconcile.Checks.ps1",
+      "sha256Raw": "9da58371c4b5b575958d9dd1bab04d5546a1bec2ece8ff290fc1afbda55c66af",
+      "sha256Lf": "9da58371c4b5b575958d9dd1bab04d5546a1bec2ece8ff290fc1afbda55c66af"
+    },
+    {
+      "path": "scripts/backup/Test-PrivacyRestoreReconcile.ps1",
+      "sha256Raw": "710adbb40745727cb5d725dc20c27b751af9c2b2219d0e48370b3a29a35c2be2",
+      "sha256Lf": "710adbb40745727cb5d725dc20c27b751af9c2b2219d0e48370b3a29a35c2be2"
+    },
+    {
+      "path": "scripts/dev/Initialize-AuraDevDatabase.ps1",
+      "sha256Raw": "6160a384137fa6fd932e2c315e9afbc900020404d2797d6a14c2bd8626559a1f",
+      "sha256Lf": "6160a384137fa6fd932e2c315e9afbc900020404d2797d6a14c2bd8626559a1f"
+    },
+    {
+      "path": "scripts/release/sprint7-entry-gate.json",
+      "sha256Raw": "d720f98acbacaff82f78854548d74b6aefec70e39c5fe496937046bcc613afac",
+      "sha256Lf": "d720f98acbacaff82f78854548d74b6aefec70e39c5fe496937046bcc613afac"
+    },
+    {
+      "path": "src/ai-core/scripts/manage_w8_artifact_registry.py",
+      "sha256Raw": "da5a8d0303b358782e7a65c592f0add12887ad30a36fc6b138ca8cad223343ef",
+      "sha256Lf": "da5a8d0303b358782e7a65c592f0add12887ad30a36fc6b138ca8cad223343ef"
+    },
+    {
+      "path": "src/ai-core/scripts/verify_w8_defense_script.py",
+      "sha256Raw": "90af13c37b2c037eef810856023920c574002725aa95ed68429bcd17e84e63ef",
+      "sha256Lf": "90af13c37b2c037eef810856023920c574002725aa95ed68429bcd17e84e63ef"
+    },
+    {
+      "path": "src/ai-core/tests/test_current_artifact_handoff.py",
+      "sha256Raw": "dd9b02da8cae02629a4ded36fb9e3d5bfc9f66e486aebb6bc131b10094a555ac",
+      "sha256Lf": "dd9b02da8cae02629a4ded36fb9e3d5bfc9f66e486aebb6bc131b10094a555ac"
+    },
+    {
+      "path": "src/common/AURA.Common.Cache/BatchRedisProgressService.cs",
+      "sha256Raw": "fbbe8ee3b9f31c74eb7c4ecf996de482c39a9f8c6e0434ec12983e750fd88169",
+      "sha256Lf": "fbbe8ee3b9f31c74eb7c4ecf996de482c39a9f8c6e0434ec12983e750fd88169"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api.Tests/DoctorReviewTests.cs",
+      "sha256Raw": "72366d474d09f7d90693a0ed94b6d9976d7a0b7d35ae9b0ac143cb141060c832",
+      "sha256Lf": "72366d474d09f7d90693a0ed94b6d9976d7a0b7d35ae9b0ac143cb141060c832"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api.Tests/DurableUploadTests.cs",
+      "sha256Raw": "d5e8834936536f0177bd59f25bad214cb8bcf2b774895609aacc182f21ad5e5a",
+      "sha256Lf": "d5e8834936536f0177bd59f25bad214cb8bcf2b774895609aacc182f21ad5e5a"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api.Tests/ItemUploadPostgresTests.cs",
+      "sha256Raw": "488d4dbd4904eadd835aabfab1bf301c054631f002eb930cbc3d4182df4f11d7",
+      "sha256Lf": "488d4dbd4904eadd835aabfab1bf301c054631f002eb930cbc3d4182df4f11d7"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Privacy/AnalysisPrivacyService.cs",
+      "sha256Raw": "edc0f759003f65743dbfe8161a7767220c7aec1e1d0fea95ff34097902a6016c",
+      "sha256Lf": "edc0f759003f65743dbfe8161a7767220c7aec1e1d0fea95ff34097902a6016c"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Upload/ItemUploadService.cs",
+      "sha256Raw": "95f5488e9206b489cf2b97ef184d58b6f400fe7873b7f4f211b04442a491951c",
+      "sha256Lf": "95f5488e9206b489cf2b97ef184d58b6f400fe7873b7f4f211b04442a491951c"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Upload/UploadRecovery.cs",
+      "sha256Raw": "60e2d53e2ba59e4b9c15b68fbeb9f7c7363e515296cbc366a96da5525304c26f",
+      "sha256Lf": "60e2d53e2ba59e4b9c15b68fbeb9f7c7363e515296cbc366a96da5525304c26f"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Upload/UploadRecoveryReconciler.cs",
+      "sha256Raw": "92b8153df714959151ddb3ec7d182792e4bb6ed11f588acafe00a226475f885e",
+      "sha256Lf": "92b8153df714959151ddb3ec7d182792e4bb6ed11f588acafe00a226475f885e"
+    }
+  ],
+  "stillOpen": [
+    "New ADR005 CI run after push",
+    "Single clean source/image candidate Firebase/Gateway/browser four-role two-clinic acceptance",
+    "Independent clean-machine receiver acceptance",
+    "Existing accepted Iowa/clinical/performance limits"
+  ],
+  "evidenceArchive": {
+    "path": ".review-evidence/m2-m4-m6-completion-20261205/AURA_M2_M4_M6_COMPLETION_EVIDENCE_20261205.zip",
+    "sha256": "5853c79e35003353448cd432ebe7bbbf58c783ea106202407baf2a5932799395",
+    "bytes": 138478,
+    "scope": "Explicit whitelist of logs/TRX/receipts and metadata repro pack; no credentials, model weights or raw datasets"
+  }
+}

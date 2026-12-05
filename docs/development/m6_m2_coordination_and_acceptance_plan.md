@@ -126,8 +126,8 @@ Source và CI hiện tại đã có durable progress/lease, owner cleanup Blob/t
 - [x] Self export/erase không nhận `accountId` tùy ý; export đúng chủ, hết hạn bị chặn (`W7M603PrivacyChecks` + `W7M603PrivacyDbChecks`).
 - [x] Worker crash/restart, owner `503` và replay giữ progress/lease, không ký completed khi còn bước chưa xác minh (`W7M603PrivacyChecks`).
 - [x] Giữ dữ liệu clinic/người khác và ledger retention theo policy (`BillingPrivacyPostgresTests`, `Test-PrivacyRestoreReconcile.ps1`).
-- [ ] Cùng M1 bổ sung **Redis thật** vào restore test: snapshot cũ → tombstone → cleanup Blob/token/cache (`--privacy-reconcile`) → mới mở traffic.
-- [ ] Kiểm bytes/cache thật và cleanup lần hai trên môi trường có Redis + Postgres; pending từng loại rõ ràng.
+- [x] Đã bổ sung **Redis thật** vào restore test: snapshot cũ → tombstone → cleanup Blob/token/cache (`--privacy-reconcile`) → mới mở traffic.
+- [x] Đã kiểm bytes/cache thật và cleanup lần hai với Redis + Postgres cô lập; pending blobs/cache/token đều 0, sáu khóa unrelated được giữ. Xem [biên bản 05/12](../testing/m2_m4_m6_completion_20261205.md). CI mới vẫn cần chạy.
 - [ ] Không gọi privacy software tests là chứng nhận HIPAA/GDPR.
 
 ---

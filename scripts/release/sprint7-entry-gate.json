@@ -165,8 +165,8 @@
       "severity": "P2",
       "owner": "M1,M2,M6",
       "status": "FIXED_PENDING_CI",
-      "description": "Post-restore Reconcile-PrivacyTombstones SQL apply previously left restored physical blobs, Redis batch caches, and notification.device_registrations unpurged, and NotificationPrivacyService silently completed when Firebase UID resolved to null. Added 026_privacy_restore_cleanup.sql, analysis/016_analysis_privacy_restore_cleanup.sql, owner --privacy-reconcile / drain workers, DEVICE_TOKEN_CLEANUP_PENDING retention state, pending counters in Reconcile-PrivacyTombstones.ps1, and Test-PrivacyRestoreReconcile.ps1.",
-      "scopeReductionPlan": "Verify on isolated PostgreSQL + storage fixture (AnalysisPrivacyPostgresTests, ConsultationChecks --database, Test-PrivacyRestoreReconcile.ps1) and ADR005 CI before release."
+      "description": "Post-restore Reconcile-PrivacyTombstones SQL apply previously left restored physical blobs, Redis batch caches, and notification.device_registrations unpurged, and NotificationPrivacyService silently completed when Firebase UID resolved to null. Added 026_privacy_restore_cleanup.sql, analysis/016_analysis_privacy_restore_cleanup.sql, owner --privacy-reconcile / drain workers, DEVICE_TOKEN_CLEANUP_PENDING retention state, pending counters in Reconcile-PrivacyTombstones.ps1, and Test-PrivacyRestoreReconcile.ps1. Local 2026-12-05 regression reproduced two surviving current Redis keys; owner now deletes legacy/progress/completed-images keys. Isolated PostgreSQL + local assets + Redis + token restore and two owner drains PASS; see docs/testing/m2_m4_m6_completion_20261205.md.",
+      "scopeReductionPlan": "Local isolated verification passed; run ADR005 CI on the final merged candidate before release. Do not infer shared-cluster or independent receiver acceptance."
     },
     {
       "code": "S7-CLUSTER-E2E-GAP",

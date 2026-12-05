@@ -7,11 +7,15 @@ param(
     [string]$PostgresHost = '127.0.0.1',
     [int]$PostgresPort = 5432,
     [string]$RedisConnection = '',
+    [string]$RedisContainer = '',
     [switch]$ConfigureTestRoleLogins,
     [string]$Output = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($RedisConnection) -or [string]::IsNullOrWhiteSpace($RedisContainer)) {
+    throw 'Redis verification requires both -RedisContainer and -RedisConnection for the same isolated fixture.'
+}
 . (Join-Path $PSScriptRoot 'Backup.Common.ps1')
 
 $root = Join-Path ([IO.Path]::GetTempPath()) ('.stage-aura-privacy-restore-' + [Guid]::NewGuid().ToString('N'))
@@ -19,17 +23,24 @@ $database = 'aura_privacy_restore_test_' + [Guid]::NewGuid().ToString('N')
 $oldKey = $env:AURA_BACKUP_KEY
 $oldPassword = $env:PGPASSWORD
 $listener = $null
+$redisKeys = @()
 
 $evidence = [ordered]@{
     status = 'FAIL'
     startedAt = [DateTimeOffset]::UtcNow.ToString('O')
-    scope = 'Isolated PostgreSQL snapshot + private local storage + loopback Identity directory stub; no shared volume or DB mutation'
+    scope = 'Isolated PostgreSQL snapshot + private local storage + Redis fixture + loopback Identity directory stub; no shared volume or DB mutation'
     sourceCommit = (& git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD)
 }
 
 function Invoke-DbSql([string]$Sql, [string]$TargetDb = $database) {
     $out = $Sql | & docker exec -i --env PGPASSWORD $Container psql -X -t -A -v ON_ERROR_STOP=1 -U $User -d $TargetDb
     if ($LASTEXITCODE -ne 0) { throw "psql failed on $TargetDb" }
+    return ($out -join "`n").Trim()
+}
+
+function Invoke-RedisCli([string[]]$Command) {
+    $out = & docker exec $RedisContainer redis-cli --raw @Command
+    if ($LASTEXITCODE -ne 0 -or ($out -join '') -match '^(ERR|NOAUTH|WRONGTYPE)') { throw 'Redis fixture command failed.' }
     return ($out -join "`n").Trim()
 }
 
@@ -149,6 +160,16 @@ VALUES ('$msgId', '$convId', gen_random_uuid(), '$accountA', 'Sensitive before e
 COMMIT;
 "@
     $null = Invoke-DbSql $seedSql
+    # Seed the legacy cache and both representations written by BatchRedisProgressService.
+    foreach ($id in @($batchA, $batchClinic, $batchB)) {
+        $legacy = "analysis:batch:$id"
+        $progress = "batch:${id}:progress"
+        $completed = "batch:${id}:completed-images"
+        $redisKeys += @($legacy, $progress, $completed)
+        $null = Invoke-RedisCli @('SET', $legacy, 'fixture')
+        $null = Invoke-RedisCli @('HSET', $progress, 'total', '1', 'completed', '1')
+        $null = Invoke-RedisCli @('SADD', $completed, $imageA)
+    }
 
     # 1. Backup pre-erase snapshot
     & "$PSScriptRoot/Backup-AuraDatabase.ps1" -Database $database -Container $Container -User $User -Password $Password -AssetRoot $assets -BackupDir $backups
@@ -255,18 +276,28 @@ public sealed class AuraPrivacyStubServer : IDisposable
 '@
     }
     $listener = [AuraPrivacyStubServer]::new($stubPrefix, $accountA, $firebaseUidA)
+    if ((Invoke-RedisCli (@('EXISTS') + $redisKeys)) -ne '9') { throw 'Expected all nine restored fixture cache keys before owner drain.' }
 
     # 6. Run owner cleanup BEFORE opening traffic (with -RequireZeroPending) and verify idempotent re-run
     $analysisConn = "Host=$PostgresHost;Port=$PostgresPort;Database=$database;Username=aura_analysis_app;Password=$analysisPass;Timeout=5;Command Timeout=30"
-    $cleanupOut = & "$PSScriptRoot/Reconcile-PrivacyTombstones.ps1" -Mode Apply -JournalPath $journalPath `
+    $cleanupLines = @()
+    for ($drain = 0; $drain -lt 2; $drain++) {
+      $cleanupOut = & "$PSScriptRoot/Reconcile-PrivacyTombstones.ps1" -Mode Apply -JournalPath $journalPath `
         -PostgresHost $PostgresHost -PostgresPort $PostgresPort -Database $database -User $User -Password $Password -Container $Container `
         -InvokeOwnerCleanup -RequireZeroPending `
         -AnalysisPostgresConnection $analysisConn -AnalysisStorageProvider 'Local' -AnalysisLocalStorageRoot $restore -AnalysisRedisConnection $RedisConnection `
         -NotificationAppPassword $notifPass -IdentityBaseUrl $stubPrefix -NotificationServiceClientSecret $svcSecret
 
     $cleanupLine = ($cleanupOut | Where-Object { $_ -like 'TOMBSTONE_JOURNAL_APPLIED:*' } | Select-Object -Last 1)
-    if ($cleanupLine -notmatch 'pendingAnalysisBlobs=0' -or $cleanupLine -notmatch 'pendingNotificationTokens=0') {
+    if ($cleanupLine -notmatch 'pendingAnalysisBlobs=0' -or $cleanupLine -notmatch 'pendingAnalysisCaches=0' -or $cleanupLine -notmatch 'pendingNotificationTokens=0') {
         throw "Expected zero pending after owner cleanup, got: $cleanupLine"
+    }
+    $cleanupLines += $cleanupLine
+    $erasedRemaining = Invoke-RedisCli (@('EXISTS') + $redisKeys[0..2])
+    $unrelatedRemaining = Invoke-RedisCli (@('EXISTS') + $redisKeys[3..8])
+    if ($erasedRemaining -ne '0' -or $unrelatedRemaining -ne '6') {
+        throw "Redis cleanup mismatch after drain ${drain}: erased=$erasedRemaining unrelated=$unrelatedRemaining"
+    }
     }
 
     if ((Test-Path -LiteralPath $restoredOrigA) -or (Test-Path -LiteralPath $restoredRepA)) {
@@ -299,11 +330,14 @@ SELECT json_build_object(
 
     $evidence.status = 'PASS'
     $evidence.cleanupSummary = $cleanupLine
+    $evidence.ownerDrainPasses = $cleanupLines.Count
+    $evidence.redis = @{ legacyAndCurrentKeysVerified = $true; erasedKeysRemaining = 0; unrelatedKeysPreserved = 6 }
     Write-Output "PASS: Privacy restore + double journal apply + owner cleanup verified (personal blobs & tokens purged, clinic/billing/other preserved)."
     & docker exec --env PGPASSWORD $Container dropdb -U $User --if-exists --force $database 2>$null | Out-Null
 }
 finally {
     $ErrorActionPreference = 'Continue'
+    if ($redisKeys.Count -gt 0) { $null = Invoke-RedisCli (@('DEL') + $redisKeys) }
     if ($listener) {
         try { $listener.Dispose() } catch {}
     }
