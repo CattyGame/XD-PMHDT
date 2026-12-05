@@ -759,7 +759,8 @@ test('SYNTHETIC TC-W7-M6-04 [CLINIC_ADMIN]: clinic members, bulk partial failure
   // 1. Positive: Clinic member view
   await page.goto('/clinics/members')
   await expect(page.getByRole('heading', { name: 'Quản lý Thành viên Phòng khám' })).toBeVisible()
-  await expect(page.getByText('Synthetic Clinic Admin W7')).toBeVisible()
+  const membersTable = page.getByRole('table', { name: 'Bảng thành viên phòng khám' })
+  await expect(membersTable.getByText('Synthetic Clinic Admin W7', { exact: true })).toBeVisible()
 
   // 2. Partial invalid file rejection + transient PUT drop + retry recovery (NFR-5, FR-24)
   await page.goto('/clinic-upload')
