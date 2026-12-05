@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Http;
 
 namespace AURA.Analysis.Api.Upload;
@@ -151,7 +154,10 @@ public interface IDoctorAssignmentClient
         Guid doctorId, string? correlationId, CancellationToken ct);
 }
 
-public sealed record DoctorWorklistResponse(IReadOnlyList<AnalysisDetailResponse> Items);
+public sealed record DoctorWorklistResponse(IReadOnlyList<AnalysisDetailResponse> Items,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? NextCursor);
+
+internal sealed record WorklistCursor(Guid ActorId, Guid ClinicId, long CreatedAtTicks, Guid AnalysisId);
 
 public sealed class DoctorWorklistService(
     IDoctorAssignmentClient assignments,
@@ -160,23 +166,62 @@ public sealed class DoctorWorklistService(
     AnalysisQueryService analyses)
 {
     public async Task<DoctorWorklistResponse> GetAsync(HttpRequest request, Guid doctorId, Guid clinicId,
-        CancellationToken ct, string? correlationId)
+        int limit, string? cursor, CancellationToken ct, string? correlationId)
     {
+        if (limit is < 1 or > 100) throw UploadFailure.Validation(new ErrorDetail("limit", "must_be_between_1_and_100"));
+        var position = DecodeCursor(cursor, doctorId, clinicId);
         var patientIds = await assignments.GetActivePatientIdsAsync(request, clinicId, doctorId, correlationId, ct);
-        var items = new List<AnalysisDetailResponse>();
-        foreach (var patientId in patientIds.Take(200))
+        if (patientIds.Count == 0) return new(Array.Empty<AnalysisDetailResponse>(), null);
+        var authorized = new List<DoctorWorklistCandidate>(limit + 1);
+        DateTime? afterCreatedAt = position is null ? null : new DateTime(position.CreatedAtTicks, DateTimeKind.Utc);
+        Guid? afterAnalysisId = position?.AnalysisId;
+        while (authorized.Count <= limit)
         {
-            if (items.Count >= 200) break;
-            var decision = await access.ResolveAsync(new PatientAccessRequest(doctorId, clinicId, patientId, "DOCTOR_REVIEW")
+            const int scanSize = 100;
+            var candidates = await worklist.ListDoctorWorklistAsync(clinicId, patientIds, afterCreatedAt, afterAnalysisId,
+                scanSize, ct);
+            if (candidates.Count == 0) break;
+            foreach (var candidate in candidates)
             {
-                CorrelationId = correlationId
-            }, ct);
-            if (!decision.Allowed || decision.OwnerPrincipalId != clinicId) continue;
-            var identities = await worklist.ListDoctorWorklistAsync(decision.TenantId, patientId, ct);
-            foreach (var identity in identities.Take(200 - items.Count))
-                items.Add(await analyses.GetAsync(doctorId, clinicId, identity.AnalysisId, ct,
-                    correlationId, "DOCTOR_REVIEW"));
+                afterCreatedAt = candidate.CreatedAt;
+                afterAnalysisId = candidate.Identity.AnalysisId;
+                var decision = await access.ResolveAsync(new PatientAccessRequest(doctorId, clinicId,
+                    candidate.Identity.PatientId, "DOCTOR_REVIEW", candidate.Identity.AnalysisId)
+                    { CorrelationId = correlationId }, ct);
+                if (!decision.Allowed || decision.TenantKind != "CLINIC" || decision.OwnerPrincipalId != clinicId
+                    || decision.TenantId != candidate.Identity.TenantId || candidate.Identity.OwnerId != clinicId) continue;
+                authorized.Add(candidate);
+                if (authorized.Count > limit) break;
+            }
+            if (authorized.Count > limit || candidates.Count < scanSize) break;
         }
-        return new(items.OrderBy(x => x.CreatedAt).ToArray());
+        var hasMore = authorized.Count > limit;
+        var page = authorized.Take(limit).ToArray();
+        var details = await analyses.GetManyAsync(page.Select(x => x.Identity).ToArray(), correlationId, ct);
+        var detailsById = details.ToDictionary(x => x.AnalysisId);
+        var items = page.Where(x => detailsById.ContainsKey(x.Identity.AnalysisId))
+            .Select(x => detailsById[x.Identity.AnalysisId]).ToArray();
+        var next = hasMore && page.Length > 0
+            ? EncodeCursor(new(doctorId, clinicId, page[^1].CreatedAt.Ticks, page[^1].Identity.AnalysisId)) : null;
+        return new(items, next);
+    }
+
+    private static string EncodeCursor(WorklistCursor cursor) => Base64UrlTextEncoder.Encode(
+        Encoding.UTF8.GetBytes(JsonSerializer.Serialize(cursor)));
+
+    private static WorklistCursor? DecodeCursor(string? value, Guid actorId, Guid clinicId)
+    {
+        if (string.IsNullOrEmpty(value)) return null;
+        try
+        {
+            if (value.Length > 512) throw new FormatException();
+            var cursor = JsonSerializer.Deserialize<WorklistCursor>(Base64UrlTextEncoder.Decode(value));
+            if (cursor is null || cursor.ActorId != actorId || cursor.ClinicId != clinicId
+                || cursor.AnalysisId == Guid.Empty || cursor.CreatedAtTicks < DateTime.MinValue.Ticks
+                || cursor.CreatedAtTicks > DateTime.MaxValue.Ticks) throw new FormatException();
+            return cursor;
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException or ArgumentException)
+        { throw UploadFailure.Validation(new ErrorDetail("cursor", "invalid_or_out_of_scope")); }
     }
 }

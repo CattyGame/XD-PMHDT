@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace AURA.Analysis.Api.Upload;
 
-public enum UploadRecoveryPhase { Pending, Aborting, Aborted, Accepted }
+public enum UploadRecoveryPhase { Pending, Aborting, Aborted, Accepted, Hold }
 public enum UploadRecoveryEvent { ReserveIntent, Reserved, CreditDenied, BlobIntent, BlobStored, Released, BlobDeleted, BeginAbort, FinishAbort }
 
 /// <summary>Internal write-ahead state, never an HTTP response. An intent precedes its external request.</summary>
@@ -11,7 +11,10 @@ public sealed record UploadRecoveryEffect(Guid AnalysisId, int Generation, Guid 
     bool ReserveStarted = false, Guid? ReservationId = null, bool CreditDenied = false,
     bool ReleaseConfirmed = false, bool BlobStarted = false, bool BlobConfirmed = false, bool DeleteConfirmed = false);
 public sealed record UploadRecoveryRecord(Guid AttemptId, int AttemptNo, long Revision, UploadRecoveryPhase Phase,
-    BatchPlan Plan, string BillingOwner, string Container, string? AbortReason, IReadOnlyList<UploadRecoveryEffect> Effects);
+    BatchPlan Plan, string BillingOwner, string Container, string? AbortReason, IReadOnlyList<UploadRecoveryEffect> Effects)
+{
+    public string? HoldReason { get; init; }
+}
 public sealed record UploadRecoveryCandidate(IdempotencyScope Scope, Guid AttemptId);
 
 public static class UploadRecovery
@@ -76,6 +79,9 @@ public static class UploadRecovery
             ? r.AbortReason is not ("ANALYSIS_ABORT" or "STORAGE_ABORT" or "VALIDATION_ABORT")
             : r.AbortReason is not null)
             throw new ArgumentException("Invalid recovery abort reason.");
+        if ((r.Phase == UploadRecoveryPhase.Hold) != (r.HoldReason is not null)
+            || r.HoldReason is { Length: > 64 } || r.HoldReason?.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_') == true)
+            throw new ArgumentException("Invalid recovery hold state.");
         if (p.Images.Select(i => i.AnalysisId).Distinct().Count() != p.Images.Count
             || p.Images.Select(i => i.FileId).Distinct().Count() != p.Images.Count) throw new ArgumentException("Duplicate recovery image identities.");
         for (var index = 0; index < p.Images.Count; index++)
@@ -168,4 +174,7 @@ public interface IUploadRecoveryJournal
     Task<UploadRecoveryRecord> RecordAsync(IdempotencyScope scope,Guid attemptId,long expectedRevision,
         UploadRecoveryEvent action,Guid analysisId=default,Guid? reservationId=null,string? reason=null,CancellationToken ct=default);
     Task<IReadOnlyList<UploadRecoveryCandidate>> FindDueAsync(int limit,CancellationToken ct);
+    Task<IAsyncDisposable?> TryAcquireOperationLeaseAsync(IdempotencyScope scope, CancellationToken ct);
+    Task<UploadRecoveryRecord> HoldAsync(IdempotencyScope scope, Guid attemptId, long expectedRevision,
+        string reason, CancellationToken ct);
 }

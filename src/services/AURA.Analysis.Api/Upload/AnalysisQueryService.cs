@@ -63,7 +63,16 @@ public interface IAnalysisQueryRepository
 
 public interface IDoctorWorklistRepository
 {
-    Task<IReadOnlyList<AnalysisIdentity>> ListDoctorWorklistAsync(Guid tenantId, Guid patientId, CancellationToken ct);
+    Task<IReadOnlyList<DoctorWorklistCandidate>> ListDoctorWorklistAsync(Guid clinicId, IReadOnlyCollection<Guid> patientIds,
+        DateTime? afterCreatedAt, Guid? afterAnalysisId, int limit, CancellationToken ct);
+}
+
+public sealed record DoctorWorklistCandidate(AnalysisIdentity Identity, DateTime CreatedAt);
+
+public interface IAnalysisBulkQueryRepository
+{
+    Task<IReadOnlyList<AnalysisDetailResponse>> ReadManyAsync(IReadOnlyList<AnalysisIdentity> identities,
+        string? correlationId, CancellationToken ct);
 }
 
 public sealed class AnalysisQueryService(IAnalysisQueryRepository repository, IPatientAccessResolver access)
@@ -103,5 +112,23 @@ public sealed class AnalysisQueryService(IAnalysisQueryRepository repository, IP
         catch (UploadFailure) { throw; }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception) { throw UploadFailure.Dependency("analysis read dependencies"); }
+    }
+
+    public async Task<IReadOnlyList<AnalysisDetailResponse>> GetManyAsync(IReadOnlyList<AnalysisIdentity> identities,
+        string? correlationId, CancellationToken ct)
+    {
+        if (identities.Count == 0) return Array.Empty<AnalysisDetailResponse>();
+        if (identities.Select(x => x.AnalysisId).Distinct().Count() != identities.Count
+            || identities.Any(x => x.AnalysisId == Guid.Empty || x.TenantId == Guid.Empty))
+            throw UploadFailure.Dependency("Analysis worklist projection");
+        if (repository is IAnalysisBulkQueryRepository bulk)
+            return await bulk.ReadManyAsync(identities, correlationId, ct);
+        var rows = new List<AnalysisDetailResponse>(identities.Count);
+        foreach (var identity in identities)
+        {
+            var row = await repository.ReadAsync(identity, correlationId, ct);
+            if (row is not null) rows.Add(row);
+        }
+        return rows;
     }
 }

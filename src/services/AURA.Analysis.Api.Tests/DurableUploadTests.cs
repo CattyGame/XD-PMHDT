@@ -1,6 +1,7 @@
 using AURA.Analysis.Api.Upload;
 using Xunit;
 using AURA.Common.Cache;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AURA.Analysis.Api.Tests;
 
@@ -133,11 +134,13 @@ public sealed class DurableUploadTests
     private sealed class Journal : IUploadRecoveryJournal
     {
         public UploadRecoveryRecord? Current;
+        public IdempotencyScope Scope=new(Guid.Empty,Guid.Empty,Guid.Empty);
         public bool FailPrepare;
         public UploadRecoveryEvent? FailEvent;
         public Task<UploadRecoveryRecord?> ReadAsync(IdempotencyScope s,CancellationToken ct)=>Task.FromResult(Current);
         public Task<UploadRecoveryRecord> PrepareAsync(BatchPlan p,string owner,string container,CancellationToken ct)
         {
+            Scope=UploadRecovery.Scope(p);
             if(FailPrepare)throw new IOException();
             if(Current is not null && Current.Plan.Fingerprint!=p.Fingerprint)throw new UploadFailure(409,"ERR_IDEMPOTENCY_KEY_REUSED","conflict");
             if(Current is null || Current.Phase==UploadRecoveryPhase.Aborted)Current=UploadRecovery.Prepare(p,owner,container,Current);
@@ -152,7 +155,18 @@ public sealed class DurableUploadTests
             if(Current is null || Current.AttemptId!=id || Current.Revision!=revision)throw UploadRecovery.InProgress();
             Current=UploadRecovery.Apply(Current,action,analysisId,reservationId,reason);return Task.FromResult(Current);
         }
-        public Task<IReadOnlyList<UploadRecoveryCandidate>> FindDueAsync(int limit,CancellationToken ct)=>throw new NotSupportedException();
+        public Task<IReadOnlyList<UploadRecoveryCandidate>> FindDueAsync(int limit,CancellationToken ct)
+            =>Task.FromResult<IReadOnlyList<UploadRecoveryCandidate>>(Current is {Phase:UploadRecoveryPhase.Pending or UploadRecoveryPhase.Aborting} r
+                ?new[]{new UploadRecoveryCandidate(Scope,r.AttemptId)}:Array.Empty<UploadRecoveryCandidate>());
+        public Task<IAsyncDisposable?> TryAcquireOperationLeaseAsync(IdempotencyScope s,CancellationToken ct)
+            =>Task.FromResult<IAsyncDisposable?>(new NoopLease());
+        public Task<UploadRecoveryRecord> HoldAsync(IdempotencyScope s,Guid id,long revision,string reason,CancellationToken ct)
+        {
+            if(Current is null||Current.AttemptId!=id||Current.Revision!=revision)throw UploadRecovery.InProgress();
+            Current=Current with{Phase=UploadRecoveryPhase.Hold,HoldReason=reason,Revision=Current.Revision+1};
+            return Task.FromResult(Current);
+        }
+        private sealed class NoopLease:IAsyncDisposable{public ValueTask DisposeAsync()=>ValueTask.CompletedTask;}
     }
     private sealed class Billing : ICreditReservations
     {
@@ -233,6 +247,22 @@ public sealed class DurableUploadTests
     {var r=new Rig();r.Journal.FailEvent=UploadRecoveryEvent.BlobIntent;await Error(r,503);Assert.Equal(0,r.Storage.Inner.PutCalls);Assert.Empty(r.Billing.Inner.Released);}
     [Fact] public async Task Lost_put_ack_reuses_same_blob_and_reservation()
     {var r=new Rig();r.Storage.LosePut=true;await Error(r,503);var key=r.Journal.Current!.Plan.Images[0].ObjectKey;await r.Service().CreateAsync(r.Command(),default);Assert.Single(r.Storage.Inner.Files);Assert.Equal(key,r.Journal.Current!.Plan.Images[0].ObjectKey);Assert.Single(r.Billing.Inner.ByKey);Assert.Empty(r.Storage.Inner.Deleted);}
+    [Fact] public async Task Recovery_worker_aborts_stale_lost_put_ack_with_exact_release_and_blob_key()
+    {
+        var r=new Rig();r.Storage.LosePut=true;await Error(r,503);var objectKey=r.Journal.Current!.Plan.Images[0].ObjectKey;
+        var worker=new UploadRecoveryReconciler(r.Journal,r.Billing,r.Storage,NullLogger<UploadRecoveryReconciler>.Instance);
+        Assert.Equal(1,await worker.ReconcilePendingAsync(default));
+        Assert.Equal(UploadRecoveryPhase.Aborted,r.Journal.Current!.Phase);Assert.Single(r.Billing.Inner.Released);
+        Assert.Contains(objectKey,r.Storage.Inner.Deleted);
+    }
+    [Fact] public async Task Recovery_worker_holds_ambiguous_reserve_402_without_releasing_or_claiming_success()
+    {
+        var r=new Rig();r.Billing.LoseReserve=true;await Error(r,503);r.Billing.UnknownReturns402=true;
+        var worker=new UploadRecoveryReconciler(r.Journal,r.Billing,r.Storage,NullLogger<UploadRecoveryReconciler>.Instance);
+        Assert.Equal(0,await worker.ReconcilePendingAsync(default));
+        Assert.Equal(UploadRecoveryPhase.Hold,r.Journal.Current!.Phase);Assert.Equal("DEPENDENCY_OUTCOME_UNKNOWN",r.Journal.Current.HoldReason);
+        Assert.Empty(r.Billing.Inner.Released);Assert.Empty(r.Storage.Inner.Deleted);
+    }
     [Fact] public async Task Blob_checkpoint_failure_replays_put_without_changing_attempt()
     {var r=new Rig();r.Journal.FailEvent=UploadRecoveryEvent.BlobStored;await Error(r,503);var id=r.Journal.Current!.AttemptId;await r.Service().CreateAsync(r.Command(),default);Assert.Equal(id,r.Journal.Current!.AttemptId);Assert.Equal(2,r.Storage.Inner.PutCalls);}
     [Fact] public async Task Failed_commit_keeps_resources_and_retry_skips_completed_effects()
@@ -249,8 +279,8 @@ public sealed class DurableUploadTests
     {var r=new Rig();r.Billing.LoseReserve=true;await Error(r,503);await Error(r,409,r.Command(seed:9));Assert.Single(r.Billing.Inner.ReserveRequests);}
     [Fact] public async Task Permission_is_checked_again_before_resume()
     {var r=new Rig();r.Storage.LosePut=true;await Error(r,503);r.Access.Allowed=false;await Error(r,404);Assert.Equal(1,r.Storage.Inner.PutCalls);}
-    [Fact] public async Task Dedupe_changed_during_outage_holds_for_reconciliation()
-    {var r=new Rig();r.Storage.LosePut=true;await Error(r,503);r.Repo.Inner.Existing[r.Journal.Current!.Plan.Images[0].Sha256]=Guid.NewGuid();await Error(r,409);Assert.Empty(r.Billing.Inner.Released);}
+    [Fact] public async Task Dedupe_changed_during_outage_aborts_exact_old_attempt()
+    {var r=new Rig();r.Storage.LosePut=true;await Error(r,503);var objectKey=r.Journal.Current!.Plan.Images[0].ObjectKey;r.Repo.Inner.Existing[r.Journal.Current.Plan.Images[0].Sha256]=Guid.NewGuid();await Error(r,409);Assert.Equal(UploadRecoveryPhase.Aborted,r.Journal.Current!.Phase);Assert.Single(r.Billing.Inner.Released);Assert.Contains(objectKey,r.Storage.Inner.Deleted);}
     [Fact] public async Task Duplicate_images_are_not_reserved_twice()
     {var r=new Rig();var c=r.Command();c=c with{Files=new[]{c.Files[0],c.Files[0]}};var result=await r.Service().CreateAsync(c,default);Assert.Equal("DUPLICATE",result.Response.Items[1].ProcessingStatus);Assert.Equal(result.Response.Items[0].AnalysisId,result.Response.Items[1].ExistingAnalysisId);Assert.Null(result.Response.Items[0].ExistingAnalysisId);Assert.Single(r.Billing.Inner.ByKey);Assert.Equal(2,r.Storage.Inner.PutCalls);}
     [Fact] public async Task Existing_duplicate_reference_survives_accepted_response_and_replay()

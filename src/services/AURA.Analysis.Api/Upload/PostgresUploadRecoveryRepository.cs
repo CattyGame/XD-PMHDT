@@ -24,7 +24,7 @@ public sealed class PostgresUploadRecoveryRepository(NpgsqlDataSource dataSource
         CancellationToken ct, bool forUpdate = false)
     {
         var sql = """
-            SELECT a.id,a.attempt_no,a.revision,a.phase,a.plan::text,o.billing_owner,a.container,a.abort_reason,a.effects::text,
+            SELECT a.id,a.attempt_no,a.revision,a.phase,a.plan::text,o.billing_owner,a.container,a.abort_reason,a.effects::text,a.hold_reason,
                    o.id,o.tenant_id,o.requester_id,o.idempotency_key,o.fingerprint,o.patient_id,o.owner_id,o.fingerprint_version
             FROM analysis.upload_recovery_operations o
             JOIN analysis.upload_recovery_attempts a ON a.operation_id=o.id
@@ -41,11 +41,12 @@ public sealed class PostgresUploadRecoveryRepository(NpgsqlDataSource dataSource
             var effects = JsonSerializer.Deserialize<UploadRecoveryEffect[]>(reader.GetString(8), UploadRecovery.Json)!;
             var phase = ParsePhase(reader.GetString(3));
             var r = new UploadRecoveryRecord(reader.GetGuid(0), reader.GetInt32(1), reader.GetInt64(2), phase,
-                plan, reader.GetString(5), reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7), effects);
+                plan, reader.GetString(5), reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7), effects)
+                { HoldReason = reader.IsDBNull(9) ? null : reader.GetString(9) };
             UploadRecovery.Validate(r);
-            if (plan.BatchId != reader.GetGuid(9) || plan.TenantId != reader.GetGuid(10) || plan.RequesterId != reader.GetGuid(11)
-                || plan.IdempotencyKey != reader.GetGuid(12) || plan.Fingerprint != reader.GetString(13)
-                || plan.PatientId != reader.GetGuid(14) || plan.OwnerId != reader.GetGuid(15) || plan.FingerprintVersion != reader.GetString(16))
+            if (plan.BatchId != reader.GetGuid(10) || plan.TenantId != reader.GetGuid(11) || plan.RequesterId != reader.GetGuid(12)
+                || plan.IdempotencyKey != reader.GetGuid(13) || plan.Fingerprint != reader.GetString(14)
+                || plan.PatientId != reader.GetGuid(15) || plan.OwnerId != reader.GetGuid(16) || plan.FingerprintVersion != reader.GetString(17))
                 throw new ArgumentException("Recovery binding mismatch.");
             return r;
         }
@@ -56,7 +57,7 @@ public sealed class PostgresUploadRecoveryRepository(NpgsqlDataSource dataSource
     private static UploadRecoveryPhase ParsePhase(string phase) => phase switch
     {
         "PENDING" => UploadRecoveryPhase.Pending, "ABORTING" => UploadRecoveryPhase.Aborting,
-        "ABORTED" => UploadRecoveryPhase.Aborted, "ACCEPTED" => UploadRecoveryPhase.Accepted,
+        "ABORTED" => UploadRecoveryPhase.Aborted, "ACCEPTED" => UploadRecoveryPhase.Accepted, "HOLD" => UploadRecoveryPhase.Hold,
         _ => throw new ArgumentException("Invalid recovery phase.")
     };
     private static string Phase(UploadRecoveryPhase phase) => phase.ToString().ToUpperInvariant();
@@ -150,7 +151,13 @@ public sealed class PostgresUploadRecoveryRepository(NpgsqlDataSource dataSource
             if (await reader.ReadAsync(ct)) throw UploadRecovery.InProgress();
         }
         var changed = UploadRecovery.Apply(r, action, analysisId, reservationId, reason);
-        if (changed != r) await Save(c, tx, r, changed, ct);
+        if (changed != r)
+        {
+            await Save(c, tx, r, changed, ct);
+            if(action==UploadRecoveryEvent.FinishAbort)
+                await AuditRecoveryAsync(c,tx,changed,"UPLOAD_RECOVERY_RESOLVED","ALLOWED",new
+                {attemptId=changed.AttemptId,attemptNo=changed.AttemptNo,disposition="ABORTED",reason=changed.AbortReason},ct);
+        }
         await tx.CommitAsync(ct); return changed;
     }
 
@@ -158,12 +165,13 @@ public sealed class PostgresUploadRecoveryRepository(NpgsqlDataSource dataSource
     {
         await using var cmd = new NpgsqlCommand("""
             UPDATE analysis.upload_recovery_attempts
-            SET revision=$1,phase=$2,abort_reason=$3,effects=$4,updated_at=clock_timestamp()
-            WHERE id=$5 AND revision=$6;
+            SET revision=$1,phase=$2,abort_reason=$3,effects=$4,updated_at=clock_timestamp(),hold_reason=$5
+            WHERE id=$6 AND revision=$7;
             """, c, tx);
         cmd.Parameters.AddWithValue(after.Revision); cmd.Parameters.AddWithValue(Phase(after.Phase));
         cmd.Parameters.AddWithValue(NpgsqlDbType.Varchar, (object?)after.AbortReason ?? DBNull.Value);
         cmd.Parameters.AddWithValue(NpgsqlDbType.Jsonb, JsonSerializer.Serialize(after.Effects, UploadRecovery.Json));
+        cmd.Parameters.AddWithValue(NpgsqlDbType.Varchar, (object?)after.HoldReason ?? DBNull.Value);
         cmd.Parameters.AddWithValue(before.AttemptId); cmd.Parameters.AddWithValue(before.Revision);
         if (await cmd.ExecuteNonQueryAsync(ct) != 1) throw UploadRecovery.InProgress();
     }
@@ -206,5 +214,68 @@ public sealed class PostgresUploadRecoveryRepository(NpgsqlDataSource dataSource
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct)) result.Add(new(new(reader.GetGuid(0),reader.GetGuid(1),reader.GetGuid(2)),reader.GetGuid(3)));
         return result;
+    }
+
+    public async Task<UploadRecoveryRecord> HoldAsync(IdempotencyScope scope, Guid attemptId, long expectedRevision,
+        string reason, CancellationToken ct)
+    {
+        if (reason.Length is < 1 or > 64 || reason.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
+            throw new ArgumentException("Invalid recovery hold reason.");
+        await using var c=await dataSource.OpenConnectionAsync(ct);
+        await using var tx=await c.BeginTransactionAsync(ct);
+        await Lock(c,tx,scope,ct);
+        var current=await Load(c,tx,scope,ct,true)??throw UploadRecovery.InProgress();
+        if(current.AttemptId!=attemptId||current.Revision!=expectedRevision||current.Phase is not (UploadRecoveryPhase.Pending or UploadRecoveryPhase.Aborting))
+            throw UploadRecovery.InProgress();
+        var changed=current with { Phase=UploadRecoveryPhase.Hold,HoldReason=reason,Revision=checked(current.Revision+1) };
+        await Save(c,tx,current,changed,ct);
+        await AuditRecoveryAsync(c,tx,changed,"UPLOAD_RECOVERY_HOLD","ERROR",new
+            {attemptId=changed.AttemptId,attemptNo=changed.AttemptNo,reason=changed.HoldReason,revision=changed.Revision},ct);
+        await tx.CommitAsync(ct);return changed;
+    }
+
+    public async Task<IAsyncDisposable?> TryAcquireOperationLeaseAsync(IdempotencyScope scope,CancellationToken ct)
+    {
+        var bytes=SHA256.HashData(Encoding.UTF8.GetBytes($"aura-upload-v1:{scope.TenantId:D}:{scope.RequesterId:D}:{scope.Key:D}"));
+        var key=BinaryPrimitives.ReadInt64BigEndian(bytes);
+        var connection=await dataSource.OpenConnectionAsync(ct);
+        try
+        {
+            await using var command=new NpgsqlCommand("SELECT pg_try_advisory_lock($1);",connection);
+            command.Parameters.AddWithValue(key);
+            if(await command.ExecuteScalarAsync(ct) is true)return new OperationLease(connection,key);
+            await connection.DisposeAsync();return null;
+        }
+        catch{await connection.DisposeAsync();throw;}
+    }
+
+    private sealed class OperationLease(NpgsqlConnection connection,long key):IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await using var command=new NpgsqlCommand("SELECT pg_advisory_unlock($1);",connection){CommandTimeout=5};
+                command.Parameters.AddWithValue(key);await command.ExecuteScalarAsync(CancellationToken.None);
+            }
+            catch{NpgsqlConnection.ClearPool(connection);}
+            finally{await connection.DisposeAsync();}
+        }
+    }
+
+    private static async Task AuditRecoveryAsync(NpgsqlConnection c,NpgsqlTransaction tx,UploadRecoveryRecord record,
+        string action,string outcome,object metadata,CancellationToken ct)
+    {
+        var id=DeterministicIds.Create("upload-recovery-audit-v1",record.AttemptId.ToString("D"),action,record.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await using var command=new NpgsqlCommand("""
+            INSERT INTO analysis.audit_logs(id,tenant_id,actor_type,action,target_type,requested_target_id,outcome,correlation_id,metadata)
+            VALUES($1,$2,'SERVICE',$3,'UPLOAD_RECOVERY',$4,$5,$6,$7)
+            ON CONFLICT(id) DO NOTHING;
+            """,c,tx);
+        command.Parameters.AddWithValue(id);command.Parameters.AddWithValue(record.Plan.TenantId);command.Parameters.AddWithValue(action);
+        command.Parameters.AddWithValue(record.AttemptId.ToString("D"));command.Parameters.AddWithValue(outcome);
+        command.Parameters.AddWithValue($"recovery-{record.AttemptId:N}");
+        command.Parameters.AddWithValue(NpgsqlDbType.Jsonb,JsonSerializer.Serialize(metadata,UploadRecovery.Json));
+        await command.ExecuteNonQueryAsync(ct);
     }
 }

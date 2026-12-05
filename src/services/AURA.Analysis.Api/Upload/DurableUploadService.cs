@@ -31,7 +31,10 @@ public sealed class DurableUploadService(UploadPlanningService planning, IUpload
         // Hold for reconciliation rather than accept duplicate work or release an unknown reservation.
         if (!r.Plan.Images.Select(i => (i.AnalysisId,i.Sha256,i.ProcessingStatus,i.ExistingAnalysisId))
             .SequenceEqual(candidate.Images.Select(i => (i.AnalysisId,i.Sha256,i.ProcessingStatus,i.ExistingAnalysisId))))
+        {
+            r=await AbortStalePlanAsync(r,ct);
             throw UploadRecovery.InProgress();
+        }
 
         for (var index = 0; index < r.Effects.Count; index++)
         {
@@ -104,6 +107,38 @@ public sealed class DurableUploadService(UploadPlanningService planning, IUpload
             r = await Step(r,UploadRecoveryEvent.Released,e.AnalysisId,ct);
         }
         await Step(r,UploadRecoveryEvent.FinishAbort,default,ct);
+    }
+
+    private async Task<UploadRecoveryRecord> AbortStalePlanAsync(UploadRecoveryRecord r,CancellationToken ct)
+    {
+        for(var i=0;i<r.Effects.Count;i++)
+        {
+            var effect=r.Effects[i];
+            if(!effect.ReserveStarted||effect.ReservationId is not null||effect.CreditDenied)continue;
+            var outcome=await credits.ReserveAsync(new(r.Plan.TenantId,r.BillingOwner,effect.AnalysisId,effect.ReserveKey)
+            {ActorAccountId=r.Plan.RequesterId,PatientId=r.Plan.PatientId,Generation=effect.Generation,CorrelationId=r.Plan.CorrelationId},ct);
+            if(outcome.Status==ReservationStatus.InsufficientCredit)
+                throw UploadFailure.Dependency("Billing outcome reconciliation");
+            r=outcome.ReservationId is { } id&&id!=Guid.Empty
+                    ?await Step(r,UploadRecoveryEvent.Reserved,effect.AnalysisId,ct,id)
+                    :throw UploadFailure.Dependency("Billing recovery");
+        }
+        r=await Step(r,UploadRecoveryEvent.BeginAbort,default,ct,reason:"STORAGE_ABORT");
+        foreach(var effect in r.Effects)
+        {
+            if(effect.ReservationId is { } reservation&&!effect.ReleaseConfirmed)
+            {
+                await credits.ReleaseAsync(new(r.Plan.TenantId,reservation,effect.ReleaseKey)
+                    {Reason="STORAGE_ABORT",CorrelationId=r.Plan.CorrelationId},ct);
+                r=await Step(r,UploadRecoveryEvent.Released,effect.AnalysisId,ct);
+            }
+            if(effect.BlobStarted&&!effect.DeleteConfirmed)
+            {
+                await storage.DeleteAsync(r.Container,r.Plan.Images.Single(x=>x.AnalysisId==effect.AnalysisId).ObjectKey,ct);
+                r=await Step(r,UploadRecoveryEvent.BlobDeleted,effect.AnalysisId,ct);
+            }
+        }
+        return await Step(r,UploadRecoveryEvent.FinishAbort,default,ct);
     }
 
     private Task<UploadRecoveryRecord> Step(UploadRecoveryRecord r,UploadRecoveryEvent action,Guid image,

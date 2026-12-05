@@ -877,6 +877,20 @@ paths:
       parameters:
       - $ref: '#/components/parameters/ClinicContext'
       - $ref: '#/components/parameters/CorrelationId'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 512
       responses:
         '200':
           description: Worklist đã lọc theo phạm vi clinic và assignment
@@ -886,11 +900,15 @@ paths:
                 type: object
                 required:
                 - items
+                - nextCursor
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/Analysis'
+                  nextCursor:
+                    type: string
+                    nullable: true
         '403':
           description: Người dùng không phải bác sĩ
         '401':
@@ -899,6 +917,57 @@ paths:
           description: Không tìm thấy clinic trong phạm vi được phép; không retry
         '503':
           description: Dịch vụ Profile tạm thời không khả dụng; có thể retry
+  /api/v1/analyses/me/history:
+    get:
+      tags:
+      - Analysis
+      operationId: getPersonalAnalysisHistory
+      summary: Danh sách phân tích thuộc tài khoản cá nhân đang đăng nhập
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 512
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Lịch sử cá nhân của actor hiện tại, không bao gồm clinic context
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [analysisId, batchId, processingStatus, reviewStatus, createdAt]
+                      properties:
+                        analysisId: { type: string, format: uuid }
+                        batchId: { type: string, format: uuid }
+                        processingStatus: { type: string }
+                        reviewStatus: { type: string }
+                        createdAt: { type: string, format: date-time }
+                  nextCursor: { type: string, nullable: true }
+        '400':
+          description: Limit/cursor invalid or clinicContextId is not allowed
+        '401':
+          description: Cần xác thực tài khoản
+        '403':
+          description: Vai trò không được phép truy cập lịch sử cá nhân
+        '503':
+          description: Dịch vụ xác thực tạm thời không khả dụng
   /api/v1/doctor/analyses/{analysisId}:
     get:
       tags:

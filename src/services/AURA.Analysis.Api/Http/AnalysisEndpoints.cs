@@ -129,12 +129,26 @@ public static class AnalysisEndpoints
             return Results.Json(await c.RequestServices.GetRequiredService<AnalysisQueryService>().GetAsync(user.AccountId,clinic,
                 ResourceId(analysisId),c.RequestAborted,Correlation(c)),UploadJson.Options);
         }));
+        app.MapGet("/api/v1/analyses/me/history",(Func<HttpContext,Task<IResult>>)((HttpContext c)=>Handle(c,async()=>
+        {
+            var user=await User(c);AnalysisUserPolicy.RequireClinicalRole(user);
+            if(c.Request.Query.ContainsKey("clinicContextId"))
+                throw UploadFailure.Validation(new ErrorDetail("clinicContextId","not_allowed_for_personal_history"));
+            var limit=QueryLimit(c,20,100);
+            var cursor=QueryValue(c,"cursor");
+            var response=await c.RequestServices.GetRequiredService<PersonalAnalysisHistoryService>()
+                .GetAsync(user.AccountId,limit,cursor,c.RequestAborted);
+            return Results.Json(response,UploadJson.Options);
+        })));
         app.MapGet("/api/v1/doctor/worklist",(Func<HttpContext,Task<IResult>>)((HttpContext c)=>Handle(c,async()=>
         {
             var user=await User(c);AnalysisUserPolicy.RequireDoctor(user);
+            if(user.Roles.Contains("SYSTEM_ADMIN",StringComparer.Ordinal))
+                throw new UploadFailure(403,"ADMIN_NO_PHI_WILDCARD","SYSTEM_ADMIN không được dùng worklist để đọc PHI.");
             var clinic=Clinic(c) ?? throw UploadFailure.Validation(new ErrorDetail("clinicContextId","required"));
+            var limit=QueryLimit(c,20,100);var cursor=QueryValue(c,"cursor");
             var response=await c.RequestServices.GetRequiredService<DoctorWorklistService>().GetAsync(
-                c.Request,user.AccountId,clinic,c.RequestAborted,Correlation(c));
+                c.Request,user.AccountId,clinic,limit,cursor,c.RequestAborted,Correlation(c));
             return Results.Json(response,UploadJson.Options);
         })));
         app.MapGet("/api/v1/doctor/analyses/{analysisId}",(HttpContext c,string analysisId)=>Handle(c,async()=>
@@ -266,6 +280,20 @@ public static class AnalysisEndpoints
         if(values.Count!=1||!Guid.TryParse(values[0],out var id)||id==Guid.Empty)
             throw UploadFailure.Validation(new ErrorDetail("clinicContextId","invalid_uuid"));
         return id; // Untrusted selector only; Profile must authorize the resource/tenant.
+    }
+    private static int QueryLimit(HttpContext c,int defaultValue,int maximum)
+    {
+        if(!c.Request.Query.TryGetValue("limit",out var values))return defaultValue;
+        if(values.Count!=1||!int.TryParse(values[0],System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out var limit)
+            ||limit is <1||limit>maximum)throw UploadFailure.Validation(new ErrorDetail("limit",$"must_be_between_1_and_{maximum}"));
+        return limit;
+    }
+    private static string? QueryValue(HttpContext c,string name)
+    {
+        if(!c.Request.Query.TryGetValue(name,out var values))return null;
+        if(values.Count!=1||string.IsNullOrWhiteSpace(values[0])||values[0]!.Length>512)
+            throw UploadFailure.Validation(new ErrorDetail(name,"invalid_value"));
+        return values[0];
     }
     private static UploadFailure TooLarge()=>new(413,"ERR_PAYLOAD_TOO_LARGE","Request vượt giới hạn kích thước.");
     private static Guid Key(HttpContext c)

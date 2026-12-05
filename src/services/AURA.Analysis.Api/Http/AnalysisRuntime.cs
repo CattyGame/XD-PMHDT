@@ -62,12 +62,15 @@ public static class AnalysisRuntime
         services.AddSingleton<IAnalyticsSummaryCache,RedisAnalyticsSummaryCache>();
         services.AddAnalysisServiceClients(configuration);services.AddAnalysisPrivateStorage(configuration,environment);
         services.AddTransient<IUploadRepository,PostgresUploadRepository>();services.AddTransient<IUploadRecoveryJournal,PostgresUploadRecoveryRepository>();
+        services.AddTransient<UploadRecoveryReconciler>();services.AddHostedService<UploadRecoveryWorker>();
         services.AddTransient<IFileAccessRepository,PostgresFileAccessRepository>();services.AddTransient<IBatchStatusRepository,PostgresBatchStatusRepository>();
         services.AddTransient<IAnalysisQueryRepository,PostgresAnalysisQueryRepository>();
         services.AddTransient<IAnalyticsRepository,PostgresAnalyticsRepository>();
         services.AddTransient<AnalyticsService>();
         services.AddTransient<IPatientHistoryRepository,PostgresAnalysisQueryRepository>();
         services.AddTransient<PatientHistoryService>();
+        services.AddTransient<IPersonalAnalysisHistoryRepository,PostgresAnalysisQueryRepository>();
+        services.AddTransient<PersonalAnalysisHistoryService>();
         services.AddTransient<IDoctorWorklistRepository,PostgresAnalysisQueryRepository>();
         services.AddTransient<IDoctorReviewRepository,PostgresDoctorReviewRepository>();
         services.AddTransient<IDoctorAssignmentClient,ProfileDoctorAssignmentClient>();

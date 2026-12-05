@@ -94,8 +94,8 @@ public sealed class DoctorReviewTests
         var worklist = new PostgresAnalysisQueryRepository(dataSource);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var worklists = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ =>
-            worklist.ListDoctorWorklistAsync(tenant, patient, timeout.Token)));
-        Assert.All(worklists, rows => Assert.Contains(rows, row => row.AnalysisId == analysisId));
+            worklist.ListDoctorWorklistAsync(owner, new[] { patient }, null, null, 100, timeout.Token)));
+        Assert.All(worklists, rows => Assert.Contains(rows, row => row.Identity.AnalysisId == analysisId));
         var attempts = Enumerable.Range(0, 20).Select(i => Task.Run(async () =>
         {
             try

@@ -40,6 +40,7 @@ public sealed class AnalysisReadinessChecks(NpgsqlDataSource source,IPrivateFile
                AND has_column_privilege(current_user,'analysis.upload_recovery_attempts','updated_at','UPDATE')
                AND has_column_privilege(current_user,'analysis.upload_recovery_attempts','effects','UPDATE')
                AND has_column_privilege(current_user,'analysis.upload_recovery_attempts','phase','UPDATE')
+               AND has_column_privilege(current_user,'analysis.upload_recovery_attempts','hold_reason','UPDATE')
                AND has_table_privilege(current_user,'analysis.analysis_requests','INSERT')
                AND has_table_privilege(current_user,'analysis.images','INSERT')
                AND has_table_privilege(current_user,'analysis.jobs','INSERT')
