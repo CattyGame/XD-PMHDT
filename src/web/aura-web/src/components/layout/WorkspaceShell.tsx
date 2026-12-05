@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useInRouterContext, useLocation } from 'react-router-dom'
 import type { BackendContext } from '../../api/backendContext'
 import { canUploadPersonal } from '../../api/analysisUpload'
 import { useBackendSession } from '../../auth/backendSession'
@@ -45,7 +45,7 @@ function buildNavigation(context: BackendContext): NavGroup[] {
 
   if (isAdmin && !isDoctor && !isClinic) {
     groups.push({
-      title: 'Quản trị hệ thống',
+      title: 'Điều hành hệ thống',
       items: [
         { to: '/admin/dashboard', label: 'Tổng quan hệ thống', icon: 'chart' },
         { to: '/admin', label: 'Duyệt & Tài khoản', icon: 'shield', end: true },
@@ -103,7 +103,7 @@ function buildNavigation(context: BackendContext): NavGroup[] {
 
   if (isAdmin) {
     groups.push({
-      title: 'Quản trị hệ thống',
+      title: 'Điều hành hệ thống',
       items: [
         { to: '/admin/dashboard', label: 'Cổng quản trị', icon: 'shield' },
         { to: '/admin', label: 'Duyệt & Tài khoản', icon: 'users', end: true },
@@ -140,7 +140,49 @@ type WorkspaceShellProps = {
   children: ReactNode
 }
 
-export default function WorkspaceShell({
+export function SafeLink({
+  to,
+  className,
+  children,
+  onClick,
+  'aria-label': ariaLabel,
+  title,
+}: {
+  to: string
+  className?: string
+  children: ReactNode
+  onClick?: () => void
+  'aria-label'?: string
+  title?: string
+}) {
+  const inRouter = useInRouterContext()
+  if (inRouter) {
+    return (
+      <Link to={to} className={className} onClick={onClick} aria-label={ariaLabel} title={title}>
+        {children}
+      </Link>
+    )
+  }
+  return (
+    <a href={to} className={className} onClick={onClick} aria-label={ariaLabel} title={title}>
+      {children}
+    </a>
+  )
+}
+
+function RouterWorkspaceShell(props: WorkspaceShellProps) {
+  const { pathname } = useLocation()
+  return <WorkspaceShellBody {...props} inRouter pathname={pathname} />
+}
+
+export default function WorkspaceShell(props: WorkspaceShellProps) {
+  const inRouter = useInRouterContext()
+  if (inRouter) return <RouterWorkspaceShell {...props} />
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
+  return <WorkspaceShellBody {...props} inRouter={false} pathname={pathname} />
+}
+
+function WorkspaceShellBody({
   context,
   title,
   subtitle,
@@ -149,12 +191,13 @@ export default function WorkspaceShell({
   tone,
   wide = false,
   children,
-}: WorkspaceShellProps) {
+  inRouter,
+  pathname,
+}: WorkspaceShellProps & { inRouter: boolean; pathname: string }) {
   const session = useBackendSession()
-  const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const resolvedTone = tone ?? inferTone(context, location.pathname)
+  const resolvedTone = tone ?? inferTone(context, pathname)
   const navGroups = buildNavigation(context)
   const primaryRole = context.roles.map((r) => ROLE_LABELS[r]).join(' · ')
   const workspaceSubtitle =
@@ -193,7 +236,7 @@ export default function WorkspaceShell({
         aria-label="Điều hướng không gian làm việc"
       >
         <div className="ws-sidebar-head">
-          <Link className="ws-brand" to="/" onClick={() => setMenuOpen(false)}>
+          <SafeLink className="ws-brand" to="/" onClick={() => setMenuOpen(false)}>
             <span className="ws-brand-mark">
               <AuraIcon name="eye" size={20} />
             </span>
@@ -201,7 +244,7 @@ export default function WorkspaceShell({
               <strong>AURA</strong>
               <small>{workspaceSubtitle}</small>
             </span>
-          </Link>
+          </SafeLink>
           <button
             type="button"
             className="ws-close-btn"
@@ -219,15 +262,26 @@ export default function WorkspaceShell({
               <ul>
                 {group.items.map((item) => (
                   <li key={item.to}>
-                    <NavLink
-                      to={item.to}
-                      end={item.end}
-                      className={({ isActive }) => `ws-nav-link ${isActive ? 'is-active' : ''}`}
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <AuraIcon name={item.icon} size={17} />
-                      <span>{item.label}</span>
-                    </NavLink>
+                    {inRouter ? (
+                      <NavLink
+                        to={item.to}
+                        end={item.end}
+                        className={({ isActive }) => `ws-nav-link ${isActive ? 'is-active' : ''}`}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <AuraIcon name={item.icon} size={17} />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    ) : (
+                      <a
+                        href={item.to}
+                        className={`ws-nav-link ${pathname === item.to ? 'is-active' : ''}`}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <AuraIcon name={item.icon} size={17} />
+                        <span>{item.label}</span>
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -271,7 +325,7 @@ export default function WorkspaceShell({
                   <span key={`${crumb.label}-${idx}`} className="ws-crumb">
                     {idx > 0 && <span className="ws-crumb-sep" aria-hidden="true">/</span>}
                     {crumb.to ? (
-                      <Link to={crumb.to}>{crumb.label}</Link>
+                      <SafeLink to={crumb.to}>{crumb.label}</SafeLink>
                     ) : (
                       <span aria-current="page">{crumb.label}</span>
                     )}
@@ -286,23 +340,23 @@ export default function WorkspaceShell({
           <div className="ws-topbar-right">
             <span className="ws-role-chip">{workspaceSubtitle}</span>
             {!context.roles.includes('SYSTEM_ADMIN') && (
-              <Link
+              <SafeLink
                 to="/notifications"
                 className="ws-icon-link"
                 aria-label="Hộp thư thông báo"
                 title="Hộp thư thông báo"
               >
                 <AuraIcon name="bell" size={18} />
-              </Link>
+              </SafeLink>
             )}
-            <Link
+            <SafeLink
               to="/profile"
               className="ws-icon-link"
               aria-label="Hồ sơ cá nhân"
               title="Hồ sơ cá nhân"
             >
               <AuraIcon name="user" size={18} />
-            </Link>
+            </SafeLink>
           </div>
         </header>
 
