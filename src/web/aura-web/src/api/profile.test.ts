@@ -42,6 +42,39 @@ afterEach(() => {
 })
 
 describe('profile API client (W6-M6-02)', () => {
+  it('does not confirm medical data saved when an older backend omits the field', async () => {
+    fetchMock.mockResolvedValue(json({ accountId, displayName: 'Patient', phone: null, patientId, personalTenantId: tenantId, profileVersion: 2 }))
+    await expect(updateMyProfile(context, { displayName: 'Patient', phone: null, expectedVersion: 1,
+      medicalDetails: { dateOfBirth: null, gender: null, medicalHistory: null } })).rejects.toMatchObject({ code: 'ERR_INVALID_RESPONSE' })
+  })
+  it('keeps missing legacy disease declarations unknown rather than negative', async () => {
+    const medicalDetails = { dateOfBirth: null, gender: null,
+      medicalHistory: { hasDiabetes: null, hasHypertension: null, notes: 'Legacy self notes', otherConditions: null } }
+    fetchMock.mockImplementation(async () => json({ accountId, displayName: 'Patient', phone: null, patientId,
+      personalTenantId: tenantId, profileVersion: 2, medicalDetails }))
+    expect((await getMyProfile(context)).medicalDetails).toEqual(medicalDetails)
+    await updateMyProfile(context, { displayName: 'Patient', phone: null, expectedVersion: 2, medicalDetails })
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).medicalDetails.medicalHistory.hasDiabetes).toBeNull()
+  })
+  it('reads and updates only the self-reported medical allowlist', async () => {
+    const medicalDetails = { dateOfBirth: '1990-05-20', gender: 'FEMALE' as const,
+      medicalHistory: { hasDiabetes: true, hasHypertension: false, notes: 'Self report', otherConditions: null } }
+    fetchMock.mockImplementation(async () => json({ accountId, displayName: 'Patient', phone: null, patientId,
+      personalTenantId: tenantId, profileVersion: 2, medicalDetails }))
+    expect((await getMyProfile(context)).medicalDetails).toEqual(medicalDetails)
+    await updateMyProfile(context, { displayName: 'Patient', phone: null, expectedVersion: 1, medicalDetails })
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ displayName: 'Patient', phone: null, medicalDetails })
+  })
+  it('rejects impossible/future birth dates and malformed medical history before PATCH', async () => {
+    for (const dateOfBirth of ['1899-12-31', '2026-02-30', '2999-01-01']) {
+      await expect(updateMyProfile(context, { displayName: 'Patient', phone: null, expectedVersion: 1,
+        medicalDetails: { dateOfBirth, gender: null, medicalHistory: null } })).rejects.toMatchObject({ status: 400 })
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+    fetchMock.mockResolvedValue(json({ accountId, displayName: 'Patient', phone: null, patientId,
+      personalTenantId: tenantId, profileVersion: 2, medicalDetails: { dateOfBirth: null, gender: null, medicalHistory: { hasDiabetes: 'true' } } }))
+    await expect(getMyProfile(context)).rejects.toMatchObject({ code: 'ERR_INVALID_RESPONSE' })
+  })
   it('loads /api/v1/profiles/me and distinguishes accountId from patientId', async () => {
     fetchMock.mockResolvedValue(
       json({

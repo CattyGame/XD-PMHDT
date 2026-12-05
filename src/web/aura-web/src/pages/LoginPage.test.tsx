@@ -5,12 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   getAuth: vi.fn(), observe: vi.fn(), load: vi.fn(), email: vi.fn(), google: vi.fn(),
-  persistence: vi.fn(), signOut: vi.fn(),
+  persistence: vi.fn(), signOut: vi.fn(), signup: vi.fn(),
 }))
 vi.mock('../firebase/config', () => ({ getFirebaseAuth: mocks.getAuth }))
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: mocks.observe, signOut: mocks.signOut,
   signInWithEmailAndPassword: mocks.email, signInWithPopup: mocks.google,
+  createUserWithEmailAndPassword: mocks.signup,
   setPersistence: mocks.persistence, browserSessionPersistence: 'session',
   GoogleAuthProvider: class {},
 }))
@@ -88,6 +89,20 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('M5 session-aware login and protected routes', () => {
+  it('creates an email account and waits for the existing backend linking flow before navigating', async () => {
+    const linking = deferred<BackendContext>()
+    mocks.load.mockReturnValue(linking.promise)
+    mocks.signup.mockImplementation(async () => { publishUser(userA); return { user: userA } })
+    app()
+    await fillEmail()
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản mới' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký bằng Email' }))
+    await waitFor(() => expect(mocks.signup).toHaveBeenCalledWith(auth, 'a@example.test', 'test-password'))
+    expect(mocks.email).not.toHaveBeenCalled()
+    expect(screen.queryByText('Nội dung được bảo vệ')).toBeNull()
+    await act(async () => linking.resolve(contextA))
+    expect(await screen.findByText('Nội dung được bảo vệ')).toBeTruthy()
+  })
   it('masks the password and toggles visibility without starting authentication', async () => {
     app()
     await fillEmail()

@@ -1,5 +1,7 @@
 # Báo cáo Môn học & Evidence Index Thống nhất — AURA (`W8-M6-01` / `TC-W8-M6-01`)
 
+> Cập nhật sửa toàn dự án 05–06/12: [báo cáo source, từng finding và kiểm thử](project-completion-20261205/README.md), [receipt](project-completion-20261205/verification.json), [hướng dẫn vận hành](../development/project_completion_operations_20261206.md). Đây là lớp bằng chứng bổ sung trên base `eb9a146`, không thay receipt lịch sử hoặc tự đổi các RTM/AC còn PARTIAL thành PASS. Source mới chưa có final image/candidate/nghiệm thu máy nhận sạch.
+
 - **Học phần**: Xây dựng Phần mềm Hướng đối tượng (`XD-PMHDT` / Mã đề tài `SP26SE025`)
 - **Task**: `W8-M6-01` (`TC-W8-M6-01`) — Owner: **M6 (QA & Identity/Profile Lead)** — Dự toán agent: `4h`
 - **Jira**: [SCRUM-431](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-431) (`W8-M6-01`; phối hợp cùng `W8-M6-03` / [SCRUM-432](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-432))

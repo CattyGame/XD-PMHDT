@@ -28,6 +28,9 @@ services:
     volumes:
       - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager_data:/alertmanager
+      - ${AURA_MONITORING_WEBHOOK_URL_FILE:?Set private HTTPS webhook URL file}:/run/secrets/monitoring_webhook_url:ro
+      - ${AURA_MONITORING_WEBHOOK_TOKEN_FILE:?Set private webhook bearer file}:/run/secrets/monitoring_webhook_token:ro
+      - ${AURA_MONITORING_WEBHOOK_CA_FILE:?Set trusted webhook CA PEM file}:/run/secrets/monitoring_webhook_ca:ro
     ports:
       - "127.0.0.1:9093:9093"
     networks:
@@ -40,7 +43,7 @@ services:
     hostname: grafana
     environment:
       - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set a private Grafana administrator password}
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/aura_system_overview.json
     volumes:
@@ -60,9 +63,12 @@ services:
     image: prometheuscommunity/postgres-exporter:v0.15.0
     container_name: aura-monitoring-postgres-exporter
     environment:
-      DATA_SOURCE_URI: "postgres:5432/${POSTGRES_DB:-aura_dev}?sslmode=disable"
-      DATA_SOURCE_USER: "${POSTGRES_USER:?Set POSTGRES_USER}"
-      DATA_SOURCE_PASS: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      DATA_SOURCE_URI: "postgres:5432/${POSTGRES_DB:-aura_dev}?sslmode=verify-full&sslrootcert=/run/aura-tls/ca.crt"
+      DATA_SOURCE_USER: "${AURA_MONITORING_POSTGRES_USER:?Set least-privilege monitoring database user}"
+      DATA_SOURCE_PASS_FILE: /run/secrets/monitoring_postgres_password
+    volumes:
+      - ${AURA_MONITORING_POSTGRES_PASSWORD_FILE:?Set monitoring database password file}:/run/secrets/monitoring_postgres_password:ro
+      - ${AURA_MONITORING_POSTGRES_CA_FILE:?Set PostgreSQL CA PEM file}:/run/aura-tls/ca.crt:ro
     ports:
       - "127.0.0.1:9187:9187"
     networks:
@@ -76,5 +82,5 @@ volumes:
 
 networks:
   aura_network:
-    name: aura_network
+    name: ${AURA_DOCKER_NETWORK:-aura_network}
     driver: bridge

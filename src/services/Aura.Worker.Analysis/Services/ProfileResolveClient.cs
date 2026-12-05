@@ -76,7 +76,7 @@ public class ProfileResolveClient : IProfileResolveClient
                 };
             }
 
-            if ((int)response.StatusCode >= 500 || response.StatusCode == System.Net.HttpStatusCode.RequestTimeout)
+            if ((int)response.StatusCode >= 500 || response.StatusCode is System.Net.HttpStatusCode.RequestTimeout or System.Net.HttpStatusCode.TooManyRequests)
             {
                 return new ProfileResolveResult
                 {
@@ -92,6 +92,15 @@ public class ProfileResolveClient : IProfileResolveClient
                 IsTransientError = false,
                 Reason = $"Access revoked or unauthorized (HTTP {(int)response.StatusCode})"
             };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogWarning("Profile request timed out before an authority decision was received");
+            return new ProfileResolveResult { Allowed = false, IsTransientError = true, Reason = "Profile request timed out" };
         }
         catch (HttpRequestException ex)
         {

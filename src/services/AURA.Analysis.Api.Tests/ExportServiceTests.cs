@@ -19,6 +19,55 @@ namespace AURA.Analysis.Api.Tests;
 public sealed class ExportServiceTests
 {
     [Fact]
+    public async Task Campaign_permission_revoked_during_rendering_does_not_store_report()
+    {
+        var tenant=Guid.NewGuid();var clinic=Guid.NewGuid();var patient=Guid.NewGuid();
+        var repo=new ExportRepositoryFake{CampaignPatients=[patient]};
+        var authority=new CampaignPatientAuthority(tenant,clinic,[patient]);
+        var campaigns=new CampaignsFake{OnExport=()=>authority.Patients=[]};
+        var service=new ExportService(repo,campaigns,new ClinicAuthorityFake(tenant),authority,new StorageFake(),new(),TimeProvider.System);
+        var failure=await Assert.ThrowsAsync<UploadFailure>(()=>service.CreateCampaignReportAsync(Guid.NewGuid(),clinic,Guid.NewGuid(),new("CSV"),"render-revoke",null,default));
+        Assert.Equal(403,failure.Status);Assert.Null(repo.Saved);
+    }
+
+    [Fact]
+    public async Task Campaign_download_and_replay_recheck_second_patient_and_reject_legacy_scope()
+    {
+        var tenant=Guid.NewGuid();var clinic=Guid.NewGuid();var actor=Guid.NewGuid();var campaign=Guid.NewGuid();
+        var patients=new[]{Guid.NewGuid(),Guid.NewGuid()};
+        var repo=new ExportRepositoryFake{CampaignPatients=patients};
+        var authority=new CampaignPatientAuthority(tenant,clinic,patients);
+        var service=new ExportService(repo,new CampaignsFake(),new ClinicAuthorityFake(tenant),authority,new StorageFake(),new(),TimeProvider.System);
+        var receipt=await service.CreateCampaignReportAsync(actor,clinic,campaign,new("CSV"),"campaign-scope",null,default);
+        Assert.Equal(patients,repo.Saved!.PatientScope);
+        authority.Patients=[patients[0]];
+        Assert.Equal(403,(await Assert.ThrowsAsync<UploadFailure>(()=>service.OpenContentAsync(actor,clinic,receipt.ReportId,null,default))).Status);
+        Assert.Equal(403,(await Assert.ThrowsAsync<UploadFailure>(()=>service.CreateCampaignReportAsync(actor,clinic,campaign,new("CSV"),"campaign-scope",null,default))).Status);
+        authority.Patients=patients;
+        repo.Saved=repo.Saved with{PatientScope=[patients[0]],SnapshotJson="{}"};
+        Assert.Equal(403,(await Assert.ThrowsAsync<UploadFailure>(()=>service.OpenContentAsync(actor,clinic,receipt.ReportId,null,default))).Status);
+    }
+
+    [Fact]
+    public async Task Campaign_scope_change_during_rendering_does_not_store_an_incomplete_snapshot()
+    {
+        var tenant=Guid.NewGuid();var clinic=Guid.NewGuid();var patient=Guid.NewGuid();
+        var repo=new ExportRepositoryFake{CampaignPatients=[patient]};
+        var campaigns=new CampaignsFake{OnExport=()=>repo.CampaignPatients=[patient,Guid.NewGuid()]};
+        var service=new ExportService(repo,campaigns,new ClinicAuthorityFake(tenant),new CampaignPatientAuthority(tenant,clinic,[patient]),new StorageFake(),new(),TimeProvider.System);
+        var failure=await Assert.ThrowsAsync<UploadFailure>(()=>service.CreateCampaignReportAsync(Guid.NewGuid(),clinic,Guid.NewGuid(),new("CSV"),"changing-scope",null,default));
+        Assert.Equal(409,failure.Status);Assert.Null(repo.Saved);
+    }
+
+    private sealed class CampaignPatientAuthority(Guid tenant,Guid clinic,IReadOnlyCollection<Guid> patients):IAnalyticsAccessResolver
+    {
+        public IReadOnlyCollection<Guid> Patients=patients;
+        public Task<AnalyticsAccessGrant> ResolveAsync(AnalyticsAccessRequest request,CancellationToken ct)=>Patients.Contains(request.PatientId.GetValueOrDefault())
+            ?Task.FromResult(new AnalyticsAccessGrant(tenant,clinic,request.PatientId,Patients,1))
+            :Task.FromException<AnalyticsAccessGrant>(new UploadFailure(403,"ERR_FORBIDDEN","Patient revoked"));
+    }
+
+    [Fact]
     public async Task Export_download_uses_shared_audit_and_fails_closed_after_audit_outage_or_scope_revocation()
     {
         var actor=Guid.NewGuid();var tenant=Guid.NewGuid();var clinic=Guid.NewGuid();var patient=Guid.NewGuid();
@@ -92,16 +141,20 @@ public sealed class ExportServiceTests
     [Trait("TestKind", "ContractMock")]
     public async Task Research_export_status_is_denied_after_patient_scope_is_revoked()
     {
-        var clinic=Guid.NewGuid();var tenant=Guid.NewGuid();var patient=Guid.NewGuid();var actor=Guid.NewGuid();
+        var clinic=Guid.NewGuid();var tenant=Guid.NewGuid();var patient=Guid.NewGuid();var secondPatient=Guid.NewGuid();var actor=Guid.NewGuid();
         var repo=new ExportRepositoryFake();
-        repo.Rows=[new ResearchSourceRow(patient,Guid.NewGuid(),"model-v1","config-v1","threshold-v1",1,"HIGH",true,.7m)];
-        var authority=new RevocableResearchAuthority(tenant,clinic,[patient]);
+        repo.Rows=[new ResearchSourceRow(patient,Guid.NewGuid(),"model-v1","config-v1","threshold-v1",1,"HIGH",true,.7m),
+            new ResearchSourceRow(secondPatient,Guid.NewGuid(),"model-v1","config-v1","threshold-v1",1,"LOW",true,.8m)];
+        var authority=new RevocableResearchAuthority(tenant,clinic,[patient,secondPatient]);
         var service=new ExportService(repo,new CampaignsFake(),new ClinicAuthorityFake(),authority,
             new StorageFake(),new StorageOptions(),TimeProvider.System);
         var request=new ResearchExportRequest(clinic,null,"approved study","CSV",false);
 
         var receipt=await service.CreateResearchExportAsync(actor,request,"scope-revoke",null,CancellationToken.None);
-        authority.AuthorizedPatients=[];
+        authority.AuthorizedPatients=[patient];
+
+        var replayFailure=await Assert.ThrowsAsync<UploadFailure>(()=>service.CreateResearchExportAsync(actor,request,"scope-revoke",null,CancellationToken.None));
+        Assert.Equal(403,replayFailure.Status);
 
         var failure=await Assert.ThrowsAsync<UploadFailure>(()=>service.GetStatusAsync(actor,clinic,receipt.ReportId,null,CancellationToken.None));
 
@@ -111,11 +164,12 @@ public sealed class ExportServiceTests
     private sealed class ExportRepositoryFake:IExportRepository
     {
         public int ResearchReads{get;private set;}
-        public ExportSnapshot? Saved{get;private set;}
+        public ExportSnapshot? Saved{get;set;}
+        public IReadOnlyList<Guid> CampaignPatients{get;set;}=[];
         public IReadOnlyList<ResearchSourceRow> Rows{get;set;}=[];
         public Task<ExportSnapshot?> FindByKeyAsync(Guid t,Guid a,string k,string key,CancellationToken ct)=>Task.FromResult<ExportSnapshot?>(Saved is { } s&&s.TenantId==t&&s.ActorId==a&&s.Kind==k&&s.IdempotencyKey==key?s:null);
         public Task<ExportSnapshot?> FindByIdAsync(Guid id,CancellationToken ct)=>Task.FromResult<ExportSnapshot?>(Saved is { } s&&s.Id==id?s:null);
-        public Task<IReadOnlyList<Guid>> ReadCampaignPatientScopeAsync(Guid t,Guid c,CancellationToken ct)=>Task.FromResult<IReadOnlyList<Guid>>([]);
+        public Task<IReadOnlyList<Guid>> ReadCampaignPatientScopeAsync(Guid t,Guid c,CancellationToken ct)=>Task.FromResult(CampaignPatients);
         public Task<IReadOnlyList<ResearchSourceRow>> ReadResearchRowsAsync(Guid t,Guid c,Guid? campaign,IReadOnlyCollection<Guid> ids,CancellationToken ct){ResearchReads++;return Task.FromResult(Rows);}
         public Task InsertAsync(ExportSnapshot value,CancellationToken ct){Saved=value;return Task.CompletedTask;}
     }
@@ -130,19 +184,20 @@ public sealed class ExportServiceTests
         public Task<AnalyticsAccessGrant> ResolveAsync(AnalyticsAccessRequest request,CancellationToken ct)=>
             Task.FromResult(new AnalyticsAccessGrant(tenantId,clinicId,null,AuthorizedPatients,1));
     }
-    private sealed class ClinicAuthorityFake:IClinicAccessResolver
+    private sealed class ClinicAuthorityFake(Guid? tenant=null):IClinicAccessResolver
     {
-        public Task<ClinicAccessDecision> ResolveAsync(ClinicAccessRequest request,CancellationToken ct)=>Task.FromResult(new ClinicAccessDecision(true,Guid.NewGuid(),"CLINIC_ADMIN"));
+        public Task<ClinicAccessDecision> ResolveAsync(ClinicAccessRequest request,CancellationToken ct)=>Task.FromResult(new ClinicAccessDecision(true,tenant??Guid.NewGuid(),"CLINIC_ADMIN"));
     }
     private sealed class CampaignsFake:ICampaignRepository
     {
+        public Action? OnExport;
         public Task<CampaignResponse> CreateCampaignAsync(Guid t,CreateCampaignRequest r,CancellationToken c)=>throw new NotImplementedException();
         public Task<IReadOnlyList<CampaignResponse>> GetCampaignsAsync(Guid t,string? s,CancellationToken c)=>throw new NotImplementedException();
         public Task<CampaignResponse> GetCampaignByIdAsync(Guid t,Guid id,CancellationToken c)=>throw new NotImplementedException();
         public Task<CampaignResponse> UpdateCampaignStatusAsync(Guid t,Guid id,string s,CancellationToken c)=>throw new NotImplementedException();
         public Task LinkBatchAsync(Guid t,Guid id,Guid b,CancellationToken c)=>throw new NotImplementedException();
-        public Task<CampaignSummaryResponse> GetCampaignSummaryAsync(Guid t,Guid id,CancellationToken c)=>throw new NotImplementedException();
-        public Task<string> ExportCampaignReportCsvAsync(Guid t,Guid id,CancellationToken c)=>throw new NotImplementedException();
+        public Task<CampaignSummaryResponse> GetCampaignSummaryAsync(Guid t,Guid id,CancellationToken c)=>Task.FromResult(new CampaignSummaryResponse(id,t,"fixture","PLANNED",2,1,2,2,0,0,100,2,0,0,2));
+        public Task<string> ExportCampaignReportCsvAsync(Guid t,Guid id,CancellationToken c){OnExport?.Invoke();return Task.FromResult("fixture,csv");}
     }
     private sealed class StorageFake:IPrivateFileStorage
     {

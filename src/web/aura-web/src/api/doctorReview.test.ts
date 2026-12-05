@@ -35,13 +35,22 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('SCRUM-354: Doctor Review API', () => {
   it('GET worklist dùng Bearer và clinicContextId, chỉ hiển thị dữ liệu thực', async () => {
-    fetchMock.mockResolvedValueOnce(json({ items: [item] }))
+    fetchMock.mockResolvedValueOnce(json({ items: [item], nextCursor: 'page_2' }))
     const list = await getDoctorWorklist(context, clinicId)
-    expect(list).toHaveLength(1)
-    expect(list[0]).toMatchObject({ patientId, reviewVersion: 2 })
+    expect(list.items).toHaveLength(1)
+    expect(list.items[0]).toMatchObject({ patientId, reviewVersion: 2 })
+    expect(list.nextCursor).toBe('page_2')
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/doctor/worklist?clinicContextId=' + clinicId)
     expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer firebase-token' })
     expect(fetchMock.mock.calls[0][1]?.cache).toBe('no-store')
+  })
+
+  it('sends and validates the scoped paging cursor', async () => {
+    fetchMock.mockResolvedValueOnce(json({ items: [], nextCursor: null }))
+    await expect(getDoctorWorklist(context, clinicId, undefined, 'page + 2')).resolves.toEqual({ items: [], nextCursor: null })
+    expect(String(fetchMock.mock.calls[0][0])).toContain('&cursor=page+%2B+2')
+    fetchMock.mockResolvedValueOnce(json({ items: [], nextCursor: 42 }))
+    await expect(getDoctorWorklist(context, clinicId)).rejects.toMatchObject({ code: 'ERR_INVALID_RESPONSE' })
   })
 
   it('GET chi tiết không chấp nhận analysisId khác ca đã yêu cầu', async () => {

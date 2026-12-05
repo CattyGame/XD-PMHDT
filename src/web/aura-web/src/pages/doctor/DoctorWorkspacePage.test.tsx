@@ -65,7 +65,7 @@ beforeEach(() => {
   vi.stubGlobal('createImageBitmap', mocks.decode)
   mocks.decode.mockResolvedValue({ close: mocks.closeBitmap })
   mocks.content.mockResolvedValue(new Blob(['synthetic image'], { type: 'image/png' }))
-  mocks.worklist.mockResolvedValue([data])
+  mocks.worklist.mockResolvedValue({ items: [data], nextCursor: null })
   mocks.detail.mockResolvedValue(data)
   mocks.file.mockResolvedValue({ url: 'https://storage.example.org/retina.png',
     expiresAt: new Date(Date.now() + 60000).toISOString() })
@@ -90,6 +90,47 @@ it('loads the APTOS384 heatmap and labels its separate coordinate frame', async 
 })
 
 describe('SCRUM-354: Doctor workspace', () => {
+  it('loads beyond the first page, deduplicates overlap and searches IDs across all pages', async () => {
+    const first = Array.from({ length: 20 }, (_, i) => ({ ...data, analysisId: `20000000-0000-4000-8000-${String(i + 100).padStart(12, '0')}` }))
+    const other = { ...data, analysisId: '20000000-0000-4000-8000-00000000000b', patientId: '40000000-0000-4000-8000-00000000000b' }
+    mocks.worklist.mockResolvedValueOnce({ items: first, nextCursor: 'page2' })
+      .mockResolvedValueOnce({ items: [first[0], other], nextCursor: null })
+    start()
+    await screen.findByRole('button', { name: 'Tải tất cả để lọc' })
+    fireEvent.change(screen.getByLabelText('Tìm mã bệnh nhân hoặc ca'), { target: { value: other.patientId } })
+    expect(screen.queryByRole('button', { name: 'Mở chi tiết' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Tải tất cả để lọc' }))
+    expect(await screen.findByRole('button', { name: 'Mở chi tiết' })).toBeTruthy()
+    expect(mocks.worklist).toHaveBeenLastCalledWith(mocks.context, clinicId, expect.any(AbortSignal), 'page2')
+    expect(screen.queryByRole('button', { name: 'Tải thêm ca' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Tìm mã bệnh nhân hoặc ca'), { target: { value: '' } })
+    expect(screen.getAllByRole('button', { name: 'Mở chi tiết' })).toHaveLength(21)
+  })
+
+  it('clears already loaded PHI when continuation loses authority', async () => {
+    const { DoctorApiError } = await import('../../api/doctorReview')
+    mocks.worklist.mockResolvedValueOnce({ items: [data], nextCursor: 'page2' })
+      .mockRejectedValueOnce(new DoctorApiError(403, 'ERR_FORBIDDEN'))
+    start()
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải thêm ca' }))
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: 'Mở chi tiết' })).toBeNull()
+  })
+
+  it('aborts a pending continuation when the selected clinic changes', async () => {
+    const { act } = await import('@testing-library/react')
+    let resolve!: (value: unknown) => void
+    mocks.worklist.mockResolvedValueOnce({ items: [data], nextCursor: 'page2' })
+      .mockImplementationOnce(() => new Promise(yes => { resolve = yes }))
+    start()
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải thêm ca' }))
+    const signal = mocks.worklist.mock.calls[1][2] as AbortSignal
+    fireEvent.change(screen.getByLabelText('Clinic Context ID'), { target: { value: '10000000-0000-4000-8000-000000000009' } })
+    expect(signal.aborted).toBe(true)
+    await act(async () => resolve({ items: [data], nextCursor: null }))
+    expect(screen.queryByRole('button', { name: 'Mở chi tiết' })).toBeNull()
+  })
+
   it('mở worklist qua clinicContextId, xác nhận kết quả và cập nhật ngay trạng thái', async () => {
     start(); await openDetail()
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và lưu đánh giá' }))
@@ -136,7 +177,7 @@ it('audit: a late conflict for case A must not lock newly selected case B', asyn
   const { DoctorApiError } = await import('../../api/doctorReview')
   const { act } = await import('@testing-library/react')
   const other = { ...data, analysisId: '20000000-0000-4000-8000-00000000000b' }
-  mocks.worklist.mockResolvedValue([data, other])
+  mocks.worklist.mockResolvedValue({ items: [data, other], nextCursor: null })
   mocks.detail.mockResolvedValueOnce(data).mockResolvedValueOnce(other)
   let reject: (reason: unknown) => void = () => {}
   mocks.save.mockImplementation(() => new Promise((_resolve, no) => { reject = no }))

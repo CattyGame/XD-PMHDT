@@ -18,6 +18,7 @@ from threading import Lock
 from typing import Optional, Tuple
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Security, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -849,29 +850,7 @@ async def put_internal_ai_config(
 ):
     """Validate candidate manifest, run real smoke check, and atomically switch active config."""
     payload = await _parse_json_object(request)
-    integrated = os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true"
-    if integrated and not CNN_SLOT.acquire(blocking=False):
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error_code": "ERR_INFERENCE_SLOT_BUSY",
-                "message": "Integrated inference slot is busy; candidate smoke deferred.",
-                "details": None,
-            },
-        )
-    try:
-        prev_version = RUNTIME_REGISTRY.get_active_snapshot().version
-        snapshot = RUNTIME_REGISTRY.activate_manifest(payload, idempotency_key=idempotency_key)
-        if integrated and snapshot.version > prev_version:
-            _mark_integrated_warm(snapshot.config)
-        elif not integrated:
-            reset_integrated_warm_cache()
-        return RUNTIME_REGISTRY.snapshot_to_view(snapshot)
-    except RuntimeManifestError as error:
-        _raise_manifest_http_error(error)
-    finally:
-        if integrated:
-            CNN_SLOT.release()
+    return await run_in_threadpool(_change_internal_ai_config, payload, False, idempotency_key)
 
 
 @app.post("/internal/v1/ai/config/rollback", tags=["InternalConfig"], include_in_schema=False)
@@ -892,23 +871,31 @@ async def rollback_internal_ai_config(
                 "details": None,
             },
         )
+    return await run_in_threadpool(_change_internal_ai_config, payload, True, idempotency_key)
+
+
+def _change_internal_ai_config(payload: dict, rollback: bool, idempotency_key: Optional[str]):
+    # The worker owns the slot until smoke finishes, even if the HTTP request is cancelled.
     integrated = os.getenv("AURA_INTEGRATED_RESEARCH_ENABLED", "false").strip().lower() == "true"
     if integrated and not CNN_SLOT.acquire(blocking=False):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "error_code": "ERR_INFERENCE_SLOT_BUSY",
-                "message": "Integrated inference slot is busy; rollback smoke deferred.",
+                "message": "Integrated inference slot is busy; config smoke deferred.",
                 "details": None,
             },
         )
     try:
         prev_version = RUNTIME_REGISTRY.get_active_snapshot().version
-        snapshot = RUNTIME_REGISTRY.rollback_manifest(
-            expected_version=payload.get("expectedVersion"),
-            reason=str(payload.get("reason", "")),
-            idempotency_key=idempotency_key,
-        )
+        if rollback:
+            snapshot = RUNTIME_REGISTRY.rollback_manifest(
+                expected_version=payload.get("expectedVersion"),
+                reason=str(payload.get("reason", "")),
+                idempotency_key=idempotency_key,
+            )
+        else:
+            snapshot = RUNTIME_REGISTRY.activate_manifest(payload, idempotency_key=idempotency_key)
         if integrated and snapshot.version > prev_version:
             _mark_integrated_warm(snapshot.config)
         elif not integrated:

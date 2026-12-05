@@ -30,9 +30,10 @@ public partial class ProfileRepository
 
         const string sql = @"
             SELECT p.account_id, p.display_name, p.phone, p.personal_tenant_id, p.profile_version,
-                   pt.patient_id, p.email
+                   pt.patient_id, p.email, pt.date_of_birth, pt.gender, pt.medical_history::text
             FROM profile.profiles p
             LEFT JOIN profile.patients pt ON pt.linked_account_id = p.account_id AND pt.status = 'ACTIVE'
+                AND pt.tenant_id = p.personal_tenant_id AND pt.owner_principal_id = p.account_id
             WHERE p.account_id = $1
               AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = $1)
             LIMIT 1;";
@@ -51,7 +52,12 @@ public partial class ProfileRepository
             var patientId = reader.IsDBNull(5) ? (Guid?)null : reader.GetGuid(5);
             var email = reader.IsDBNull(6) ? null : reader.GetString(6);
 
-            return new UserProfileResponse(accId, displayName, phone, patientId, personalTenantId, profileVersion, email);
+            var history = reader.IsDBNull(9) ? null : JsonSerializer.Deserialize<ClinicPatientMedicalHistoryDto>(reader.GetString(9));
+            var medical = patientId is null ? null : new SelfMedicalDetailsDto(
+                reader.IsDBNull(7) ? null : reader.GetFieldValue<DateOnly>(7),
+                reader.IsDBNull(8) ? null : reader.GetString(8),
+                history is null ? null : new SelfMedicalHistoryDto(history.HasDiabetes, history.HasHypertension, history.Notes, history.OtherConditions));
+            return new UserProfileResponse(accId, displayName, phone, patientId, personalTenantId, profileVersion, email, medical);
         }
 
         return null;
@@ -157,8 +163,8 @@ public partial class ProfileRepository
                 {
                     var patientId = Guid.NewGuid();
                     const string insertPatientSql = @"
-                        INSERT INTO profile.patients (patient_id, tenant_id, linked_account_id, owner_principal_id, status)
-                        VALUES ($1, $2, $3, $4, 'ACTIVE')
+                        INSERT INTO profile.patients (patient_id, tenant_id, linked_account_id, owner_principal_id, status, patient_type)
+                        VALUES ($1, $2, $3, $4, 'ACTIVE', 'PERSONAL')
                         ON CONFLICT DO NOTHING;";
 
                     await using var patientCmd = new NpgsqlCommand(insertPatientSql, connection, transaction);
@@ -187,9 +193,11 @@ public partial class ProfileRepository
     }
 
     public async Task<(bool Success, UserProfileResponse? UpdatedProfile, bool Conflict)> UpdateProfileAsync(
-        Guid accountId, string displayName, string? phone, int expectedVersion, CancellationToken cancellationToken = default)
+        Guid accountId, string displayName, string? phone, int expectedVersion, CancellationToken cancellationToken = default,
+        SelfMedicalDetailsDto? medicalDetails = null)
     {
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
         const string updateSql = @"
             UPDATE profile.profiles
@@ -198,9 +206,10 @@ public partial class ProfileRepository
                 profile_version = profile_version + 1,
                 updated_at = NOW()
             WHERE account_id = $3 AND profile_version = $4
+                AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind = 'ACCOUNT' AND t.subject_id = $3)
             RETURNING profile_version;";
 
-        await using var cmd = new NpgsqlCommand(updateSql, connection);
+        await using var cmd = new NpgsqlCommand(updateSql, connection, transaction);
         cmd.Parameters.AddWithValue(displayName);
         cmd.Parameters.AddWithValue((object?)phone ?? DBNull.Value);
         cmd.Parameters.AddWithValue(accountId);
@@ -209,12 +218,27 @@ public partial class ProfileRepository
         var result = await cmd.ExecuteScalarAsync(cancellationToken);
         if (result is int)
         {
+            if (medicalDetails is not null)
+            {
+                await using var medical = new NpgsqlCommand(@"
+                    UPDATE profile.patients pt SET date_of_birth=$2, gender=$3, medical_history=$4::jsonb, updated_at=now()
+                    FROM profile.profiles p
+                    WHERE p.account_id=$1 AND pt.linked_account_id=p.account_id AND pt.owner_principal_id=p.account_id
+                      AND pt.tenant_id=p.personal_tenant_id AND pt.status='ACTIVE';", connection, transaction);
+                medical.Parameters.AddWithValue(accountId);
+                medical.Parameters.Add(new NpgsqlParameter { NpgsqlDbType=NpgsqlTypes.NpgsqlDbType.Date, Value=(object?)medicalDetails.DateOfBirth ?? DBNull.Value });
+                medical.Parameters.Add(new NpgsqlParameter { NpgsqlDbType=NpgsqlTypes.NpgsqlDbType.Text, Value=(object?)medicalDetails.Gender ?? DBNull.Value });
+                medical.Parameters.Add(new NpgsqlParameter { NpgsqlDbType=NpgsqlTypes.NpgsqlDbType.Text, Value=medicalDetails.MedicalHistory is null ? DBNull.Value : JsonSerializer.Serialize(medicalDetails.MedicalHistory) });
+                if (await medical.ExecuteNonQueryAsync(cancellationToken) != 1)
+                    return (false, null, false);
+            }
+            await transaction.CommitAsync(cancellationToken);
             var updated = await GetProfileByAccountIdAsync(accountId, cancellationToken);
             return (true, updated, false);
         }
 
-        const string checkSql = "SELECT profile_version FROM profile.profiles WHERE account_id = $1;";
-        await using var checkCmd = new NpgsqlCommand(checkSql, connection);
+        const string checkSql = "SELECT profile_version FROM profile.profiles WHERE account_id = $1 AND NOT EXISTS (SELECT 1 FROM profile.privacy_tombstones t WHERE t.subject_kind='ACCOUNT' AND t.subject_id=$1);";
+        await using var checkCmd = new NpgsqlCommand(checkSql, connection, transaction);
         checkCmd.Parameters.AddWithValue(accountId);
         var currentVersionObj = await checkCmd.ExecuteScalarAsync(cancellationToken);
 

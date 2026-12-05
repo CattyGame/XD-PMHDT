@@ -153,7 +153,7 @@ class SmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             args = SimpleNamespace(output=Path(folder) / 'evidence.json', project=self.project,
                                    confirm_project=self.project, project_directory=Path(folder), compose=Path(folder) / 'private.json')
-            with patch.dict(smoke.os.environ, {'AURA_TEST_FIREBASE_TOKEN': ''}): result = smoke.execute(args)
+            with patch.object(smoke.os, 'environ', {**smoke.os.environ, 'AURA_TEST_FIREBASE_TOKEN': ''}): result = smoke.execute(args)
             self.assertEqual('FAIL', result['status'])
             self.assertEqual('Real Firebase session required', result.get('reason'))
             original = args.output.read_bytes()

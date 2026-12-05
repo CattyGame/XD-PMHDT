@@ -485,6 +485,7 @@ test('SYNTHETIC TC-W7-M6-04 [DOCTOR]: unavailable LOW_QUALITY invariant, review 
               { ...lowQualityDetail, reviewStatus: state.reviewStatus, reviewVersion: state.reviewVersion },
               lowQualityDetail2,
             ],
+            nextCursor: null,
           },
         })
       }

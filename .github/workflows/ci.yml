@@ -126,6 +126,25 @@ jobs:
       - name: Run tests
         run: python -m pytest tests -q
 
+      - name: Development and release guard regressions
+        working-directory: .
+        run: |
+          python -m unittest discover -s scripts/dev -p 'test_*.py'
+          python -m unittest discover -s scripts/release -p 'test_*.py'
+
+  windows-operations:
+    name: Windows backup and HTTP replay guards
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate scheduler without creating OS tasks
+        shell: pwsh
+        run: ./scripts/backup/Test-AuraDailyBackup.Checks.ps1
+      - name: Validate PowerShell7 HTTP error handling
+        shell: pwsh
+        run: ./scripts/dev/Test-W8M603DemoReplay.Checks.ps1
+
   m5-browser:
     name: M5 protected UI contract journeys
     runs-on: ubuntu-latest

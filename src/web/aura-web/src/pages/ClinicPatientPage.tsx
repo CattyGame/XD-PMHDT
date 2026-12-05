@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { useBackendSession } from '../auth/backendSession'
 import BackendSessionNotice from '../auth/BackendSessionNotice'
@@ -63,7 +63,8 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     return () => controller.abort()
   }, [context, selectedClinicId])
 
-  useEffect(() => {
+  // Reset before the new clinic's registration button can be used.
+  useLayoutEffect(() => {
     setRegistrationClinicId(null)
     setFormData(emptyRegistration)
   }, [selectedClinicId, canRegister])

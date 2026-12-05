@@ -174,13 +174,18 @@ function clinicPath(clinicContextId: string): string {
   if (!isGuid(clinicContextId)) throw new DoctorApiError(400, 'ERR_INVALID_CLINIC_ID')
   return '?clinicContextId=' + encodeURIComponent(clinicContextId)
 }
-export async function getDoctorWorklist(context: BackendContext, clinicId: string, signal?: AbortSignal) {
-  const response = await request('/api/v1/doctor/worklist' + clinicPath(clinicId), 'GET', context, undefined, signal)
+export type DoctorWorklistPage = { items: DoctorAnalysis[]; nextCursor: string | null }
+export async function getDoctorWorklist(context: BackendContext, clinicId: string, signal?: AbortSignal,
+  cursor?: string): Promise<DoctorWorklistPage> {
+  if (cursor !== undefined && (!cursor || cursor.length > 4096)) throw new DoctorApiError(400, 'ERR_VALIDATION')
+  const response = await request('/api/v1/doctor/worklist' + clinicPath(clinicId) +
+    (cursor ? '&' + new URLSearchParams({ cursor }) : ''), 'GET', context, undefined, signal)
   if (response.status !== 200 || !record(response.data) || !Array.isArray(response.data.items) ||
-    response.data.items.length > 200) invalid()
+    response.data.items.length > 200 || (response.data.nextCursor !== null &&
+      (typeof response.data.nextCursor !== 'string' || !response.data.nextCursor || response.data.nextCursor.length > 4096))) invalid()
   const items: DoctorAnalysis[] = response.data.items.map(parseDoctorAnalysis)
   if (new Set(items.map((item) => item.analysisId.toLowerCase())).size !== items.length) invalid()
-  return items
+  return { items, nextCursor: response.data.nextCursor as string | null }
 }
 export async function getDoctorAnalysis(context: BackendContext, clinicId: string, analysisId: string, signal?: AbortSignal) {
   if (!isGuid(analysisId)) throw new DoctorApiError(400, 'ERR_INVALID_ANALYSIS_ID')

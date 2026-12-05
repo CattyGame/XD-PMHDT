@@ -76,8 +76,12 @@ public sealed class AlertService(
         var patientIds = grant.AuthorizedPatientIds;
         if (patientIds is { Count: >= MaximumAuthorizedAssignments })
             throw UploadFailure.Dependency("complete alert assignment scope");
-        var candidates = await alerts.ReadCandidatesAsync(grant.TenantId!.Value, clinicId, patientIds, 500, ct);
-        var current = candidates.SelectMany(candidate => AlertSourceRules.Derive(candidate.Facts))
+        if (patientIds is not null && !patientIds.Contains(scope.PatientId))
+            throw new UploadFailure(404, "ERR_NOT_FOUND", "Không tìm thấy alert.");
+        var candidate = alerts is IAlertScopeRepository scoped
+            ? await scoped.ReadCandidateAsync(scope.TenantId, clinicId, scope.PatientId, scope.AnalysisId, ct)
+            : null;
+        var current = (candidate is null ? [] : AlertSourceRules.Derive(candidate.Facts))
             .FirstOrDefault(source => AlertSourceRules.ToAlertId(source) == alertId);
         if (current is null)
             throw new UploadFailure(404, "ERR_NOT_FOUND", "Không tìm thấy alert.");
@@ -167,4 +171,5 @@ public sealed record AlertScope(Guid TenantId, Guid ClinicId, Guid PatientId, Gu
 public interface IAlertScopeRepository
 {
     Task<AlertScope?> FindScopeAsync(Guid alertId, CancellationToken ct);
+    Task<AlertCandidate?> ReadCandidateAsync(Guid tenantId, Guid clinicId, Guid patientId, Guid analysisId, CancellationToken ct);
 }

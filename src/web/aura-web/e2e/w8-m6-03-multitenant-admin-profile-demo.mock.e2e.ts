@@ -220,6 +220,7 @@ test('MOCK: TC-W8-M6-03 DOCTOR 2-clinic positive before negative, cross-clinic, 
       }
       return route.fulfill({
         json: {
+          nextCursor: null,
           items: [
             {
               analysisId: analysisAlpha,

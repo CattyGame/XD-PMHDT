@@ -54,7 +54,7 @@ async function fixture(page: Page, roles = ['DOCTOR', 'PATIENT'], research = fal
     }
     if (path.startsWith('/api/v1/doctor/') || path.includes('/files/')) {
       expect(url.searchParams.get('clinicContextId')).toBe(clinic)
-      if (path.endsWith('/worklist')) return route.fulfill({ json: { items: [detail] } })
+      if (path.endsWith('/worklist')) return route.fulfill({ json: { items: [detail], nextCursor: null } })
       if (path.endsWith('/reviews')) {
         state.posts++
         if (state.reviewHttp === 0) return route.abort('internetdisconnected')

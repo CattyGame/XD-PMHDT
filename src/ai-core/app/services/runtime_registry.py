@@ -445,6 +445,33 @@ class RuntimeManifestRegistry:
         with self._lock:
             return list(self._entries.values())
 
+    def _check_command_locked(
+        self, expected_version: int, fingerprint: str, idempotency_key: Optional[str],
+    ) -> Optional[ActiveRuntimeSnapshot]:
+        self._ensure_ready_locked()
+        if idempotency_key and idempotency_key in self._idempotency:
+            previous_fp, previous = self._idempotency[idempotency_key]
+            if previous_fp != fingerprint:
+                raise RuntimeManifestError(
+                    409, "ERR_IDEMPOTENCY_CONFLICT",
+                    "Idempotency-Key was already used with a different runtime configuration payload.",
+                )
+            return previous
+        current = self.get_active_snapshot()
+        if (
+            self._last_commit is not None
+            and expected_version == self._last_commit[0]
+            and fingerprint == self._last_commit[1]
+            and self._last_commit[2].version == current.version
+        ):
+            return self._last_commit[2]
+        if expected_version != current.version:
+            raise RuntimeManifestError(
+                409, "ERR_VERSION_CONFLICT",
+                f"Expected version {expected_version} does not match active version {current.version}.",
+            )
+        return None
+
     def activate_manifest(
         self,
         payload: Dict[str, Any],
@@ -485,45 +512,29 @@ class RuntimeManifestRegistry:
         )
 
         with self._lock:
-            self._ensure_ready_locked()
-            if clean_idem and clean_idem in self._idempotency:
-                prev_fp, prev_snap = self._idempotency[clean_idem]
-                if prev_fp != req_fp:
-                    raise RuntimeManifestError(
-                        409,
-                        "ERR_IDEMPOTENCY_CONFLICT",
-                        "Idempotency-Key was already used with a different runtime configuration payload.",
-                    )
-                return prev_snap
-
-            current = self.get_active_snapshot()
-            if (
-                self._last_commit is not None
-                and expected_version == self._last_commit[0]
-                and req_fp == self._last_commit[1]
-                and self._last_commit[2].version == current.version
-            ):
-                return self._last_commit[2]
+            receipt = self._check_command_locked(expected_version, req_fp, clean_idem)
+            if receipt is not None:
+                return receipt
             entry = self._entries.get(manifest_id)
             if entry is None:
                 raise RuntimeManifestError(404, "ERR_MANIFEST_NOT_FOUND", "Unknown artifact manifest ID.")
-            if expected_version != current.version:
-                raise RuntimeManifestError(
-                    409,
-                    "ERR_VERSION_CONFLICT",
-                    f"Expected version {expected_version} does not match active version {current.version}.",
-                )
-            candidate = self._resolve_verified_config(entry, sha256)
-            runner = smoke_runner or default_smoke_runner
-            try:
-                runner(candidate)
-            except Exception as exc:
-                raise RuntimeManifestError(
-                    503,
-                    "ERR_SMOKE_CHECK_FAILED",
-                    f"Candidate manifest smoke verification failed; keeping active version {current.version}: {exc}",
-                ) from exc
 
+        candidate = self._resolve_verified_config(entry, sha256)
+        runner = smoke_runner or default_smoke_runner
+        try:
+            runner(candidate)
+        except Exception as exc:
+            raise RuntimeManifestError(
+                503, "ERR_SMOKE_CHECK_FAILED",
+                f"Candidate manifest smoke verification failed; active configuration unchanged by this command: {exc}",
+            ) from exc
+
+        with self._lock:
+            # Preparation may overlap another writer; only commit against the version we verified.
+            receipt = self._check_command_locked(expected_version, req_fp, clean_idem)
+            if receipt is not None:
+                return receipt
+            current = self.get_active_snapshot()
             next_snapshot = ActiveRuntimeSnapshot(
                 version=current.version + 1,
                 artifact_manifest_id=entry.artifact_manifest_id,
@@ -577,46 +588,29 @@ class RuntimeManifestRegistry:
         )
 
         with self._lock:
-            self._ensure_ready_locked()
-            if clean_idem and clean_idem in self._idempotency:
-                prev_fp, prev_snap = self._idempotency[clean_idem]
-                if prev_fp != req_fp:
-                    raise RuntimeManifestError(
-                        409,
-                        "ERR_IDEMPOTENCY_CONFLICT",
-                        "Idempotency-Key was already used with a different rollback payload.",
-                    )
-                return prev_snap
-
-            current = self.get_active_snapshot()
-            if (
-                self._last_commit is not None
-                and expected_version == self._last_commit[0]
-                and req_fp == self._last_commit[1]
-                and self._last_commit[2].version == current.version
-            ):
-                return self._last_commit[2]
-            if expected_version != current.version:
-                raise RuntimeManifestError(
-                    409,
-                    "ERR_VERSION_CONFLICT",
-                    f"Expected version {expected_version} does not match active version {current.version}.",
-                )
+            receipt = self._check_command_locked(expected_version, req_fp, clean_idem)
+            if receipt is not None:
+                return receipt
             if not self._history:
                 raise RuntimeManifestError(409, "ERR_NO_PREVIOUS_VERSION", "No previous manifest version to roll back to.")
             target = self._history[-1]
             entry = self._entries[target.artifact_manifest_id]
-            candidate = self._resolve_verified_config(entry, target.threshold_config_sha256)
-            runner = smoke_runner or default_smoke_runner
-            try:
-                runner(candidate)
-            except Exception as exc:
-                raise RuntimeManifestError(
-                    503,
-                    "ERR_SMOKE_CHECK_FAILED",
-                    f"Rollback target smoke verification failed; keeping version {current.version}: {exc}",
-                ) from exc
 
+        candidate = self._resolve_verified_config(entry, target.threshold_config_sha256)
+        runner = smoke_runner or default_smoke_runner
+        try:
+            runner(candidate)
+        except Exception as exc:
+            raise RuntimeManifestError(
+                503, "ERR_SMOKE_CHECK_FAILED",
+                f"Rollback target smoke verification failed; active configuration unchanged by this command: {exc}",
+            ) from exc
+
+        with self._lock:
+            receipt = self._check_command_locked(expected_version, req_fp, clean_idem)
+            if receipt is not None:
+                return receipt
+            current = self.get_active_snapshot()
             restored = ActiveRuntimeSnapshot(
                 version=current.version + 1,
                 artifact_manifest_id=target.artifact_manifest_id,

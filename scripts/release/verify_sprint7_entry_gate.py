@@ -79,6 +79,7 @@ def candidate_errors(root: Path, candidate: dict | None, current: dict) -> list[
     expected_contracts = {str(p.relative_to(root)).replace("\\", "/") for p in (root / "contracts").rglob("*") if p.is_file()}
     if {r.get("path") for r in candidate.get("contracts", [])} != expected_contracts:
         errors.append("Candidate contract inventory is incomplete.")
+    errors.extend(ccm.serving_artifact_errors(candidate))
     return errors
 
 

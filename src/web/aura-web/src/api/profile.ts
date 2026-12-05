@@ -2,6 +2,12 @@ import type { BackendContext } from './backendContext'
 import { AnalysisResultError, authorizedApiResponse } from './analysisResult'
 import { validBatchId } from './batchProgress'
 
+export type MedicalDetails = Readonly<{
+  dateOfBirth: string | null
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | 'UNKNOWN' | null
+  medicalHistory: { hasDiabetes: boolean | null; hasHypertension: boolean | null; notes: string | null; otherConditions: string | null } | null
+}>
+
 export type UserProfile = Readonly<{
   accountId: string
   displayName: string
@@ -10,12 +16,14 @@ export type UserProfile = Readonly<{
   personalTenantId: string | null
   profileVersion: number
   email: string | null
+  medicalDetails?: MedicalDetails | null
 }>
 
 export type UpdateMyProfileInput = Readonly<{
   displayName: string
   phone: string | null
   expectedVersion: number
+  medicalDetails?: MedicalDetails
 }>
 
 const PHONE_REGEX = /^[0-9+\-\s().]{6,32}$/
@@ -26,6 +34,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function invalidResponse(): never {
   throw new AnalysisResultError(0, 'ERR_INVALID_RESPONSE')
+}
+
+export function validateMedicalDetails(value: unknown): string | null {
+  if (!isRecord(value)) return 'Thông tin y tế không hợp lệ.'
+  const dob = value.dateOfBirth
+  if (dob !== null && (typeof dob !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
+    dob < '1900-01-01' || dob > new Date().toISOString().slice(0, 10) ||
+    !Number.isFinite(Date.parse(dob)) || new Date(dob).toISOString().slice(0, 10) !== dob))
+    return 'Ngày sinh phải hợp lệ, từ năm 1900 đến hôm nay.'
+  if (value.gender !== null && (typeof value.gender !== 'string' || !['MALE', 'FEMALE', 'OTHER', 'UNKNOWN'].includes(value.gender))) return 'Giới tính không hợp lệ.'
+  const history = value.medicalHistory
+  if (history !== null && (!isRecord(history) || (history.hasDiabetes !== null && typeof history.hasDiabetes !== 'boolean') || (history.hasHypertension !== null && typeof history.hasHypertension !== 'boolean') ||
+    [history.notes, history.otherConditions].some(text => text !== null && (typeof text !== 'string' || text.length > 2000))))
+    return 'Tiền sử bệnh cần khai báo rõ; ghi chú tối đa 2000 ký tự.'
+  return null
+}
+
+function parseMedicalDetails(value: unknown): MedicalDetails {
+  if (validateMedicalDetails(value)) invalidResponse()
+  const details = value as MedicalDetails
+  return { dateOfBirth: details.dateOfBirth, gender: details.gender, medicalHistory: details.medicalHistory === null ? null : {
+    hasDiabetes: details.medicalHistory.hasDiabetes, hasHypertension: details.medicalHistory.hasHypertension,
+    notes: details.medicalHistory.notes, otherConditions: details.medicalHistory.otherConditions,
+  } }
 }
 
 function parseUserProfile(payload: unknown): UserProfile {
@@ -64,6 +96,7 @@ function parseUserProfile(payload: unknown): UserProfile {
     personalTenantId,
     profileVersion: payload.profileVersion,
     email: typeof payload.email === 'string' ? payload.email : null,
+    ...(payload.medicalDetails === undefined ? {} : { medicalDetails: payload.medicalDetails === null ? null : parseMedicalDetails(payload.medicalDetails) }),
   }
 }
 
@@ -92,7 +125,7 @@ export async function getMyProfile(
 }
 
 /**
- * Updates only self-service fields (displayName, phone) with If-Match ETag.
+ * Updates only self-service fields with If-Match ETag.
  * Never includes roles, accountId, tenantId, or patientId to prevent mass-assignment.
  */
 export async function updateMyProfile(
@@ -103,7 +136,8 @@ export async function updateMyProfile(
   const cleanName = input.displayName.trim()
   const cleanPhone = input.phone?.trim() ? input.phone.trim() : null
   const validationError = validateProfileDraft(cleanName, cleanPhone ?? '')
-  if (validationError || !Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) {
+  if (validationError || (input.medicalDetails !== undefined && validateMedicalDetails(input.medicalDetails)) ||
+    !Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) {
     throw new AnalysisResultError(400, 'ERR_VALIDATION')
   }
 
@@ -115,6 +149,7 @@ export async function updateMyProfile(
     JSON.stringify({
       displayName: cleanName,
       phone: cleanPhone,
+      ...(input.medicalDetails === undefined ? {} : { medicalDetails: parseMedicalDetails(input.medicalDetails) }),
     }),
     15_000,
     { 'If-Match': `"${input.expectedVersion}"` },
@@ -122,6 +157,7 @@ export async function updateMyProfile(
 
   if (response.status !== 200) invalidResponse()
   const payload: unknown = await response.json().catch(() => null)
+  if (input.medicalDetails !== undefined && (!isRecord(payload) || payload.medicalDetails === undefined)) invalidResponse()
   return parseUserProfile(payload)
 }
 

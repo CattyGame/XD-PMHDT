@@ -1,0 +1,3895 @@
+{
+  "date": "2026-12-05",
+  "timezone": "Asia/Saigon",
+  "sourceCommit": "eb9a146811de4e12258a645a554b169dbc3e3209",
+  "scope": "READ_ONLY_REVIEW_NOT_FULL_INDIVIDUAL_AC_REACCEPTANCE",
+  "jiraIssues": 191,
+  "tasks": 177,
+  "epics": 14,
+  "doneTasks": 124,
+  "notDoneTasks": 53,
+  "sprints": {
+    "1": {
+      "Done": 42
+    },
+    "2": {
+      "Done": 18
+    },
+    "3": {
+      "Done": 21
+    },
+    "4": {
+      "Done": 24
+    },
+    "5": {
+      "Done": 18
+    },
+    "6": {
+      "In Progress": 7,
+      "Done": 1,
+      "In Review": 10
+    },
+    "7": {
+      "In Progress": 4,
+      "In Review": 14
+    },
+    "8": {
+      "To Do": 8,
+      "In Review": 10
+    }
+  },
+  "members": {
+    "M1": {
+      "Done": 27,
+      "In Progress": 8,
+      "To Do": 5
+    },
+    "M2": {
+      "Done": 24,
+      "In Review": 10
+    },
+    "M3": {
+      "Done": 16
+    },
+    "M4": {
+      "Done": 22,
+      "In Review": 9
+    },
+    "M5": {
+      "Done": 22,
+      "In Progress": 3,
+      "In Review": 3,
+      "To Do": 3
+    },
+    "M6": {
+      "Done": 13,
+      "In Review": 12
+    }
+  },
+  "originalProposalFullyMet": false,
+  "releaseReady": false,
+  "jiraMutated": false,
+  "productionSourceChanged": false,
+  "tests": [
+    {
+      "suite": "Analysis API",
+      "passed": 531,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Local current audit, actual isolated PostgreSQL",
+      "log": "analysis-full.log"
+    },
+    {
+      "suite": "Billing API",
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Local current audit, isolated test database",
+      "log": "billing-full.log"
+    },
+    {
+      "suite": "Worker",
+      "passed": 59,
+      "failed": 0,
+      "skipped": 1,
+      "scope": "Local current audit; optional Azurite protocol test skipped",
+      "log": "worker-full.log"
+    },
+    {
+      "suite": "Frontend full",
+      "passed": 575,
+      "failed": 1,
+      "skipped": 5,
+      "scope": "Local full Vitest; one clinic registration failure",
+      "log": "frontend-full.log"
+    },
+    {
+      "suite": "Frontend isolated ClinicPatient",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Diagnostic rerun, not replacement for failed full suite",
+      "log": "frontend-isolated.log"
+    },
+    {
+      "suite": "Python release scripts",
+      "passed": 69,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Unit fixtures, not release acceptance",
+      "log": "release-tests.log"
+    },
+    {
+      "suite": "Python development scripts",
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Unit fixtures/doubles, not live credentials mutation",
+      "log": "dev-python-tests.log"
+    },
+    {
+      "suite": "AI preflight",
+      "passed": 317,
+      "failed": 0,
+      "skipped": 4,
+      "scope": "Earlier05/12 same merged source; optional datasets/artifact skips; reused without rerunning",
+      "log": "../m2-m4-m6-completion-20261205/merge-ai-preflight.log"
+    }
+  ],
+  "contractCheck": {
+    "local": "NOT_RUN_MISSING_DEPENDENCIES: jsonschema / openapi_spec_validator across attempted environments",
+    "ci": "ADR005 acceptance SUCCESS for same SHA"
+  },
+  "devEnvironmentCheck": "FAIL_MIGRATION_COUNT_52_VS_54",
+  "findings": [
+    {
+      "id": "AUD-01",
+      "priority": "P1",
+      "owner": "M2 + M6",
+      "title": "Campaign export không kiểm lại đủ bệnh nhân",
+      "path": "src/services/AURA.Analysis.Api/Exports/PostgresExportRepository.cs",
+      "line": 34,
+      "evidence": "PostgreSQL thật + repository thật: reportPatients=2, snapshotPatients=1, secondPatientRechecked=false. Chưa thực hiện truy xuất dữ liệu người thật sau revoke.",
+      "tasks": [
+        "SCRUM-385",
+        "SCRUM-386",
+        "SCRUM-403",
+        "SCRUM-412",
+        "SCRUM-418"
+      ]
+    },
+    {
+      "id": "AUD-02",
+      "priority": "P1",
+      "owner": "M2",
+      "title": "Mất Profile tạm thời bị ghi thành REJECTED vĩnh viễn",
+      "path": "src/services/Aura.Worker.Analysis/Processing/JobProcessor.cs",
+      "line": 315,
+      "evidence": "JobProcessor thật với external doubles: quyền đầu tiên Allowed; recheck thứ hai transient; kết quả REJECTED/AckFailure. Không cần làm gián đoạn dịch vụ chung để tái hiện.",
+      "tasks": [
+        "SCRUM-324",
+        "SCRUM-345",
+        "SCRUM-367",
+        "SCRUM-401",
+        "SCRUM-403",
+        "SCRUM-404",
+        "SCRUM-418"
+      ]
+    },
+    {
+      "id": "AUD-03",
+      "priority": "P1",
+      "owner": "M2",
+      "title": "Đọc alert lỗi khi kết quả chưa có doctor review",
+      "path": "src/services/AURA.Analysis.Api/Alerts/PostgresAlertRepository.cs",
+      "line": 18,
+      "evidence": "PostgreSQL thật + repository thật: InvalidCastException, Column 'has_current_review' is null.",
+      "tasks": [
+        "SCRUM-385",
+        "SCRUM-386",
+        "SCRUM-418"
+      ]
+    },
+    {
+      "id": "AUD-04",
+      "priority": "P2",
+      "owner": "M5 + M2",
+      "title": "Doctor Workspace chỉ lấy trang đầu",
+      "path": "src/web/aura-web/src/api/doctorReview.ts",
+      "line": 177,
+      "evidence": "Đã truy vết API caller → client parser → endpoint; chưa chạy trình duyệt với clinic 201 ca trong lượt audit này.",
+      "tasks": [
+        "SCRUM-354",
+        "SCRUM-357",
+        "SCRUM-389",
+        "SCRUM-402",
+        "SCRUM-410"
+      ]
+    },
+    {
+      "id": "AUD-05",
+      "priority": "P2",
+      "owner": "M2",
+      "title": "Research export mất dữ liệu campaign tùy thứ tự UUID",
+      "path": "src/services/AURA.Analysis.Api/Exports/PostgresExportRepository.cs",
+      "line": 54,
+      "evidence": "DB fixture có child UUID trước parent: không lọc campaign trả hai dòng; lọc đúng campaign đã liên kết trả 0.",
+      "tasks": [
+        "SCRUM-369",
+        "SCRUM-385",
+        "SCRUM-386",
+        "SCRUM-418"
+      ]
+    },
+    {
+      "id": "AUD-06",
+      "priority": "P2",
+      "owner": "M2",
+      "title": "Alert hiển thị nhưng không cập nhật được sau vị trí 500",
+      "path": "src/services/AURA.Analysis.Api/Alerts/AlertService.cs",
+      "line": 79,
+      "evidence": "Đối chiếu trực tiếp hai giới hạn và nhánh current is null; chưa tạo 501 bản ghi để replay HTTP trong lượt này.",
+      "tasks": [
+        "SCRUM-385",
+        "SCRUM-386",
+        "SCRUM-402",
+        "SCRUM-418"
+      ]
+    },
+    {
+      "id": "AUD-07",
+      "priority": "P2",
+      "owner": "M4",
+      "title": "Hot config giữ lock và chặn event loop khi smoke",
+      "path": "src/ai-core/app/services/runtime_registry.py",
+      "line": 487,
+      "evidence": "Thực thi registry và handler hiện hành với smoke double 250 ms: reader bị chặn; heartbeat gap 250,7 ms. Đây là probe đồng bộ hóa, không phải benchmark inference production.",
+      "tasks": [
+        "SCRUM-392",
+        "SCRUM-406",
+        "SCRUM-423"
+      ]
+    },
+    {
+      "id": "AUD-08",
+      "priority": "P2",
+      "owner": "M1",
+      "title": "Monitoring chưa chạy đúng cùng secure profile",
+      "path": "infra/monitoring/alertmanager/alertmanager.yml",
+      "line": 14,
+      "evidence": "Đã đối chiếu Compose/Alertmanager/pg_hba; không gọi đây là lỗi sức khỏe của 13 container đang chạy vì monitoring không nằm trong bộ đó.",
+      "tasks": [
+        "SCRUM-338",
+        "SCRUM-340",
+        "SCRUM-382",
+        "SCRUM-398",
+        "SCRUM-400"
+      ]
+    },
+    {
+      "id": "AUD-09",
+      "priority": "P2",
+      "owner": "M6",
+      "title": "Demo replay lỗi PowerShell 7 ở nhánh HTTP từ chối",
+      "path": "scripts/dev/Invoke-W8M603DemoReplay.ps1",
+      "line": 70,
+      "evidence": "HttpResponseException/HttpResponseMessage native 403 double, không mạng: method GetResponseStream không tồn tại.",
+      "tasks": [
+        "SCRUM-411",
+        "SCRUM-432",
+        "SCRUM-433"
+      ]
+    },
+    {
+      "id": "AUD-10",
+      "priority": "P1",
+      "owner": "M1 + M2",
+      "title": "CI hiện tại đỏ vì số migration cố định đã cũ",
+      "path": "tests/AURA.DevEnvironment.Checks/Run-Checks.ps1",
+      "line": 120,
+      "evidence": "Run-Checks.ps1 local FAIL tại đúng assertion; AURA CI 47511586714 cùng SHA FAIL bước Check development configuration scripts. Build riêng và ADR005 acceptance vẫn PASS.",
+      "tasks": [
+        "SCRUM-48",
+        "SCRUM-319",
+        "SCRUM-397",
+        "SCRUM-416",
+        "SCRUM-418",
+        "SCRUM-433"
+      ]
+    },
+    {
+      "id": "AUD-11",
+      "priority": "P2-QA",
+      "owner": "M5 + M6",
+      "title": "Frontend toàn bộ có một test không ổn định",
+      "path": "src/web/aura-web/src/pages/ClinicPatientPage.test.tsx",
+      "line": 352,
+      "evidence": "Full: 575 pass / 1 fail / 5 skip (581); isolated ClinicPatientPage: 5/5 pass. React CI cùng SHA pass; giữ cả hai kết quả, không xóa lần fail.",
+      "tasks": [
+        "SCRUM-377",
+        "SCRUM-408",
+        "SCRUM-410",
+        "SCRUM-411"
+      ]
+    },
+    {
+      "id": "AUD-12",
+      "priority": "P2-GATE",
+      "owner": "M1 + M4",
+      "title": "Release inventory chưa bắt buộc registry serving hiện hành",
+      "path": "scripts/release/release_candidate.py",
+      "line": 71,
+      "evidence": "Fixture unit có một artifact tên unit-model cùng evidence giả lập đủ định dạng được releaseReady=true. Không chứng minh model đó load được vào AI hoặc có đường tấn công serving.",
+      "tasks": [
+        "SCRUM-416",
+        "SCRUM-423",
+        "SCRUM-427",
+        "SCRUM-433"
+      ]
+    },
+    {
+      "id": "AUD-13",
+      "priority": "P2-DOC",
+      "owner": "M4 + M6",
+      "title": "Báo cáo nghiệm thu còn mô tả profile AI lịch sử",
+      "path": "docs/testing/w8_m4_rtm_and_acceptance_verification.md",
+      "line": 14,
+      "evidence": "Đối chiếu báo cáo với registry hiện hành và strict artifact verification ngày 05/12; không gọi lịch sử receipt đúng ngày cũ là sai.",
+      "tasks": [
+        "SCRUM-388",
+        "SCRUM-405",
+        "SCRUM-415",
+        "SCRUM-423",
+        "SCRUM-424",
+        "SCRUM-425",
+        "SCRUM-431",
+        "SCRUM-433"
+      ]
+    }
+  ],
+  "taskMatrix": [
+    {
+      "key": "SCRUM-45",
+      "summary": "[W1][M1] Chốt ranh giới dịch vụ và ADR",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-45",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-46",
+      "summary": "[W1][M1] Dựng Docker Compose có Redis",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-46",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-47",
+      "summary": "[W1][M1] Template .NET và Gateway mẫu",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-47",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-48",
+      "summary": "[W1][M1] CI cho .NET Python và React",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-48",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "CI đã có nhưng current pipeline FAIL AUD-10; Done lịch sử không bảo đảm head xanh.",
+      "findingIds": [
+        "AUD-10"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-49",
+      "summary": "[W1][M2] Chốt thuật ngữ và quy tắc nghiệp vụ",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-49",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-50",
+      "summary": "[W1][M2] Đặc tả use case Patient",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-50",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-51",
+      "summary": "[W1][M2] Đặc tả use case Doctor",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-51",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-52",
+      "summary": "[W1][M2] Thiết kế trạng thái và xử lý lỗi",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-52",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-53",
+      "summary": "[W1][M2] ERD và mô hình Analysis",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-53",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-54",
+      "summary": "[W1][M3] Chuẩn hóa SRS và ma trận truy vết",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-54",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-55",
+      "summary": "[W1][M3] Đặc tả Clinic và chiến dịch",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-55",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-56",
+      "summary": "[W1][M3] Đặc tả Admin và thay đổi cấu hình",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-56",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-57",
+      "summary": "[W1][M3] Thiết kế Profile Billing Notification",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-57",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-58",
+      "summary": "[W1][M3] Test plan và định nghĩa phép đo",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-58",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-59",
+      "summary": "[W1][M4] Kiểm tra dataset và giấy phép",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-59",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-60",
+      "summary": "[W1][M4] Baseline phân vùng mạch có thể tái chạy",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-60",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-61",
+      "summary": "[W1][M4] OpenAPI AI và schema output",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-61",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-62",
+      "summary": "[W1][M4] FastAPI Docker và mock có nhãn",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-62",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-63",
+      "summary": "[W1][M4] PoC NiFi nhận ảnh giả lập camera",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-63",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-64",
+      "summary": "[W1][M4] Đo baseline và báo cáo khả thi",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-64",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-65",
+      "summary": "[W1][M5] Sitemap và hành trình bốn vai trò",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-65",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-66",
+      "summary": "[W1][M5] Wireframe Patient và trạng thái lỗi",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-66",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-67",
+      "summary": "[W1][M5] Wireframe Doctor",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-67",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-68",
+      "summary": "[W1][M5] Wireframe Clinic và Admin",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-68",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-69",
+      "summary": "[W1][M5] Design system tối thiểu",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-69",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-259",
+      "summary": "[W1][M1] Cấu hình Jira và Confluence",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-259",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-260",
+      "summary": "[W1][M1] Thiết lập GitHub và quy tắc merge",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-260",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-276",
+      "summary": "[W1]M1] PoC Redis và chính sách cache",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-276",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-277",
+      "summary": "[W1][M1] Kiểm chứng chạy từ máy sạch",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-277",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-279",
+      "summary": "[W1][M1] Xử lý phát sinh hoặc kiểm chứng bổ sung toàn dự án ",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-279",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-280",
+      "summary": "[W1][M2] Hợp đồng Analysis REST và event",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-280",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-281",
+      "summary": "[W1][M2] Ma trận quyền và tenant isolation",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-281",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-282",
+      "summary": "[W1][M2] Review hợp đồng và bàn giao tuần 2",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-282",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-284",
+      "summary": "[W1][M2] Xử lý phát sinh hoặc kiểm chứng bổ sung",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-284",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-286",
+      "summary": "[W1][M3] Chốt Firebase và bảo vệ dữ liệu",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-286",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-290",
+      "summary": "[W1][M4] Version NiFi và dữ liệu huấn luyện",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-290",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-291",
+      "summary": "[W1][M4] Review AI và kế hoạch rủi ro",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-291",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-293",
+      "summary": "[W1][M4] Xử lý phát sinh hoặc kiểm chứng bổ sung",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-293",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-294",
+      "summary": "[W1][M5] Scaffold React TypeScript",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-294",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-295",
+      "summary": "[W1][M5] MSW fixtures theo hợp đồng API",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-295",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-296",
+      "summary": "[W1][M5] Checklist Firebase và demo giao diện",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-296",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-298",
+      "summary": "[W1][M5] Xử lý phát sinh hoặc kiểm chứng bổ sung",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 1,
+      "sprintNames": [
+        "Sprint 1 - Nền móng"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-298",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-299",
+      "summary": "[W2]M1] Cấu hình Gateway cho API nghiệp vụ",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-299",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-300",
+      "summary": "[W2]M1] Thiết lập private storage và phân quyền service",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-300",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-301",
+      "summary": "[W2]M1] Hoàn thiện kiến trúc và môi trường phát triển",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-301",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-302",
+      "summary": "[W2][M2] Tạo Analysis database và migration",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-302",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-303",
+      "summary": "[W2][M2] Triển khai tiếp nhận ảnh Fundus và idempotency",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-303",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-304",
+      "summary": "[W2][M2] Kiểm thử và tài liệu upload/file access",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-304",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-305",
+      "summary": "[W2][M3] Chốt chính sách và thiết kế Billing",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Thanh Dat",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-305",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-306",
+      "summary": "[W2][M3] Tạo Billing schema và API package",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Thanh Dat",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-306",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-307",
+      "summary": "[W2][M3] Chuẩn hóa contract hỗ trợ và test tích hợp",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Thanh Dat",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-307",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-308",
+      "summary": "[W2][M4] Chuẩn hóa preprocessing Fundus",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-308",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-309",
+      "summary": "[W2][M4] Đánh giá khả thi risk model và OCT",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-309",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-310",
+      "summary": "[W2][M4] Chốt contract Worker–AI và tài liệu dữ liệu",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-310",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-311",
+      "summary": "[W2][M5] Xây dựng layout/router/component dùng chung",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-311",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-312",
+      "summary": "[W2][M5] Tích hợp đăng nhập và upload UI",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-312",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-313",
+      "summary": "[W2][M5]Kiểm thử và cập nhật tài liệu frontend",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-313",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-314",
+      "summary": "[W2][M6] Triển khai Identity API và account linking",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-314",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-315",
+      "summary": "[W2][M6] Triển khai Profile và nền tảng tổ chức",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-315",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-316",
+      "summary": "[W2][M6] Kiểm thử và tài liệu Identity/Profile",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 2,
+      "sprintNames": [
+        "Sprint 2 GW, ID, PF, AI v0.1"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-316",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-317",
+      "summary": "[W3]M1] Cấu hình broker và kết nối nội bộ cho Sprint 3",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-317",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-318",
+      "summary": "[W3]M1] Dựng môi trường tích hợp riêng và kiểm tra khởi động",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-318",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-319",
+      "summary": "[W3]M1] Chốt kiểm tra CI và bàn giao vận hành Sprint 3",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-319",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "CI/runbook đã có; regression migration assertion AUD-10 làm current gate đỏ.",
+      "findingIds": [
+        "AUD-10"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-320",
+      "summary": "[W3]M1] Kiểm thử hết lượt retry và nhánh giữ để đối soát",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-320",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-321",
+      "summary": "[W3]M1] Tích hợp writer an toàn vào Delivery chính",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-321",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-322",
+      "summary": "[W3]M1] Demo Camera qua NiFi đến kết quả trên giao diện",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-322",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-323",
+      "summary": "[W3]M2] Triển khai publisher từ outbox sang broker",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-323",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-324",
+      "summary": "[W3]M2] Triển khai Worker gọi AI và lưu kết quả bền vững",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-324",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Worker thật đã triển khai; nhánh transient precommit còn AUD-02.",
+      "findingIds": [
+        "AUD-02"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-325",
+      "summary": "[W3]M2] Cung cấp API tiến trình và kết quả có kiểm tra quyền",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-325",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-326",
+      "summary": "[W3]M3] Hoàn thiện reservation và quyết toán credit cho một ảnh",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-326",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-327",
+      "summary": "[W3]M3] Triển khai Notification inbox từ sự kiện kết quả",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-327",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-328",
+      "summary": "[W3]M3] Kiểm thử lỗi toàn luồng và đối soát dữ liệu",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-328",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-329",
+      "summary": "[W3]M4] Cung cấp inference Fundus thực tế cho Worker",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-329",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-330",
+      "summary": "[W3]M4] Hoàn thiện kiểm tra chất lượng và pipeline dữ liệu",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-330",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-331",
+      "summary": "[W3]M4] Kiểm thử AI contract và bàn giao benchmark",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-331",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-332",
+      "summary": "[W3]M5] Hiển thị tiến trình của batch web và camera",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-332",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-333",
+      "summary": "[W3]M5] Hiển thị kết quả thực tế và Notification inbox",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-333",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-334",
+      "summary": "[W3]M5] Kiểm thử giao diện toàn luồng và demo NiFi",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-334",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-335",
+      "summary": "[W3]M6] Triển khai membership và ngữ cảnh Clinic",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-335",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-336",
+      "summary": "[W3]M6] Cung cấp quyền Patient Doctor và camera delegation",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-336",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-337",
+      "summary": "[W3]M6] Kiểm thử quyền đa tenant và bàn giao thiết kế",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 3,
+      "sprintNames": [
+        "Sprint 3 - Luồng phân tích"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-337",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-338",
+      "summary": "[W4]M1] Triển khai Cụm Giám sát Prometheus & Dashboards Grafana Toàn diện",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-338",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Monitoring có config/dashboard; secure profile có AUD-08, chưa đủ hoạt động đầu cuối.",
+      "findingIds": [
+        "AUD-08"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-339",
+      "summary": "[W4]M1] Cấu hình Cụm Cache Redis Tập trung & Tối ưu Scaling RabbitMQ Worker",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-339",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-340",
+      "summary": "[W4]M1] Tự động hóa Sao lưu/Phục hồi Dữ liệu & Hoàn thiện Bảo mật Liên dịch vụ",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-340",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Backup/restore tools có; chưa xác minh scheduler daily; monitoring/TLS còn AUD-08.",
+      "findingIds": [
+        "AUD-08"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-341",
+      "summary": "[W4]M1] Kiểm thử Tải Hạ tầng Batch, Diễn tập Sự cố và Bàn giao Runbook Sprint 4",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-341",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-342",
+      "summary": "[W4]M2] Triển khai API Không gian làm việc Bác sĩ (Doctor Review & Revision)",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-342",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-343",
+      "summary": "[W4]M2] Triển khai Xử lý Ảnh Hàng loạt (Batch Processing ≥100 ảnh) qua RabbitMQ và Redis",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-343",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-344",
+      "summary": "[W4]M2] Tích hợp Tự động hóa Thanh quyết toán Billing và Kết xuất Báo cáo PDF/CSV",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-344",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-345",
+      "summary": "[W4]M2] Kiểm thử Tích hợp Batch/Doctor Review, Concurrency và Cập nhật OpenAPI 0.8",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-345",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Tests đang pass nhưng chưa phủ transient precommit AUD-02.",
+      "findingIds": [
+        "AUD-02"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-346",
+      "summary": "[W4]M3] Xây dựng Cổng Thanh toán Sandbox, Gói cước và Cấp Credit Idempotent",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-346",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-347",
+      "summary": "[W4]M3] Triển khai Dịch vụ Đẩy Thông báo Tức thời qua Firebase Cloud Messaging (FCM)",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-347",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-348",
+      "summary": "[W4]M3] Triển khai Billing Cấp Tổ chức (Clinic Packages) và Tự động Hoàn Credit",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-348",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-349",
+      "summary": "[W4]M3] Kiểm thử Khả năng Phục hồi Billing/FCM, Ma trận Đối soát và Cập nhật RTM",
+      "status": "Done",
+      "member": "M3",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-349",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "docs/requirements; contracts; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-350",
+      "summary": "[W4]M4] Nâng cấp Luồng Apache NiFi: InvokeHTTP, Chống trùng (Dedup), Quarantine & Auto-Retry",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-350",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-351",
+      "summary": "[W4]M4] Tối ưu hóa Phân vùng Frangi v0.2 & Khảo sát Mô hình Đánh giá Rủi ro (Risk Model)",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-351",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-352",
+      "summary": "[W4]M4] Đóng gói AI Contract 1.3, Chuẩn bị Khảo sát Định dạng Ảnh Cắt lớp Võng mạc OCT",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-352",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-353",
+      "summary": "[W4]M4] Kiểm thử Tải AI Core (Stress Test), Đo đạc Benchmark và Hoàn thiện Model Card",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-353",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-354",
+      "summary": "[W4]M5] Xây dựng Giao diện Không gian làm việc Bác sĩ (Doctor Workspace & Review UI)",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-354",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Doctor UI có; worklist mất cursor AUD-04.",
+      "findingIds": [
+        "AUD-04"
+      ],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-355",
+      "summary": "[W4]M5] Xây dựng Giao diện Mua Gói cước, Thanh toán Sandbox và Tích hợp FCM Web Push",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-355",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-356",
+      "summary": "[W4]M5] Xây dựng Giao diện Tải ảnh Hàng loạt (Bulk Upload) & Bảng Theo dõi Tiến độ Batch",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-356",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-357",
+      "summary": "[W4]M5] Kiểm thử Toàn diện UI Doctor/Payment/Batch và Cập nhật Design Documentation",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-357",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "UI tests có; chưa phủ worklist nhiều trang AUD-04.",
+      "findingIds": [
+        "AUD-04"
+      ],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-358",
+      "summary": "[W4]M6] Triển khai Quản lý Vòng đời Phòng khám (Clinic Lifecycle) và Quản lý Hội viên",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-358",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-359",
+      "summary": "[W4]M6] Triển khai Quản lý Bệnh nhân Phòng khám (Clinic Patients) và Phân công Bác sĩ",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-359",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-360",
+      "summary": "[W4]M6] Triển khai Phân hệ Chiến dịch Tầm soát Sức khỏe Mắt (Screening Campaign API & UI)",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-360",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-361",
+      "summary": "[W4]M6] Kiểm thử Bảo mật Phân quyền Đa Tenant, Kiểm toán Quyền và Bàn giao Thiết kế",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 4,
+      "sprintNames": [
+        "Sprint 4 - MVP"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-361",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-362",
+      "summary": "[W5]M1] Cấu hình scaling Worker RabbitMQ và Quota tài nguyên hạ tầng",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-362",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-363",
+      "summary": "[W5]M1] Hoàn thiện luồng Apache NiFi: Dedup SHA-256, Quarantine cách ly ảnh lỗi và Bounded Retry",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-363",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-364",
+      "summary": "[W5]M1] Triển khai Dịch vụ Thông báo Đẩy Firebase Cloud Messaging (FCM Backend Service)",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-364",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-365",
+      "summary": "[W5]M1] Triển khai Billing cấp tổ chức (Clinic Packages & Entitlements)",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-365",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-366",
+      "summary": "[W5]M1] Triển khai Cơ chế Đối soát & Tự Động Hoàn Credit Batch (Idempotent Batch Refund)",
+      "status": "Done",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-366",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-367",
+      "summary": "[W5]M2] Triển khai Batch Processing Engine (≥100 ảnh) & Cơ chế Resume khi ngắt quãng",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-367",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Batch/resume có; transient Profile trước commit thành terminal rejection AUD-02.",
+      "findingIds": [
+        "AUD-02"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-368",
+      "summary": "[W5]M2] Triển khai Động cơ Kết xuất Báo cáo Y khoa PDF chuẩn A4 (QuestPDF) & CSV",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-368",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-369",
+      "summary": "[W5]M2] Kiểm thử Batch/Report, liên kết Campaign và cập nhật Hợp đồng API",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-369",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Report/campaign có; campaign research query có AUD-05, quyền export AUD-01.",
+      "findingIds": [
+        "AUD-05"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-370",
+      "summary": "[W5]M2] Kiểm thử Tích hợp Batch-Credit và Hoàn thiện Tài liệu Đối Soát Tài Chính",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-370",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-371",
+      "summary": "[W5]M4] Tối ưu hóa Phân vùng Mạch máu Frangi 2D v0.2 & Đo kiểm Benchmark trên Tập HRF",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-371",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-372",
+      "summary": "[W5]M4] Huấn luyện Mô hình Phân loại Bệnh Võng Mạc Đái Tháo Đường (DR Screening) trên Tập HRF",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-372",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-373",
+      "summary": "[W5]M4] Xây dựng Pipeline Phân đoạn Động mạch / Tĩnh mạch & Đo Tỷ Số AVR trên Tập INSPIRE-AVR",
+      "status": "Done",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-373",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Jira Done nhưng description yêu cầu In Review và scientific gate OPEN_NOT_PASSED. Pipeline có, không đồng nghĩa Iowa bias/clinical đạt.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-374",
+      "summary": "[W5]M5] Xây dựng Giao diện Tải ảnh Hàng loạt (Bulk Upload UI ≥100 ảnh)",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-374",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-375",
+      "summary": "[W5]M5] Xây dựng Giao diện Theo dõi Tiến độ Batch & Nút Tải Báo cáo PDF/CSV",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-375",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-376",
+      "summary": "[W5]M5] Kiểm thử Giao diện Batch Frontend và Xử lý Mất Mạng Ngoại Lệ",
+      "status": "Done",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-376",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-377",
+      "summary": "[W5]M6] Xây dựng Giao diện Quản lý Thành viên Bác sĩ & Bệnh nhân Clinic",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-377",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Clinic UI có; full Vitest fail đăng ký một ca, isolated pass AUD-11; nguyên nhân chưa kết luận.",
+      "findingIds": [
+        "AUD-11"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-378",
+      "summary": "[W5]M6] Triển khai Phân hệ Chiến dịch Tầm soát (Campaign API & UI trong Analysis)",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-378",
+      "auditAssessment": "HISTORICAL_DONE_NOT_INDIVIDUALLY_REACCEPTED",
+      "auditNote": "Jira Done lịch sử; đã đối chiếu nhóm component/tài liệu hiện hành. Chưa tái chạy từng AC riêng của task này, không ký lại Done từ audit thành phần.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-379",
+      "summary": "[W5]M6] Kiểm thử Campaign Đa Tenant và Cập nhật Tài liệu Nghiệp vụ",
+      "status": "Done",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 5,
+      "sprintNames": [
+        "Sprint 5- Chat, Pay, Batch, BM"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-379",
+      "auditAssessment": "HISTORICAL_DONE_WITH_CURRENT_GAP",
+      "auditNote": "Tenant tests có; cần thêm report multi-patient/revoke AUD-01.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-380",
+      "summary": "[W6-M1-01] Audit dùng chung, redaction và privacy boundary",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-380",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Audit/redaction có triển khai và test; cần chốt coverage tất cả service trên candidate chung, không suy compliance từ unit test.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-381",
+      "summary": "[W6-M1-02] Camera/NiFi: bind principal với clinic, offline và replay",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-381",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Camera principal/clinic và replay có code/runbook; cần diễn lại cùng candidate cuối và nguồn camera được cấp quyền.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-382",
+      "summary": "[W6-M1-03] TLS và kiểm tra vận hành camera theo ADR-005",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-382",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "TLS nội bộ có evidence lịch sử; sửa monitoring không tương thích TLS (AUD-08), kiểm lại image hiện hành.",
+      "findingIds": [
+        "AUD-08"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-383",
+      "summary": "[W6-M1-04] Catalog phiên bản, lịch sử thanh toán, usage và FCM template an toàn",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-383",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Catalog/payment history/usage/template có code; Sandbox TEST, cần đối soát owner và candidate cuối.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-384",
+      "summary": "[W6-M2-01] Analytics, usage views và xu hướng có nullable metrics",
+      "status": "Done",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-384",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Jira Done; analytics/nullable metrics có code và tests. Chưa chứng minh mọi dashboard trên workload thực; không mở lại chỉ vì Jira khác các task bên cạnh.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-385",
+      "summary": "[W6-M2-02] Alert có nguồn, feedback và research/campaign export có quyền",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-385",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Chưa đạt: scope export thiếu bệnh nhân, alert NULL, research campaign và ACK pagination (AUD-01/03/05/06).",
+      "findingIds": [
+        "AUD-01",
+        "AUD-03",
+        "AUD-05",
+        "AUD-06"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-386",
+      "summary": "[W6-M2-03] Golden tests cho analytics, alert, feedback và export",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-386",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Golden tests đang pass nhưng bỏ sót bốn ca repository/permission AUD-01/03/05/06; phải bổ sung DB tests.",
+      "findingIds": [
+        "AUD-01",
+        "AUD-03",
+        "AUD-05",
+        "AUD-06"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-387",
+      "summary": "[W6-M4-01] Hoàn thiện contract AI nghiên cứu V2 và các kết quả thiếu",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-387",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Contract null+reason, provenance và từ chối OCT có code/test; functional research V2, không phải clinical validation.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-388",
+      "summary": "[W6-M4-03] Model card V2, dataset registry và protocol đo",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-388",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Model card/registry có, nhưng cần đồng bộ profile A384 và evidence hiện hành (AUD-13).",
+      "findingIds": [
+        "AUD-13"
+      ],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-389",
+      "summary": "[W6-M5-03] Doctor layers/trends/feedback và provenance rõ",
+      "status": "In Progress",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-389",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Doctor layers/trend/feedback có code; worklist mất trang sau (AUD-04), cần kiểm toàn journey đúng version.",
+      "findingIds": [
+        "AUD-04"
+      ],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-390",
+      "summary": "[W6-M6-01] Admin Identity/Profile lifecycle và authority cho Chat",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-390",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Admin lifecycle/authority đã triển khai; current CI Profile checks pass. Cần dương/âm trên full-stack cùng SHA.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-391",
+      "summary": "[W6-M2-04] Consultation REST/SignalR bền vững và thu hồi quyền",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-391",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "REST/SignalR và revoke đã có bằng chứng local thật 04/12; chưa là nghiệm thu toàn candidate mới 05/12.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-392",
+      "summary": "[W6-M4-02] Versioned config/artifacts và rollout an toàn",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-392",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Hot update/rollback có code nhưng chặn reader/event loop khi smoke (AUD-07).",
+      "findingIds": [
+        "AUD-07"
+      ],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-393",
+      "summary": "[W6-M5-01] Admin portal, lịch sử thanh toán/usage và dashboards thật",
+      "status": "In Progress",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-393",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Admin/dashboard/history/usage có UI; chưa chốt live owner/source trên candidate chung, không coi mock UI là acceptance.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-394",
+      "summary": "[W6-M5-02] Chat UI: gửi/đọc, reconnect và badge không rò phiên",
+      "status": "In Progress",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-394",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Chat UI đã kiểm reconnect/revoke/regrant thật 04/12; cần replay độc lập trên bản phát hành cuối.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-395",
+      "summary": "[W6-M6-02] UI duyệt clinic, account và hồ sơ cá nhân đầy đủ",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-395",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Approve/account/profile UI có; self-service hồ sơ y tế và clinic signup chưa đầy đủ FR-8/22.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-396",
+      "summary": "[W6-M6-04] Kiểm thử chéo Chat/FCM/Alert và revoke socket",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-396",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có Chat/FCM click thật trên local trước; cần cross-service revoke/alert test trên candidate mới, alert còn AUD-03.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-397",
+      "summary": "[W6-M6-03] Feature freeze và entry gate tích hợp Sprint 7",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 6,
+      "sprintNames": [
+        "Sprint 6 - Admin, Analytics, Chat & tích hợp"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-397",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Entry gate chưa đóng: current CI AUD-10 và defects AUD-01/02/03; không thể ký feature freeze đủ điều kiện.",
+      "findingIds": [
+        "AUD-10"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-398",
+      "summary": "[W7-M1-01] Security/TLS/secret scan và mã hóa đúng phạm vi",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-398",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "XTS-AES128 đã được user chấp nhận, evidence C/D 100% Protection On đã có. Không yêu cầu AES256 lại; scan/TLS phải gắn image hiện hành, còn AUD-08.",
+      "findingIds": [
+        "AUD-08"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-399",
+      "summary": "[W7-M1-02] Restore DB/assets và đo RTO/RPO trên fixture riêng",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-399",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Restore fixture có evidence DB/assets/RTO; privacy cleanup đã thử 05/12. Chưa chứng minh lịch backup tự động và DR production.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-400",
+      "summary": "[W7-M1-03] Pool/resource budget và runbook tái lập",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-400",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Pool/budget đã triển khai; warm resolver khi tải 6,5139/5,8304 ms >5 ms, đã chấp nhận hoãn đo lại; AUD-08.",
+      "findingIds": [
+        "AUD-08"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-401",
+      "summary": "[W7-M1-04] NFR/resilience: 100 ảnh thật và failure/recovery",
+      "status": "In Progress",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-401",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Đã có batch100/recovery TEST; outage precommit còn AUD-02; capacity AI p95/soak chưa đạt đủ phạm vi.",
+      "findingIds": [
+        "AUD-02"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-402",
+      "summary": "[W7-M2-01] Query/pagination performance theo quyền",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-402",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Backend pagination có; web bỏ cursor (AUD-04), alert giới hạn đọc/đổi trạng thái lệch (AUD-06).",
+      "findingIds": [
+        "AUD-04",
+        "AUD-06"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-403",
+      "summary": "[W7-M2-02] Concurrency/replay và binding báo cáo nhiều version",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-403",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Concurrency/report version có code/tests; export quyền thiếu patient và transient trước commit chưa đúng (AUD-01/02).",
+      "findingIds": [
+        "AUD-01",
+        "AUD-02"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-404",
+      "summary": "[W7-M2-03] Sửa defect backend và chốt thiết kế OOP thực tế",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-404",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Đã sửa nhiều defect/OOP có tài liệu; còn lỗi backend tái hiện AUD-01/02/03/05 nên chưa đóng final backend.",
+      "findingIds": [
+        "AUD-02"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-405",
+      "summary": "[W7-M4-01] Đánh giá V2 và giữ riêng gate khoa học chưa đạt",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-405",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Đánh giá V2 có; SCRUM-373/Iowa giữ mở, cần đồng bộ báo cáo A384 và cohort mới (AUD-13).",
+      "findingIds": [
+        "AUD-13"
+      ],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-406",
+      "summary": "[W7-M4-02] Đo/tối ưu latency và RAM mà không đổi kết quả âm thầm",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-406",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Có benchmark/giới hạn trung thực; chưa đạt AI p95<20s đầy đủ workload, hot config AUD-07; không nới ngưỡng âm thầm.",
+      "findingIds": [
+        "AUD-07"
+      ],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-407",
+      "summary": "[W7-M4-03] Regression ảnh khó và bàn giao giới hạn nghiên cứu",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-407",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Ảnh khó/unavailable có regression; thiếu dataset/cohort kiểm định độc lập không thể gọi clinical PASS.",
+      "findingIds": [],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-408",
+      "summary": "[W7-M5-01] A11y/responsive có kiểm thủ công",
+      "status": "In Review",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-408",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có responsive/screenshots/tests; full-suite một fail chưa rõ nguyên nhân (AUD-11); chưa đủ manual screen reader nghiệm thu candidate cuối.",
+      "findingIds": [
+        "AUD-11"
+      ],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-409",
+      "summary": "[W7-M5-02] Web vitals và hành trình ≤3 click",
+      "status": "In Review",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-409",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có công cụ và số đo web local; chưa chứng minh dashboard/result <3s và <=3 click toàn flow trên workload đại diện.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-410",
+      "summary": "[W7-M5-03] Browser regression trên bản tích hợp",
+      "status": "In Review",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-410",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "CI mock journeys pass nhưng local full Vitest có AUD-11 và worklist AUD-04; thiếu full live candidate replay.",
+      "findingIds": [
+        "AUD-04",
+        "AUD-11"
+      ],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-411",
+      "summary": "[W7-M6-04] E2E/regression 4 vai trò trên một SHA",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-411",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Có bốn-role fixtures/CI và evidence cũ; runtime hiện mixed revisions, current harness PS7 AUD-09 và full-suite AUD-11.",
+      "findingIds": [
+        "AUD-09",
+        "AUD-11"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-412",
+      "summary": "[W7-M6-01] Audit đa tenant/resource và admin không wildcardPHI",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-412",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Profile tenant tests mạnh; campaign report patient_scope vẫn thiếu bệnh nhân (AUD-01), cần test authorization của chính nội dung export.",
+      "findingIds": [
+        "AUD-01"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-413",
+      "summary": "[W7-M6-02] p95 authorization warm và kiểm định revoke",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-413",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Warm live 6,5139/5,8304 ms >5 ms khi batch; user hoãn đo lại. Microbenchmark fake không thay số đo này.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-414",
+      "summary": "[W7-M6-03] Privacy export/delete có retention và workflow liên service",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-414",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Workflow privacy + DB/Redis/blob cleanup đã thử riêng 05/12; chưa DR journal độc lập/production compliance; report revocation AUD-01 cần phối hợp.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-415",
+      "summary": "[W7-M6-05] Final RTM đủ39FR/23NFR và gate release",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 7,
+      "sprintNames": [
+        "Sprint 7 - Kiểm thử, bảo mật & NFR"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-415",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Có 62-ID RTM; chưa đủ gate release/current candidate và nhiều link/evidence cũ (AUD-10/13).",
+      "findingIds": [
+        "AUD-13"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-416",
+      "summary": "[W8-M1-01] Đóng release candidate và rollback tương thích dữ liệu",
+      "status": "To Do",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-416",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Có candidate/rollback local, vẫn DRAFT/releaseReady=false; CI đỏ AUD-10, defects P1, registry gate AUD-12.",
+      "findingIds": [
+        "AUD-10",
+        "AUD-12"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-417",
+      "summary": "[W8-M1-03] SAD/ADR/release notes khớp phần mềm môn học",
+      "status": "To Do",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-417",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "SAD/ADR/runbook có; cần review/chốt nhóm và cập nhật current release sau 416, không sửa lịch sử receipts.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-418",
+      "summary": "[W8-M2-01] Đóng defect backend cuối và kiểm migration release",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-418",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "54 migration áp dụng DB fixture được; backend tests pass nhưng còn AUD-01/02/03/05 và CI count AUD-10.",
+      "findingIds": [
+        "AUD-01",
+        "AUD-02",
+        "AUD-03",
+        "AUD-05",
+        "AUD-06",
+        "AUD-10"
+      ],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-419",
+      "summary": "[W8-M2-02] Thuyết minh Analysis/Worker/Report và UML",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-419",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Tài liệu Analysis/Worker/Report/UML có; phải cập nhật nhánh quyền/retry/report sau sửa defect và owner review.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-420",
+      "summary": "[W8-M2-03] Manifest100ảnh demo và kịch bản lỗi/phục hồi",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-420",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có manifest100 và recovery scripts; cần replay bản cuối, chốt ca Profile timeout AUD-02 và tách throughput/SLO.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-421",
+      "summary": "[W8-M2-04] Thuyết minh Billing/FCM/Chat được owner đối soát",
+      "status": "In Review",
+      "member": "M2",
+      "assignee": "Võ Hữu Duy",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-421",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Billing/FCM/Chat có triển khai; evidence thật local và TEST tồn tại; cần owner đối soát trên current candidate.",
+      "findingIds": [],
+      "sourceFamily": "src/services/AURA.Analysis.Api; src/services/Aura.Worker.Analysis; src/services/AURA.Billing.Api; src/services/AURA.Notification.Api"
+    },
+    {
+      "key": "SCRUM-422",
+      "summary": "[W8-M1-05] Demo Sandbox/Chat/FCM có phương án dự phòng",
+      "status": "To Do",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-422",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Sandbox/Chat/FCM foreground/background/click thật đã PASS local 04/12; cần người khác replay và ràng buộc candidate mới.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-423",
+      "summary": "[W8-M4-01] Artifact registry và hướng dẫn tái lập đúng giấy phép",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-423",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Strict serving registry/binary/license đã kiểm thật 05/12; thiếu binding bắt buộc vào release AUD-12 và docs AUD-13; AUD-07 liên quan rollout.",
+      "findingIds": [
+        "AUD-07",
+        "AUD-12",
+        "AUD-13"
+      ],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-424",
+      "summary": "[W8-M4-02] Nghiệm thu phần mềm AI V2 và báo cáo khoa học trung thực",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-424",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có software/scientific separation; clinicalValidation=false, Iowa chưa PASS. Cập nhật báo cáo hiện hành; không tự nâng thành xác nhận lâm sàng.",
+      "findingIds": [
+        "AUD-13"
+      ],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-425",
+      "summary": "[W8-M4-03] Bài nói AI nghiên cứu và các trường hợp không đo được",
+      "status": "In Review",
+      "member": "M4",
+      "assignee": "Đào Duy Quân",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-425",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có bài nói nghiên cứu; cần khớp A384/registry hiện hành và diễn tập nhóm, không dùng metric cohort cũ cho model mới.",
+      "findingIds": [
+        "AUD-13"
+      ],
+      "sourceFamily": "src/ai-core; docs/ai; docs/benchmarks; docs/data_cards"
+    },
+    {
+      "key": "SCRUM-426",
+      "summary": "[W8-M5-01] Web deployment profile Nginx/SW/proxy đúng quyền",
+      "status": "To Do",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-426",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Web Release Nginx/SW có code/image và loopback tests; Google callback/authorized report/WS101 trên origin rollout cuối chưa đủ.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-427",
+      "summary": "[W8-M1-02] Fresh-machine dựng lại bản bàn giao",
+      "status": "To Do",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-427",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Runbook/tooling/local rehearsal có; chưa máy/VM sạch và người nhận khác, chưa cold transfer/load/setup độc lập.",
+      "findingIds": [
+        "AUD-12"
+      ],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-428",
+      "summary": "[W8-M1-04] Smoke toàn stack và bằng chứng release",
+      "status": "To Do",
+      "member": "M1",
+      "assignee": "Nguyễn Trương Hậu",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-428",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Native/PDF và settlement local có evidence trước; chưa smoke đầy đủ cùng SHA hiện tại, phụ thuộc 416/427 và defect P1.",
+      "findingIds": [],
+      "sourceFamily": "compose.yaml; .github/workflows; scripts/release; scripts/backup; docs/architecture"
+    },
+    {
+      "key": "SCRUM-429",
+      "summary": "[W8-M5-02] Slide môn học: SRS/kiến trúc/OOP/demo và giới hạn",
+      "status": "To Do",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-429",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có PowerPoint 292.195 bytes, notes/UML/kịch bản; thiếu dry-run toàn nhóm, không coi là chưa có slide.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-430",
+      "summary": "[W8-M5-03] Video dự phòng không lộ dữ liệu và dry-run",
+      "status": "To Do",
+      "member": "M5",
+      "assignee": "LÂM TRẦN NGUYỄN HOÀNG",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-430",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có video TEST 46,6 giây 6.214.017 bytes; dùng synthetic responses được ghi rõ; live/dry-run nhóm trên origin cuối còn mở.",
+      "findingIds": [],
+      "sourceFamily": "src/web/aura-web; docs/design; docs/testing/sprint8-m5"
+    },
+    {
+      "key": "SCRUM-431",
+      "summary": "[W8-M6-01] Báo cáo môn học và evidence index thống nhất",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-431",
+      "auditAssessment": "PARTIAL_OR_ACCEPTANCE_PENDING",
+      "auditNote": "Có báo cáo/evidence index; cần gom theo current candidate, bỏ diễn giải all-PASS từ historical receipts (AUD-13).",
+      "findingIds": [
+        "AUD-13"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-432",
+      "summary": "[W8-M6-03] Demo đa tenant/admin/profile và thu hồi quyền",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-432",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Có demo script/UI và CI synthetic journeys; PS7 expected403 làm script lỗi (AUD-09); cần live dương/âm same-candidate.",
+      "findingIds": [
+        "AUD-09"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    },
+    {
+      "key": "SCRUM-433",
+      "summary": "[W8-M6-02] Chốt release/RTM/defect log trước hạn 29/11",
+      "status": "In Review",
+      "member": "M6",
+      "assignee": "Dung Hoang",
+      "sprint": 8,
+      "sprintNames": [
+        "Sprint 8 - Release & bàn giao trước 29/11"
+      ],
+      "issueType": "Task",
+      "url": "https://nguyentruonghau2202.atlassian.net/browse/SCRUM-433",
+      "auditAssessment": "OPEN_DEFECT",
+      "auditNote": "Chưa đạt final gate: CI AUD-10, P1 AUD-01/02/03, acceptance/candidate chưa chốt; không backdate xác nhận trước29/11.",
+      "findingIds": [
+        "AUD-09",
+        "AUD-10",
+        "AUD-12",
+        "AUD-13"
+      ],
+      "sourceFamily": "src/services/AURA.Identity.Api; src/services/AURA.Profile.Api; tests/AURA.Profile.MultiTenantChecks; docs/requirements"
+    }
+  ],
+  "requirements": {
+    "FR": [
+      [
+        "Đăng ký/đăng nhập email, Google",
+        "PARTIAL",
+        "Login Google/email có; chưa thấy luồng self-signup email Firebase trong web.",
+        "M5/M6",
+        "LoginPage.tsx; firebase/auth.ts"
+      ],
+      [
+        "Upload ảnh đơn/bulk Fundus và OCT",
+        "PARTIAL / OCT DEFERRED",
+        "FUNDUS JPEG/PNG có batch; OCT từ chối tường minh, ngoài V2.",
+        "M2/M4/M5",
+        "Upload; ai schemas; ClinicUploadPage"
+      ],
+      [
+        "AI chẩn đoán và nguy cơ",
+        "PARTIAL RESEARCH",
+        "ResNet34 A binary DR và RRWNet/OD/AVR nghiên cứu có; chưa là ICDR hoặc mô hình nguy cơ tim mạch/đột quỵ/tăng huyết áp được kiểm định.",
+        "M4",
+        "current serving registry; schemas/analysis.py"
+      ],
+      [
+        "Ảnh chú thích và giải thích",
+        "PARTIAL",
+        "Mask/overlay/Grad-CAM thật có; không phải nhãn tổn thương bác sĩ, Grad-CAM theo profile A384; AUD-13.",
+        "M4/M5",
+        "dr_cnn_service.py; InteractiveImageViewer"
+      ],
+      [
+        "Khuyến nghị/cảnh báo sức khỏe tự động",
+        "PARTIAL",
+        "Có alert theo nguồn/review; chưa có bộ khuyến nghị nguy cơ hệ thống được kiểm định, alert còn AUD-03/06.",
+        "M2/M4",
+        "Alerts; AlertSourceRules"
+      ],
+      [
+        "Lịch sử phân tích cá nhân",
+        "PARTIAL",
+        "Có API lịch sử và clinic patient history; chưa thấy web cá nhân nối vào /analyses/history; nhập batch ID không thay danh sách lịch sử cá nhân.",
+        "M2/M5",
+        "AnalysisEndpoints; ApplicationRoutes; PatientHistoryPage"
+      ],
+      [
+        "Xuất PDF/CSV",
+        "PARTIAL",
+        "PDF thật đã có, snapshot/version binding; export campaign nhiều bệnh nhân còn AUD-01/05.",
+        "M2/M5/M6",
+        "Reports; Exports"
+      ],
+      [
+        "Hồ sơ và thông tin y tế cá nhân",
+        "PARTIAL",
+        "Self-profile sửa tên/phone; medicalHistory có ở hồ sơ clinic, chưa là self-service cá nhân đầy đủ.",
+        "M6/M5",
+        "ProfilePage; api/profile; ClinicPatientPage"
+      ],
+      [
+        "Thông báo khi có kết quả",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Inbox/FCM có; foreground/background/click thật đã kiểm local04/12, chưa current full-candidate replay.",
+        "M1/M2/M6",
+        "Notification; receipt M1 R2"
+      ],
+      [
+        "Patient chat bác sĩ",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "REST/SignalR, read/replay/reconnect/revoke có local thật; cần current candidate độc lập.",
+        "M2/M5/M6",
+        "Consultation; M1 R2 receipt"
+      ],
+      [
+        "Mua/gia hạn gói",
+        "PARTIAL SANDBOX",
+        "Có Sandbox TEST; thanh toán production deferred.",
+        "M1/M2/M5",
+        "Billing"
+      ],
+      [
+        "Lịch sử thanh toán/credit",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Wallet/ledger/history/usage có; Billing34/34 pass fixture, cần hành trình runtime hiện hành.",
+        "M1/M2/M5",
+        "Billing; billing pages"
+      ],
+      [
+        "Doctor quản lý bệnh nhân được phân công",
+        "PARTIAL",
+        "Authority có; danh sách workspace bị giới hạn trang đầu AUD-04.",
+        "M6/M5",
+        "Profile; DoctorWorkspacePage"
+      ],
+      [
+        "Doctor xem AI/annotation",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Có lớp ảnh và kiểm quyền; cần full integration current candidate.",
+        "M4/M5/M6",
+        "DoctorWorkspace; file access"
+      ],
+      [
+        "Doctor xác nhận/chỉnh sửa AI",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Versioned review không ghi đè AI gốc, conflict tests có; cần final concurrent browser replay.",
+        "M2/M5",
+        "DoctorReviewService; DoctorReviewForm"
+      ],
+      [
+        "Doctor ghi chú/chẩn đoán/khuyến nghị",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Review notes có kiểm quyền/version; chưa nghiệm thu mọi revision live.",
+        "M2/M5",
+        "DoctorReviewService"
+      ],
+      [
+        "Doctor xem lịch sử/xu hướng",
+        "PARTIAL",
+        "History/trend nullable có; phải đọc đúng model/config theo thời gian, thiếu full live acceptance.",
+        "M2/M5",
+        "Analytics; doctor views"
+      ],
+      [
+        "Tìm/lọc ID, tên, nguy cơ",
+        "PARTIAL",
+        "Workspace có lọc status/risk/date trên items; chưa đủ tìm name/ID toàn bộ nguồn và mất cursor AUD-04.",
+        "M2/M5/M6",
+        "DoctorWorkspacePage; doctorReview API"
+      ],
+      [
+        "Feedback hỗ trợ cải thiện AI",
+        "PARTIAL",
+        "Feedback API/UI/export có; chưa chứng minh trọn vòng feedback → curated dataset → retrain → nghiệm thu.",
+        "M2/M4/M5",
+        "Feedback; research export"
+      ],
+      [
+        "Doctor chat Patient",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Luồng chat thật đã kiểm cục bộ; chưa ký cùng candidate mới.",
+        "M2/M5/M6",
+        "Consultation"
+      ],
+      [
+        "Doctor thống kê hoạt động",
+        "PARTIAL",
+        "Analytics API/portal có; cần xác minh assignment scope và số liệu live.",
+        "M2/M5",
+        "Analytics; portal"
+      ],
+      [
+        "Đăng ký/xác minh Clinic",
+        "PARTIAL",
+        "Backend tạo clinic và admin approval có; chưa thấy form/client clinic self-registration web.",
+        "M6/M5",
+        "Profile clinic endpoints; ApplicationRoutes"
+      ],
+      [
+        "Clinic quản lý bác sĩ/bệnh nhân",
+        "PARTIAL",
+        "Membership/patient/assignment có; UI suite có AUD-11; cần final replay.",
+        "M6",
+        "ClinicManagement; Profile"
+      ],
+      [
+        "Clinic upload bulk",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Upload nhóm/quyền/manifest có; test thành phần không thay performance100ảnh thật.",
+        "M2/M5/M6",
+        "ItemUploadService; ClinicUploadPage"
+      ],
+      [
+        "Clinic báo cáo/tổng hợp nguy cơ",
+        "PARTIAL",
+        "Campaign/analytics có; AUD-01/03/05 và risk nguồn AI chưa validated.",
+        "M2/M5/M6",
+        "Campaign; Analytics; Exports"
+      ],
+      [
+        "Báo cáo chiến dịch",
+        "PARTIAL",
+        "Có campaign reports; patient_scope và campaign research query chưa đúng AUD-01/05.",
+        "M2/M6",
+        "CampaignRepository; ExportRepository"
+      ],
+      [
+        "Clinic xem mức sử dụng",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Entitlement/usage UI/API có; cần đối soát ledger trên candidate cuối.",
+        "M1/M2/M5",
+        "Billing; portal"
+      ],
+      [
+        "Clinic mua gói",
+        "PARTIAL SANDBOX",
+        "Clinic entitlement/purchase có trong TEST; không là production payment.",
+        "M1/M2/M5",
+        "Billing"
+      ],
+      [
+        "Alert nguy cơ cao/xu hướng bất thường",
+        "PARTIAL",
+        "Doctor corrected HIGH có thể phát sinh alert; không được suy unavailable thành LOW; AUD-03/06.",
+        "M2/M4/M5",
+        "AlertModels; AlertService"
+      ],
+      [
+        "Export thống kê/nghiên cứu",
+        "PARTIAL",
+        "Có export có quyền/purpose; AUD-01/05 phải sửa, cần kiểm de-identification theo policy.",
+        "M2/M6",
+        "Exports; privacy"
+      ],
+      [
+        "Admin quản lý tài khoản",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "List/status/roles có và fail-closed; cần same-candidate positive/negative.",
+        "M6/M5",
+        "Identity Admin; AdminManagementPage"
+      ],
+      [
+        "Admin phân quyền",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Roles/tenant/resource authorities có; export nội dung nhiều bệnh nhân còn AUD-01.",
+        "M6",
+        "Profile; Identity"
+      ],
+      [
+        "Admin AI thresholds/retraining policy",
+        "PARTIAL",
+        "Versioned config/rollback có AUD-07; chưa vòng retraining policy end-to-end.",
+        "M4/M1",
+        "runtime_registry; config endpoints"
+      ],
+      [
+        "Admin gói/giá/billing",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Catalog version và history có; nghiệm thu trong Sandbox, không sản xuất.",
+        "M1/M2/M5",
+        "Billing; catalog"
+      ],
+      [
+        "Dashboard toàn hệ thống",
+        "PARTIAL",
+        "Portal có; cần thống nhất usage/revenue/AI performance theo nguồn và current artifact.",
+        "M2/M4/M5",
+        "Analytics; portal"
+      ],
+      [
+        "Thống kê/giám sát hệ thống",
+        "PARTIAL",
+        "Metrics/Grafana có, monitoring secure còn AUD-08; chưa alert delivery verified.",
+        "M1/M2",
+        "infra/monitoring"
+      ],
+      [
+        "Audit/privacy/compliance",
+        "PARTIAL",
+        "Audit/retention/erase/export có test và restore cleanup; chưa chứng nhận pháp lý, AUD-01 cần sửa.",
+        "M1/M6",
+        "Common.Audit; Privacy"
+      ],
+      [
+        "Admin duyệt/ngừng Clinic",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Lifecycle và chặn quyền có code/tests; current PS7 demo harness AUD-09.",
+        "M6/M5",
+        "Profile lifecycle; admin UI"
+      ],
+      [
+        "Admin template/chính sách thông báo",
+        "PARTIAL",
+        "Versioned template an toàn có; cần chứng minh thay đổi→delivery/revoke trên candidate cuối.",
+        "M1/M2/M5",
+        "Notification templates"
+      ]
+    ],
+    "NFR": [
+      [
+        "AI10–20giây",
+        "NOT MET / NOT FULLY VERIFIED",
+        "Chưa có p95<20s cho official full workload. Native smoke lịch sử124s không phải benchmark; không suy SLO từ health.",
+        "M4/M1"
+      ],
+      [
+        "Batch >=100ảnh",
+        "PARTIAL",
+        "Có admission/queue/settlement100ảnh TEST; capacity và outage precommit AUD-02 chưa đạt đủ.",
+        "M1/M2"
+      ],
+      [
+        "Dashboard/result<3giây",
+        "PARTIAL",
+        "Có LCP local/read benchmark; chưa toàn journey/network/workload đại diện.",
+        "M5/M2"
+      ],
+      [
+        "Uptime>=99%",
+        "NOT TESTED",
+        "Không có quan sát dài hạn/soak đủ để xác nhận uptime SLA.",
+        "M1"
+      ],
+      [
+        "Graceful AI error, giữ originals",
+        "PARTIAL",
+        "Có quality gate/error/retry/private originals; Profile transient trước commit AUD-02 còn sai.",
+        "M2/M4"
+      ],
+      [
+        "Backup tự động hằng ngày",
+        "PARTIAL",
+        "Có backup/restore thật và mã hóa archive; chưa tìm thấy scheduler installation trong repo hoặc bằng chứng chạy theo lịch trên máy.",
+        "M1"
+      ],
+      [
+        "AI horizontal scaling",
+        "PARTIAL",
+        "Có worker scaling và admission; CPU/RAM/SLO cần benchmark, không coi T4 Kaggle là cấu hình serving.",
+        "M1/M4"
+      ],
+      [
+        "Nhiều clinic/hàng nghìn user",
+        "PARTIAL",
+        "Có synthetic metadata/20reader evidence; chưa ngàn user đồng thời và AI workload thực.",
+        "M1/M2/M6"
+      ],
+      [
+        "TLS1.2+ và at-rest encryption",
+        "AMENDED / PARTIAL CURRENT RELEASE",
+        "User đổi AES256→XTS-AES128; có C/D100% Protection On và Docker location evidence. Không yêu cầu mã hóa lại; cần gắn TLS/security scan đúng final image, AUD-08.",
+        "M1"
+      ],
+      [
+        "HIPAA-like/local privacy compliance",
+        "NOT CERTIFIED",
+        "Có controls phần mềm; chưa đánh giá/chứng nhận compliance hoặc quy trình vận hành y tế production.",
+        "M1/M6"
+      ],
+      [
+        "Ẩn danh trước training",
+        "PARTIAL",
+        "Dataset/manifest/license/provenance có; cần consent/de-identification theo nguồn và kiểm gần trùng/độc lập bệnh nhân.",
+        "M4/M6"
+      ],
+      [
+        "RBAC4vai trò",
+        "PARTIAL",
+        "Authority và negative tests có; campaign export bỏ thiếu patient scope AUD-01; current integrated replay còn thiếu.",
+        "M6/M2"
+      ],
+      [
+        "Responsive/accessibility",
+        "PARTIAL",
+        "Có screenshots/keyboard/mock E2E; chưa manual assistive-tech current full journey.",
+        "M5"
+      ],
+      [
+        "Doctor upload→result <=3click",
+        "PARTIAL",
+        "Có kịch bản/instrumentation; chưa chứng minh đầy đủ upload→xử lý→review cho current candidate.",
+        "M5"
+      ],
+      [
+        "Giải thích có ý nghĩa lâm sàng",
+        "PARTIAL RESEARCH",
+        "Grad-CAM/mask có giới hạn; không là clinical diagnosis; Iowa/AVR chưa scientific PASS.",
+        "M4"
+      ],
+      [
+        "Update model/config không downtime",
+        "PARTIAL",
+        "Có version/rollback, nhưng smoke giữ lock/chặn async handler AUD-07.",
+        "M4/M1"
+      ],
+      [
+        "Kiến trúc module/dễ bảo trì",
+        "IMPLEMENTED / REVIEW PENDING",
+        "Microservices/common contracts và OOP có; cần UML khớp final changes, không chỉ đếm class.",
+        "M1/M2/M6"
+      ],
+      [
+        "Log/audit tập trung",
+        "PARTIAL",
+        "Shared audit/redaction có; secure monitoring sink chưa đúng AUD-08; cần full cross-service audit trail.",
+        "M1/M6"
+      ],
+      [
+        "Tích hợp camera thông dụng qua upload",
+        "PARTIAL",
+        "NiFi/camera simulator và delegated upload có; chưa thiết bị vendor thật độc lập.",
+        "M1/M4"
+      ],
+      [
+        "PDF/CSV và chuẩn y tế khi phù hợp",
+        "PARTIAL / FORMATS DEFERRED",
+        "PDF A4/CSV có; DICOM/FHIR deferred theo V2, không tự coi mọi định dạng y tế là bắt buộc trong wording where possible.",
+        "M2/M4"
+      ],
+      [
+        "REST AI engine",
+        "IMPLEMENTED / ACCEPTANCE PENDING",
+        "Contract/auth/output validation có; AI/Worker tests pass, final deployment binding còn thiếu.",
+        "M2/M4"
+      ],
+      [
+        "Explainable heatmap/vessel output",
+        "PARTIAL RESEARCH",
+        "Output thật có, binaryDR/GradCAM không tương đương segmentation tổn thương; cần scope phù hợp bài bảo vệ.",
+        "M4/M5"
+      ],
+      [
+        "Truy vết model/config/threshold/report",
+        "PARTIAL",
+        "Có hashes/version/review snapshot; AUD-12/13 và current runtime mixed revisions cần đối soát.",
+        "M1/M2/M4/M6"
+      ]
+    ]
+  },
+  "limits": [
+    "No independent clean machine/receiver",
+    "No24h uptime/soak",
+    "No thousands concurrent real users",
+    "No real camera vendor acceptance",
+    "No clinical certification",
+    "No fresh admin BitLocker collection",
+    "No fresh full-stack browser release replay"
+  ],
+  "fixtureCleanup": {
+    "status": "COMPLETE",
+    "container": "aura-project-audit-pg-20261205",
+    "ownershipLabelVerified": "aura.fixture=project-wide-audit-20261205",
+    "dockerRmExitCode": 0,
+    "sharedStackMutated": false
+  }
+}

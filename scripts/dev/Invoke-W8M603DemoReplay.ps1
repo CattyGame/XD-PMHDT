@@ -65,13 +65,24 @@ function Invoke-ApiCheck {
         $rawBody = $resp.Content
     }
     catch {
-        if ($null -ne $_.Exception.Response) {
-            $status = [int]$_.Exception.Response.StatusCode
-            $stream = $_.Exception.Response.GetResponseStream()
-            if ($null -ne $stream) {
-                $reader = New-Object System.IO.StreamReader($stream)
-                $rawBody = $reader.ReadToEnd()
-                $reader.Dispose()
+        $responseProperty = $_.Exception.PSObject.Properties['Response']
+        if ($null -ne $responseProperty -and $null -ne $responseProperty.Value) {
+            $errorResponse = $responseProperty.Value
+            $status = [int]$errorResponse.StatusCode
+            if ($errorResponse -is [System.Net.Http.HttpResponseMessage]) {
+                # PowerShell7 exposes HttpResponseMessage; the cmdlet may already have consumed its content.
+                $rawBody = if ($null -ne $_.ErrorDetails) { $_.ErrorDetails.Message } else { '' }
+                if ([string]::IsNullOrWhiteSpace($rawBody) -and $null -ne $errorResponse.Content) {
+                    $rawBody = $errorResponse.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+                }
+            }
+            else {
+                $stream = $errorResponse.GetResponseStream()
+                if ($null -ne $stream) {
+                    $reader = New-Object System.IO.StreamReader($stream)
+                    try { $rawBody = $reader.ReadToEnd() }
+                    finally { $reader.Dispose() }
+                }
             }
         }
         else {

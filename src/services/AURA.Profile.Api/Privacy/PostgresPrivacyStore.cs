@@ -286,7 +286,8 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT patient_id, tenant_id, patient_type, owner_principal_id, full_name, status
+                SELECT patient_id, tenant_id, patient_type, owner_principal_id, full_name, status,
+                       date_of_birth, gender, medical_history::text
                 FROM profile.patients
                 WHERE owner_principal_id = @accountId OR linked_account_id = @accountId
                 ORDER BY created_at DESC, patient_id ASC
@@ -302,7 +303,10 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
                     patientType = r.GetString(2),
                     ownerPrincipalId = r.GetGuid(3),
                     fullName = r.IsDBNull(4) ? null : r.GetString(4),
-                    status = r.GetString(5)
+                    status = r.GetString(5),
+                    dateOfBirth = r.IsDBNull(6) ? (DateOnly?)null : r.GetFieldValue<DateOnly>(6),
+                    gender = r.IsDBNull(7) ? null : r.GetString(7),
+                    medicalHistory = r.IsDBNull(8) ? (System.Text.Json.JsonElement?)null : System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(r.GetString(8))
                 });
             }
         }
@@ -388,6 +392,13 @@ public sealed class PostgresPrivacyStore(NpgsqlDataSource dataSource, IAuditWrit
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
+
+        // Serialize self-service edits with erasure before touching either patient or profile PHI.
+        await using (var profileLock = new NpgsqlCommand("SELECT account_id FROM profile.profiles WHERE account_id=@accountId FOR UPDATE", conn, tx))
+        {
+            profileLock.Parameters.AddWithValue("accountId", accountId);
+            await profileLock.ExecuteScalarAsync(ct);
+        }
 
         // Record durable account tombstone first inside the transaction.
         await InsertTombstoneAsync(conn, tx, accountId, "ACCOUNT", accountId, requestId, "PRIVACY_ERASE", ct);

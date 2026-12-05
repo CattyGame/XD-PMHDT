@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import platform
 import re
+import runpy
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -24,6 +25,51 @@ REQUIRED_CHECKS = (
     "m1-regression", "consultation-cross-checks", "frontend-journeys",
 )
 TRX_REQUIRED_CHECKS = ("analysis-tests", "billing-tests", "worker-tests", "m1-regression")
+CURRENT_SERVING_REGISTRY = "docs/benchmarks/w8_current_serving_registry_v1.1.json"
+
+
+def registry_digest(content: bytes) -> str:
+    return hashlib.sha256(json.dumps(json.loads(content), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def current_serving_policy() -> tuple[str, dict[str, str]]:
+    """Use the M4 metadata verifier and its source pins; missing local weights are checked in the candidate inventory."""
+    root = Path(__file__).resolve().parents[2]
+    verifier = runpy.run_path(str(root / "src/ai-core/scripts/manage_w8_artifact_registry.py"))
+    registry = root / CURRENT_SERVING_REGISTRY
+    result = verifier["verify_current_serving_registry"](registry, root=root, require_serving_binaries=False, dr_profile="aptos_a")
+    if not result.get("metadataVerified"):
+        raise ValueError("Current serving metadata failed verification: " + "; ".join(result.get("errors", [])))
+    data = json.loads(registry.read_bytes())
+    required = {entry["id"]: entry["sha256Raw"] for entry in data["artifacts"]
+                if entry.get("requiredForCurrentServing") is True and entry.get("trackedInGit") is False}
+    if len(required) != 5:
+        raise ValueError("Current AURA policy requires five external model/descriptor/license artifacts")
+    return registry_digest(registry.read_bytes()), required
+
+
+def serving_artifact_errors(candidate: dict, registry_bytes: bytes | None = None) -> list[str]:
+    expected_registry, required = current_serving_policy()
+    errors = []
+    record = candidate.get("servingRegistry", {})
+    if not isinstance(record, dict): record = {}
+    try:
+        if not record.get("exists") or record.get("lfsPointerOnly"):
+            raise ValueError("missing registry")
+        if registry_bytes is None:
+            path = Path(record["path"])
+            if not path.is_absolute(): path = Path(__file__).resolve().parents[2] / path
+            registry_bytes = path.read_bytes()
+        if hashlib.sha256(registry_bytes).hexdigest() != record.get("sha256") or registry_digest(registry_bytes) != expected_registry:
+            raise ValueError("registry differs from trusted current profile")
+    except (OSError, ValueError, KeyError, TypeError):
+        errors.append("Missing or mismatched current serving registry/profile")
+    artifacts = candidate.get("modelArtifacts", [])
+    if not isinstance(artifacts, list): artifacts = []
+    for name, sha in required.items():
+        if not any(isinstance(row, dict) and row.get("exists") is True and not row.get("lfsPointerOnly") and row.get("sha256") == sha for row in artifacts):
+            errors.append("Missing current serving artifact: " + name)
+    return errors
 
 
 def run(root: Path, *command: str) -> subprocess.CompletedProcess[str]:
@@ -192,6 +238,8 @@ def main() -> int:
         if any(checks[name]["source"] != "TRX_COUNTERS" for name in TRX_REQUIRED_CHECKS): reasons.append("Required database checks need actual TRX counters.")
         if not models or any(not row["exists"] or row["lfsPointerOnly"] for row in models): reasons.append("Model artifact bytes are missing or only an LFS pointer.")
         if not args.evidence_run_id: reasons.append("No evidence run identity was supplied.")
+        serving_registry = file_record(root / CURRENT_SERVING_REGISTRY, root)
+        reasons.extend(serving_artifact_errors({"servingRegistry": serving_registry, "modelArtifacts": models}))
         sdk = run(root, "dotnet", "--list-sdks")
         manifest = {
             "schemaVersion": "1.0", "generatedAtUtc": datetime.now(timezone.utc).isoformat(),
@@ -204,6 +252,7 @@ def main() -> int:
             "runtime": {"python": platform.python_version(), "platform": platform.platform(),
                         "dotnetSdks": sdk.stdout.splitlines() if sdk.returncode == 0 else None},
             "modelConfiguration": [file_record(p, root) for p in sorted(config_paths)], "modelArtifacts": models,
+            "servingRegistry": serving_registry,
             "images": images, "checks": checks, "evidenceRunIds": args.evidence_run_id,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)

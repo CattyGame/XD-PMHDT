@@ -1,0 +1,27 @@
+{
+  "unreviewedAlertRead": {
+    "status": "REPRODUCED",
+    "exception": "InvalidCastException",
+    "message": "Column \u0027has_current_review\u0027 is null."
+  },
+  "groupedCampaignScope": {
+    "status": "REPRODUCED",
+    "reportPatients": 2,
+    "snapshotPatients": 1,
+    "secondPatientRechecked": false
+  },
+  "campaignResearchSelection": {
+    "status": "REPRODUCED",
+    "withoutCampaignFilter": 2,
+    "withLinkedCampaignFilter": 0,
+    "childIdsSortBeforeParent": true
+  },
+  "workerTransientPrecommit": {
+    "status": "REPRODUCED",
+    "firstAuthorityAllowed": true,
+    "secondAuthorityTransient": true,
+    "terminalStatus": "REJECTED",
+    "jobResult": "AckFailure"
+  },
+  "scope": "Real PostgreSQL/repositories; worker actual JobProcessor with existing unit-test external doubles; synthetic owned fixture only."
+}

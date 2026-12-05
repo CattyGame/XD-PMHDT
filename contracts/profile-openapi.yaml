@@ -17,7 +17,7 @@ info:
     Analysis Service.
 
     '
-  version: 0.2.0
+  version: 0.2.1
   contact:
     name: AURA Team - Module M6 (Identity & Profile)
     url: https://github.com/CattyGame/XD-PMHDT
@@ -1466,23 +1466,74 @@ components:
           type: integer
           description: Phiên bản hồ sơ hiện tại.
           example: 1
+        medicalDetails:
+          allOf:
+          - $ref: '#/components/schemas/SelfMedicalDetailsDto'
+          nullable: true
+          description: Thông tin tự khai từ hồ sơ cá nhân, không lấy hồ sơ do clinic sở hữu.
     UpdateProfileRequest:
       type: object
+      additionalProperties: false
+      required:
+      - displayName
       description: Dữ liệu cập nhật hồ sơ. Không chấp nhận bất kỳ trường phân quyền
         nào.
       properties:
         displayName:
           type: string
           minLength: 1
-          maxLength: 100
-          description: Tên hiển thị mới (từ 1 đến 100 ký tự).
+          maxLength: 120
+          description: Tên hiển thị mới (từ 1 đến 120 ký tự).
           example: Nguyen Van Hoang (Da Cap Nhat)
         phone:
           type: string
-          maxLength: 30
+          maxLength: 32
           nullable: true
-          description: Số điện thoại mới (tối đa 30 ký tự).
+          description: Số điện thoại mới (tối đa 32 ký tự).
           example: 0912345678
+        medicalDetails:
+          allOf:
+          - $ref: '#/components/schemas/SelfMedicalDetailsDto'
+          nullable: true
+          description: Bỏ qua hoặc null để giữ nguyên; object thay các trường y tế tự khai, null bên trong xóa trường tương ứng. If-Match áp dụng cho toàn giao dịch.
+    SelfMedicalDetailsDto:
+      type: object
+      additionalProperties: false
+      properties:
+        dateOfBirth:
+          type: string
+          format: date
+          nullable: true
+          description: Từ 1900-01-01 đến ngày hiện tại UTC.
+        gender:
+          type: string
+          nullable: true
+          enum: [MALE, FEMALE, OTHER, UNKNOWN, null]
+        medicalHistory:
+          allOf:
+          - $ref: '#/components/schemas/SelfMedicalHistoryDto'
+          nullable: true
+    SelfMedicalHistoryDto:
+      type: object
+      additionalProperties: false
+      required: [hasDiabetes, hasHypertension]
+      properties:
+        hasDiabetes:
+          type: boolean
+          nullable: true
+          description: Do người dùng tự khai, chưa được bác sĩ xác nhận.
+        hasHypertension:
+          type: boolean
+          nullable: true
+          description: Do người dùng tự khai, chưa được bác sĩ xác nhận.
+        notes:
+          type: string
+          nullable: true
+          maxLength: 2000
+        otherConditions:
+          type: string
+          nullable: true
+          maxLength: 2000
     ProvisionProfileRequest:
       type: object
       required:

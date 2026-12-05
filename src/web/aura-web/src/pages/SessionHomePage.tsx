@@ -35,6 +35,7 @@ export default function SessionHomePage() {
 
   const items: WorkspaceLink[] = []
   if (personalUpload) items.push({ to: '/upload', title: 'Tải ảnh võng mạc', detail: 'Gửi ảnh đáy mắt từ hồ sơ cá nhân và xem biên nhận.' })
+  if (patient && !admin) items.push({ to: '/analyses/history', title: 'Lịch sử phân tích cá nhân', detail: 'Mở các lượt phân tích đã gửi từ hồ sơ của bạn.' })
   if (doctor) items.push({ to: '/doctor/workspace', title: 'Không gian bác sĩ', detail: 'Mở danh sách ca và cập nhật thẩm định.' })
   if (admin) items.push({ to: '/admin/dashboard', title: 'Cổng quản trị', detail: 'Theo dõi vận hành, cấu hình và nhật ký truy cập.' })
   if (!admin) items.push({ to: '/batches', title: 'Theo dõi lô ảnh', detail: 'Mở lượt gửi bằng mã lô để xem tiến độ và kết quả.' })
@@ -85,6 +86,7 @@ export default function SessionHomePage() {
           <div className="session-secondary">
             <Link to="/billing/packages">Gói và credit</Link><Link to="/billing/history">Lịch sử thanh toán</Link>
             <Link to="/clinics/invitations">Chấp nhận lời mời</Link>
+            {!admin && <Link to="/clinics/register">Đăng ký phòng khám</Link>}
             <Link to="/about">Giới thiệu AURA</Link>
           </div>
         </section>

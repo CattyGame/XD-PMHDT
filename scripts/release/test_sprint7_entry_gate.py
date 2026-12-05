@@ -25,6 +25,10 @@ class Sprint7EntryGateTests(unittest.TestCase):
         evidence = Path(self.temp.name) / "check.log"
         evidence.write_text("unit fixture: actual release proof is supplied by CI, not this test")
         record = gate.ccm.file_record(evidence, REPO_ROOT)
+        registry = Path(self.temp.name) / 'registry.json'
+        registry.write_text('{"unitFixtureOnly":true}')
+        policy = patch.object(gate.ccm, 'current_serving_policy', return_value=(gate.ccm.registry_digest(registry.read_bytes()), {'unit-model':record['sha256']}))
+        policy.start();self.addCleanup(policy.stop)
         self.candidate = {
             "schemaVersion": "1.0", "git": {"sha": "a" * 40, "dirty": False}, "mode": "TEST", "releaseReady": True,
             "evidenceRunIds": ["unit-fixture"],
@@ -37,6 +41,7 @@ class Sprint7EntryGateTests(unittest.TestCase):
             "initializer": gate.ccm.file_record(REPO_ROOT / "scripts/dev/Initialize-AuraDevDatabase.ps1", REPO_ROOT),
             "contracts": [gate.ccm.file_record(p, REPO_ROOT) for p in sorted((REPO_ROOT / "contracts").rglob("*")) if p.is_file()],
             "dependencyInputs": [record], "modelConfiguration": [record], "modelArtifacts": [record],
+            "servingRegistry": gate.ccm.file_record(registry, REPO_ROOT),
         }
         trx = Path(self.temp.name) / "unit-fixture.trx"
         trx.write_text('<TestRun><ResultSummary><Counters total="1" passed="1" failed="0" notExecuted="0" /></ResultSummary></TestRun>')
