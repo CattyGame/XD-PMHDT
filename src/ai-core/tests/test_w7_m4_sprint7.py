@@ -173,6 +173,42 @@ def test_w7_m4_01_missing_dataset_reports_not_tested_not_pass(tmp_path: Path):
     assert hrf_missing["measured"] == 0
 
 
+def test_w7_m4_01_generator_refuses_snapshot_overwrite_and_verify_preserves_sha(tmp_path: Path):
+    s7_before = v2_eval.sha256_lf(V2_REPORT_PATH)
+    perf_before = v2_eval.sha256_lf(PERF_PROFILE_PATH)
+
+    # 1. Generator without --output or --verify must refuse default overwrite
+    assert v2_eval.main([]) == 1
+
+    # 2. Generator targeting protected historical snapshot must refuse overwrite & preserve SHA
+    assert v2_eval.main(["--output", str(V2_REPORT_PATH)]) == 1
+    assert v2_eval.sha256_lf(V2_REPORT_PATH) == s7_before
+
+    # 3. Generator targeting any existing file must refuse overwrite
+    existing_out = tmp_path / "existing_report.json"
+    existing_out.write_text('{"preserved": true}\n', encoding="utf-8")
+    assert v2_eval.main(["--output", str(existing_out)]) == 1
+    assert existing_out.read_text(encoding="utf-8") == '{"preserved": true}\n'
+
+    # 4. --verify commands must preserve exact SHA-256 of historical snapshots
+    assert v2_eval.main(["--verify", str(V2_REPORT_PATH)]) == 0
+    assert perf_bench.main(["--verify", str(PERF_PROFILE_PATH)]) == 0
+    assert v2_eval.sha256_lf(V2_REPORT_PATH) == s7_before
+    assert v2_eval.sha256_lf(PERF_PROFILE_PATH) == perf_before
+
+    # 5. Unexecuted AVR status uses NOT_RUN_REFERENCE_ONLY and signature audit is labeled honestly
+    avr_entry = v2_eval.evaluate_avrdb_inspire(root=REPO_ROOT)
+    assert avr_entry["status"] == "NOT_RUN_REFERENCE_ONLY"
+    sig_audit = v2_eval.audit_rgb_only_inference()
+    assert sig_audit["auditScope"] == "FUNCTION_SIGNATURE_INSPECTION_ONLY"
+    assert "inspect.signature" in sig_audit["limitation"]
+
+    # 6. Inventory doc historical numbers match immutable JSON sources exactly
+    inv_text = EVAL_INVENTORY_DOC_PATH.read_text(encoding="utf-8")
+    assert "0.26624" in inv_text and "0.266994" not in inv_text
+    assert "1.518,05 ms" in inv_text and "1.458,8 ms" in inv_text and "1.653,1 ms" in inv_text
+
+
 # ==============================================================================
 # TC-W7-M4-02 (SCRUM-406): Latency/RAM profile, compose budget & Golden Parity
 # ==============================================================================
@@ -440,6 +476,9 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
         "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
         "resnet34_a_only.md",
         "w7_m4_v2_evaluation_inventory.md",
+        "M1_SPRINT7_BAN_GIAO_DEVELOP_20261202.md",
+        "FairInferenceSlot",
+        "DEFERRED_REMEASUREMENT",
         "IMAGENET_CENTER_CROP_224",
         "Resize(shorter_edge=256)",
         "CenterCrop(224x224)",
@@ -461,8 +500,13 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
         "FUNDUS_FOV_PAD_384_V1",
         "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
         "SCRUM-373 = OPEN_NOT_PASSED",
+        "NOT_TESTED_IN_LOCAL_CHECKOUT",
         "NOT_TESTED_MISSING_EXTERNAL_DATASET",
-        "NOT_TESTED_DOCKER_OFF_COORDINATE_WITH_M1",
+        "DEFERRED_REMEASUREMENT",
+        "m1_sprint7_acceptance_20261202.md",
+        "13.273,95 ms",
+        "13.216,34 ms",
+        "FairInferenceSlot",
         "v2_evaluation_report_s7.json",
         "w7_latency_ram_profile_v1.0.json",
     ):
@@ -470,6 +514,10 @@ def test_w7_m4_03_research_limitations_handover_doc_contains_required_disclosure
 
 
 def test_w7_m4_03_utf8_contract_reads_and_deny_controls_enforced(monkeypatch):
+    from app.inference_admission import FairInferenceSlot
+
+    assert isinstance(main_module.CNN_SLOT, FairInferenceSlot)
+
     tests_dir = REPO_ROOT / "src" / "ai-core" / "tests"
     for rel_name in (
         "test_dr_aptos_candidate.py",
@@ -482,7 +530,7 @@ def test_w7_m4_03_utf8_contract_reads_and_deny_controls_enforced(monkeypatch):
             f"{rel_name} contains bare .read_text() without explicit encoding='utf-8' (fails on Windows cp1252)."
         )
 
-    # Deny controls: missing JWT -> 401; wrong scope -> 403
+    # Deny controls: missing JWT -> 401; wrong scope -> 403; retired mock engine -> 503 SERVICE_NOT_READY
     keypair = generate_deterministic_rsa_keypair(seed=20261201, bits=2048)
     monkeypatch.setenv("AURA_AI_ENGINE", "frangi")
     monkeypatch.setenv("AURA_ALLOW_MOCK", "false")
@@ -517,6 +565,11 @@ def test_w7_m4_03_utf8_contract_reads_and_deny_controls_enforced(monkeypatch):
             json=sample_body,
         )
         assert r_forbidden.status_code == 403
+
+        monkeypatch.setenv("AURA_AI_ENGINE", "mock")
+        r_mock_ready = client.get("/ready")
+        assert r_mock_ready.status_code == 503
+        assert r_mock_ready.json()["error_code"] == "SERVICE_NOT_READY"
 
 
 def test_w7_m4_02_cgroup_memory_helper_reports_honest_status():

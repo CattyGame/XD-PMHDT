@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "executionKind": "PLAYWRIGHT_TWO_REAL_FIREBASE_SESSIONS_REAL_GATEWAY_POSTGRES_SIGNALR",
+  "googlePopupClaimed": false,
+  "operatorReplayConfirmed": false,
+  "realDeviceFcmVerified": false,
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "steps": [
+    "TWO_ISOLATED_REAL_FIREBASE_BROWSER_SESSIONS",
+    "TWO_WAY_PERSISTED_CHAT_AND_PEER_READ_CURSOR",
+    "SAME_CLIENT_INTENT_REST_REPLAY_ONE_DURABLE_MESSAGE",
+    "REAL_OFFLINE_RECONNECT_HISTORY_ONCE_AND_RAM_DRAFT_PRESERVED",
+    "OLD_FIREBASE_SESSION_DENIED_AFTER_REAL_API_REVOKE_AND_UI_CLEARED"
+  ],
+  "conversationId": "f1e22d13-a81c-4c71-a1ea-9fd2c3be6c8b",
+  "marker": "DEMO-422-20261204-701e8ad1",
+  "persistedMessages": [
+    {
+      "messageId": "bd8ed217-96d3-48c7-ac75-7f664c5e1bab",
+      "clientMessageId": "abd9de6a-454a-423e-8a14-82dee6fc5f6e",
+      "senderAccountId": "b47d89fd-9745-4ed0-85a9-3afc43ebf97c"
+    },
+    {
+      "messageId": "18e1264a-62c7-4a9b-b2d3-c111e85418d2",
+      "clientMessageId": "279b2b28-b0ea-4ad1-81a8-7f66cded66cf",
+      "senderAccountId": "edd93941-ee10-43ae-9ab3-9764c8d2699e"
+    }
+  ],
+  "revokeCommittedAt": "2026-12-04T13:36:52.076Z",
+  "revokedUiObservedAt": "2026-12-04T13:36:56.595Z",
+  "uiRevokeElapsedMs": 4519,
+  "afterRevoke": {
+    "readStatus": 403,
+    "sendStatus": 403,
+    "composerCleared": true
+  },
+  "assignmentRestored": true
+}

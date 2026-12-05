@@ -795,23 +795,40 @@ public partial class ProfileRepository
         return tenant is Guid id?new(true,id,null):new(false,Guid.Empty,null,"PROFILE_NOT_READY");
     }
 
-    public async Task<IReadOnlyList<ActorClinic>> ListActorClinicsAsync(Guid actor,CancellationToken ct)
+    public Task<IReadOnlyList<ActorClinic>> ListActorClinicsAsync(Guid actor, CancellationToken ct) =>
+        ListActorClinicsAsync(actor, includePending: false, ct);
+
+    public async Task<IReadOnlyList<ActorClinic>> ListActorClinicsAsync(Guid actor, bool includePending, CancellationToken ct = default)
     {
         var account=await AccountAsync(actor,ct);
         if(account?.AccountStatus!="ACTIVE")return Array.Empty<ActorClinic>();
         await using var connection=await _dataSource.OpenConnectionAsync(ct);
         await using var cmd=new NpgsqlCommand("""
-            SELECT c.clinic_id,c.name,m.role,m.status FROM profile.memberships m
+            SELECT c.clinic_id,c.name,m.role,m.status,c.status
+            FROM profile.memberships m
             JOIN profile.clinics c ON c.clinic_id=m.clinic_id
-            WHERE m.account_id=$1 AND m.status='ACTIVE' AND c.status='ACTIVE' ORDER BY c.name,c.clinic_id
+            JOIN profile.tenants t ON t.tenant_id=c.tenant_id
+            WHERE m.account_id=$1
+              AND m.status='ACTIVE'
+              AND (
+                    c.status='ACTIVE'
+                    OR ($2 AND c.status='PENDING' AND m.role='CLINIC_ADMIN' AND t.tenant_kind='CLINIC' AND t.owner_principal_id=$1)
+                  )
+              AND NOT EXISTS (
+                    SELECT 1 FROM profile.privacy_tombstones pt
+                    WHERE pt.subject_kind='ACCOUNT' AND pt.subject_id=$1
+                  )
+            ORDER BY CASE WHEN c.status='ACTIVE' THEN 0 ELSE 1 END,c.name,c.clinic_id
             """,connection);
-        cmd.Parameters.AddWithValue(actor);await using var reader=await cmd.ExecuteReaderAsync(ct);
+        cmd.Parameters.AddWithValue(actor);
+        cmd.Parameters.AddWithValue(includePending);
+        await using var reader=await cmd.ExecuteReaderAsync(ct);
         var items=new List<ActorClinic>();
-        while(await reader.ReadAsync(ct))items.Add(new(reader.GetGuid(0),reader.GetString(1),reader.GetString(2),reader.GetString(3)));
+        while(await reader.ReadAsync(ct))items.Add(new(reader.GetGuid(0),reader.GetString(1),reader.GetString(2),reader.GetString(3),reader.GetString(4)));
         return items;
     }
 }
 
 public sealed record BillingOwnerResolveRequest(Guid ActorAccountId,string OwnerType,Guid OwnerId,string Action);
 
-public sealed record ActorClinic(Guid ClinicId,string ClinicName,string Role,string Status);
+public sealed record ActorClinic(Guid ClinicId,string ClinicName,string Role,string Status,string ClinicStatus="ACTIVE");

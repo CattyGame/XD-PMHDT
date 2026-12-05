@@ -1,0 +1,10 @@
+{
+  "baseSourceSha": "004db660fd758b5feb4e35a0b32f8cb884cb7358",
+  "candidateSourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "changedFiles": [
+    "src/web/aura-web/src/firebase/serviceWorker.test.ts",
+    "src/web/aura-web/src/firebase/serviceWorker.ts"
+  ],
+  "initializerAnd52SqlFilesByteIdentical": true,
+  "backendAndAiSourceByteIdentical": true
+}

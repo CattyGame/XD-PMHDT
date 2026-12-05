@@ -508,7 +508,7 @@ def run_benchmark(root: Path = REPO_ROOT, warmup_runs: int = 1) -> Dict[str, Any
             "cgroupMemory": cgroup_mem,
         },
         "concurrencyGate": {
-            "mechanism": "BoundedSemaphore(1) per single-worker container",
+            "mechanism": "FairInferenceSlot (FIFO single-slot admission per single-worker container)",
             "httpStatus": busy_resp.status_code,
             "errorCode": busy_resp.json().get("error_code"),
             "retryAfter": busy_resp.headers.get("Retry-After"),
@@ -521,11 +521,12 @@ def run_benchmark(root: Path = REPO_ROOT, warmup_runs: int = 1) -> Dict[str, Any
         "goldenParityGate": golden_parity,
         "optionalDrCnnCpuProfile": dr_profile,
         "integratedARrwnetContainerProfile": {
-            "status": "NOT_TESTED_REQUIRES_DOCKER_CONTAINER_AND_VERIFIED_WEIGHTS",
+            "status": "DEFERRED_REMEASUREMENT",
+            "referenceM1Acceptance": "docs/testing/m1_sprint7_acceptance_20261202.md",
             "reason": (
                 "Frangi-only TestClient profile does not represent integrated ResNet34 A + RRWNet + OD + Frangi "
-                "container latency or cgroup memory.peak; measure inside Docker with compose.research-integrated.yaml "
-                "and fixed thread/CPU/memory limits."
+                "container latency or cgroup memory.peak; final-candidate remeasurement on the post-M6/OS-patched "
+                "develop tree is deferred to the project finalization stage per M1_SPRINT7_BAN_GIAO_DEVELOP_20261202.md."
             ),
         },
         "reproduceCommands": {

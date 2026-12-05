@@ -1,0 +1,10 @@
+{
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "suite": "ConsultationsPage.w6m604.test.tsx",
+  "redNewTestsFailed": 3,
+  "greenTestsPassed": 7,
+  "greenTestsSkipped": 0,
+  "webProductionBuild": "PASS",
+  "independentReadOnlyReview": "NO_BLOCKING_FINDINGS_7_TESTS_REPEATED_PASS",
+  "scope": "Component tests use mock transport; real browser cases are separate receipts."
+}

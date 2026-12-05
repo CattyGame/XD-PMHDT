@@ -1,5 +1,8 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import BackendSessionNotice from '../auth/BackendSessionNotice'
+import { useBackendSession } from '../auth/backendSession'
+import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
 import SessionHomePage from '../pages/SessionHomePage'
 import ForbiddenPage from '../pages/ForbiddenPage'
@@ -15,6 +18,7 @@ import PatientHistoryPage from '../pages/PatientHistoryPage'
 import ClinicInvitationPage from '../pages/ClinicInvitationPage'
 import BillingOrderPage from '../pages/BillingOrderPage'
 import FcmToastHost from '../components/FcmToastHost'
+import LoadingState from '../components/common/LoadingState'
 import AdminPortalPage from '../pages/portal/AdminPortalPage'
 import OwnerViewsPage from '../pages/portal/OwnerViewsPage'
 import ProfilePage from '../pages/ProfilePage'
@@ -44,6 +48,22 @@ const AdminManagementPage = lazyPage(() => import('../pages/AdminManagementPage'
 
 const ConsultationsPage = lazyPage(() => import('../pages/consultations/ConsultationsPage'))
 
+function HomeRoute() {
+  const { state } = useBackendSession()
+  const [wasSignedIn, setWasSignedIn] = useState(false)
+  if (state.status === 'ready') {
+    if (!wasSignedIn) setWasSignedIn(true)
+    return <SessionHomePage />
+  }
+  if (state.status === 'anonymous') {
+    return wasSignedIn ? <Navigate to="/login" replace /> : <HomePage />
+  }
+  if (state.status === 'error' && state.error.code === 'ERR_FIREBASE_NOT_CONFIGURED') {
+    return <HomePage />
+  }
+  return <BackendSessionNotice />
+}
+
 function DemoScope({ children }: { children: ReactNode }) {
   return <>
     <aside role="note" aria-label="Giao diện minh họa" style={{ position: 'relative', zIndex: 1000, padding: 16, background: '#fff3cd', color: '#5d4800' }}>
@@ -58,7 +78,7 @@ export default function ApplicationRoutes() {
   return (
     <>
     <FcmToastHost />
-    <Suspense fallback={<p role="status">Đang tải trang AURA...</p>}>
+    <Suspense fallback={<main className="aura-route-loading"><LoadingState>Đang tải trang AURA...</LoadingState></main>}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/403" element={<ForbiddenPage />} />
@@ -75,7 +95,8 @@ export default function ApplicationRoutes() {
       <Route path="/clinics/invitations/:membershipId?" element={<ProtectedRoute><ClinicInvitationPage /></ProtectedRoute>} />
       <Route path="/batches" element={<ProtectedRoute><BatchProgressPage /></ProtectedRoute>} />
       <Route path="/batches/:batchId" element={<ProtectedRoute><BatchProgressPage /></ProtectedRoute>} />
-      <Route path="/" element={<ProtectedRoute><SessionHomePage /></ProtectedRoute>} />
+      <Route path="/" element={<HomeRoute />} />
+      <Route path="/about" element={<HomePage />} />
       <Route path="*" element={<NotFoundPage />} />
       <Route path="/analyses/:analysisId" element={<ProtectedRoute><AnalysisResultPage /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><NotificationInboxPage /></ProtectedRoute>}/>

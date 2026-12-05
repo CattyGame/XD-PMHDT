@@ -1,0 +1,7 @@
+{
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "webLogJwtCount": 0,
+  "currentNotificationAuthorityCloseWarningCount": 0,
+  "rawLogsExported": false,
+  "note": "Container logs since last recreate; not a full-run warning count."
+}

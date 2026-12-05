@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import {
   GoogleAuthProvider,
   signInWithEmailAndPassword,
@@ -14,6 +14,7 @@ import './LoginPage.css'
 
 export default function LoginPage() {
   const { state } = useBackendSession()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -56,27 +57,31 @@ export default function LoginPage() {
     }
   }
 
-  if (state.status === 'ready') return <Navigate to="/" replace />
+  if (state.status === 'ready') {
+    const returnTo: unknown = location.state?.returnTo
+    const destination = typeof returnTo === 'string' && returnTo.startsWith('/') &&
+      !returnTo.startsWith('//') && !returnTo.includes('\\') ? returnTo : '/'
+    return <Navigate to={destination} replace />
+  }
   const canLogin = state.status === 'anonymous' && !loading
   return (
     <main className="aura-login">
       <div className="aura-login-container">
         <section className="aura-login-brand" aria-label="Giới thiệu AURA">
-          <div className="aura-login-logo">
+          <div className="aura-login-logo" aria-label="AURA">
             <span className="aura-login-logo-icon" aria-hidden="true">◉</span>
             <span>AURA</span>
           </div>
           <div className="aura-login-brand-content">
-            <h1>Chăm sóc sức khỏe<br />bằng công nghệ AI</h1>
-            <p>Hệ thống sàng lọc sức khỏe mạch máu võng mạc, hỗ trợ phân tích hình ảnh
-              và cung cấp thông tin phục vụ quá trình đánh giá sức khỏe.</p>
+            <h1>Hồ sơ sức khỏe võng mạc</h1>
+            <p>Gửi ảnh đáy mắt, theo dõi kết quả phân tích và trao đổi với bác sĩ.</p>
           </div>
           <div className="aura-login-brand-footer">© 2026 AURA · Retinal Health Screening System</div>
         </section>
         <section className="aura-login-form-section" aria-labelledby="aura-login-title">
           <div className="aura-login-heading">
             <h2 id="aura-login-title">AURA — Đăng nhập</h2>
-            <p>Chào mừng trở lại! Đăng nhập để tiếp tục sử dụng hệ thống AURA.</p>
+            <p>Dùng tài khoản của bạn để mở hồ sơ AURA.</p>
           </div>
           <BackendSessionNotice />
           {state.status === 'anonymous' && (
@@ -117,6 +122,7 @@ export default function LoginPage() {
           )}
           <p className="aura-login-note">AURA hỗ trợ sàng lọc và cung cấp thông tin tham khảo,
             không thay thế chẩn đoán của bác sĩ.</p>
+          <Link className="aura-login-back" to="/about">Về trang giới thiệu AURA</Link>
         </section>
       </div>
     </main>

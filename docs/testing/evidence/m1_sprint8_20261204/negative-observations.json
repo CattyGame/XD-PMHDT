@@ -1,0 +1,22 @@
+{
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "observations": [
+    {
+      "receipt": "business-smoke-r2.json",
+      "analysisId": "563849d4-989d-5976-9da6-1a4d60d64c00",
+      "httpStatus": 200,
+      "processingStatus": "LOW_QUALITY",
+      "errorCode": "ERR_IMAGE_LOW_QUALITY",
+      "resultIsNull": true
+    },
+    {
+      "receipt": "business-smoke-r3.json",
+      "analysisId": "d9053d84-8778-542a-9920-c9eae61794fc",
+      "httpStatus": 200,
+      "processingStatus": "LOW_QUALITY",
+      "errorCode": "ERR_IMAGE_LOW_QUALITY",
+      "resultIsNull": true
+    }
+  ],
+  "insufficientCreditBatch": "0bf40bf0-3e20-d338-b7d2-6cd8af19b289"
+}

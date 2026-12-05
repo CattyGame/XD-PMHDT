@@ -1,0 +1,22 @@
+{
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "sourceTree": "c9e0ee87374340554cb6ad4ebc9f02e54e63db83",
+  "images": {
+    "api-gateway": "sha256:f4a3e449c9d6d3c870f9f69e23d9b06a3bee87b907b970e9f78f1dedc6778312",
+    "identity-api": "sha256:3758eeefacd7620e0ef77de61cc12dccd7f48b53d7fe665fb88a9f2250aa5220",
+    "profile-api": "sha256:d314c4816079c543f3836f39afe6723e8e8976dea44ffcb16d4fadbbd3b8e8d0",
+    "analysis-api": "sha256:e455bd1061e2596656510cc793c6eb233ea466b61f8bf10c4766cc096c119dc9",
+    "analysis-worker": "sha256:9d039958ad25d8e242211bf87c7ab3fda13e483fae61cd865cf8300beb9b1c4b",
+    "billing-api": "sha256:bbc4db0fd88fe076f692d083ca02940e8ee1aa2d06cc597af6af0fb08803f39a",
+    "notification-api": "sha256:bd3de7b23c5297ecb038e03f0216fa2f245418b05453a9299dd4308c1eb31a12",
+    "ai-core": "sha256:970d8dc2be46d6f4b27b2c42f091d6021e0f1a5508491880d794f4a5d095ba2c",
+    "aura-web": "sha256:c60b83af09c4740898afa79701704785f0506851527bf23f66002e9cf361b20a",
+    "postgres": "sha256:815eb6606f0447ceb54191fcd2c532c2f868f1c6a38ea9306d0805bb19d8e4ea",
+    "rabbitmq": "sha256:890b5c882c3adb9e036395eb24569d86302cd7f2af6e31aa1fb071cea1b13710",
+    "redis": "sha256:8f2138a76c0ffbb4adaa3d4cfa6c9b4cab7a8094cb8fe241651c7695fedaa797",
+    "azurite": "sha256:f41f8daa8e2d491429fb277027e2e5e0803e2decf02ba89ac7e6d5a048f8a9cc"
+  },
+  "privateEffectiveConfigSha256": "23174fee9ae62512ba2c40a4e28f52a960b76e1ce851b7caca5f1bf6553d9dfe",
+  "reusesOwnR2Volumes": true,
+  "freshMachineClaimed": false
+}

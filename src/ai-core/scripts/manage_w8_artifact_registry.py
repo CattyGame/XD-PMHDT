@@ -20,9 +20,15 @@ from typing import Any, Dict, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_artifact_registry_v1.0.json"
+DEFAULT_CURRENT_SERVING_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_current_serving_registry_v1.1.json"
 DEFAULT_MANIFEST_CATALOG_PATH = REPO_ROOT / "src" / "ai-core" / "config" / "artifact-manifests.json"
 DEFAULT_MODEL_CARD_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "model_card_v2_registry.json"
 DEFAULT_S7_REPORT_PATH = REPO_ROOT / "docs" / "benchmarks" / "v2_evaluation_report_s7.json"
+CURRENT_DR_APTOS_A_SHA256 = "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
+CURRENT_AVR_RRWNET_SHA256 = "32d93fa770f2f1c52359cc30ae524346043443b972b108974dbf524db8104485"
+CURRENT_AVR_OD_ONNX_SHA256 = "f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f"
+CURRENT_AVR_DESCRIPTOR_SHA256 = "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
+CURRENT_AVR_LICENSE_SHA256 = "517acfe79046fca3d989a5a6f8b55b8c3919bb442609bd9ed0e81af6e25deb3a"
 
 _SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
 
@@ -281,6 +287,213 @@ def verify_w8_registry(
     }
 
 
+def verify_current_serving_registry(
+    registry_path: Path = DEFAULT_CURRENT_SERVING_REGISTRY_PATH,
+    root: Path = REPO_ROOT,
+    require_serving_binaries: bool = False,
+    dr_profile: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Validate current serving registry (ResNet34 APTOS A / pad384 + RRWNet RITE + LU-Net v2 ONNX).
+
+    Strictly separates metadata verification (`metadataVerified`) from clean-machine serving
+    binary readiness (`servingReady` / `servingReadinessStatus`), so a docs/CI checkout without
+    external weights never signs clean-machine serving readiness.
+    """
+    errors: List[str] = []
+    if not registry_path.is_file():
+        return {
+            "ok": False,
+            "metadataVerified": False,
+            "servingReady": False,
+            "cleanMachineReadinessSigned": False,
+            "servingReadinessStatus": "FAILED_MISSING_REGISTRY",
+            "errors": [f"Missing current serving registry file: {registry_path}"],
+            "localArtifactStatuses": {},
+            "gitHygieneClean": False,
+        }
+
+    raw_text = registry_path.read_text(encoding="utf-8")
+    lowered = raw_text.lower()
+    for phrase in FORBIDDEN_CLINICAL_CLAIMS:
+        if phrase in lowered:
+            errors.append(f"Forbidden clinical claim detected in current serving registry: {phrase!r}")
+
+    data = json.loads(raw_text)
+    if data.get("registrySchemaVersion") != "1.1.0-current-serving":
+        errors.append("Current serving registry must declare registrySchemaVersion='1.1.0-current-serving'.")
+    if data.get("clinicalValidation") is not False or data.get("icdrGradingSupported") is not False:
+        errors.append("Current serving registry must preserve clinicalValidation=false and icdrGradingSupported=false.")
+    if data.get("iowaRedistributedInGit") is not False or data.get("iowaRedistributedInZip") is not False:
+        errors.append("Current serving registry must forbid Iowa dataset redistribution in Git and ZIP.")
+    if data.get("gitContainsModelWeightsOrCredentials") is not False:
+        errors.append("gitContainsModelWeightsOrCredentials must remain false.")
+
+    gate = data.get("scientificGateScrum373", {})
+    if gate.get("status") != "OPEN_NOT_PASSED" or gate.get("autoCloseAllowed") is not False:
+        errors.append("SCRUM-373 must remain OPEN_NOT_PASSED with autoCloseAllowed=false.")
+    if gate.get("thresholdAbsBias") != 0.02:
+        errors.append("SCRUM-373 thresholdAbsBias must remain 0.02.")
+
+    # Verify immutable historical baseline registry pin
+    hist = data.get("historicalBaselineRegistry", {})
+    hist_rel = hist.get("path", "")
+    try:
+        verify_artifact_file_sha256(root / hist_rel, hist.get("sha256Lf", ""), canonical_lf=True)
+    except ArtifactVerificationError as exc:
+        errors.append(f"Historical baseline registry pin failed: {exc}")
+
+    # Verify current serving profile & reject retired profiles (hrf / mock)
+    profile = data.get("servingProfile", {})
+    effective_dr_profile = str(dr_profile if dr_profile is not None else profile.get("drModelProfile", "")).strip().lower()
+    retired_profiles = {str(p).strip().lower() for p in profile.get("retiredDrProfiles", [])}
+    retired_dr_selected = effective_dr_profile != "aptos_a" or effective_dr_profile in retired_profiles or effective_dr_profile in {"hrf", "mock"}
+    if retired_dr_selected:
+        errors.append(
+            f"Unsupported or retired DR serving profile {effective_dr_profile!r}; current serving requires 'aptos_a' (HRF224/mock retired)."
+        )
+    if profile.get("contractVersion") != "1.4.0" or profile.get("drGradcamGeometry") != "FUNDUS_FOV_PAD_384_V1":
+        errors.append("Current serving profile must declare contractVersion='1.4.0' and drGradcamGeometry='FUNDUS_FOV_PAD_384_V1'.")
+    if profile.get("legacyHistoryGradcamGeometry") != "IMAGENET_CENTER_CROP_224":
+        errors.append("Current serving profile must declare legacyHistoryGradcamGeometry='IMAGENET_CENTER_CROP_224'.")
+    if profile.get("concurrencyAdmission") != "FairInferenceSlot":
+        errors.append("Current serving profile must declare concurrencyAdmission='FairInferenceSlot'.")
+
+    # Verify runtime manifest catalog pin
+    manifest_block = data.get("runtimeManifestCatalog", {})
+    try:
+        verify_artifact_file_sha256(
+            root / manifest_block.get("catalogPath", ""),
+            manifest_block.get("catalogSha256Lf", ""),
+            canonical_lf=True,
+        )
+    except ArtifactVerificationError as exc:
+        errors.append(f"Runtime manifest catalog pin failed: {exc}")
+
+    # Verify required active serving artifact IDs & pinned SHA-256 values from source
+    artifacts = data.get("artifacts", [])
+    by_id = {item.get("id"): item for item in artifacts if isinstance(item, dict)}
+    required_active_ids = {
+        "frangi-baseline-config-v1.0",
+        "frangi-vectorized-config-v1.3",
+        "dr-resnet34-aptos-a-v2-pytorch",
+        "avr-rrwnet-rite-safetensors",
+        "avr-lunetv2-odc-onnx",
+        "avr-rrwnet-rite-runtime-descriptor",
+        "avr-rrwnet-rite-weights-license",
+    }
+    if not required_active_ids.issubset(by_id.keys()):
+        errors.append(f"Missing required current serving artifact entries: {sorted(required_active_ids - set(by_id.keys()))}")
+    if "dr-resnet34-hrf-v1-pytorch" in by_id:
+        errors.append("Retired HRF224 model must not appear in active serving artifacts list.")
+
+    pinned_raw_digests = {
+        "dr-resnet34-aptos-a-v2-pytorch": CURRENT_DR_APTOS_A_SHA256,
+        "avr-rrwnet-rite-safetensors": CURRENT_AVR_RRWNET_SHA256,
+        "avr-lunetv2-odc-onnx": CURRENT_AVR_OD_ONNX_SHA256,
+        "avr-rrwnet-rite-runtime-descriptor": CURRENT_AVR_DESCRIPTOR_SHA256,
+        "avr-rrwnet-rite-weights-license": CURRENT_AVR_LICENSE_SHA256,
+    }
+    for art_id, expected_digest in pinned_raw_digests.items():
+        entry = by_id.get(art_id)
+        if entry is not None and str(entry.get("sha256Raw", "")).strip().lower() != expected_digest:
+            errors.append(
+                f"Current serving artifact {art_id} sha256Raw drifted from source pin ({expected_digest})."
+            )
+
+    onnx_ids = [item["id"] for item in artifacts if isinstance(item, dict) and item.get("onnxAvailable") is True]
+    if onnx_ids != ["avr-lunetv2-odc-onnx"]:
+        errors.append(f"Only genuinely present ONNX artifact may set onnxAvailable=true; got {onnx_ids}.")
+
+    local_statuses: Dict[str, str] = {}
+    missing_serving_binaries: List[str] = []
+    binary_hash_mismatch = False
+
+    for item in artifacts:
+        art_id = item.get("id", "<unknown>")
+        rel_path = item.get("path", "")
+        abs_path = root / rel_path
+        if not item.get("license") or not item.get("source") or not item.get("datasetSplit"):
+            errors.append(f"Artifact {art_id} requires non-empty license, source, and datasetSplit.")
+
+        if item.get("trackedInGit") is True:
+            expected_lf = item.get("sha256Lf", "")
+            try:
+                verify_artifact_file_sha256(abs_path, expected_lf, canonical_lf=True)
+                local_statuses[art_id] = "VERIFIED_IN_REPO"
+            except ArtifactVerificationError as exc:
+                errors.append(f"{art_id}: {exc}")
+                local_statuses[art_id] = "FAILED"
+        else:
+            expected_raw = item.get("sha256Raw", "")
+            if abs_path.is_file():
+                try:
+                    verify_artifact_file_sha256(abs_path, expected_raw, canonical_lf=False)
+                    local_statuses[art_id] = "VERIFIED_LOCAL_BINARY"
+                except ArtifactVerificationError as exc:
+                    errors.append(f"{art_id}: {exc}")
+                    local_statuses[art_id] = "FAILED"
+                    binary_hash_mismatch = True
+            else:
+                if item.get("requiredForCurrentServing") is True:
+                    missing_serving_binaries.append(f"{art_id} ({rel_path})")
+                    if require_serving_binaries:
+                        errors.append(f"{art_id}: missing required serving binary at {rel_path}")
+                        local_statuses[art_id] = "MISSING_REQUIRED_SERVING_BINARY"
+                    else:
+                        local_statuses[art_id] = "NOT_TESTED_MISSING_SERVING_BINARY"
+                else:
+                    local_statuses[art_id] = "SKIPPED_OPTIONAL_BINARY"
+
+        lic_rel = item.get("licenseFileInRepo")
+        lic_sha = item.get("licenseFileSha256Lf")
+        if lic_rel:
+            try:
+                verify_artifact_file_sha256(root / lic_rel, lic_sha or "", canonical_lf=True)
+            except ArtifactVerificationError as exc:
+                errors.append(f"{art_id} license file: {exc}")
+
+    for notice in data.get("thirdPartyNotices", []):
+        try:
+            verify_artifact_file_sha256(root / notice.get("path", ""), notice.get("sha256Lf", ""), canonical_lf=True)
+        except ArtifactVerificationError as exc:
+            errors.append(f"Third-party notice: {exc}")
+
+    git_violations = audit_git_hygiene(root)
+    errors.extend(git_violations)
+
+    metadata_verified = len(errors) == 0 if not require_serving_binaries else all(
+        "missing required serving binary" not in err for err in errors
+    )
+    if retired_dr_selected:
+        serving_status = "FAILED_RETIRED_DR_PROFILE"
+        serving_ready = False
+    elif binary_hash_mismatch:
+        serving_status = "FAILED_SERVING_ARTIFACT_MISMATCH"
+        serving_ready = False
+    elif missing_serving_binaries:
+        serving_status = "NOT_TESTED_MISSING_SERVING_BINARIES"
+        serving_ready = False
+    elif len(errors) == 0:
+        serving_status = "SERVING_READY"
+        serving_ready = True
+    else:
+        serving_status = "FAILED_METADATA_OR_HYGIENE"
+        serving_ready = False
+
+    return {
+        "ok": len(errors) == 0,
+        "metadataVerified": metadata_verified,
+        "servingReady": serving_ready,
+        "cleanMachineReadinessSigned": serving_ready,
+        "servingReadinessStatus": serving_status,
+        "missingServingBinaries": missing_serving_binaries,
+        "drProfileChecked": effective_dr_profile,
+        "errors": errors,
+        "localArtifactStatuses": local_statuses,
+        "gitHygieneClean": len(git_violations) == 0,
+    }
+
+
 def _assert_safe_repro_member(rel_posix: str) -> None:
     low = rel_posix.lower()
     if "iowa" in low:
@@ -389,10 +602,22 @@ def build_reproducibility_pack(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Verify W8 M4 artifact registry and build clean repro packs.")
-    parser.add_argument("--verify", action="store_true", help="Verify W8 registry hashes, licenses, and Git hygiene.")
-    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY_PATH, help="Path to w8_artifact_registry_v1.0.json")
+    parser = argparse.ArgumentParser(description="Verify W8 M4 artifact registries (current serving + historical) and build clean repro packs.")
+    parser.add_argument("--verify", action="store_true", help="Verify registry hashes, licenses, and Git hygiene.")
+    parser.add_argument(
+        "--profile",
+        choices=("both", "current", "historical"),
+        default="both",
+        help="Which registry profile to verify: both (default), current (A384/RRWNet v1.1), or historical (HRF224 v1.0).",
+    )
+    parser.add_argument("--registry", type=Path, default=None, help="Explicit registry JSON path override.")
+    parser.add_argument("--dr-profile", type=str, default=None, help="DR profile selector check for current serving (must be 'aptos_a').")
     parser.add_argument("--require-local-weights", action="store_true", help="Fail if local model binaries are absent.")
+    parser.add_argument(
+        "--require-serving-binaries",
+        action="store_true",
+        help="Strict clean-machine serving readiness check: fail unless all required current serving binaries pass SHA-256.",
+    )
     parser.add_argument("--verify-artifact", type=str, default=None, help="Verify a single artifact ID against --file.")
     parser.add_argument("--file", type=Path, default=None, help="Local artifact path for --verify-artifact.")
     parser.add_argument("--bundle-repro-pack", type=Path, default=None, help="Output ZIP path for license-clean metadata/config pack.")
@@ -402,8 +627,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.file is None:
             print("FAIL: --file is required with --verify-artifact.", file=sys.stderr)
             return 1
-        data = json.loads(args.registry.read_text(encoding="utf-8"))
+        target_reg = args.registry or (
+            DEFAULT_REGISTRY_PATH if args.profile == "historical" else DEFAULT_CURRENT_SERVING_REGISTRY_PATH
+        )
+        data = json.loads(target_reg.read_text(encoding="utf-8"))
         matches = [a for a in data.get("artifacts", []) if a.get("id") == args.verify_artifact]
+        if not matches and args.registry is None and target_reg != DEFAULT_REGISTRY_PATH:
+            hist_data = json.loads(DEFAULT_REGISTRY_PATH.read_text(encoding="utf-8"))
+            matches = [a for a in hist_data.get("artifacts", []) if a.get("id") == args.verify_artifact]
         if not matches:
             print(f"FAIL: Unknown artifact id {args.verify_artifact!r}", file=sys.stderr)
             return 1
@@ -420,26 +651,52 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.bundle_repro_pack:
         try:
-            summary = build_reproducibility_pack(args.bundle_repro_pack, registry_path=args.registry, root=REPO_ROOT)
+            summary = build_reproducibility_pack(
+                args.bundle_repro_pack,
+                registry_path=args.registry or DEFAULT_REGISTRY_PATH,
+                root=REPO_ROOT,
+            )
         except ArtifactVerificationError as exc:
             print(f"FAIL: {exc}", file=sys.stderr)
             return 1
         print(json.dumps(summary, indent=2, ensure_ascii=False))
         return 0
 
-    result = verify_w8_registry(
-        registry_path=args.registry,
-        root=REPO_ROOT,
-        require_local_weights=args.require_local_weights,
-    )
-    if not result["ok"]:
-        for err in result["errors"]:
-            print(f"FAIL: {err}", file=sys.stderr)
-        return 1
-    print(
-        "PASS: W8-M4-01 artifact registry verified "
-        f"(gitHygieneClean={result['gitHygieneClean']}, artifacts={len(result['localArtifactStatuses'])}, SCRUM-373=OPEN_NOT_PASSED)."
-    )
+    require_binaries = bool(args.require_local_weights or args.require_serving_binaries)
+    if args.profile in ("both", "historical"):
+        hist_path = args.registry if (args.registry is not None and args.profile == "historical") else DEFAULT_REGISTRY_PATH
+        hist_result = verify_w8_registry(
+            registry_path=hist_path,
+            root=REPO_ROOT,
+            require_local_weights=bool(args.require_local_weights and args.profile == "historical"),
+        )
+        if not hist_result["ok"]:
+            for err in hist_result["errors"]:
+                print(f"FAIL (historical v1.0): {err}", file=sys.stderr)
+            return 1
+        print(
+            "PASS: W8-M4-01 historical baseline registry verified "
+            f"(gitHygieneClean={hist_result['gitHygieneClean']}, artifacts={len(hist_result['localArtifactStatuses'])}, SCRUM-373=OPEN_NOT_PASSED)."
+        )
+
+    if args.profile in ("both", "current"):
+        cur_path = args.registry if (args.registry is not None and args.profile == "current") else DEFAULT_CURRENT_SERVING_REGISTRY_PATH
+        cur_result = verify_current_serving_registry(
+            registry_path=cur_path,
+            root=REPO_ROOT,
+            require_serving_binaries=require_binaries,
+            dr_profile=args.dr_profile,
+        )
+        if not cur_result["ok"]:
+            for err in cur_result["errors"]:
+                print(f"FAIL (current serving v1.1): {err}", file=sys.stderr)
+            return 1
+        print(
+            "PASS: W8-M4-01 current serving registry verified "
+            f"(metadataVerified={cur_result['metadataVerified']}, servingReady={cur_result['servingReady']}, "
+            f"servingReadinessStatus={cur_result['servingReadinessStatus']}, drProfile={cur_result['drProfileChecked']}, "
+            f"gitHygieneClean={cur_result['gitHygieneClean']}, SCRUM-373=OPEN_NOT_PASSED)."
+        )
     return 0
 
 

@@ -1,0 +1,74 @@
+{
+  "activeJobs": 0,
+  "actualImages": {
+    "ai-core": "sha256:91b6966ce70fd86d7abb6afb9dac17abcf91df475f5c026939ed8ef5a7bbcb94",
+    "analysis-api": "sha256:99362a8d5bf80fdffc5e5843a39c8fd2196b12f5452eb6faf4364bfc38afde1a",
+    "analysis-worker": "sha256:da90212213c35e891717199a8cc44ab92445f47650f3ad7a635614a197575bbf",
+    "api-gateway": "sha256:8bc5bf0326d0e39982eff9bc2ee428db9a7e772b96cf3473b082a22aaea8b04c",
+    "aura-web": "sha256:4f51b4c7d903b2b99e98d51894f9b9e1b1cc1c2d19632b48dd80868e1f367c0e",
+    "azurite": "sha256:f41f8daa8e2d491429fb277027e2e5e0803e2decf02ba89ac7e6d5a048f8a9cc",
+    "billing-api": "sha256:1c559d2037ff47e0f6c92b3a9275e66de9492e1e46e30794f335f22085a6f362",
+    "identity-api": "sha256:aa6ea26d098b26826dea0de6864e4917c92463ec9f349a4671a7bc82f6dbbd51",
+    "notification-api": "sha256:d7aece654f95a0a3d6e6669f85a5adb31cd7f1fcfa93e83e2ea2936b936510e2",
+    "postgres": "sha256:815eb6606f0447ceb54191fcd2c532c2f868f1c6a38ea9306d0805bb19d8e4ea",
+    "profile-api": "sha256:cd671f2862e62e02ebabbace35b5efead4931cd440f19b88a0d29a2a737b562b",
+    "rabbitmq": "sha256:890b5c882c3adb9e036395eb24569d86302cd7f2af6e31aa1fb071cea1b13710",
+    "redis": "sha256:8f2138a76c0ffbb4adaa3d4cfa6c9b4cab7a8094cb8fe241651c7695fedaa797"
+  },
+  "anonymousPdfStatus": 401,
+  "anonymousResultStatus": 401,
+  "candidateSha256": "d3a6fb6efb3e0150c53b55ecf51b09754c96b72c504952b5adb1417260b3250c",
+  "candidateSource": {
+    "dirty": false,
+    "sha": "ce69ef7f2e91ac5192ee10f72d1c34ccd47c545e",
+    "tree": "c095c3d9e44b6450bb17b1cb1536294d13e34af5"
+  },
+  "clinicalValidationClaimed": false,
+  "driverSha256": "3da49b329e2c1f596384951b0521502f175c29b8aa228788ffd611c915327bdd",
+  "elapsedSeconds": 60.40600000000268,
+  "finalizeReplayNoDuplicateEffect": true,
+  "freshMachineVerified": false,
+  "invalidImageNoFinancialEffect": true,
+  "invalidImageReceipt": {
+    "errorCode": "ERR_UNSUPPORTED_MEDIA_TYPE",
+    "uploadStatus": "REJECTED"
+  },
+  "mode": "TEST",
+  "observedWhileWorkerStopped": "QUEUED",
+  "privateConfigurationSha256": "bce5da20d3b5320cff62a581951d9ef5daaccebd3ea431e6e9aefaabb8b3e265",
+  "recoveredPdfSha256": "1a54977ffae0bda5486598594d640a43f680d4672ee14c46cbfc1970862a881d",
+  "recoveredSample": {
+    "analysisId": "dadb543f-6cb2-503d-b8c4-fe985e8caa80",
+    "avrAvailable": true,
+    "configVersion": "s45-frangi-1.3.0-integrated-research-aptos-a-v1",
+    "isMock": false,
+    "modelVersion": "frangi-v0.2",
+    "thresholdVersion": "frangi-threshold-0.02-v1"
+  },
+  "recoveryAnalysisId": "dadb543f-6cb2-503d-b8c4-fe985e8caa80",
+  "releaseApprovalClaimed": false,
+  "sampleSha256": "f7b7a07bc93238d0f3c4cb540b355fd93e2b0d440771171b5e3c58bdeea825a8",
+  "savedPdfSha256": "08c8495802f81bcd82d1deb261bdfc50caf361342a949d1c6809a661e221ac5a",
+  "savedSample": {
+    "analysisId": "379b5d76-8ebf-57a4-8095-a33fc0c6ea1f",
+    "avrAvailable": true,
+    "configVersion": "s45-frangi-1.3.0-integrated-research-aptos-a-v1",
+    "isMock": false,
+    "modelVersion": "frangi-v0.2",
+    "thresholdVersion": "frangi-threshold-0.02-v1"
+  },
+  "scope": "Owned existing-host TEST fixture; no clean machine, load, clinical or external FCM acceptance",
+  "settlementAndNotification": {
+    "capture": 1,
+    "captured": 1,
+    "inbox": 1,
+    "release": 0,
+    "reservations": 1,
+    "reserve": 1,
+    "results": 1
+  },
+  "stage": "complete",
+  "status": "PASS",
+  "webDeepLinkStatus": 200,
+  "workerRestarted": true
+}

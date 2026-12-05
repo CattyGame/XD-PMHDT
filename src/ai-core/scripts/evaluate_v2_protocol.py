@@ -39,6 +39,12 @@ from app.services.avr_service import calculate_automatic_avr  # noqa: E402
 from app.services.dr_aptos_service import screen_dr_aptos  # noqa: E402
 
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "benchmarks" / "v2_evaluation_report_s7.json"
+PROTECTED_SNAPSHOT_PATHS = (
+    REPO_ROOT / "docs" / "benchmarks" / "v2_evaluation_report_s7.json",
+    REPO_ROOT / "docs" / "benchmarks" / "w7_latency_ram_profile_v1.0.json",
+    REPO_ROOT / "docs" / "benchmarks" / "model_card_v2_registry.json",
+    REPO_ROOT / "docs" / "benchmarks" / "w8_artifact_registry_v1.0.json",
+)
 DEFAULT_DR_CHECKPOINT = REPO_ROOT / "model-artifacts" / "dr-resnet34-aptos-a-v2" / "model.pt"
 EXPECTED_DR_CHECKPOINT_SHA256 = "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
 INSPIRE_BENCHMARK_PATH = REPO_ROOT / "docs" / "benchmarks" / "inspire_avr_benchmark_v1.0.json"
@@ -143,9 +149,14 @@ def audit_rgb_only_inference() -> Dict[str, Any]:
             if p.lower() in FORBIDDEN_GT_PARAMS:
                 violations.append(f"{name} exposes forbidden ground-truth parameter {p!r}")
     return {
+        "auditScope": "FUNCTION_SIGNATURE_INSPECTION_ONLY",
         "rgbOnlyInferenceVerified": len(violations) == 0,
         "checkedFunctions": signatures,
         "violations": violations,
+        "limitation": (
+            "Signature audit via inspect.signature verifies exposed function parameter names only; "
+            "it does not statically prove absence of internal ID-to-label lookups inside function bodies."
+        ),
     }
 
 
@@ -420,7 +431,7 @@ def evaluate_avrdb_inspire(root: Path = REPO_ROOT) -> Dict[str, Any]:
     return {
         "cohortId": "AVRDB100",
         "task": "zone_b_avr_measurement_and_abstention_coverage",
-        "status": "REFERENCED_BENCHMARK_NO_LOCAL_AVR_WEIGHTS",
+        "status": "NOT_RUN_REFERENCE_ONLY",
         "manifestPath": manifest_rel,
         "manifestSha256": sha256_lf(manifest_path),
         "denominator": denominator,
@@ -433,8 +444,9 @@ def evaluate_avrdb_inspire(root: Path = REPO_ROOT) -> Dict[str, Any]:
             "neverSubstitutesZeroOrLowRisk": True,
         },
         "note": (
-            "Automatic RRWNet/ONNX weights are not bundled in Git; coverage preserves unavailable cases in denominator "
-            "and historical INSPIRE_AVR reference metrics are cited without fabricating a new runtime score."
+            "AVR inference was not executed by this protocol run (weights/config not inspected here); "
+            "coverage preserves all cases as unavailable in denominator and cites the historical 29-case "
+            "INSPIRE_AVR reference metrics without fabricating a new runtime score."
         ),
         **bench_summary,
     }
@@ -610,9 +622,32 @@ def verify_report(report_path: Path = DEFAULT_OUTPUT_PATH, root: Path = REPO_ROO
     return errors
 
 
+def validate_generator_output_path(output_path: Optional[Path], root: Path = REPO_ROOT) -> Path:
+    """Require an explicit new --output path and refuse overwriting preserved historical snapshots."""
+    if output_path is None:
+        raise ValueError(
+            "Generator mode requires an explicit new --output <path>; refusing default write to preserved snapshot."
+        )
+    resolved = output_path.resolve()
+    protected = {p.resolve() for p in PROTECTED_SNAPSHOT_PATHS}
+    protected.update(
+        {
+            (root / "docs" / "benchmarks" / "v2_evaluation_report_s7.json").resolve(),
+            (root / "docs" / "benchmarks" / "w7_latency_ram_profile_v1.0.json").resolve(),
+            (root / "docs" / "benchmarks" / "model_card_v2_registry.json").resolve(),
+            (root / "docs" / "benchmarks" / "w8_artifact_registry_v1.0.json").resolve(),
+        }
+    )
+    if resolved in protected:
+        raise ValueError(f"Refusing to overwrite preserved historical snapshot: {output_path}")
+    if resolved.exists():
+        raise ValueError(f"Output path already exists; choose a fresh --output filename to avoid overwriting evidence: {output_path}")
+    return output_path
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Sprint 7 W7-M4-01 V2 evaluation protocol and verifier.")
-    parser.add_argument("--output", type=Path, default=None, help="Generate evaluation JSON report at this path.")
+    parser.add_argument("--output", type=Path, default=None, help="Generate evaluation JSON report at this fresh path (refuses overwrite).")
     parser.add_argument("--verify", type=Path, default=None, help="Verify an existing V2 evaluation JSON report.")
     parser.add_argument(
         "--dr-checkpoint",
@@ -631,7 +666,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"PASS: V2 evaluation report verified ({args.verify}). SCRUM-373 remains OPEN_NOT_PASSED.")
         return 0
 
-    output_path = args.output or DEFAULT_OUTPUT_PATH
+    try:
+        output_path = validate_generator_output_path(args.output, root=REPO_ROOT)
+    except ValueError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        return 1
+
     report = build_report(checkpoint_path=args.dr_checkpoint)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

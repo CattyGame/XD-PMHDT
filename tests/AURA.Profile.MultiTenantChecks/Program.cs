@@ -741,6 +741,7 @@ Console.WriteLine("=============================================================
 await AuthorityChecks.RunAsync();
 await W7M601MultiTenantAuditChecks.RunAsync();
 await W7M603PrivacyChecks.RunAsync();
+await PendingClinicDiscoveryChecks.RunAsync();
 var dbConnection = args.Contains("--database")
     ? (Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES") ?? throw new InvalidOperationException("AURA_TEST_POSTGRES is required for isolated database checks."))
     : null;

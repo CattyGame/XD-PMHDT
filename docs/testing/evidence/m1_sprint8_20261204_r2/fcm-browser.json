@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "stage": "COMPLETE",
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "executionKind": "REAL_EDGE_FIREBASE_FCM_TEST_PROFILE",
+  "foregroundReceived": true,
+  "backgroundNotificationObserved": true,
+  "clickObserved": true,
+  "realDeviceFcmVerified": true,
+  "deviceId": "a81373a9-597f-4b65-b007-62fd7098eb4a",
+  "deviceRegistered": true,
+  "foregroundMessageId": "b66cd8d4-7fbe-4f3b-be42-d4bba934d832",
+  "foregroundPayloads": [
+    {
+      "messageId": "93d44674-0ebc-4bd1-9282-18b908e3b39b",
+      "data": {
+        "notificationId": "cd100df9-043c-468c-a597-c4d039c82f5a",
+        "targetPath": "/consultations/f1e22d13-a81c-4c71-a1ea-9fd2c3be6c8b"
+      },
+      "title": "AURA",
+      "body": "Có thông báo mới. Đăng nhập để xem chi tiết."
+    }
+  ],
+  "backgroundMode": "AURA_TAB_CLOSED_REAL_SERVICE_WORKER_BROWSER_STILL_RUNNING",
+  "backgroundMessageId": "89f17293-1668-441d-a25c-278359a50047",
+  "backgroundNotifications": [
+    {
+      "title": "AURA",
+      "body": "Có thông báo mới. Đăng nhập để xem chi tiết.",
+      "targetPath": "/consultations/f1e22d13-a81c-4c71-a1ea-9fd2c3be6c8b"
+    }
+  ],
+  "sameOriginProtectedPath": true,
+  "loggedOutRequiresAuth": true,
+  "unregisterStatus": 204
+}

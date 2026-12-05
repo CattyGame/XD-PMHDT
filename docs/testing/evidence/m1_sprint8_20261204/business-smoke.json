@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "sourceSha": "fbe11516b456ff92c7cb2e508cd3580f4a1c4a9f",
+  "sourceTree": "76767f6f3db6606241f3bb364755ff3e86f0377f",
+  "softwareFixture": true,
+  "newSoftwarePatientForKnownNativeImage": true,
+  "independentClinicalPatientClaimed": false,
+  "benchmarkClaimed": false,
+  "clinicalApprovalClaimed": false,
+  "batchId": "dde6bfdd-e46f-3d77-99a5-0caa9709646b",
+  "imageSha256": "f7b7a07bc93238d0f3c4cb540b355fd93e2b0d440771171b5e3c58bdeea825a8",
+  "analysisId": "6fb00624-f698-564a-a819-6864ed6329b5",
+  "observedWhileWorkerStopped": "QUEUED",
+  "processingStatus": "COMPLETED",
+  "isMock": false,
+  "modelSha256": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+  "gradcamGeometry": "FUNDUS_FOV_PAD_384_V1",
+  "avrAvailable": true,
+  "unavailableReason": null,
+  "settlementAndNotification": {
+    "reservations": 1,
+    "captured": 1,
+    "results": 1,
+    "inbox": 1
+  },
+  "replayNoDuplicate": true,
+  "pdfSha256": "b9662976db8e000368dc4053def51dd5dca30edb0bdde4e347cf1e066211b0b6",
+  "anonymousPdfStatus": 401,
+  "reportId": "9b247d81-f0ce-4092-a3a8-b74ab4224dbc",
+  "elapsedSeconds": 124.062
+}

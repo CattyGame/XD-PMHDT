@@ -1,0 +1,7 @@
+............C:\Users\nguye\AppData\Local\Programs\Python\Python311\Lib\zipfile.py:1566: UserWarning: Duplicate name: 'candidate.json'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+.........................................................
+----------------------------------------------------------------------
+Ran 69 tests in 8.516s
+
+OK

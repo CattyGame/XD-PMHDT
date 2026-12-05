@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "executionKind": "ONE_BROWSER_REAL_FIREBASE_REAL_ASSIGNMENT_REVOKE_REGRANT",
+  "googlePopupClaimed": false,
+  "operatorReplayConfirmed": false,
+  "realDeviceFcmVerified": false,
+  "sourceSha": "7ba86b1e30e2cb9aec69f5b5f7ff546ace72f3a0",
+  "steps": [],
+  "recheckWhileRevokedDenied": true,
+  "reopenedAfterActualAssignmentRegrant": true,
+  "oldDraftRestored": false,
+  "assignmentRestored": true,
+  "derivedFromPrivateReceiptSha256": "d9940cf353541040aa2b04d00a65dc75a1a317e1a90976dcd9a7f77f0b736db6",
+  "metadataCorrection": "Original harness reused a two-browser execution label; this case used one browser and two real REST identities. Outcomes unchanged."
+}

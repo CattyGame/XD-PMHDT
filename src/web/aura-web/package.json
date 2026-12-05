@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run build:sw -- --mode development && vite",
-    "build": "tsc -b && npm run build:sw && vite build",
+    "build": "tsc -b && node scripts/build-web.mjs",
     "build:sw": "vite build --config vite.firebase-sw.config.ts",
     "lint": "oxlint --ignore-pattern public/firebase-messaging-sw.js",
     "preview": "vite preview",
@@ -37,6 +37,6 @@
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.6",
-    "websocket-driver": "0.8.1"
+    "websocket-driver": "0.8.2"
   }
 }

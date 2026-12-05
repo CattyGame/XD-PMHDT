@@ -6,6 +6,8 @@ import { canUploadPersonal, uploadErrorMessage, type EyeSide } from '../api/anal
 import { getPersonalUploadWorkspace } from '../api/personalUploadWorkspace'
 import { bulkFileKey } from '../api/bulkUploadUi'
 import ItemUploadProgress from '../components/ItemUploadProgress'
+import LoadingState from '../components/common/LoadingState'
+import './UploadPage.css'
 
 function ImagePreview({ file }: { file: File }) {
   const [loadFailed, setLoadFailed] = useState(false)
@@ -50,22 +52,23 @@ function PersonalUploadForm({ context }: { context: BackendContext }) {
   const reconciling = state.inventory?.status === 'FINALIZING' || state.inventory?.items.some(item => item.uploadStatus === 'UNKNOWN')
 
   return (
-    <main style={{ maxWidth: 700, margin: '40px auto', padding: 24 }}>
-      <h1>AURA — Upload ảnh võng mạc</h1>
-      <p>Tải ảnh đáy mắt cho hồ sơ cá nhân đã được AURA xác nhận.</p>
-      <p>Hồ sơ đang sử dụng: <strong>{context.displayName}</strong></p>
+    <main className="personal-upload">
+      <nav aria-label="Điều hướng trang"><a href="/">Trang chủ</a> · <a href="/batches">Theo dõi lô ảnh</a></nav>
+      <header>
+        <h1>AURA — Upload ảnh võng mạc</h1>
+        <p>Hồ sơ đang sử dụng: <strong>{context.displayName}</strong></p>
+      </header>
       <form onSubmit={(event) => { event.preventDefault(); void workspace.send() }}>
-        <div style={{ marginBottom: 20 }}>
+        <div>
           <label htmlFor="eyeSide">Mắt được chụp</label>
           <select id="eyeSide" value={state.eyeSide} disabled={locked || !!state.resumeBatchId}
-            onChange={(event) => workspace.setEyeSide(event.target.value as EyeSide)}
-            style={{ display: 'block', width: '100%', padding: 10 }}>
+            onChange={(event) => workspace.setEyeSide(event.target.value as EyeSide)}>
             <option value="left">Mắt trái</option>
             <option value="right">Mắt phải</option>
             <option value="unknown">Chưa xác định</option>
           </select>
         </div>
-        <div style={{ marginBottom: 20, padding: 12, border: '1px dashed #888' }}
+        <div className="personal-drop"
           onDragOver={event => { if (!locked) event.preventDefault() }}
           onDrop={event => {
             event.preventDefault()
@@ -101,7 +104,7 @@ function PersonalUploadForm({ context }: { context: BackendContext }) {
         </button>
       </form>
       {state.phase === 'validating' && <p role="status">Đang kiểm tra ảnh đã chọn...</p>}
-      {state.phase === 'restoring' && <p role="status">Đang khôi phục lượt tải từ máy chủ...</p>}
+      {state.phase === 'restoring' && <LoadingState>Đang khôi phục lượt tải từ máy chủ...</LoadingState>}
       {state.inventory && <ItemUploadProgress inventory={state.inventory} transfers={state.transfers} busy={sending}
         canRetry={workspace.canRetryItems() && state.images.length > 0} onRetry={id => void workspace.send(id)} />}
       {state.inventory?.items.some(item => item.uploadStatus === 'DECLARED') && !state.attempt &&

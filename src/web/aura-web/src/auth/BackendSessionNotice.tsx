@@ -1,4 +1,5 @@
 import { useBackendSession } from './backendSession'
+import LoadingState from '../components/common/LoadingState'
 import type { BackendContextError } from '../api/backendContext'
 
 function message(error: BackendContextError): string {
@@ -15,11 +16,11 @@ function message(error: BackendContextError): string {
 
 export default function BackendSessionNotice() {
   const { state, retry, logout } = useBackendSession()
-  if (state.status === 'loading') return <p role="status">Đang xác nhận tài khoản và hồ sơ AURA...</p>
+  if (state.status === 'loading') return <div className="aura-session-notice"><LoadingState>Đang xác nhận tài khoản và hồ sơ AURA...</LoadingState></div>
   if (state.status !== 'error') return null
 
   return (
-    <section aria-label="Trạng thái tài khoản AURA">
+    <section className="aura-session-notice" aria-label="Trạng thái tài khoản AURA">
       <p role="alert">{message(state.error)}</p>
       {state.error.correlationId && <p>Mã đối chiếu: {state.error.correlationId}</p>}
       {state.error.retryable && state.error.status !== 401 && state.error.status !== 403 && (

@@ -183,12 +183,54 @@ paths:
                   retryable: false
   /api/v1/clinics:
     get:
-      summary: Discover the authenticated account active clinic memberships
+      summary: Discover the authenticated account clinic memberships (active by default, plus own PENDING when requested)
+      description: 'Trả về danh sách phòng khám mà tài khoản hiện tại là thành viên ACTIVE.
+
+        Mặc định (`includePending=false`) chỉ trả các phòng khám có `clinicStatus=ACTIVE`.
+
+        Khi truyền `includePending=true`, kết quả bao gồm thêm các phòng khám đang `PENDING`
+        do chính tài khoản hiện tại đăng ký (`owner_principal_id = actorAccountId` và membership `CLINIC_ADMIN` `ACTIVE`)
+        để phục vụ làm mới giao diện (F5). Không trả phòng khám `PENDING` của người khác và không cấp
+        quyền quản lý/PHI/upload cho phòng khám còn `PENDING`.
+
+        '
+      operationId: listActorClinics
+      tags:
+      - Clinics
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: includePending
+        in: query
+        required: false
+        description: Khi true, trả thêm phòng khám PENDING do chính người dùng hiện tại sở hữu/đăng ký.
+        schema:
+          type: boolean
+          default: false
+      - $ref: '#/components/parameters/CorrelationIdHeader'
       responses:
         '200':
-          description: items of clinicId,clinicName,role,status; no PHI
+          description: items of clinicId, clinicName, role, status (membership status), clinicStatus; no PHI
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActorClinicListResponse'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
         '401':
-          description: Invalid Firebase token
+          $ref: '#/components/responses/401Unauthorized'
+        '403':
+          description: Tài khoản bị khóa (ERR_ACCOUNT_DISABLED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          description: Không thể phân giải danh tính qua Identity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/admin/clinics/{clinicId}/status:
     patch:
       summary: Xét duyệt trạng thái phòng khám dành cho Quản trị viên hệ thống (SYSTEM_ADMIN)
@@ -1643,6 +1685,46 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClinicMembershipDto'
+    ActorClinicDto:
+      type: object
+      required:
+      - clinicId
+      - clinicName
+      - role
+      - status
+      - clinicStatus
+      properties:
+        clinicId:
+          type: string
+          format: uuid
+        clinicName:
+          type: string
+        role:
+          type: string
+          enum:
+          - CLINIC_ADMIN
+          - DOCTOR
+          - STAFF
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          description: Trạng thái membership của tài khoản trong phòng khám.
+        clinicStatus:
+          type: string
+          enum:
+          - ACTIVE
+          - PENDING
+          description: Trạng thái vòng đời hiện hành của phòng khám.
+    ActorClinicListResponse:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActorClinicDto'
     ErrorEnvelope:
       type: object
       required:
