@@ -1,5 +1,53 @@
 # SCRUM-410 · Browser regression
 
+## Kiểm lại trên develop mới ngày 03/12/2026
+
+Candidate mã `3ed9ccb0fddb107676fb54c4ce1931e2fdeff1a5`, tree `7cf9c912b54bc40f1369422231af4b5437ddc382`, base `develop@9c49995`. Bản production preview loopback dùng Firebase fixture và chặn service worker cho các suite mock. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131) · [CI của mã đã kiểm](https://github.com/CattyGame/XD-PMHDT/commit/3ed9ccb0fddb107676fb54c4ce1931e2fdeff1a5/checks).
+
+| Gate | Kết quả |
+| --- | --- |
+| Unit, lint, build | 569 Vitest PASS, 5 APTOS opt-in SKIPPED do thiếu artifact REST, lint exit 0 có cảnh báo, build PASS |
+| ClinicPatient và Profile | 9/9 PASS. Kiểm promise clinic đến muộn, refresh đảo thứ tự, đổi clinic, đổi account và 403 |
+| Chromium mock M5, W7-M6-04, W8-M6-03 | 19/19, 4/4, 4/4 PASS |
+| Chrome channel, Edge channel, Playwright Firefox | 57/57 PASS, 19 mỗi browser, 0 skip |
+| GitHub CI tại commit mã | 22/22 PASS, gồm web image security. Lockfile và dependency đã cài xác nhận `websocket-driver@0.8.1` |
+
+**Defect modal đã sửa.** Giữ clinic và draft khi cùng tài khoản refresh và đổi thứ tự danh sách. Đổi clinic, đổi tài khoản hoặc backend từ chối quyền 401/403 thì form cũ không còn hiển thị. RTL xác nhận request clinic của phiên cũ bị abort và kết quả đến muộn không áp vào phiên mới.
+
+**Live · S7-CLUSTER-E2E-GAP.** PDF 503 và worklist thiếu ca ở lượt local cũ là quan sát lịch sử. Báo cáo SCRUM-397 ngày 29/11 có bằng chứng PDF và worklist PASS trên candidate riêng, được **REUSED** để tham chiếu phạm vi. Hai kết quả cần **RETEST_REQUIRED** trên cùng build tích hợp mới, cùng với ảnh riêng tư, revoke/cross-tenant, upload tới terminal, FCM receipt/click và các ca APTOS cần artifact đúng candidate. M1/M6 chốt URL, manifest và fixture bốn vai trò. M2 phối hợp đọc request ID nếu PDF/worklist lỗi khi retest. [Evidence SCRUM-397 ngày 29/11](./scrum397_test_acceptance_20261129.md).
+
+## Kết quả ngày 02/12/2026
+
+## Kiểm lại ngày 02/12/2026
+
+Candidate mã `115d72bd170e6b136063833c605752ec96ac5a0a`, tree `8734390093614d91f988836f3cdacf3c2019e554` từ `develop@ecb8606`. Các commit tiếp theo ghi tài liệu và dữ liệu đo. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131).
+
+- **FAIL trước sửa.** Test RTL dùng hai phản hồi clinic được trì hoãn. Refresh context cùng tài khoản trả clinic đổi thứ tự làm màn hình chọn nhầm clinic khác và đóng form đăng ký.
+- **PASS sau sửa.** Giữ clinic đã chọn nếu còn trong danh sách, gắn form với clinic đã mở, xóa bản nháp khi đổi clinic hoặc mất quyền. Trong lúc danh sách clinic ban đầu chưa trả thì chưa hiện nút đăng ký. Giữ cơ chế abort request khi đổi scope và component remount theo phiên tài khoản. 27 Vitest mục tiêu qua.
+
+| Gate | Kết quả |
+| --- | --- |
+| Vitest | 567 PASS, 5 SKIPPED trong `aptosIntegration.test.ts`. Workspace chưa tìm được artifact REST để bật `AURA_TEST_RESNET34_ROLLOUT_DIR` và `AURA_TEST_APTOS_REPLAY_DIR` |
+| Lint/build | PASS, lint còn cảnh báo React |
+| M5 mock Chromium | 18/18 PASS |
+| Mock Chromium bốn vai trò | 4/4 PASS |
+| Mock Chrome, Edge, Firefox | 54/54 PASS, 18 mỗi browser, 0 skip |
+
+Playwright 1.65.0 chạy production preview loopback cổng 4180. Build có Firebase fixture, chặn service worker và dùng HTTP/WebSocket interception. Chrome 158.0.8127.88, Edge 158.0.4370.45, Playwright Firefox 159.0.
+
+| Ca cần kiểm lại | Quan sát trên stack local ngày 02/12 | Candidate TEST SCRUM-397 |
+| --- | --- | --- |
+| Protected Result | PASS chẩn đoán trên ca tổng hợp `isMock=true`, HTTP 200 và ảnh riêng tư đã decode | RETEST_REQUIRED |
+| PDF riêng tư | FAIL chẩn đoán, request tạo report trả 503 | RETEST_REQUIRED, M2/M6 kiểm dịch vụ report |
+| Doctor worklist | HTTP 200, ca tổng hợp được chỉ định vắng trong danh sách | RETEST_REQUIRED, M2/M6 kiểm assignment và fixture |
+| Chat/FCM | Chat có trong mã tích hợp, mock kiểm reconnect, offline, deep-link và revoke | RETEST_REQUIRED cho FCM receipt/click thiết bị thật và revoke trên backend |
+
+Local smoke dùng bản production `f1d07c1` với Firebase TEST và Gateway loopback. Image local thiếu metadata revision. Nghiệm thu live cùng manifest/model, bao gồm ca upload mới đến terminal và FCM, vẫn **BLOCKED**.
+
+**Dependency.** Audit ngày 02/12 ghi 1 critical ở cả full và production dependency tree, `firebase@13.0.0 → @firebase/database@1.1.5 → faye-websocket@0.11.4 → websocket-driver@0.7.5`. npm báo có bản vá và range tổng hợp `<=0.8.0`. Chuyển M1 đánh giá update và ảnh hưởng theo target build. Chưa thay lockfile hoặc xác nhận đường dẫn thực thi trong bundle browser.
+
+## Bằng chứng lịch sử
+
 **TC-W7-M5-03 · 25/11/2026 (UTC+7).** Code candidate `beca9c627556b15357c74032781e2a937685fac0`, tree `bd69ddec1d4efcaeb7b3028826b1962191bf033b`. Base `develop@e48b1b0dd38e67db6f2d05c78a3caac5f0553645`. [Draft PR #114](https://github.com/CattyGame/XD-PMHDT/pull/114).
 
 ## Required regression

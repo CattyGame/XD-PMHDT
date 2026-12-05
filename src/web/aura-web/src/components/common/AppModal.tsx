@@ -11,6 +11,8 @@ type AppModalProps = {
   describedBy?: string
   className?: string
   actions?: ReactNode
+  closeLabel?: string
+  closeDisabled?: boolean
 }
 
 export default function AppModal({
@@ -22,6 +24,8 @@ export default function AppModal({
   describedBy,
   className,
   actions,
+  closeLabel = 'Đóng',
+  closeDisabled = false,
 }: AppModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -43,6 +47,7 @@ export default function AppModal({
     <dialog
       ref={dialogRef}
       onClose={isOpen ? onClose : undefined}
+      onCancel={event => { if (closeDisabled) event.preventDefault() }}
       role={role}
       aria-label={title}
       aria-describedby={describedBy}
@@ -56,7 +61,7 @@ export default function AppModal({
       </div>
 
       <div className="aura-modal-actions">
-        <button type="button" onClick={() => dialogRef.current?.close()}>Đóng</button>
+        <button type="button" disabled={closeDisabled} onClick={() => dialogRef.current?.close()}>{closeLabel}</button>
         {actions}
       </div>
     </dialog>

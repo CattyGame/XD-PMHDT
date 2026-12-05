@@ -8,6 +8,11 @@
 
 ---
 
+## Cập nhật retest M5 ngày 03/12/2026
+
+- **DEFECT-W7-02 · Closed ở mức hồi quy frontend.** `3ed9ccb` giữ lựa chọn khi clinic refresh cùng scope và khóa form vào clinic đã mở. RTL điều khiển promise resolve muộn, đổi thứ tự, đổi clinic/account, 403 và discard phản hồi cũ. Playwright kiểm focus, Escape và lỗi 403 nằm trong hộp thoại.
+- **DEFECT-W7-03 · RETEST_REQUIRED trên deployment tích hợp hiện hành.** Kết quả local cũ được giữ theo snapshot. Báo cáo TEST 29/11 xác nhận PDF/worklist trên candidate riêng. Chưa có lượt mới cùng artifact cho FCM thiết bị hoặc toàn bộ browser live. SCRUM-409 hoãn đo lại; ngưỡng 3 giây giữ nguyên.
+
 ## 1. Bảng Tổng hợp Defect & Rào cản theo Owner
 
 | Mã Defect | Mô tả | Mức độ | Owner | Trạng thái | Tác động & Hướng xử lý |

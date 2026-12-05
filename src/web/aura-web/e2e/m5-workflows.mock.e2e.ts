@@ -218,6 +218,32 @@ test('MOCK: small screens reflow and Admin tabs can be activated from the keyboa
   await expect(admin.getByRole('searchbox', { name: 'Tìm tài khoản' })).toBeFocused()
 })
 
+test('MOCK: SCRUM-408 clinic registration supports keyboard focus and Escape', async ({ page }) => {
+  await fixture(page, ['PATIENT'])
+  await page.route(url => url.pathname === '/api/v1/clinics/' + clinic + '/patients', route =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 403, json: { error: { code: 'ERR_FORBIDDEN' } } })
+      : route.fulfill({ json: { clinicId: clinic, items: [], totalCount: 0 } }))
+  for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/clinics/patients')
+    const trigger = page.getByRole('button', { name: '+ Đăng ký Bệnh nhân mới' })
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Tiếp Nhận Bệnh Nhân Phòng Khám Mới' })
+    await expect(dialog.getByLabel('Họ và tên bệnh nhân (*):')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true)
+    expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+    await dialog.getByLabel('Họ và tên bệnh nhân (*):').fill('Hồ sơ tổng hợp')
+    await dialog.getByRole('button', { name: 'Lưu hồ sơ' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('Bạn không có quyền tiếp nhận bệnh nhân')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  }
+})
+
 test('MOCK: clinician opens the result in three clicks after selecting a clinic patient', async ({ page }) => {
   await fixture(page, ['DOCTOR'])
   const record = { patientId: patient, clinicId: clinic, fullName: 'Synthetic selected patient', status: 'ACTIVE' }
@@ -490,6 +516,17 @@ test('MOCK: SCRUM-394 resends the same message, catches up through pages, and cl
   await expect(page.getByText('Tin phục hồi 2', { exact: true })).toBeAttached()
   await expect(page.getByText('Tin phục hồi 24', { exact: true })).toBeAttached()
   expect(nextPageReads).toBeGreaterThanOrEqual(2)
+  const transcript = page.getByRole('list', { name: 'Tin nhắn đã lưu' })
+  await expect(transcript).toHaveAttribute('tabindex', '0')
+  const syncHistory = page.getByRole('button', { name: 'Đồng bộ lịch sử' })
+  await syncHistory.focus()
+  await page.keyboard.press('Tab')
+  await expect(transcript).toBeFocused()
+  await expect(transcript).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('End')
+  await expect.poll(() => transcript.evaluate(list => list.scrollTop)).toBeGreaterThan(0)
+  await page.keyboard.press('Shift+Tab')
+  await expect(syncHistory).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
   await composer.fill('Bản nháp riêng tư')
   await page.evaluate(() => window.dispatchEvent(new Event('offline')))

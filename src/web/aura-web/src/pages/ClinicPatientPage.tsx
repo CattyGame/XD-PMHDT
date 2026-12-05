@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { useBackendSession } from '../auth/backendSession'
 import BackendSessionNotice from '../auth/BackendSessionNotice'
@@ -14,6 +14,7 @@ import {
   type RegisterClinicPatientInput,
 } from '../api/clinicManagement'
 import { AnalysisResultError } from '../api/analysisResult'
+import AppModal from '../components/common/AppModal'
 import './ClinicPatientPage.css'
 
 const emptyRegistration: RegisterClinicPatientInput = {
@@ -23,6 +24,7 @@ const emptyRegistration: RegisterClinicPatientInput = {
 
 function ClinicPatientContent({ context }: { context: BackendContext }) {
   const navigate = useNavigate()
+  const registrationFormId = useId()
   const uploadHandoff = useOutletContext<ClinicUploadHandoff | null>()
   const uploadInput = useRef<HTMLInputElement>(null)
   const setUploadDraft = uploadHandoff?.setDraft
@@ -35,41 +37,36 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>('')
+  const [clinicsError, setClinicsError] = useState('')
   const [successMsg, setSuccessMsg] = useState<string>('')
   const [reloadTrigger, setReloadTrigger] = useState(0)
-  // Modal register patient state
-  const [showRegisterModal, setShowRegisterModal] = useState(false)
+  const [registrationClinicId, setRegistrationClinicId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [formData, setFormData] = useState<RegisterClinicPatientInput>(emptyRegistration)
   const scope = useRef(new AbortController())
   const detailRequest = useRef<AbortController | null>(null)
-  const previousScope = useRef<{ context: BackendContext; clinicId: string }>({
-    context,
-    clinicId: '',
-  })
+  const currentClinic = clinics.find((c) => c.clinicId === selectedClinicId)
+  const canRegister = currentClinic?.role === 'CLINIC_ADMIN' || currentClinic?.role === 'STAFF'
+  const registrationOpen = canRegister && registrationClinicId === selectedClinicId
 
   useEffect(() => { setUploadDraft?.(null) }, [setUploadDraft])
 
   useEffect(() => {
-    const prev = previousScope.current
-    const initialClinicResolved = prev.context === context && !prev.clinicId && selectedClinicId !== ''
-    previousScope.current = { context, clinicId: selectedClinicId }
-
     const controller = new AbortController()
     scope.current = controller
     setPatients([])
     setTotalCount(0)
     setSelectedPatient(null)
-    if (!initialClinicResolved) {
-      // Preserve an open register modal when initial clinic auto-selection finishes after render.
-      setShowRegisterModal(false)
-      setFormData(emptyRegistration)
-    }
     setError('')
     setSuccessMsg('')
     setSaving(false)
     return () => controller.abort()
   }, [context, selectedClinicId])
+
+  useEffect(() => {
+    setRegistrationClinicId(null)
+    setFormData(emptyRegistration)
+  }, [selectedClinicId, canRegister])
 
   // 1. Load actor's clinics
   useEffect(() => {
@@ -77,15 +74,20 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     getActorClinics(context, controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return
+        setClinicsError('')
         setClinics(items)
-        if (items.length > 0) {
-          setSelectedClinicId(items[0].clinicId)
-        }
+        setSelectedClinicId(previous => items.some(clinic => clinic.clinicId === previous)
+          ? previous
+          : items[0]?.clinicId ?? '')
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setError(
-            err instanceof AnalysisResultError && err.status === 403
+          if (err instanceof AnalysisResultError && [401, 403].includes(err.status)) {
+            setClinics([])
+            setSelectedClinicId('')
+          }
+          setClinicsError(
+            err instanceof AnalysisResultError && [401, 403].includes(err.status)
               ? 'Bạn không có quyền truy cập quản lý phòng khám này.'
               : 'Không thể tải danh sách phòng khám.',
           )
@@ -152,7 +154,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   // 4. Register new Patient
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.fullName.trim() || !selectedClinicId) return
+    if (!registrationOpen || !formData.fullName.trim() || saving) return
     setSaving(true)
     setError('')
     setSuccessMsg('')
@@ -171,7 +173,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       if (signal.aborted) return
 
       setSuccessMsg(`Đã tiếp nhận hồ sơ bệnh nhân "${newPatient.fullName}" thành công!`)
-      setShowRegisterModal(false)
+      setRegistrationClinicId(null)
       setFormData(emptyRegistration)
       setReloadTrigger((v) => v + 1)
       setSelectedPatient(newPatient)
@@ -187,9 +189,6 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     }
   }
 
-  const currentClinic = clinics.find((c) => c.clinicId === selectedClinicId)
-  const canRegister = currentClinic?.role === 'CLINIC_ADMIN' || currentClinic?.role === 'STAFF'
-
   return (
     <div className="clinic-patient-page">
       <header className="clinic-patient-header">
@@ -201,7 +200,8 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
         </nav>
       </header>
 
-      {error && <div className="status-alert error" role="alert">{error}</div>}
+      {(clinicsError || (!registrationOpen && error)) &&
+        <div className="status-alert error" role="alert">{clinicsError || error}</div>}
       {successMsg && <div className="status-alert success" role="status">{successMsg}</div>}
 
       <div className="patient-controls-bar">
@@ -240,7 +240,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
             type="button"
             className="btn-primary"
             onClick={() => {
-              setShowRegisterModal(true)
+              setRegistrationClinicId(selectedClinicId)
               setError('')
               setSuccessMsg('')
             }}
@@ -405,11 +405,22 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       )}
 
       {/* Modal đăng ký bệnh nhân mới */}
-      {showRegisterModal && (
-        <div className="patient-modal-overlay">
-          <div className="patient-modal">
-            <h2>Tiếp Nhận Bệnh Nhân Phòng Khám Mới</h2>
-            <form onSubmit={handleRegister}>
+      <AppModal
+        isOpen={registrationOpen}
+        title="Tiếp Nhận Bệnh Nhân Phòng Khám Mới"
+        className="patient-modal"
+        closeLabel="Hủy bỏ"
+        closeDisabled={saving}
+        onClose={() => setRegistrationClinicId(null)}
+        actions={registrationOpen && (
+          <button type="submit" form={registrationFormId} className="btn-primary" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
+          </button>
+        )}
+      >
+        {registrationOpen && (
+            <form id={registrationFormId} onSubmit={handleRegister}>
+              {error && <div className="status-alert error" role="alert">{error}</div>}
               <div className="form-group">
                 <label htmlFor="reg-fullname">Họ và tên bệnh nhân (*):</label>
                 <input
@@ -528,23 +539,9 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
               </div>
 
               </>}
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setShowRegisterModal(false)}
-                  disabled={saving}
-                >
-                  Hủy bỏ
-                </button>
-                <button type="submit" className="btn-primary" disabled={saving}>
-                  {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
-      )}
+        )}
+      </AppModal>
     </div>
   )
 }

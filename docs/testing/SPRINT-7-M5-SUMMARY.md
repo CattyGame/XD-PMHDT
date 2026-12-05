@@ -1,5 +1,33 @@
 # AURA · Sprint 7 M5
 
+## Cập nhật ngày 03/12/2026
+
+Base mới `develop@9c49995`. Candidate mã `3ed9ccb0fddb107676fb54c4ce1931e2fdeff1a5`, tree `7cf9c912b54bc40f1369422231af4b5437ddc382`. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131) · [CI candidate](https://github.com/CattyGame/XD-PMHDT/commit/3ed9ccb0fddb107676fb54c4ce1931e2fdeff1a5/checks).
+
+| Jira | Kết quả | Gate còn mở |
+| --- | --- | --- |
+| SCRUM-408 | Hộp thoại tiếp nhận native. Xác minh focus/Enter/Escape, lỗi 403 trong hộp thoại và reflow ở 390×844, 768×1024 trên ba browser | Manual trên TEST, gồm zoom 200%, screen reader và contrast mọi trạng thái |
+| SCRUM-409 | Ba click PASS browser mock. Waterfall đã ghi ở lượt 02/12 | DEFERRED_REMEASUREMENT theo quyết định chủ dự án. Ngưỡng p95 &lt; 3 giây giữ nguyên |
+| SCRUM-410 | Giữ đúng scope modal khi clinic đến muộn và bảo toàn privacy export của develop. 569 Vitest, lint/build và 57 mock đa trình duyệt PASS | 5 APTOS opt-in SKIPPED vì thiếu artifact, live SCRUM-397 và FCM trên thiết bị RETEST_REQUIRED |
+
+22/22 GitHub checks qua ở candidate mã. PDF 503, worklist thiếu ca và cảnh báo audit ghi ngày 02/12 thuộc lượt local trước. Báo cáo SCRUM-397 ngày 29/11 có bằng chứng PDF/worklist trên candidate riêng. Cần retest trên đúng deployment hiện hành để chốt live.
+
+[SCRUM-408](./SCRUM-408-accessibility-responsive.md) · [SCRUM-409](./SCRUM-409-web-vitals.md) · [SCRUM-410](./SCRUM-410-browser-regression.md)
+
+## Cập nhật theo audit nhóm trưởng ngày 02/12/2026
+
+| Jira | Kết quả | Việc còn lại |
+| --- | --- | --- |
+| SCRUM-408 | `f1d07c1` sửa cuộn Chat bằng bàn phím và tương phản các viền điều khiển. Ca browser kiểm focus, cuộn và reflow tại 390×844 | Kiểm thủ công zoom 200%, screen reader, contrast từng trạng thái và ma trận vai trò trên TEST |
+| SCRUM-409 | Luồng clinician ba click qua mock. 40 mẫu trên Gateway local có waterfall riêng. Dashboard p95 4.127 ms, Result p95 6.355 ms, cả hai vượt 3 giây trong profile chẩn đoán | M2/M6 đối chiếu thời gian xử lý từng lượt API trên deployment đã chốt, sau đó mới tối ưu và đo lại cùng profile |
+| SCRUM-410 | `115d72b` sửa race đóng form khi clinic refresh. Hồi quy tự động và kết quả kiểm lại PDF/worklist ghi trong báo cáo | Nghiệm thu tích hợp SCRUM-397, artifact APTOS hiện hành, browser FCM receipt/click và ca revoke thật |
+
+Mốc mã kiểm thử `115d72b`. Kiểm tra frontend có 567 Vitest PASS, 5 opt-in SKIPPED, lint/build PASS, 18 mock M5 và 4 mock bốn vai trò PASS, 54 mock Chrome/Edge/Firefox PASS. Phát hiện audit `websocket-driver` cần M1 đánh giá. [Draft PR #131](https://github.com/CattyGame/XD-PMHDT/pull/131).
+
+[SCRUM-408](./SCRUM-408-accessibility-responsive.md) · [SCRUM-409](./SCRUM-409-web-vitals.md) · [SCRUM-410](./SCRUM-410-browser-regression.md)
+
+## Bằng chứng lịch sử
+
 25/11/2026 (UTC+7) · Nhánh `feature/SCRUM-408-409-410-sprint7-frontend` · [Draft PR #114 → develop](https://github.com/CattyGame/XD-PMHDT/pull/114).
 
 ## Candidate và kết quả
