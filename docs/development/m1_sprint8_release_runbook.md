@@ -21,6 +21,8 @@ Nguồn bàn giao Sprint7 mới: [M1 develop handoff02/12](M1_SPRINT7_BAN_GIAO_D
 
 ## 2. Chuẩn bị manifest
 
+Source sửa 06/12 có **54 migration entries**. Manifest mới khóa registry `docs/benchmarks/w8_current_serving_registry_v1.1.json` cùng 5 artifact ngoài Git: ResNet34 A, RRWNet, LU-Net OD, runtime descriptor và giấy phép weights RRWNet. Thiếu hoặc sai hash bất kỳ artifact nào sẽ chặn release, kể cả khi fixture dùng một model tùy ý đã PASS. Không tái sử dụng manifest 52 entries làm bằng chứng cho source mới.
+
 Tạo trên checkout sạch, dùng output ngoài Git; đọc trợ giúp để thêm `--check`, `--evidence`, `--trx`, `--model-artifact` thật. Không truyền `PASS` chỉ để điền đủ bảng.
 
 ```powershell

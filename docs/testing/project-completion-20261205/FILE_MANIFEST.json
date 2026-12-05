@@ -1,0 +1,20 @@
+{
+  "schema": "AURA_COMPLETION_REPORT_MANIFEST_V1",
+  "files": [
+    {
+      "path": "docs/testing/project-completion-20261205/README.md",
+      "bytes": 10366,
+      "sha256": "7f0fcdf7ec3c132344f380e65121e5d485fc8bec9a82146dd5d03c0da3c135ac"
+    },
+    {
+      "path": "docs/testing/project-completion-20261205/verification.json",
+      "bytes": 18306,
+      "sha256": "aec68d97ad43167f79a8f90e7dec31d7d5d67aa256f66f3542dcd8eac73f3fa7"
+    },
+    {
+      "path": "docs/development/project_completion_operations_20261206.md",
+      "bytes": 7834,
+      "sha256": "08b950faa6123888a1b4ac37ffa71ad582999d8187939b22bf478239de2c5cd6"
+    }
+  ]
+}

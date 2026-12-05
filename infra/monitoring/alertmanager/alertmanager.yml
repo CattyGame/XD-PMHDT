@@ -11,5 +11,13 @@ route:
 receivers:
   - name: 'aura-notifications'
     webhook_configs:
-      - url: 'http://localhost:5000/api/v1/alerts/webhook'
+      - url_file: /run/secrets/monitoring_webhook_url
         send_resolved: true
+        http_config:
+          follow_redirects: false
+          authorization:
+            type: Bearer
+            credentials_file: /run/secrets/monitoring_webhook_token
+          tls_config:
+            ca_file: /run/secrets/monitoring_webhook_ca
+            min_version: TLS12

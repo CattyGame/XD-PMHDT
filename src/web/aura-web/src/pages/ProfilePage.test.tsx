@@ -58,6 +58,30 @@ afterEach(() => {
 })
 
 describe('ProfilePage (TC-W6-M6-02)', () => {
+  it('shows unknown self-reported disease history distinctly from no disease', async () => {
+    fetchMock.mockResolvedValue(json({ accountId, displayName: 'Patient', phone: null, patientId, personalTenantId: tenantId,
+      profileVersion: 2, medicalDetails: { dateOfBirth: null, gender: null,
+        medicalHistory: { hasDiabetes: null, hasHypertension: false, notes: null, otherConditions: null } } }))
+    renderPage()
+    expect(await screen.findByLabelText('Đái tháo đường (tự khai)')).toHaveProperty('value', 'unknown')
+    expect(screen.getByLabelText('Tăng huyết áp (tự khai)')).toHaveProperty('value', 'no')
+  })
+  it('edits self-reported medical information with version control and no authority fields', async () => {
+    const medicalDetails = { dateOfBirth: '1990-01-02', gender: 'UNKNOWN', medicalHistory: null }
+    const profile = { accountId, displayName: 'Patient', phone: null, patientId, personalTenantId: tenantId,
+      profileVersion: 2, email: 'a@example.test', medicalDetails }
+    fetchMock.mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(json({ ...profile, profileVersion: 3,
+      medicalDetails: { ...medicalDetails, gender: 'FEMALE' } }))
+    renderPage()
+    const dob = await screen.findByLabelText('Ngày sinh (tự khai)')
+    expect(dob).toHaveProperty('value', '1990-01-02')
+    fireEvent.change(screen.getByLabelText('Giới tính (tự khai)'), { target: { value: 'FEMALE' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await screen.findByText('Đã cập nhật hồ sơ (phiên bản v3).')
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
+    expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ displayName: 'Patient', phone: null,
+      medicalDetails: { ...medicalDetails, gender: 'FEMALE' } })
+  })
   it('displays accountId separately from patientId and updates only displayName/phone with If-Match', async () => {
     fetchMock.mockResolvedValueOnce(
       json({

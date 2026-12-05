@@ -33,7 +33,13 @@ public sealed class PostgresExportRepository(NpgsqlDataSource dataSource) : IExp
 
     public async Task<IReadOnlyList<Guid>> ReadCampaignPatientScopeAsync(Guid tenantId, Guid campaignId, CancellationToken ct)
     {
-        await using var cmd = dataSource.CreateCommand("SELECT DISTINCT b.patient_id FROM analysis.batches b WHERE b.tenant_id=$1 AND b.campaign_id=$2 ORDER BY b.patient_id");
+        await using var cmd = dataSource.CreateCommand("""
+            SELECT DISTINCT r.patient_id
+            FROM analysis.batches b
+            JOIN analysis.images i ON i.tenant_id=b.tenant_id AND (i.batch_id=b.id OR i.analysis_request_id=b.id)
+            JOIN analysis.analysis_requests r ON r.tenant_id=i.tenant_id AND r.id=i.analysis_request_id
+            WHERE b.tenant_id=$1 AND b.campaign_id=$2 ORDER BY r.patient_id
+            """);
         cmd.Parameters.AddWithValue(tenantId); cmd.Parameters.AddWithValue(campaignId);
         var ids = new List<Guid>(); await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct)) ids.Add(r.GetGuid(0));
@@ -53,7 +59,7 @@ public sealed class PostgresExportRepository(NpgsqlDataSource dataSource) : IExp
             JOIN analysis.analysis_requests r ON r.tenant_id=i.tenant_id AND r.id=i.analysis_request_id
             LEFT JOIN LATERAL (SELECT candidate.campaign_id FROM analysis.batches candidate
                 WHERE candidate.tenant_id=i.tenant_id AND (candidate.id=i.batch_id OR candidate.id=i.analysis_request_id)
-                ORDER BY candidate.id LIMIT 1) b ON true
+                ORDER BY (candidate.id=i.batch_id) DESC, candidate.id LIMIT 1) b ON true
             LEFT JOIN LATERAL (SELECT x.id,x.model_version,x.config_version,x.threshold_version,x.risk_assessment,x.metrics FROM analysis.analysis_results x
                 WHERE x.tenant_id=i.tenant_id AND x.image_id=i.id ORDER BY x.version DESC LIMIT 1) result ON true
             LEFT JOIN LATERAL (SELECT d.version FROM analysis.doctor_reviews d

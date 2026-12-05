@@ -1,0 +1,5 @@
+{
+  "failure": "Method invocation failed because [System.Net.Http.HttpResponseMessage] does not contain a method named 'GetResponseStream'.",
+  "scope": "PowerShell 7 native HttpResponseMessage double, no network",
+  "status": "REPRODUCED"
+}

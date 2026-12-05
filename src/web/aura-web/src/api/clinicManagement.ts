@@ -12,6 +12,17 @@ export type ClinicInfo = Readonly<{
   status: string
 }>
 
+export type RegisterClinicInput = { name: string; taxId: string | null; address: string | null; representativeName: string | null; phone: string | null }
+export async function registerClinic(context: BackendContext, input: RegisterClinicInput, signal?: AbortSignal): Promise<{ clinicId: string; name: string; status: string }> {
+  if (!input.name.trim()) throw new AnalysisResultError(400, 'ERR_VALIDATION')
+  const response = await authorizedApiResponse('/api/v1/clinics', context, signal, 'POST', JSON.stringify({ ...input, name: input.name.trim() }))
+  const value: unknown = await response.json().catch(() => null)
+  if (response.status !== 201 || !isRecord(value) || typeof value.clinicId !== 'string' || !validBatchId(value.clinicId) ||
+    typeof value.name !== 'string' || !value.name.trim() || typeof value.status !== 'string' ||
+    !['PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED'].includes(value.status)) invalidResponse()
+  return { clinicId: value.clinicId, name: value.name, status: value.status }
+}
+
 export type ClinicMember = Readonly<{
   membershipId: string
   clinicId: string

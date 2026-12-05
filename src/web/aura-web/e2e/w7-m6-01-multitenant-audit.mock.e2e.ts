@@ -92,6 +92,7 @@ async function setupAuthAndRoutes(page: Page, roles: string[], options?: { fail5
       }
       return route.fulfill({
         json: {
+          nextCursor: null,
           items: [
             {
               analysisId: c1.analysisId,

@@ -20,14 +20,32 @@ public sealed record UserProfileResponse(
     [property: JsonPropertyName("patientId")] Guid? PatientId,
     [property: JsonPropertyName("personalTenantId")] Guid? PersonalTenantId,
     [property: JsonPropertyName("profileVersion")] int ProfileVersion,
-    [property: JsonPropertyName("email")] string? Email = null
+    [property: JsonPropertyName("email")] string? Email = null,
+    [property: JsonPropertyName("medicalDetails")] SelfMedicalDetailsDto? MedicalDetails = null
 );
 
 // CHÚ Ý AN TOÀN: Request cập nhật hồ sơ TUYỆT ĐỐI KHÔNG chứa role, accountId, tenantId, patientId.
 // Chống sửa role qua Profile theo chuẩn bảo mật Sprint 2.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record UpdateProfileRequest(
     [property: JsonPropertyName("displayName")] string? DisplayName,
-    [property: JsonPropertyName("phone")] string? Phone
+    [property: JsonPropertyName("phone")] string? Phone,
+    [property: JsonPropertyName("medicalDetails")] SelfMedicalDetailsDto? MedicalDetails = null
+);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SelfMedicalDetailsDto(
+    [property: JsonPropertyName("dateOfBirth")] DateOnly? DateOfBirth = null,
+    [property: JsonPropertyName("gender")] string? Gender = null,
+    [property: JsonPropertyName("medicalHistory")] SelfMedicalHistoryDto? MedicalHistory = null
+);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SelfMedicalHistoryDto(
+    [property: JsonPropertyName("hasDiabetes"), JsonRequired] bool? HasDiabetes,
+    [property: JsonPropertyName("hasHypertension"), JsonRequired] bool? HasHypertension,
+    [property: JsonPropertyName("notes")] string? Notes = null,
+    [property: JsonPropertyName("otherConditions")] string? OtherConditions = null
 );
 
 public sealed record ProvisionProfileRequest(

@@ -6,21 +6,29 @@ namespace AURA.Analysis.Api.Alerts;
 
 public sealed class PostgresAlertRepository(NpgsqlDataSource dataSource) : IAlertRepository, IAlertScopeRepository
 {
-    public async Task<IReadOnlyList<AlertCandidate>> ReadCandidatesAsync(
-        Guid tenantId, Guid clinicId, IReadOnlyCollection<Guid>? patientIds, int limit, CancellationToken ct)
+    public Task<IReadOnlyList<AlertCandidate>> ReadCandidatesAsync(
+        Guid tenantId, Guid clinicId, IReadOnlyCollection<Guid>? patientIds, int limit, CancellationToken ct) =>
+        ReadCandidatesAsync(tenantId, clinicId, patientIds, limit, null, ct);
+
+    public async Task<AlertCandidate?> ReadCandidateAsync(Guid tenantId, Guid clinicId, Guid patientId, Guid analysisId, CancellationToken ct) =>
+        (await ReadCandidatesAsync(tenantId, clinicId, [patientId], 1, analysisId, ct)).SingleOrDefault();
+
+    private async Task<IReadOnlyList<AlertCandidate>> ReadCandidatesAsync(
+        Guid tenantId, Guid clinicId, IReadOnlyCollection<Guid>? patientIds, int limit, Guid? analysisId, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand("""
-            SELECT i.tenant_id, b.clinic_id, b.patient_id, i.id, result.id, result.version,
+            SELECT i.tenant_id, b.clinic_id, request.patient_id, i.id, result.id, result.version,
                    CASE WHEN review.analysis_result_id = result.id THEN review.version ELSE NULL END,
                    i.processing_status,
                    COALESCE(result.risk_assessment->>'riskLevel', result.risk_assessment->>'risk_level'),
                    CASE WHEN review.analysis_result_id = result.id THEN review.corrected_risk_level ELSE NULL END,
-                   (review.analysis_result_id = result.id) AS has_current_review,
+                   COALESCE(review.analysis_result_id = result.id, false) AS has_current_review,
                    CASE lower(COALESCE(result.metrics #>> '{research,avr,measurement_available}', ''))
                      WHEN 'true' THEN 'AVAILABLE' WHEN 'false' THEN 'UNAVAILABLE' ELSE 'UNKNOWN' END,
                    i.created_at
             FROM analysis.images i
             JOIN analysis.batches b ON b.tenant_id = i.tenant_id AND b.id = i.batch_id
+            JOIN analysis.analysis_requests request ON request.tenant_id=i.tenant_id AND request.id=i.analysis_request_id
             LEFT JOIN LATERAL (
                 SELECT r.id, r.version, r.risk_assessment, r.metrics
                 FROM analysis.analysis_results r
@@ -34,7 +42,8 @@ public sealed class PostgresAlertRepository(NpgsqlDataSource dataSource) : IAler
                 ORDER BY d.version DESC LIMIT 1
             ) review ON true
             WHERE i.tenant_id = $1 AND b.clinic_id = $2
-              AND ($3::uuid[] IS NULL OR b.patient_id = ANY($3))
+              AND ($3::uuid[] IS NULL OR request.patient_id = ANY($3))
+              AND ($5::uuid IS NULL OR i.id=$5)
               AND (i.processing_status IN ('COMPLETED','LOW_QUALITY')
                    OR lower(COALESCE(result.metrics #>> '{research,avr,measurement_available}', '')) = 'true')
               AND result.id IS NOT NULL
@@ -46,6 +55,7 @@ public sealed class PostgresAlertRepository(NpgsqlDataSource dataSource) : IAler
         command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Uuid,
             Value = patientIds is null ? DBNull.Value : patientIds.ToArray() });
         command.Parameters.AddWithValue(limit);
+        command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType=NpgsqlDbType.Uuid, Value=analysisId is {} id ? id : DBNull.Value });
 
         var candidates = new List<AlertCandidate>();
         await using var reader = await command.ExecuteReaderAsync(ct);
@@ -134,10 +144,10 @@ public sealed class PostgresAlertRepository(NpgsqlDataSource dataSource) : IAler
     public async Task<AlertScope?> FindScopeAsync(Guid alertId, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand("""
-            SELECT a.tenant_id, a.clinic_id, b.patient_id, a.analysis_id
+            SELECT a.tenant_id, a.clinic_id, request.patient_id, a.analysis_id
             FROM analysis.alerts a
             JOIN analysis.images i ON i.tenant_id = a.tenant_id AND i.id = a.analysis_id
-            JOIN analysis.batches b ON b.tenant_id = i.tenant_id AND b.id = i.batch_id
+            JOIN analysis.analysis_requests request ON request.tenant_id=i.tenant_id AND request.id=i.analysis_request_id
             WHERE a.id = $1
             """);
         command.Parameters.AddWithValue(alertId);

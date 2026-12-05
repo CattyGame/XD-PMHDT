@@ -74,6 +74,8 @@ def readiness(candidate,files):
         rows=candidate.get(group)
         if not isinstance(rows,list):raise ValueError('Malformed inventory '+group)
         if not rows or any(not record_bytes(r,files) for r in rows):blockers.append('Missing inventory: '+group)
+    registry = record_bytes(candidate.get('servingRegistry'),files)
+    blockers.extend(ccm.serving_artifact_errors(candidate, registry))
     orders=[r.get('order') for r in candidate['migrations']]
     if orders!=list(range(1,len(orders)+1)):blockers.append('Migration order is incomplete')
     images=candidate.get('runtimeImages')
@@ -149,6 +151,7 @@ def package(root,source,infrastructure,acceptance,output):
         record['bundlePath']=name
         return record
     embed(candidate.get('initializer'))
+    embed(candidate.get('servingRegistry'))
     for group in GROUPS:
         for record in candidate.get(group,[]):embed(record)
     for row in candidate.get('checks',{}).values():

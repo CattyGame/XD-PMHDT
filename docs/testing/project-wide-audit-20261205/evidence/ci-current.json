@@ -1,0 +1,56 @@
+[
+  {
+    "id": 47511586692,
+    "name": "Repository checks",
+    "head_sha": "eb9a146811de4e12258a645a554b169dbc3e3209",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47511586692",
+    "updated_at": "2026-12-05T10:52:46Z"
+  },
+  {
+    "id": 47511586691,
+    "name": "Sprint 3 handoff contracts",
+    "head_sha": "eb9a146811de4e12258a645a554b169dbc3e3209",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47511586691",
+    "updated_at": "2026-12-05T10:52:52Z"
+  },
+  {
+    "id": 47511586714,
+    "name": "AURA CI",
+    "head_sha": "eb9a146811de4e12258a645a554b169dbc3e3209",
+    "status": "completed",
+    "conclusion": "failure",
+    "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47511586714",
+    "updated_at": "2026-12-05T10:54:41Z"
+  },
+  {
+    "id": 47511586704,
+    "name": "ADR005 PostgreSQL acceptance",
+    "head_sha": "eb9a146811de4e12258a645a554b169dbc3e3209",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47511586704",
+    "updated_at": "2026-12-05T10:56:44Z"
+  },
+  {
+    "id": 47483960562,
+    "name": "Repository checks",
+    "head_sha": "155e9334ce9f50ca26f44f7dd8fde28421c32117",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47483960562",
+    "updated_at": "2026-12-05T05:28:08Z"
+  },
+  {
+    "id": 47483960598,
+    "name": "Sprint 3 handoff contracts",
+    "head_sha": "155e9334ce9f50ca26f44f7dd8fde28421c32117",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/CattyGame/XD-PMHDT/actions/runs/47483960598",
+    "updated_at": "2026-12-05T05:28:10Z"
+  }
+]

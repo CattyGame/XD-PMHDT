@@ -96,9 +96,14 @@ async function signInSyntheticRole(
   await page.route('**/api/v1/notifications/inbox?*', route =>
     route.fulfill({ json: { items: [], nextCursor: null } }),
   )
-  await page.route('**/api/v1/consultations', route =>
+  await page.route(url => url.pathname === '/api/v1/consultations', route =>
     route.request().method() === 'GET'
       ? route.fulfill({ json: { items: [], nextCursor: null } })
+      : route.fallback(),
+  )
+  await page.route(url => url.pathname === '/api/v1/clinics', route =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { items: [] } })
       : route.fallback(),
   )
   await page.route('**/api/v1/billing/wallets/ACCOUNT/**', route =>
@@ -503,6 +508,7 @@ test('SYNTHETIC TC-W7-M6-04 [DOCTOR]: unavailable LOW_QUALITY invariant, review 
               { ...lowQualityDetail, reviewStatus: state.reviewStatus, reviewVersion: state.reviewVersion },
               lowQualityDetail2,
             ],
+            nextCursor: null,
           },
         })
       }

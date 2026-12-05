@@ -1,0 +1,106 @@
+[
+  {
+    "service": "aura-web",
+    "container": "aura-resnet34-a-aura-web-1",
+    "imageId": "sha256:67e4db93483d414f894439aaeb0c99b7f66b20cec6e4dc6585234cd5566331b7",
+    "sourceRevision": "155e9334ce9f50ca26f44f7dd8fde28421c32117",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "ai-core",
+    "container": "aura-resnet34-a-ai-core-1",
+    "imageId": "sha256:a9442519a66d5c61b7f8cf90a35d1ee9413d56c91459693b814bf32cbfb6487b",
+    "sourceRevision": "155e9334ce9f50ca26f44f7dd8fde28421c32117",
+    "state": "running",
+    "health": "healthy"
+  },
+  {
+    "service": "billing-api",
+    "container": "aura-resnet34-a-billing-api-1",
+    "imageId": "sha256:cc5a8fb43ca46d6cbf037e70ae4382f9a0fc50f8fcef5134ce7ec859040dfcc8",
+    "sourceRevision": "37de098473861db1d0822d0ea6131f944c2a63d9",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "notification-api",
+    "container": "aura-resnet34-a-notification-api-1",
+    "imageId": "sha256:38406b8e60383d98ee1b2d239f0c92cbbe37e828b572893e0838f0ebcc49c887",
+    "sourceRevision": "37de098473861db1d0822d0ea6131f944c2a63d9",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "identity-api",
+    "container": "aura-resnet34-a-identity-api-1",
+    "imageId": "sha256:4de594f49b87dd2e67a57283e86dd26214fe6c647613fa195128b9c379388e57",
+    "sourceRevision": "37de098473861db1d0822d0ea6131f944c2a63d9",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "rabbitmq",
+    "container": "aura-resnet34-a-rabbitmq-1",
+    "imageId": "sha256:e65f02835cd4c3d2160e5b983e2212be11432b1b4b59602f466e07cec5431e94",
+    "sourceRevision": null,
+    "state": "running",
+    "health": "healthy"
+  },
+  {
+    "service": "profile-api",
+    "container": "aura-resnet34-a-profile-api-1",
+    "imageId": "sha256:cea93ce8978f9de06de3e4ea819ad252962fdfb1db16504a69620bd3593124f0",
+    "sourceRevision": "37de098473861db1d0822d0ea6131f944c2a63d9",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "api-gateway",
+    "container": "aura-resnet34-a-api-gateway-1",
+    "imageId": "sha256:080f9afd30436ac03aa466269753fa93ded816f58b1abd2a76d6c5cfa498831f",
+    "sourceRevision": "37de098473861db1d0822d0ea6131f944c2a63d9",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "analysis-api",
+    "container": "aura-resnet34-a-analysis-api-1",
+    "imageId": "sha256:9c7d10228527dd73a9218c609e2e2fdb4902e02745453ad0d6d5d316b255e068",
+    "sourceRevision": "678dc860c0471a59fe695a0e2274de2ca10dce1f",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "redis",
+    "container": "aura-resnet34-a-redis-1",
+    "imageId": "sha256:f09541a722b28364eb22500fdbdd4b1ec78d18482a5db95291ff714369909142",
+    "sourceRevision": null,
+    "state": "running",
+    "health": "healthy"
+  },
+  {
+    "service": "postgres",
+    "container": "aura-resnet34-a-postgres-1",
+    "imageId": "sha256:c1d1e4c06060f11091f246ffc31603e982ef52a6946e49ff6572dd4c8f2b4c81",
+    "sourceRevision": null,
+    "state": "running",
+    "health": "healthy"
+  },
+  {
+    "service": "azurite",
+    "container": "aura-resnet34-a-azurite-1",
+    "imageId": "sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec",
+    "sourceRevision": null,
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  },
+  {
+    "service": "analysis-worker",
+    "container": "aura-resnet34-a-analysis-worker-1",
+    "imageId": "sha256:0946c56a2086766c1b1cc231284189d33e12ce6ff608ccf164963da6f23469e7",
+    "sourceRevision": "678dc860c0471a59fe695a0e2274de2ca10dce1f",
+    "state": "running",
+    "health": "NO_HEALTHCHECK"
+  }
+]

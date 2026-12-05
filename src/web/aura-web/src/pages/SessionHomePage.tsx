@@ -197,6 +197,7 @@ function SessionHomeContent({ context }: { context: BackendContext }) {
       icon: 'upload',
     })
   }
+  if (patient && !admin) items.push({ to: '/analyses/history', title: 'Lịch sử phân tích cá nhân', detail: 'Mở các lượt phân tích đã gửi từ hồ sơ của bạn.', icon: 'layers' })
   if (doctor) {
     items.push({
       to: '/doctor/workspace',
@@ -514,6 +515,7 @@ function SessionHomeContent({ context }: { context: BackendContext }) {
             {!isAdminPrimary && <Link to="/billing/history">Lịch sử thanh toán</Link>}
             {!isAdminPrimary && <Link to="/clinics/invitations">Chấp nhận lời mời</Link>}
             <Link to="/profile">Hồ sơ cá nhân</Link>
+            {!isAdminPrimary && <Link to="/clinics/register">Đăng ký phòng khám</Link>}
             <Link to="/about">Giới thiệu AURA</Link>
           </div>
         </section>

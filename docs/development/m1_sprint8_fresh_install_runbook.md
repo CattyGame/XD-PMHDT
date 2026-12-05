@@ -6,6 +6,8 @@ Phạm vi FUNDUS nghiên cứu, Sandbox/TEST, AVR thiếu giữ `null` và lý d
 
 Khi chạy FCM qua HTTPS, đặt `PUBLIC_WEB_BASE_URL` và giá trị effective `Notification__PublicBaseUrl` đúng HTTPS origin của web; khai báo Firebase web config/VAPID đúng project. Không lấy HTTP origin mặc định cho fixture HTTPS. CA phát triển chỉ trust tạm theo phép của operator, gỡ sau kiểm thử; không bỏ xác minh TLS.
 
+**Source sửa 06/12:** initializer hiện có **54 entries**; đóng gói mới phải dùng registry hiện hành và đủ **5 artifact ngoài Git**, gồm giấy phép RRWNet. Xem [báo cáo sửa toàn dự án](../testing/project-completion-20261205/README.md). Source mới chưa có bộ image/candidate được nghiệm thu; số đo 04/12 chỉ thuộc bản lịch sử đó.
+
 ## 1. Vật liệu và điều kiện máy nhận
 
 M1 giao candidate ZIP + SHA-256, image inventory/lock, archive image Linux/amd64, driver/source commit và một ảnh native mẫu có hash/nguồn/giấy phép. Không đưa dataset Iowa vào gói. Qua **kênh riêng**, owner cấp Compose JSON đúng profile, secrets, issuer/service-client keys, public verification key, Firebase service account và phiên Firebase của người thử. Không đưa các file private vào ZIP công khai hoặc Git.
@@ -37,20 +39,26 @@ Không shallow clone chỉ một commit: installer đọc topology/storage initi
 
 ```python
 from pathlib import Path
-import hashlib, zipfile
+import hashlib, json, zipfile
 import release_candidate as rc
 archive = Path('/absolute/path/candidate.zip')
 destination = Path('/absolute/path/new-model-directory')
 candidate = rc.verify(archive)
-assert {r['name'] for r in candidate['modelArtifacts']} == {'dr-resnet34', 'rrwnet', 'optic-disc', 'avr-descriptor'}
-destination.mkdir(exist_ok=False)
 with zipfile.ZipFile(archive) as z:
-    for row in candidate['modelArtifacts']:
-        folder = destination / ('dr-resnet34-aptos-a-v2' if row['name'] == 'dr-resnet34' else 'avr-rrwnet-rite')
-        folder.mkdir(exist_ok=True)
+    registry = json.loads(z.read(candidate['servingRegistry']['bundlePath']))
+    required = [r for r in registry['artifacts']
+                if r.get('requiredForCurrentServing') is True and r.get('trackedInGit') is False]
+    assert len(required) == 5
+    destination.mkdir(exist_ok=False)
+    for artifact in required:
+        row = next(r for r in candidate['modelArtifacts'] if r['sha256'] == artifact['sha256Raw'])
+        relative = Path(artifact['path']).relative_to('model-artifacts')
+        target = (destination / relative).resolve()
+        assert target.is_relative_to(destination.resolve())
+        target.parent.mkdir(parents=True, exist_ok=True)
         data = z.read(row['bundlePath'])
         assert hashlib.sha256(data).hexdigest() == row['sha256']
-        with (folder / Path(row['path']).name).open('xb') as f:
+        with target.open('xb') as f:
             f.write(data)
 ```
 

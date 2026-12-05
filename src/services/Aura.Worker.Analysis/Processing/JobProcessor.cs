@@ -320,6 +320,12 @@ public class JobProcessor : IJobProcessor
 
         if (!preCommitAccess.Allowed)
         {
+            if (preCommitAccess.IsTransientError)
+            {
+                _logger.LogWarning("Profile unavailable before result commit for job {JobId}; deferring without a terminal outcome.", message.JobId);
+                return JobProcessResult.Requeue;
+            }
+
             _logger.LogWarning("Access revoked right before commit for patient {PatientId}. Aborting commit.", analysis.PatientId);
             var abortEvt = OutboxEventFactory.CreateFailedEvent(
                 analysis.TenantId,

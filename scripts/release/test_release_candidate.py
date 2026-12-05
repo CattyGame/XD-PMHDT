@@ -18,11 +18,15 @@ class CandidateTests(unittest.TestCase):
         self.root=Path(self.temp.name);self.sha='a'*40;self.tree='b'*40
         self.source=self.root/'unit-evidence.log';self.source.write_text('UNIT_TEST_ONLY\n')
         record=ccm.file_record(self.source,self.root)
+        registry=self.root/'unit-registry.json';registry.write_text('{"unitFixtureOnly":true}')
+        self.serving_policy_patch=patch.object(ccm,'current_serving_policy',return_value=(ccm.registry_digest(registry.read_bytes()),{'unit-model':record['sha256']}))
+        self.serving_policy_patch.start();self.addCleanup(self.serving_policy_patch.stop)
         self.candidate={'schemaVersion':'1.0','git':{'sha':self.sha,'tree':self.tree,'dirty':False},
             'mode':'TEST','releaseReady':True,'releaseBlockers':[],'evidenceRunIds':['unit-test-only'],
             'initializer':record,'migrations':[dict(record,order=1)],'contracts':[record],
             'dependencyInputs':[record],'modelConfiguration':[record],
             'modelArtifacts':[dict(record,name='unit-model')],
+            'servingRegistry':ccm.file_record(registry,self.root),
             'images':[{'component':n,'status':'INSPECTED','imageId':'sha256:'+'c'*64,
                        'sourceRevision':self.sha,'sourceTree':self.tree} for n in ccm.REQUIRED_IMAGES],
             'checks':{n:{'status':'PASS','source':'OPERATOR_OR_CI_STEP_STATUS','artifact':record} for n in ccm.REQUIRED_CHECKS}}
@@ -51,6 +55,24 @@ class CandidateTests(unittest.TestCase):
             self.assertTrue(all(set(v)=={'image'} for v in lock['services'].values()))
             self.assertTrue(all(v['image'].startswith('sha256:') for v in lock['services'].values()))
             self.assertFalse(any(n.endswith(('.env','.key','.pem')) for n in z.namelist()))
+
+    def test_default_aura_policy_cannot_approve_arbitrary_model_bytes(self):
+        self.serving_policy_patch.stop()
+        result=rc.verify(self.package())
+        self.assertFalse(result['releaseReady'])
+
+    def test_registry_rehash_does_not_allow_retired_or_unrelated_profile(self):
+        registry=self.root/'unit-registry.json';registry.write_text('{"drProfile":"retired"}')
+        self.candidate['servingRegistry']=ccm.file_record(registry,self.root)
+        self.assertFalse(rc.verify(self.package())['releaseReady'])
+
+    def test_missing_or_relabelled_model_digest_remains_blocked(self):
+        self.candidate['modelArtifacts'][0]['sha256']='0'*64
+        with self.assertRaises(ValueError):self.package()
+
+    def test_null_registry_cannot_crash_or_approve_a_draft(self):
+        self.candidate['servingRegistry']=None
+        self.assertFalse(rc.verify(self.package())['releaseReady'])
 
     def test_draft_retains_absent_failed_or_wrong_revision_acceptance(self):
         for kind in ['missing','failed','wrong-sha','defect']:

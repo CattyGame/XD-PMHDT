@@ -23,6 +23,8 @@ import LoadingState from '../components/common/LoadingState'
 import AdminPortalPage from '../pages/portal/AdminPortalPage'
 import OwnerViewsPage from '../pages/portal/OwnerViewsPage'
 import ProfilePage from '../pages/ProfilePage'
+import PersonalHistoryPage from '../pages/PersonalHistoryPage'
+import ClinicRegistrationPage from '../pages/ClinicRegistrationPage'
 
 function RouteLoadError() {
   return <main>
@@ -92,6 +94,7 @@ export default function ApplicationRoutes() {
         <Route path="/clinics/patients" element={<ClinicPatientPage />} />
       </Route>
       <Route path="/clinics/members" element={<ProtectedRoute><ClinicMemberPage /></ProtectedRoute>} />
+      <Route path="/clinics/register" element={<ProtectedRoute><ClinicRegistrationPage /></ProtectedRoute>} />
       <Route path="/clinics/patients/:patientId/history" element={<ProtectedRoute><PatientHistoryPage /></ProtectedRoute>} />
       <Route path="/clinics/invitations/:membershipId?" element={<ProtectedRoute><ClinicInvitationPage /></ProtectedRoute>} />
       <Route path="/batches" element={<ProtectedRoute><BatchProgressPage /></ProtectedRoute>} />
@@ -100,6 +103,7 @@ export default function ApplicationRoutes() {
       <Route path="/about" element={<HomePage />} />
       <Route path="*" element={<NotFoundPage />} />
       <Route path="/analyses/:analysisId" element={<ProtectedRoute><AnalysisResultPage /></ProtectedRoute>} />
+      <Route path="/analyses/history" element={<ProtectedRoute><PersonalHistoryPage /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><NotificationInboxPage /></ProtectedRoute>}/>
       <Route path="/consultations" element={<ProtectedRoute><ConsultationsPage /></ProtectedRoute>} />
       <Route path="/consultations/:conversationId" element={<ProtectedRoute><ConsultationsPage /></ProtectedRoute>} />

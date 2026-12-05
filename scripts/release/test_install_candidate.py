@@ -53,7 +53,7 @@ class InstallTests(unittest.TestCase):
         return subprocess.CompletedProcess(cmd,0,'','')
 
     def check(self):
-        with patch.dict(os.environ,{'AURA_TEST_FIREBASE_TOKEN':'unit-only'}):return install.preflight(self.args,self.command)
+        with patch.object(os,'environ',{**os.environ,'AURA_TEST_FIREBASE_TOKEN':'unit-only'}):return install.preflight(self.args,self.command)
 
     def test_draft_rehearsal_pins_all_images_but_never_claims_clean_machine(self):
         result,cfg,candidate= self.check()
@@ -109,7 +109,7 @@ class InstallTests(unittest.TestCase):
         def utf8_command(cmd,**kwargs):
             self.assertEqual('utf-8',kwargs.get('encoding'))
             return self.command(cmd,**kwargs)
-        with patch.dict(os.environ,{'AURA_TEST_FIREBASE_TOKEN':'unit-only'}):install.preflight(self.args,utf8_command)
+        with patch.object(os,'environ',{**os.environ,'AURA_TEST_FIREBASE_TOKEN':'unit-only'}):install.preflight(self.args,utf8_command)
 
     def test_draft_rehearsal_does_not_waive_required_model_inventory(self):
         candidate=copy.deepcopy(self.fixture.candidate);candidate['modelArtifacts']=[]

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import {
   GoogleAuthProvider,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   signInWithPopup,
   browserSessionPersistence,
   setPersistence,
@@ -21,6 +22,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [registering, setRegistering] = useState(false)
   const submitting = useRef(false)
   const mounted = useRef(false)
 
@@ -46,19 +48,16 @@ export default function LoginPage() {
       await setPersistence(auth, browserSessionPersistence)
       if (!mounted.current) return
       if (method === 'email') {
-        await signInWithEmailAndPassword(auth, email.trim(), password)
+        await (registering ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, email.trim(), password)
       } else {
         await signInWithPopup(auth, new GoogleAuthProvider())
       }
       // Only the shared backend-ready state permits navigation.
     } catch {
-      if (mounted.current) {
-        setError(
-          method === 'email'
-            ? 'Đăng nhập thất bại. Vui lòng kiểm tra email và mật khẩu.'
-            : 'Không thể đăng nhập Google. Vui lòng thử lại.',
-        )
-      }
+      if (mounted.current) setError(method === 'email'
+        ? registering ? 'Không thể tạo tài khoản. Kiểm tra email và mật khẩu hoặc đăng nhập nếu đã có tài khoản.'
+          : 'Đăng nhập thất bại. Vui lòng kiểm tra email và mật khẩu.'
+        : 'Không thể đăng nhập Google. Vui lòng thử lại.')
     } finally {
       submitting.current = false
       if (mounted.current) {
@@ -119,7 +118,7 @@ export default function LoginPage() {
 
         <section className="aura-login-form-section" aria-labelledby="aura-login-title">
           <div className="aura-login-heading">
-            <h2 id="aura-login-title">AURA — Đăng nhập</h2>
+            <h2 id="aura-login-title">AURA — {registering ? 'Đăng ký' : 'Đăng nhập'}</h2>
             <p>Dùng tài khoản của bạn để mở hồ sơ AURA.</p>
           </div>
 
@@ -152,25 +151,12 @@ export default function LoginPage() {
                 <div className="aura-login-field">
                   <label htmlFor="password">Mật khẩu</label>
                   <div className="aura-login-input-wrapper">
-                    <input
-                      id="password"
-                      className="has-toggle"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      placeholder="Nhập mật khẩu"
-                      required
-                      value={password}
-                      disabled={!canLogin}
-                      onChange={(event) => setPassword(event.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="aura-login-password-toggle"
-                      disabled={!canLogin}
-                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword((visible) => !visible)}
-                    >
+                    <input id="password" className="has-toggle" type={showPassword ? 'text' : 'password'}
+                      autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 6 : undefined} placeholder="Nhập mật khẩu" required
+                      value={password} disabled={!canLogin} onChange={(event) => setPassword(event.target.value)} />
+                    <button type="button" className="aura-login-password-toggle" disabled={!canLogin}
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={showPassword}
+                      onClick={() => setShowPassword((visible) => !visible)}>
                       {showPassword ? 'Ẩn' : 'Hiện'}
                     </button>
                   </div>
@@ -184,10 +170,13 @@ export default function LoginPage() {
                 )}
 
                 <button type="submit" className="aura-login-submit" disabled={!canLogin}>
-                  {loading ? 'Đang xử lý...' : 'Đăng nhập bằng Email'}
+                  {loading ? 'Đang xử lý...' : registering ? 'Đăng ký bằng Email' : 'Đăng nhập bằng Email'}
                 </button>
               </form>
-
+              <button type="button" className="aura-login-google" disabled={!canLogin}
+                onClick={() => { setRegistering(value => !value); setError('') }}>
+                {registering ? 'Đã có tài khoản? Đăng nhập' : 'Tạo tài khoản mới'}
+              </button>
               <div className="aura-login-divider">hoặc tiếp tục với</div>
 
               <button

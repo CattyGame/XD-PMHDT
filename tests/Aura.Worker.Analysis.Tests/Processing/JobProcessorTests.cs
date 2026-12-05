@@ -78,6 +78,45 @@ public class JobProcessorTests
     }
 
     [Theory]
+    [InlineData(true, JobProcessResult.Requeue)]
+    [InlineData(false, JobProcessResult.AckFailure)]
+    public async Task Precommit_authority_outage_is_not_a_terminal_revocation(bool transient, JobProcessResult expected)
+    {
+        var message = new JobRunMessage { JobId = Guid.NewGuid(), AnalysisId = Guid.NewGuid(), TenantId = Guid.NewGuid(), Attempt = 1 };
+        var analysis = new AnalysisRecord { AnalysisId = message.AnalysisId, TenantId = message.TenantId,
+            PatientId = Guid.NewGuid(), RequesterId = Guid.NewGuid(), ProcessingStatus = AnalysisStatus.Queued, OriginalBlobKey = "original.png" };
+        _jobRepoMock.Setup(x => x.GetJobAsync(message.JobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new JobRecord { JobId = message.JobId, AnalysisId = message.AnalysisId, TenantId = message.TenantId, AttemptNo = 1, Status = JobStatus.Queued });
+        _analysisRepoMock.Setup(x => x.GetAnalysisAsync(message.AnalysisId, It.IsAny<CancellationToken>())).ReturnsAsync(analysis);
+        _jobRepoMock.Setup(x => x.TryAcquireLeaseAsync(message.JobId, It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new JobLease(message.JobId, "worker-test", 1, DateTime.UtcNow.AddMinutes(2)));
+        _profileMock.SetupSequence(x => x.RecheckAccessAsync(It.IsAny<WorkerAccessContext>(), "ANALYSIS_READ", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ProfileResolveResult { Allowed = true })
+            .ReturnsAsync(new ProfileResolveResult { Allowed = false, IsTransientError = transient, Reason = transient ? "Profile unavailable" : "Assignment revoked" });
+        _blobMock.Setup(x => x.DownloadOriginalImageAsync("original.png", It.IsAny<CancellationToken>())).ReturnsAsync(new byte[] { 1 });
+        const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jkioAAAAASUVORK5CYII=";
+        _aiMock.Setup(x => x.AnalyzeAsync(It.IsAny<AiAnalyzeRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new AiCallResult {
+            IsSuccess = true, Response = new AiAnalyzeResponse {
+                RequestId = message.AnalysisId, Status = "WARNING", IsMock = false, ModelVersion = "frangi-v0.2",
+                ConfigVersion = "s3-frangi-1.0.0", ThresholdVersion = "frangi-threshold-0.02-v1", RiskAvailable = false,
+                ImageInfo = new AiImageInfo { Width = 1, Height = 1, Channels = 3, EyeSide = "left", Modality = "FUNDUS" },
+                Metrics = new AiMetrics { VesselDensity = 0.05, AvRatio = null },
+                Warnings = [new() { Code = "RISK_UNAVAILABLE", Message = "Research" }, new() { Code = "AVR_UNAVAILABLE", Message = "Insufficient vessels" }],
+                Segmentation = new AiSegmentation { MaskFormat = "png_base64", MaskBase64 = png, OverlayBase64 = png }
+            }
+        });
+
+        Assert.Equal(expected, await CreateProcessor().ProcessAsync(message, default));
+        _analysisRepoMock.Verify(x => x.CommitFailureAsync(message.AnalysisId, It.IsAny<JobLease>(), AnalysisStatus.Rejected,
+            It.IsAny<string>(), It.IsAny<OutboxRecord>(), It.IsAny<CancellationToken>()), transient ? Times.Never() : Times.Once());
+        _analysisRepoMock.Verify(x => x.CommitSuccessAsync(It.IsAny<Guid>(), It.IsAny<JobLease>(), It.IsAny<string>(),
+            It.IsAny<IReadOnlyList<AnnotationDescriptor>>(), It.IsAny<OutboxRecord>(), It.IsAny<CancellationToken>()), Times.Never());
+        _blobMock.Verify(x => x.UploadAnnotationAsync(It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never());
+        if (transient)
+            _batchProgressMock.Verify(x => x.RecordImageOutcomeAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>()), Times.Never());
+    }
+
+    [Theory]
     [InlineData(null, false, false, 224)]
     [InlineData(0.672, false, false, 224)]
     [InlineData(null, true, false, 224)]

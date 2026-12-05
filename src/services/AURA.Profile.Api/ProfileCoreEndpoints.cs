@@ -155,8 +155,18 @@ public static class ProfileCoreEndpoints
                     statusCode: StatusCodes.Status400BadRequest);
             }
 
+            var details = body.MedicalDetails;
+            if (details is not null &&
+                ((details.DateOfBirth is { } dob && (dob < new DateOnly(1900, 1, 1) || dob > DateOnly.FromDateTime(DateTime.UtcNow))) ||
+                 (details.Gender is not null && details.Gender is not ("MALE" or "FEMALE" or "OTHER" or "UNKNOWN")) ||
+                 details.MedicalHistory?.Notes?.Length > 2000 || details.MedicalHistory?.OtherConditions?.Length > 2000))
+            {
+                return Results.Json(new ErrorEnvelope(new ErrorDetails("ERR_VALIDATION", "Thông tin y tế cá nhân không hợp lệ.", correlationId, false)),
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
             var (success, updated, conflict) = await repository.UpdateProfileAsync(
-                identity.AccountId, cleanDisplayName, cleanPhone, expectedVersion, ct);
+                identity.AccountId, cleanDisplayName, cleanPhone, expectedVersion, ct, details);
 
             if (conflict)
             {

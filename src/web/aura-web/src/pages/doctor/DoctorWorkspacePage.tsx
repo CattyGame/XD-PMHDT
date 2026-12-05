@@ -63,6 +63,9 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   const [clinicId, setClinicId] = useState('')
   const [worklist, setWorklist] = useState<DoctorAnalysis[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const seenCursors = useRef(new Set<string>())
+  const [idFilter, setIdFilter] = useState('')
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState('')
   const [dateFilter, setDateFilter] = useState('')
@@ -123,6 +126,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
     clearImages()
     setDetail(null)
     setWorklist([])
+    setNextCursor(null)
     setLoaded(false)
     setStale(false)
     setConflictOpen(null)
@@ -153,13 +157,16 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
       setListLoading(true)
       setListError('')
       setWorklist([])
+      setNextCursor(null)
+      seenCursors.current.clear()
       const controller = new AbortController()
       listAbort.current = controller
       try {
         const list = await getDoctorWorklist(context, selectedClinic, controller.signal)
         if (controller.signal.aborted) return
         setClinicId(selectedClinic)
-        setWorklist(list)
+        setWorklist(list.items)
+        setNextCursor(list.nextCursor)
         setLoaded(true)
       } catch (error) {
         if (!controller.signal.aborted) setListError(doctorErrorMessage(error))
@@ -200,6 +207,32 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   async function loadWorklist() {
     userInteracted.current = true
     await loadWorklistForClinic(clinicInput)
+  }
+
+  async function loadMore(all = false) {
+    if (!nextCursor || listLoading || listAbort.current?.signal.aborted) return
+    const controller = listAbort.current!
+    setListLoading(true); setListError('')
+    let cursor: string | null = nextCursor
+    try {
+      do {
+        if (seenCursors.current.has(cursor)) throw new DoctorApiError(0, 'ERR_INVALID_RESPONSE')
+        const page = await getDoctorWorklist(context, clinicId, controller.signal, cursor)
+        if (controller.signal.aborted) return
+        if (page.nextCursor && (page.nextCursor === cursor || seenCursors.current.has(page.nextCursor))) throw new DoctorApiError(0, 'ERR_INVALID_RESPONSE')
+        seenCursors.current.add(cursor)
+        setWorklist(previous => Array.from(new Map([...previous, ...page.items].map(item => [item.analysisId.toLowerCase(), item])).values()))
+        setNextCursor(page.nextCursor)
+        cursor = page.nextCursor
+      } while (all && cursor)
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        if (accessDenied(error)) clearDeniedAccess(error)
+        else setListError(doctorErrorMessage(error))
+      }
+    } finally {
+      if (!controller.signal.aborted) setListLoading(false)
+    }
   }
 
   async function loadImages(analysis: DoctorAnalysis) {
@@ -380,6 +413,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
     const risk = item.result?.riskAvailable ? item.result.riskLevel : null
     return (
       (!dateFilter || item.createdAt?.slice(0, 10) === dateFilter) &&
+      (!idFilter.trim() || [item.patientId, item.analysisId].some(id => id.toLowerCase().includes(idFilter.trim().toLowerCase()))) &&
       (riskFilter === 'ALL' || risk === riskFilter || (riskFilter === 'UNKNOWN' && !risk)) &&
       (statusFilter === 'ALL' || item.processingStatus === statusFilter)
     )
@@ -411,6 +445,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
       }
     >
       <div className={styles.workspace}>
+        <Link to="/clinics/patients">Tìm bệnh nhân được phân công theo tên</Link>
         {/* Clinic Scope Selector */}
         <section className={styles.panel} aria-label="Chọn cơ sở y tế">
           {authorizedClinics.length > 0 && (
@@ -441,6 +476,10 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                 value={clinicInput}
                 onChange={(event) => {
                   userInteracted.current = true
+                  listAbort.current?.abort(); detailAbort.current?.abort(); selection.current += 1
+                  clearImages(); setClinicId(''); setWorklist([]); setNextCursor(null)
+                  setLoaded(false); setListLoading(false); setDetail(null); setDetailLoading(false)
+                  setDetailError(''); setSaveError(''); setListError(''); setStale(false); setConflictOpen(null)
                   setClinicInput(event.target.value)
                 }}
                 placeholder="UUID cơ sở y tế được phân quyền"
@@ -497,6 +536,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
             </span>
           </div>
           <div className={styles.filters}>
+            <label>Mã bệnh nhân hoặc ca<input aria-label="Tìm mã bệnh nhân hoặc ca" value={idFilter} onChange={event => setIdFilter(event.target.value)} /></label>
             <label>
               Ngày tạo ca
               <input
@@ -539,6 +579,10 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
           <p className={styles.hint}>
             API hiện cung cấp createdAt (ngày tạo ca), chưa có trường ngày chụp; bộ lọc dùng ngày tạo ca và không giả định đó là ngày chụp.
           </p>
+
+      {nextCursor && <p role="status">Bộ lọc áp dụng trên các ca đã tải. Còn ca ở trang sau.{' '}
+        <button type="button" disabled={listLoading} onClick={() => void loadMore()}>Tải thêm ca</button>{' '}
+        <button type="button" disabled={listLoading} onClick={() => void loadMore(true)}>Tải tất cả để lọc</button></p>}
 
           {loaded ? (
             <div className={styles.tableWrap}>

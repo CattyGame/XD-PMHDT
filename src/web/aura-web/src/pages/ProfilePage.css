@@ -81,7 +81,8 @@
 }
 
 .profile-field input,
-.profile-field select {
+.profile-field select,
+.profile-field textarea {
   width: 100%;
   min-height: 44px;
   padding: 9px 12px;
@@ -115,3 +116,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+.profile-medical { display: grid; gap: 12px; min-width: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); }

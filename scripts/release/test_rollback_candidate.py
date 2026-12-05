@@ -58,10 +58,10 @@ class RollbackTests(unittest.TestCase):
         import sys
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'dev'))
         import test_real_batch
-        with patch.dict(os.environ,{'AURA_TEST_FIREBASE_TOKEN':'unit-only'}), patch.object(test_real_batch,'request',return_value=self.probe(self.args)) as request:
+        with patch.object(os,'environ',{**os.environ,'AURA_TEST_FIREBASE_TOKEN':'unit-only'}), patch.object(test_real_batch,'request',return_value=self.probe(self.args)) as request:
             self.assertEqual(self.probe(self.args),rb.authenticated_probe(self.args))
             request.assert_called_once_with(self.args.url,'unit-only','/api/v1/analyses/'+self.args.analysis_id)
-        with patch.dict(os.environ,{},clear=True),self.assertRaises(ValueError):rb.authenticated_probe(self.args)
+        with patch.object(os,'environ',{}),self.assertRaises(ValueError):rb.authenticated_probe(self.args)
 
     def test_compatible_immutable_app_plan_does_not_downgrade_schema_or_infra(self):
         plan=rb.plan(self.current,self.target)

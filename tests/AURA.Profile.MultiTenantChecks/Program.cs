@@ -2,6 +2,13 @@ using System.Net;
 using AURA.Profile.Api;
 using AURA.Profile.Api.Models;
 
+if (args.Contains("--self-medical-only"))
+{
+    await SelfMedicalProfileChecks.RunAsync(Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES")
+        ?? throw new InvalidOperationException("AURA_TEST_POSTGRES is required."));
+    return;
+}
+
 Console.WriteLine("====================================================================");
 Console.WriteLine("AURA Task W4-M6-04: Multi-Tenant Authorization, Security & Audit Checks");
 Console.WriteLine("====================================================================");
@@ -748,6 +755,7 @@ var dbConnection = args.Contains("--database")
 if (dbConnection is not null)
 {
     await DatabaseChecks.RunAsync(dbConnection);
+    await SelfMedicalProfileChecks.RunAsync(dbConnection);
 }
 if (args.Contains("--benchmark-w7m602"))
 {

@@ -27,14 +27,23 @@ public sealed class ExportService(
         if(!decision.Allowed||decision.TenantId==Guid.Empty) throw new UploadFailure(403,"ERR_FORBIDDEN","Không có quyền xuất báo cáo chiến dịch.");
         var fingerprint=Fingerprint(new{campaignId,clinic,request.Format});
         var replay=await snapshots.FindByKeyAsync(decision.TenantId,actor,"CAMPAIGN_REPORT",key,ct);
-        if(replay is not null) return Replay(replay,fingerprint);
+        if(replay is not null)
+        {
+            var receipt=Replay(replay,fingerprint);
+            await RequireCurrentAsync(actor,clinic,replay.Id,correlation,ct);
+            return receipt;
+        }
         var patientScope=await snapshots.ReadCampaignPatientScopeAsync(decision.TenantId,campaignId,ct);
         await RequirePatientsCurrentAsync(actor,decision.TenantId,clinic,patientScope,correlation,ct);
         var summary=await campaigns.GetCampaignSummaryAsync(decision.TenantId,campaignId,ct);
         var bytes=request.Format=="CSV"
             ? Encoding.UTF8.GetBytes(await campaigns.ExportCampaignReportCsvAsync(decision.TenantId,campaignId,ct))
             : RenderCampaignPdf(summary);
-        var snapshotJson=JsonSerializer.Serialize(new{purpose="CAMPAIGN_REPORT",campaignId,createdAt=clock.GetUtcNow(),correlationId=correlation,summary});
+        var currentScope=await snapshots.ReadCampaignPatientScopeAsync(decision.TenantId,campaignId,ct);
+        if(!patientScope.Order().SequenceEqual(currentScope.Order()))
+            throw new UploadFailure(409,"ERR_CONFLICT","Phạm vi chiến dịch đã thay đổi; vui lòng xuất lại báo cáo.");
+        await RequirePatientsCurrentAsync(actor,decision.TenantId,clinic,currentScope,correlation,ct);
+        var snapshotJson=JsonSerializer.Serialize(new{purpose="CAMPAIGN_REPORT",patientScopeVersion=1,campaignId,createdAt=clock.GetUtcNow(),correlationId=correlation,summary});
         return await StoreAsync(decision.TenantId,clinic,actor,"CAMPAIGN_REPORT",campaignId,request.Format,key,fingerprint,
             patientScope,"CAMPAIGN_REPORT",snapshotJson,correlation,bytes,request.Format=="CSV"?"text/csv":"application/pdf",ct);
     }
@@ -55,7 +64,12 @@ public sealed class ExportService(
         if(ids.Length>=500) throw new UploadFailure(503,"ERR_SERVICE_UNAVAILABLE","Phạm vi được cấp vượt giới hạn xử lý an toàn.");
         var fingerprint=Fingerprint(new{request.ClinicContextId,request.CampaignId,request.Purpose,request.Format,request.IncludeMasks});
         var replay=await snapshots.FindByKeyAsync(tenant,actor,"RESEARCH_EXPORT",key,ct);
-        if(replay is not null) return Replay(replay,fingerprint);
+        if(replay is not null)
+        {
+            var receipt=Replay(replay,fingerprint);
+            await RequireCurrentAsync(actor,clinic,replay.Id,correlation,ct);
+            return receipt;
+        }
         var rows=await snapshots.ReadResearchRowsAsync(tenant,clinic,request.CampaignId,ids,ct);
         if(rows.Count>10000) throw new UploadFailure(413,"ERR_PAYLOAD_TOO_LARGE","Phạm vi xuất vượt giới hạn 10000 bản ghi.");
         if(rows.Any(x=>!ids.Contains(x.PatientId))) throw new UploadFailure(503,"ERR_SERVICE_UNAVAILABLE","Phạm vi kết quả không khớp quyền hiện hành.");
@@ -91,6 +105,9 @@ public sealed class ExportService(
         if(item is null||item.ClinicId!=clinic) throw new UploadFailure(404,"ERR_NOT_FOUND","Không tìm thấy báo cáo hoặc đã hết hạn.");
         if(item.Kind=="CAMPAIGN_REPORT")
         {
+            using var snapshot=JsonDocument.Parse(item.SnapshotJson);
+            if(!snapshot.RootElement.TryGetProperty("patientScopeVersion",out var version)||!version.TryGetInt32(out var number)||number!=1)
+                throw new UploadFailure(403,"ERR_FORBIDDEN","Báo cáo cần được xuất lại để xác minh đầy đủ phạm vi bệnh nhân.");
             var decision=await clinicAccess.ResolveAsync(new ClinicAccessRequest(actor,clinic,"CAMPAIGN_READ"),ct);
             if(!decision.Allowed||decision.TenantId!=item.TenantId) throw new UploadFailure(403,"ERR_FORBIDDEN","Quyền truy cập báo cáo đã thay đổi.");
             await RequirePatientsCurrentAsync(actor,item.TenantId,clinic,item.PatientScope,correlation,ct);
@@ -134,7 +151,12 @@ public sealed class ExportService(
         {
             await storage.DeleteAsync(storageOptions.ReportContainer,objectKey,ct);
             var existing=await snapshots.FindByKeyAsync(tenant,actor,kind,key,ct);
-            if(existing is not null) return Replay(existing,fingerprint);
+            if(existing is not null)
+            {
+                var receipt=Replay(existing,fingerprint);
+                await RequireCurrentAsync(actor,clinic,existing.Id,correlation,ct);
+                return receipt;
+            }
             throw;
         }
         return Receipt(item);

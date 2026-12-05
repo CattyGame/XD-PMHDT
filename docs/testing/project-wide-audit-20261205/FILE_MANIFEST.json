@@ -1,0 +1,11 @@
+{
+  "audit.json": "5b797b4788a3d97de2958279a60cdfbae1b8b1664ec918a7727dafb39862d388",
+  "README.md": "c1c7b3ea63494fd48566874016148d423e9f993a584a924ee742a66e7ac0835f",
+  "REQUIREMENTS_MATRIX.md": "ab65d6aaaf25aaa08c7026210dfd67b27d30efbac0915b9decd3c271a6aaea73",
+  "TASK_MATRIX.md": "22ea78b8638d7208a39ddccf56ee5fdc94a8a047da65f73b18f9f913669174d9",
+  "evidence/ai-release-reproductions.json": "c756345056c4a539f2cd3550fa08d9ddc9e74f0746f852daf7d319a30d2b4e68",
+  "evidence/backend-probes.json": "4e2dcd82e581dacf77c30f9bcf3cbaa54224a485765459f32f03d0732f1a4b08",
+  "evidence/ci-current.json": "49b1111918ee3df00bbaa0d03e11b5b959120397834edeaa6dc7d563f6a24af2",
+  "evidence/demo-harness-probe.json": "d350bcc376d5278bc4af0f35e71d919e32aa25c2af0e26daa39045882052e027",
+  "evidence/runtime-inventory.json": "5b6a9f3beff3a39dd7697a1852eb3f9da30c39965fa85f9fe562f3502b053fc0"
+}

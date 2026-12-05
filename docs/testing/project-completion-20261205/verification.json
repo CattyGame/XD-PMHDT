@@ -1,0 +1,490 @@
+{
+  "schema": "AURA_PROJECT_COMPLETION_VERIFICATION_V1",
+  "scope": "Source and isolated local fixtures; not deployment, scientific certification or clean-machine acceptance",
+  "branch": "fix/project-completion-20261205",
+  "baseCommit": "eb9a146811de4e12258a645a554b169dbc3e3209",
+  "sourceSnapshot": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "2c121c434cf8b46bbcdef4894ae2880b9588a645d20da75326c30ee4b12b80c6"
+    },
+    {
+      "path": "compose.monitoring.yaml",
+      "sha256": "ac9c10e47c09ec460455e7415e4ed9051403453d19d1458fa4e5effaa59f9d7d"
+    },
+    {
+      "path": "contracts/profile-openapi.yaml",
+      "sha256": "61e8cb54918cd6e5899b7e19d9d3651cddeac7e7a17bdbf960f77f81479c5de9"
+    },
+    {
+      "path": "infra/monitoring/alertmanager/alertmanager.yml",
+      "sha256": "3a545884c4cf1285252cd3b8a85b73cd83f865fc844152aa3327a18e59eab529"
+    },
+    {
+      "path": "infra/monitoring/compose.monitoring.yaml",
+      "sha256": "87a700bbc3a0d591bd9ca36107ccae95f72f4f8cce6612a7fd6d13aff1bc018f"
+    },
+    {
+      "path": "scripts/backup/Install-AuraDailyBackup.ps1",
+      "sha256": "e382fcc12282f87e502722ecbb2ff2e2a5f3b28acf1e9234d19ddc690700b8ba"
+    },
+    {
+      "path": "scripts/backup/Invoke-AuraScheduledBackup.ps1",
+      "sha256": "38582572bce9a04f85dbc0de9ddee4fc22233bc055bab320a138b2e743ab91b6"
+    },
+    {
+      "path": "scripts/backup/Test-AuraDailyBackup.Checks.ps1",
+      "sha256": "6a16658e83fce040eb443d094aae5d4c5c812ffecaec6a104493f55a2d4d7431"
+    },
+    {
+      "path": "scripts/dev/Invoke-W8M603DemoReplay.ps1",
+      "sha256": "b7a1e9470622eb0649bbb7ed4653e7bc70b676da0e04edf39884436c9bbd7d67"
+    },
+    {
+      "path": "scripts/dev/Test-W8M603DemoReplay.Checks.ps1",
+      "sha256": "58fa461562164f1686d160c3b9bba87a66b10e45eae7dbc45b2bd44fc238a47f"
+    },
+    {
+      "path": "scripts/dev/test_monitoring_settings.py",
+      "sha256": "16193827707f778501cc2110cdb1a73860c51c58e7d765d81da197fc63d8c9b7"
+    },
+    {
+      "path": "scripts/dev/validate_monitoring.py",
+      "sha256": "ef736760480788979b5758febcffe9bdb35c518c9d0aa12221abf63738e78b0c"
+    },
+    {
+      "path": "scripts/release/create_candidate_manifest.py",
+      "sha256": "5b5d36525557d23522959add03be00b2327ebf5e036072af20f2d496a89bce1c"
+    },
+    {
+      "path": "scripts/release/release_candidate.py",
+      "sha256": "b724cc79256fb6d578cd19894291bbc4f0690bc86e74f35b7872d467479b1d23"
+    },
+    {
+      "path": "scripts/release/test_install_candidate.py",
+      "sha256": "4c33db512147e6388d61f3177a26409a0304e6c926fa7aee638a2dd80b90fabc"
+    },
+    {
+      "path": "scripts/release/test_release_candidate.py",
+      "sha256": "ef376acb461c4e82740b379d5c50f033c7b7ccb2883e432d3b0d3eb9e75b1bc5"
+    },
+    {
+      "path": "scripts/release/test_rollback_candidate.py",
+      "sha256": "ebb252d0680d85a41ed3fbd8d45349f8c5fa6f13cbb6011c01dcb443405d4e18"
+    },
+    {
+      "path": "scripts/release/test_smoke_candidate.py",
+      "sha256": "eac9512fceebfbe579ea0938c9297ea53c731d9fcad7e0c0d63311f7950cf14e"
+    },
+    {
+      "path": "scripts/release/test_sprint7_entry_gate.py",
+      "sha256": "c7074fc276308f3b1d28c3a50adbd1e201db8313c563998e6da647bfc518d70c"
+    },
+    {
+      "path": "scripts/release/verify_sprint7_entry_gate.py",
+      "sha256": "596d68221497110c0c33355363f277b6cbcc51f4af2949bf5230325c7edbb856"
+    },
+    {
+      "path": "src/ai-core/app/main.py",
+      "sha256": "9843d35752eb993aa4faed5d3a56915f8eb1c2090e7911154f980bc7163c6879"
+    },
+    {
+      "path": "src/ai-core/app/services/runtime_registry.py",
+      "sha256": "52c7dc54735627ca0527959add8d604a54aab820a7445a58f1d806799f50d1b6"
+    },
+    {
+      "path": "src/ai-core/tests/test_runtime_registry_concurrency.py",
+      "sha256": "542f8f5ff53a7bc5899fcb001587d7cb13052fee93958f17dd4ff6a0b179a137"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api.Tests/AlertServiceTests.cs",
+      "sha256": "544d982699c00e5896bea2bc6ceedf00609bb65bc9d7e57d86bf9fbdfa032d24"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api.Tests/ExportAlertRepositoryPostgresTests.cs",
+      "sha256": "24e2e422d9961912907e1a26ccf85767f61fa29ab1954af1f244263fb14519f4"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api.Tests/ExportServiceTests.cs",
+      "sha256": "96d5facb99fc5c930da157daa10fdc4ab1a5f38f348a98da6156c07e052ac01c"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Alerts/AlertService.cs",
+      "sha256": "c24937cbf853090856a055acbc15b2f91bf80a6ddae41b5618d1b9e279575e91"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Alerts/PostgresAlertRepository.cs",
+      "sha256": "f109f0ae30f184e163ac586f73e815dbd05b549fa478dd818650b29e5e796d1a"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Exports/ExportService.cs",
+      "sha256": "25f6a84c11dd79efba337a7b3546b3fa7ff1a4a54ee5384daf2589e0df0823a5"
+    },
+    {
+      "path": "src/services/AURA.Analysis.Api/Exports/PostgresExportRepository.cs",
+      "sha256": "a17737657866b0adb4211c97d2760a97742923db3acba066766c1adff48e68b4"
+    },
+    {
+      "path": "src/services/AURA.Profile.Api/Models/ProfileModels.cs",
+      "sha256": "5dfc741d2dae6b81591958744aaaf062f40704c1959642dfd4a0bac997ef5a11"
+    },
+    {
+      "path": "src/services/AURA.Profile.Api/Privacy/PostgresPrivacyStore.cs",
+      "sha256": "91ac9135003e0ace4033f062343f1d4565d2c9afe88386f7f5a2577f7cfb94df"
+    },
+    {
+      "path": "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+      "sha256": "89e90482ff7a582a917ddd3aabdd40c2d399b145129932984096c07ee4ae7fa9"
+    },
+    {
+      "path": "src/services/AURA.Profile.Api/ProfileRepository.cs",
+      "sha256": "1e4687c2140124db491b36f78d72afc67fbb2fb181f23a9ec7ba7f92ee040ffe"
+    },
+    {
+      "path": "src/services/Aura.Worker.Analysis/Processing/JobProcessor.cs",
+      "sha256": "9aa5445f4ff77778847159234f5c0fa2a9d049d172e0b07c8e06acf0f9742eec"
+    },
+    {
+      "path": "src/services/Aura.Worker.Analysis/Services/ProfileResolveClient.cs",
+      "sha256": "2881fdc6fdc06bba4e50930e8b050c619dfd77191cdc3cb85e9be8aa9fa938d7"
+    },
+    {
+      "path": "src/web/aura-web/e2e/m5-workflows.mock.e2e.ts",
+      "sha256": "e3a7993292117e0527d403111586836c3a8bf9126e1ade47c902be9a94372220"
+    },
+    {
+      "path": "src/web/aura-web/e2e/w7-m6-01-multitenant-audit.mock.e2e.ts",
+      "sha256": "76bf7c22378d3a1443335e6aafab627b82c05927e5e66d13241617395143141e"
+    },
+    {
+      "path": "src/web/aura-web/e2e/w7-m6-04-four-role-regression.mock.e2e.ts",
+      "sha256": "cac37b3464efa16598407055f25858da306ee4ae48209ed33b8e614af12da1a0"
+    },
+    {
+      "path": "src/web/aura-web/e2e/w8-m6-03-multitenant-admin-profile-demo.mock.e2e.ts",
+      "sha256": "6a9bf4de44fe20d0864922ce1f7b6ba06d8a60ed2a1e4e63bb077764e02536be"
+    },
+    {
+      "path": "src/web/aura-web/src/api/clinicManagement.ts",
+      "sha256": "457ef5829914a5c10f436158f8958e6989dd653a25d0503226c9420f531c790d"
+    },
+    {
+      "path": "src/web/aura-web/src/api/doctorReview.test.ts",
+      "sha256": "c37d29b51e3ac0493159382f192833dd8ea3601766a462734ed14fbdd190004d"
+    },
+    {
+      "path": "src/web/aura-web/src/api/doctorReview.ts",
+      "sha256": "59e8c06b499f4badfb3d6f9588e38e1abaae6c6add5cf5bd1334e8b25ec1b9e9"
+    },
+    {
+      "path": "src/web/aura-web/src/api/personalHistory.test.ts",
+      "sha256": "d3c44d44a3d10fbb6125c230394abb07a7f9623ed1f9e4e128d0634190cc7393"
+    },
+    {
+      "path": "src/web/aura-web/src/api/personalHistory.ts",
+      "sha256": "20d4fbe7a036aacf3ad442fc861565e2894836260968a45bf7568fefb04b598d"
+    },
+    {
+      "path": "src/web/aura-web/src/api/profile.test.ts",
+      "sha256": "894d621490a66a4159b3d5fc3f36808aed8c06ddb7c9de55a6727da10923172d"
+    },
+    {
+      "path": "src/web/aura-web/src/api/profile.ts",
+      "sha256": "c79552242305093222f4d6840351f01db4da76bdbba22b9a05dceb23aab8f5bb"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/ClinicPatientPage.tsx",
+      "sha256": "08dfeb61b1cd7a12a6aa8b7f797a4869ad222aa90a6aa43dfaef349bc524ff0e"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/ClinicRegistrationPage.test.tsx",
+      "sha256": "2fbb19d3ee9f7590319299dfdc7fee84fa7220d63b67be9fb98c2c231445472f"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/ClinicRegistrationPage.tsx",
+      "sha256": "6ce25f8014254ba40d6a144372d8a1a7f5ce228f924fb24968b8df06f8456bbd"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/LoginPage.test.tsx",
+      "sha256": "3bbc10bbf355b3b6de22e88083375d73f53fc6a9dee835637eacdcee80436dbb"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/LoginPage.tsx",
+      "sha256": "9814a96fd3e60c37620cfb49644fd7f75757768807c054da60fcfbc2eec66adc"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/PersonalHistoryPage.test.tsx",
+      "sha256": "7fabd0482853c9838e3fb4628c52f3e90a59a0ff4a3cbedc93c0c0b7251653a2"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/PersonalHistoryPage.tsx",
+      "sha256": "f6b0dd4eb549c2dc653ed641309fd98d23d1023418f444676d09207bd195eeda"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/ProfilePage.css",
+      "sha256": "f7910dc9de9ff81f52331d175e895f21fde6495dbe98db4dac45882e62912af0"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/ProfilePage.test.tsx",
+      "sha256": "e2224f356cc7c1ba5e3b96d15d6f67e3a14462cc653300a60738f28658c5372d"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/ProfilePage.tsx",
+      "sha256": "d450c814f84a1b62d4f6558b7b5db08c62998021ad8860fd0c01118d315da23f"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/SessionHomePage.tsx",
+      "sha256": "9eed1663a781971402cd04ab16cd9534c80c5fa6dfb20b898ab2f726040972d7"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/doctor/DoctorWorkspacePage.test.tsx",
+      "sha256": "8c1ce1aa079deffa75d2aa83f6a11961de8ee1f1f5274bcc6c7d4b97a066a9ef"
+    },
+    {
+      "path": "src/web/aura-web/src/pages/doctor/DoctorWorkspacePage.tsx",
+      "sha256": "a05ce5ee4264e183ffec66e0bdeb6b0617aa829b0c53742d16fa2e805fa8bdff"
+    },
+    {
+      "path": "src/web/aura-web/src/routes/ApplicationRoutes.tsx",
+      "sha256": "43f5fee4e91ba7acf35b5132773a097edcc8ba34432733a4daab8423c308ff00"
+    },
+    {
+      "path": "tests/AURA.DevEnvironment.Checks/Run-Checks.ps1",
+      "sha256": "1924bba6436c086e561347c83506af3a09072d631296ef4c5c3535e0626669ec"
+    },
+    {
+      "path": "tests/AURA.Profile.MultiTenantChecks/Program.cs",
+      "sha256": "680a0848f18e6f0c52d58cc318d1907157cd836c42568d13443a8ef6838fc0a2"
+    },
+    {
+      "path": "tests/AURA.Profile.MultiTenantChecks/SelfMedicalProfileChecks.cs",
+      "sha256": "0d4d9c414598a43c01405a048d67017a197f0bd774f7491dde0569efd616f546"
+    },
+    {
+      "path": "tests/Aura.Worker.Analysis.Tests/Processing/JobProcessorTests.cs",
+      "sha256": "ac091af7ca3f122e023b11e5c3a8c9947584193bc5d5143eebcb7a571ac12d47"
+    },
+    {
+      "path": "tests/Aura.Worker.Analysis.Tests/Services/ProfileResolveClientTests.cs",
+      "sha256": "834cf3b9628167f992f1ecf207d78378c4a80a26d93a1b4c87c1474dcf353257"
+    }
+  ],
+  "sourceSnapshotSha256": "544eaec9ec030cb5ab78955c4cb40317bcf97fd421dad7d96eb1c48cbdef2cef",
+  "trx": {
+    "analysis": {
+      "counters": {
+        "total": 540,
+        "executed": 539,
+        "passed": 539,
+        "failed": 0,
+        "error": 0,
+        "timeout": 0,
+        "aborted": 0,
+        "inconclusive": 0,
+        "passedButRunAborted": 0,
+        "notRunnable": 0,
+        "notExecuted": 0,
+        "disconnected": 0,
+        "warning": 0,
+        "completed": 0,
+        "inProgress": 0,
+        "pending": 0
+      },
+      "artifact": "analysis-api-full.trx",
+      "sha256": "4dded3b81fef88f3f6abb6663d106697614547fa4a424de7f3c3b8411ae43768",
+      "observedOutcomes": {
+        "NotExecuted": 1,
+        "Passed": 539
+      }
+    },
+    "worker": {
+      "counters": {
+        "total": 68,
+        "executed": 68,
+        "passed": 68,
+        "failed": 0,
+        "error": 0,
+        "timeout": 0,
+        "aborted": 0,
+        "inconclusive": 0,
+        "passedButRunAborted": 0,
+        "notRunnable": 0,
+        "notExecuted": 0,
+        "disconnected": 0,
+        "warning": 0,
+        "completed": 0,
+        "inProgress": 0,
+        "pending": 0
+      },
+      "artifact": "worker-full.trx",
+      "sha256": "7b11fa43aaac05da2fe59c10bd6c8f04d85c004dd659c0ff1ad489655941c90b",
+      "observedOutcomes": {
+        "Passed": 68
+      }
+    },
+    "billing": {
+      "counters": {
+        "total": 34,
+        "executed": 34,
+        "passed": 34,
+        "failed": 0,
+        "error": 0,
+        "timeout": 0,
+        "aborted": 0,
+        "inconclusive": 0,
+        "passedButRunAborted": 0,
+        "notRunnable": 0,
+        "notExecuted": 0,
+        "disconnected": 0,
+        "warning": 0,
+        "completed": 0,
+        "inProgress": 0,
+        "pending": 0
+      },
+      "artifact": "billing-full.trx",
+      "sha256": "d72a15045430e19153ec82b5cf276fe941ef4e732198a0f3dde9db4675f8f2dd",
+      "observedOutcomes": {
+        "Passed": 34
+      }
+    },
+    "m1": {
+      "counters": {
+        "total": 61,
+        "executed": 60,
+        "passed": 60,
+        "failed": 0,
+        "error": 0,
+        "timeout": 0,
+        "aborted": 0,
+        "inconclusive": 0,
+        "passedButRunAborted": 0,
+        "notRunnable": 0,
+        "notExecuted": 0,
+        "disconnected": 0,
+        "warning": 0,
+        "completed": 0,
+        "inProgress": 0,
+        "pending": 0
+      },
+      "artifact": "m1-regression.trx",
+      "sha256": "56b647ffa026428907fe3000f027fbee651187493b1758354ff4f8d04c36c046",
+      "observedOutcomes": {
+        "NotExecuted": 1,
+        "Passed": 60
+      }
+    }
+  },
+  "logEvidence": [
+    {
+      "path": ".review-evidence/project-completion-20261205/web-release-verification.log",
+      "sha256": "58ea7baea2d537fbea791d3fdef53483418ca7f9fbc735d60d40235906067865",
+      "observed": "591 passed | 5 skipped"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/ai-suite.log",
+      "sha256": "48a9db50a12cbe052528d04b8e73f83ed1e51c3015ca56cddc2d22db52cd3647",
+      "observed": "334 passed, 4 skipped"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/release-final.log",
+      "sha256": "dc438311b904313ccaa4362b26c07257d192bde0e3fe0ceee3ee31e3db3c90d2",
+      "observed": "Ran 73 tests"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/dev-python-full.log",
+      "sha256": "028236f70f628c20930fa87c5f4b7d9d5b4e6fd77b3fa3db959c747e71ad4194",
+      "observed": "Ran 52 tests"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/web-e2e.log",
+      "sha256": "e238c94f30ff297920448dbd881559b0a7c4e96253e8be3510a213ac72be5807",
+      "observed": "19 passed"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/web-e2e-w8.log",
+      "sha256": "500d54206a5849306b2411cbef13545855497452cafb989476064474c08f7133",
+      "observed": "4 passed"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/web-e2e-w7.log",
+      "sha256": "f210def4560f578279c1f73fda325a378d116267b55b18f9c660a5ea4f001cc0",
+      "observed": "4 passed"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/solution-build-final.log",
+      "sha256": "07caf8d2a9b11bf709bd91a22925e5020f69abc739eb203b6225a429e8f99aa6",
+      "observed": "0 Error(s)"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/dev-environment-green.log",
+      "sha256": "75f34b9d41b1b7b4aa2fabc963864d8b07e5247d009159d50505cffb375cb3e0",
+      "observed": "69 development-configuration checks"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/contracts.log",
+      "sha256": "7320ce3bbe45720ddab99f89e3cf8ed9f243863fe23b276cb8d4ad214e15877f",
+      "observed": "nine OpenAPI contracts"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/profile-medical-complete.log",
+      "sha256": "c5e737accfc41b6f651b8bccce670e4369b611212a2a6fca9f2cb373d414ac76",
+      "observed": "33/33 PASS"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/monitoring-green.log",
+      "sha256": "0b3f459ba627731a8941c26f33c40c11461b949808eeb19d5e43b654b8cef29d",
+      "observed": "Ran 4 tests"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/demo-replay-strict-green.log",
+      "sha256": "4c8310b7f0516791632b796b0f8f234258676aa836ddbb2afbb5634d5c1bcb82",
+      "observed": "(7 checks"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/scheduler-green.log",
+      "sha256": "da91a175dcb6258c7a8b08c278e84acdf4143f97859056b82f16ac9fc9e28a9f",
+      "observed": "PASS: daily scheduler"
+    },
+    {
+      "path": ".review-evidence/project-completion-20261205/profile-full.log",
+      "sha256": "2d8f1d1ff7c157e878a5283e8292e0a72c5a81606eed5f4b35e4f411b1375a45",
+      "scope": "Full console HTTP/PostgreSQL checks; source-boundary doubles explicitly documented"
+    }
+  ],
+  "monitoring": {
+    "status": "PASS",
+    "scope": "Owned synthetic monitoring fixture; actual source Alertmanager config, verified TLS and bearer; no production receiver",
+    "parser": "Checking '/etc/alertmanager/alertmanager.yml'  SUCCESS\nFound:\n - global config\n - route\n - 0 inhibit rules\n - 1 receivers\n - 0 templates",
+    "delivery": {
+      "authenticated": true,
+      "tls": "TLSv1.3",
+      "status": "firing",
+      "unauthorizedPost": 401
+    },
+    "postgresExporter": {
+      "pg_up": 1,
+      "allConnectionsTls": true
+    },
+    "wrongHostnameRejected": true,
+    "ownedMonitoringFixturesRemoved": true
+  },
+  "cleanup": {
+    "sharedRuntimeMutated": false,
+    "sharedProject": "aura-resnet34-a",
+    "privateFixtureFilesRemoved": true,
+    "sharedRunningContainers": 13,
+    "status": "PASS",
+    "ownedContainersRemoved": [
+      "aura-project-completion-pg-20261205",
+      "aura-project-completion-azurite-20261205"
+    ]
+  },
+  "releaseReady": false,
+  "independentReviewCompleted": false,
+  "externalOutstanding": [
+    "Fresh images/current source release gates and remote CI",
+    "Independent clean-machine and second-operator acceptance",
+    "Production receiver/backup settings and Firebase EmailPassword provider verification",
+    "Deferred performance gate and scientific/Iowa validation"
+  ]
+}

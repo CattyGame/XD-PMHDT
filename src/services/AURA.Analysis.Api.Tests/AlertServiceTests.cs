@@ -8,6 +8,26 @@ namespace AURA.Analysis.Api.Tests;
 public sealed class AlertServiceTests
 {
     [Fact]
+    public async Task Visible_alert_after_candidate_500_can_be_acknowledged_but_stale_source_cannot()
+    {
+        var tenant = Guid.NewGuid(); var clinic = Guid.NewGuid(); var patient = Guid.NewGuid();
+        var candidates = Enumerable.Range(0, 501).Select(_ => new AlertCandidate(tenant, clinic, patient,
+            Guid.NewGuid(), Guid.NewGuid(), 1, 1, "COMPLETED", "HIGH", null, true, "UNAVAILABLE", DateTimeOffset.UtcNow)).ToArray();
+        var repository = new FakeAlerts { Candidates = candidates };
+        var service = new AlertService(repository, new FakeAccess(_ => Task.FromResult(new AnalyticsAccessGrant(tenant, clinic, null, null, 1))));
+        var target = candidates[^1];
+        var source = Assert.Single(AlertSourceRules.Derive(target.Facts));
+        var alertId = AlertSourceRules.ToAlertId(source);
+        var ack = await service.ChangeStateAsync(Guid.NewGuid(), clinic, alertId, new("ACKNOWLEDGED", 1, "checked"), null, default);
+        Assert.Equal("ACKNOWLEDGED", ack.Status);
+        Assert.Equal(target.AnalysisId, ack.AnalysisId);
+        repository.Candidates = [target with { ResultId = Guid.NewGuid(), ResultVersion = 2, HasCurrentReview = false, ReviewVersion = null }];
+        var stale = await Assert.ThrowsAsync<UploadFailure>(() => service.ChangeStateAsync(Guid.NewGuid(), clinic, alertId,
+            new("CLOSED", 2, "stale result"), null, default));
+        Assert.Equal(404, stale.Status);
+    }
+
+    [Fact]
     public async Task Profile_dependency_error_does_not_fallback_to_doctor_scope_or_read_data()
     {
         var access = new FakeAccess(_ => Task.FromException<AnalyticsAccessGrant>(UploadFailure.Dependency("Profile")));
@@ -50,14 +70,19 @@ public sealed class AlertServiceTests
         }
     }
 
-    private sealed class FakeAlerts : IAlertRepository
+    private sealed class FakeAlerts : IAlertRepository, IAlertScopeRepository
     {
+        public IReadOnlyList<AlertCandidate> Candidates { get; set; } = [];
+        public Task<AlertScope?> FindScopeAsync(Guid alertId, CancellationToken ct) => Task.FromResult<AlertScope?>(
+            Candidates.LastOrDefault() is { } c ? new(c.TenantId, c.ClinicId, c.PatientId, c.AnalysisId) : null);
+        public Task<AlertCandidate?> ReadCandidateAsync(Guid tenantId, Guid clinicId, Guid patientId, Guid analysisId, CancellationToken ct) =>
+            Task.FromResult(Candidates.FirstOrDefault(c => c.TenantId == tenantId && c.ClinicId == clinicId && c.PatientId == patientId && c.AnalysisId == analysisId));
         public int ReadCandidatesCalls { get; private set; }
         public Task<IReadOnlyList<AlertCandidate>> ReadCandidatesAsync(Guid tenantId, Guid clinicId,
             IReadOnlyCollection<Guid>? patientIds, int limit, CancellationToken ct)
         {
             ReadCandidatesCalls++;
-            return Task.FromResult<IReadOnlyList<AlertCandidate>>([]);
+            return Task.FromResult<IReadOnlyList<AlertCandidate>>(Candidates.Take(limit).ToArray());
         }
         public Task MaterializeSourcesAsync(Guid clinicId, Guid actorId, IReadOnlyCollection<AlertSource> sources,
             string correlationId, CancellationToken ct) => Task.CompletedTask;
@@ -65,6 +90,6 @@ public sealed class AlertServiceTests
             IReadOnlyCollection<Guid> analysisIds, CancellationToken ct) => Task.FromResult<IReadOnlyList<AlertStateRecord>>([]);
         public Task<AlertStateRecord> ChangeStateAsync(Guid clinicId, Guid actorId, AlertSource source,
             int expectedVersion, string targetStatus, string reason, string correlationId, CancellationToken ct) =>
-            throw new NotImplementedException();
+            Task.FromResult(new AlertStateRecord(source, targetStatus, expectedVersion + 1, reason));
     }
 }

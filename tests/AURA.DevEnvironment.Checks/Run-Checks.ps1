@@ -117,6 +117,7 @@ try {
     $global:AuraM1EnvironmentCheckState.emptyAt = -1
 
     $plan = @(& $initialize -PlanOnly)
+    Assert-Check ($plan.Count -eq 54) "Migration plan includes versioned catalog, admin decision notifications, privacy hardening/restore cleanup and forward-only audit hardening"
     $uploadRecovery = [Array]::IndexOf($plan, "infra/postgres/migrations/analysis/002_upload_recovery.sql")
     $uploadHold = [Array]::IndexOf($plan, "infra/postgres/migrations/analysis/017_upload_recovery_hold.sql")
     $uploadHoldProvenance = [Array]::IndexOf($plan, "infra/postgres/migrations/analysis/018_upload_recovery_hold_provenance.sql")

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useBackendSession } from '../auth/backendSession'
 import BackendSessionNotice from '../auth/BackendSessionNotice'
 import type { BackendContext } from '../api/backendContext'
@@ -11,6 +11,8 @@ import {
   getPrivacyRequest,
   updateMyProfile,
   validateProfileDraft,
+  validateMedicalDetails,
+  type MedicalDetails,
   type PrivacyReceipt,
   type PrivacyRequestKind,
   type UserProfile,
@@ -19,10 +21,22 @@ import WorkspaceShell from '../components/layout/WorkspaceShell'
 import AuraIcon from '../components/common/AuraIcons'
 import './ProfilePage.css'
 
+const emptyMedical: MedicalDetails = { dateOfBirth: null, gender: null, medicalHistory: null }
+
 function ProfileContent({ context }: { context: BackendContext }) {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [displayName, setDisplayName] = useState('')
   const [phone, setPhone] = useState('')
+  const [medical, setMedical] = useState<MedicalDetails>(emptyMedical)
+  const [medicalDirty, setMedicalDirty] = useState(false)
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const scope = useRef(new AbortController())
+  useEffect(() => {
+    const controller = new AbortController()
+    scope.current = controller
+    return () => controller.abort()
+  }, [])
+  function editMedical(value: MedicalDetails) { setMedical(value); setMedicalDirty(true) }
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -51,6 +65,8 @@ function ProfileContent({ context }: { context: BackendContext }) {
         setProfile(loaded)
         setDisplayName(loaded.displayName)
         setPhone(loaded.phone ?? '')
+        setMedical(loaded.medicalDetails ?? emptyMedical)
+        setMedicalDirty(false)
         setError('')
         setConflictError('')
       })
@@ -81,24 +97,30 @@ function ProfileContent({ context }: { context: BackendContext }) {
     setConflictError('')
     setSuccessMsg('')
 
-    const validationError = validateProfileDraft(displayName, phone)
+    const validationError = validateProfileDraft(displayName, phone) || (medicalDirty ? validateMedicalDetails(medical) : null)
     if (validationError) {
       setError(validationError)
       return
     }
 
     setSaving(true)
+    const signal = scope.current.signal
     try {
       const updated = await updateMyProfile(context, {
         displayName,
         phone: phone.trim() ? phone.trim() : null,
         expectedVersion: profile.profileVersion,
-      })
+        ...(medicalDirty ? { medicalDetails: medical } : {}),
+      }, signal)
+      if (signal.aborted) return
       setProfile(updated)
       setDisplayName(updated.displayName)
       setPhone(updated.phone ?? '')
+      setMedical(updated.medicalDetails ?? emptyMedical)
+      setMedicalDirty(false)
       setSuccessMsg(`Đã cập nhật hồ sơ (phiên bản v${updated.profileVersion}).`)
     } catch (err) {
+      if (signal.aborted) return
       if (err instanceof AnalysisResultError && err.status === 409) {
         setConflictError(
           'Hồ sơ đã được cập nhật ở phiên khác (409). Vui lòng tải lại dữ liệu mới nhất trước khi lưu.',
@@ -111,7 +133,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
         setError('Không thể lưu thay đổi hồ sơ. Vui lòng thử lại.')
       }
     } finally {
-      setSaving(false)
+      if (!signal.aborted) setSaving(false)
     }
   }
 
@@ -289,7 +311,34 @@ function ProfileContent({ context }: { context: BackendContext }) {
                       onChange={(e) => setPhone(e.target.value)}
                     />
                   </div>
-                  <div className="profile-actions">
+                  {profile.patientId && profile.medicalDetails !== undefined && <fieldset className="profile-medical" disabled={saving || Boolean(conflictError)}>
+                  <legend>Thông tin y tế tự khai</legend>
+                  <p>Thông tin do bạn cung cấp, chưa được bác sĩ xác nhận. Không thay đổi hồ sơ bệnh án phòng khám.</p>
+                  <div className="profile-field"><label htmlFor="profile-dob">Ngày sinh (tự khai)</label>
+                    <input id="profile-dob" type="date" min="1900-01-01" max={today}
+                      value={medical.dateOfBirth ?? ''} onChange={event => editMedical({ ...medical, dateOfBirth: event.target.value || null })} /></div>
+                  <div className="profile-field"><label htmlFor="profile-gender">Giới tính (tự khai)</label>
+                    <select id="profile-gender" value={medical.gender ?? ''}
+                      onChange={event => editMedical({ ...medical, gender: (event.target.value || null) as MedicalDetails['gender'] })}>
+                      <option value="">Chưa khai báo</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option>
+                      <option value="OTHER">Khác</option><option value="UNKNOWN">Không xác định</option>
+                    </select></div>
+                  <label><input type="checkbox" checked={medical.medicalHistory !== null} onChange={event => editMedical({ ...medical,
+                    medicalHistory: event.target.checked ? { hasDiabetes: null, hasHypertension: null, notes: null, otherConditions: null } : null })} /> Khai báo tiền sử bệnh</label>
+                  {medical.medicalHistory && <>
+                    {([['hasDiabetes', 'Đái tháo đường (tự khai)'], ['hasHypertension', 'Tăng huyết áp (tự khai)']] as const).map(([field, label]) =>
+                      <div className="profile-field" key={field}><label htmlFor={`profile-${field}`}>{label}</label>
+                        <select id={`profile-${field}`} value={medical.medicalHistory![field] === null ? 'unknown' : medical.medicalHistory![field] ? 'yes' : 'no'}
+                          onChange={event => editMedical({ ...medical, medicalHistory: { ...medical.medicalHistory!, [field]: event.target.value === 'unknown' ? null : event.target.value === 'yes' } })}>
+                          <option value="unknown">Chưa rõ</option><option value="yes">Có</option><option value="no">Không</option>
+                        </select></div>)}
+                    {([['notes', 'Ghi chú (tự khai)'], ['otherConditions', 'Bệnh khác (tự khai)']] as const).map(([field, label]) => <div className="profile-field" key={field}>
+                      <label htmlFor={`profile-${field}`}>{label}</label><textarea id={`profile-${field}`} maxLength={2000} value={medical.medicalHistory![field] ?? ''}
+                        onChange={event => editMedical({ ...medical, medicalHistory: { ...medical.medicalHistory!, [field]: event.target.value || null } })} />
+                    </div>)}
+                  </>}
+                </fieldset>}
+                <div className="profile-actions">
                     <button
                       type="submit"
                       className="aura-btn aura-btn-primary"
@@ -389,5 +438,5 @@ function ProfileContent({ context }: { context: BackendContext }) {
 export default function ProfilePage() {
   const { state } = useBackendSession()
   if (state.status !== 'ready') return <BackendSessionNotice />
-  return <ProfileContent key={`${state.context.firebaseUid}:${state.context.accountId}`} context={state.context} />
+  return <ProfileContent key={`${state.context.accountId}:${state.context.firebaseUid}:${state.context.profileVersion}`} context={state.context} />
 }

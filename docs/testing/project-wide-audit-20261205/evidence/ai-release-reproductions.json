@@ -1,0 +1,15 @@
+{
+  "scope": "Read-only source executions; no network, Docker, database or app-source changes; config and smoke are test doubles.",
+  "actual_registry_reader_blocked_during_smoke": true,
+  "actual_async_config_handler_max_heartbeat_gap_seconds": 0.25074429999949643,
+  "simulated_smoke_seconds": 0.25,
+  "synthetic_release_ready_with_only_dummy_model": true,
+  "accepted_model_names": [
+    "unit-model"
+  ],
+  "source_sha256": {
+    "src\\ai-core\\app\\services\\runtime_registry.py": "593a6d0d86ed0953bbde720aedfb20cf7f2b52234a9df35f695711df9190d947",
+    "src\\ai-core\\app\\main.py": "6fc1bad9eb97b5b990d7f3d1de875f992783ce6a4dfb2c2bacbb0bcbf7f82241",
+    "scripts\\release\\release_candidate.py": "811673306bdfe31c825fb2d403fd1a913df6bb0f9bd0842bfd77be83d8ab1e76"
+  }
+}
