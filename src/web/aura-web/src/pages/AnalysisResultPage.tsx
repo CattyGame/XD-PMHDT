@@ -248,7 +248,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
       </section>
       {result.research && <section aria-label="Kết quả AI nghiên cứu">
         <h2>Kết quả AI nghiên cứu</h2>
-        <p><strong>AVR V8:</strong> {result.research.avr.model_version} (<code>{result.research.avr.model_sha256}</code>)</p>
+        <p><strong>AVR:</strong> {result.research.avr.model_version} (<code>{result.research.avr.model_sha256}</code>)</p>
         <p>CRAE: {result.research.avr.crae_px ?? 'Chưa đo được'} px · CRVE: {result.research.avr.crve_px ?? 'Chưa đo được'} px</p>
         {!result.research.avr.measurement_available && <p>Lý do chưa có AVR: {result.research.avr.unavailable_reason}</p>}
         <p><strong>DR nhị phân:</strong> {result.research.dr.model_version} (<code>{result.research.dr.checkpoint_sha256}</code>)</p>

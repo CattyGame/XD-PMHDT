@@ -90,7 +90,7 @@ def process_integrated_analysis(request, config):
             f"AVR và DR là kết quả nghiên cứu. Grad-CAM dùng {geometry}, không phải mask tổn thương trên toàn ảnh."})
         payload["status"] = "WARNING"
         payload["limitations"] += (
-            ' Native-pixel AVR V8 and binary APTOS DR/Grad-CAM pad384 research; NO_DR is not healthy or low risk; no clinical validation or ICDR grading.')
+            ' Native-pixel AVR and binary APTOS DR/Grad-CAM pad384 research; NO_DR is not healthy or low risk; no clinical validation or ICDR grading.')
         payload["processing_time_ms"] = round((time.perf_counter() - started) * 1000, 2)
         return AnalysisResponse.model_validate(payload)
     except (ImportError, OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError, EOFError, pickle.UnpicklingError) as error:
