@@ -163,7 +163,9 @@ function BillingWorkspace({ context }: { context: BackendContext }) {
         {/* Sandbox Notice + Wallet Strip */}
         <section className={styles.heroStrip}>
           <div className={styles.heroCopy}>
-            <span className="aura-badge aura-badge-info">Môi trường Sandbox · TEST</span>
+            <span className="aura-badge aura-badge-info" style={{ alignSelf: 'flex-start' }}>
+              Môi trường Sandbox · TEST
+            </span>
             <p className={styles.warning} role="note">
               Đơn hàng dùng đúng phiên bản giá và số credit hiển thị lúc chọn gói. Thanh toán trên phiên bản này là mô phỏng Sandbox, không thu tiền thật.
             </p>
@@ -240,8 +242,8 @@ function BillingWorkspace({ context }: { context: BackendContext }) {
           </div>
         )}
         {catalog.kind === 'error' && (
-          <section role="alert" className="aura-card">
-            <p className={styles.error}>{catalog.message}</p>
+          <section role="alert" className="aura-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+            <p className={styles.error} style={{ width: '100%' }}>{catalog.message}</p>
             <button
               type="button"
               onClick={() => {

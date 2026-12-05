@@ -51,13 +51,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
 
 .listHead h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.listHead button {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 .conversations {
