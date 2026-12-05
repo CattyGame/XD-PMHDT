@@ -15,10 +15,16 @@ import {
 } from '../api/clinicManagement'
 import { AnalysisResultError } from '../api/analysisResult'
 import AppModal from '../components/common/AppModal'
+import WorkspaceShell from '../components/layout/WorkspaceShell'
+import AuraIcon from '../components/common/AuraIcons'
 import './ClinicPatientPage.css'
 
 const emptyRegistration: RegisterClinicPatientInput = {
-  fullName: '', dateOfBirth: '', gender: 'MALE', phone: '', healthInsuranceNumber: '',
+  fullName: '',
+  dateOfBirth: '',
+  gender: 'MALE',
+  phone: '',
+  healthInsuranceNumber: '',
   medicalHistory: { hasDiabetes: false, hasHypertension: false, notes: '' },
 }
 
@@ -49,24 +55,33 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   const canRegister = currentClinic?.role === 'CLINIC_ADMIN' || currentClinic?.role === 'STAFF'
   const registrationOpen = canRegister && registrationClinicId === selectedClinicId
 
-  useEffect(() => { setUploadDraft?.(null) }, [setUploadDraft])
-
   useEffect(() => {
-    const controller = new AbortController()
-    scope.current = controller
+    setUploadDraft?.(null)
+  }, [setUploadDraft])
+
+  const changeClinic = (nextClinicId: string) => {
+    scope.current.abort()
+    scope.current = new AbortController()
+    detailRequest.current?.abort()
+    setSelectedClinicId(nextClinicId)
     setPatients([])
     setTotalCount(0)
     setSelectedPatient(null)
     setError('')
     setSuccessMsg('')
     setSaving(false)
-    return () => controller.abort()
-  }, [context, selectedClinicId])
-
-  useEffect(() => {
     setRegistrationClinicId(null)
     setFormData(emptyRegistration)
-  }, [selectedClinicId, canRegister])
+    if (nextClinicId) setLoading(true)
+  }
+
+  useEffect(
+    () => () => {
+      scope.current.abort()
+      detailRequest.current?.abort()
+    },
+    [],
+  )
 
   // 1. Load actor's clinics
   useEffect(() => {
@@ -76,9 +91,9 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
         if (controller.signal.aborted) return
         setClinicsError('')
         setClinics(items)
-        setSelectedClinicId(previous => items.some(clinic => clinic.clinicId === previous)
-          ? previous
-          : items[0]?.clinicId ?? '')
+        setSelectedClinicId((previous) =>
+          items.some((clinic) => clinic.clinicId === previous) ? previous : (items[0]?.clinicId ?? ''),
+        )
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -100,7 +115,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     return () => controller.abort()
   }, [context])
 
-  // 2. Load patients for selected clinic (AC2)
+  // 2. Load patients for selected clinic
   useEffect(() => {
     if (!selectedClinicId) return
     const controller = new AbortController()
@@ -110,11 +125,13 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
         if (!controller.signal.aborted) {
           setPatients(res.items)
           setTotalCount(res.totalCount)
+          setError('')
         }
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
           setPatients([])
+          setTotalCount(0)
           setError(
             err instanceof AnalysisResultError && err.status === 403
               ? 'Bạn không có quyền xem danh sách bệnh nhân tại phòng khám này.'
@@ -161,14 +178,19 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     const signal = scope.current.signal
 
     try {
-      const newPatient = await registerClinicPatient(context, selectedClinicId, {
-        ...formData,
-        fullName: formData.fullName.trim(),
-        dateOfBirth: formData.dateOfBirth || null,
-        phone: formData.phone?.trim() || null,
-        healthInsuranceNumber: formData.healthInsuranceNumber?.trim() || null,
-        medicalHistory: currentClinic?.role === 'STAFF' ? null : formData.medicalHistory,
-      }, signal)
+      const newPatient = await registerClinicPatient(
+        context,
+        selectedClinicId,
+        {
+          ...formData,
+          fullName: formData.fullName.trim(),
+          dateOfBirth: formData.dateOfBirth || null,
+          phone: formData.phone?.trim() || null,
+          healthInsuranceNumber: formData.healthInsuranceNumber?.trim() || null,
+          medicalHistory: currentClinic?.role === 'STAFF' ? null : formData.medicalHistory,
+        },
+        signal,
+      )
 
       if (signal.aborted) return
 
@@ -189,56 +211,21 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     }
   }
 
+  const hasListError = Boolean(clinicsError || (!registrationOpen && error))
+
   return (
-    <div className="clinic-patient-page">
-      <header className="clinic-patient-header">
-        <h1>Quản lý Danh bạ Bệnh nhân Phòng khám</h1>
-        <nav className="clinic-patient-nav">
-          <Link to="/">Trang chủ</Link>
-          <Link to="/clinics/members">Quản lý Thành viên</Link>
-          <Link to="/clinic-upload">Tải ảnh phòng khám</Link>
-        </nav>
-      </header>
-
-      {(clinicsError || (!registrationOpen && error)) &&
-        <div className="status-alert error" role="alert">{clinicsError || error}</div>}
-      {successMsg && <div className="status-alert success" role="status">{successMsg}</div>}
-
-      <div className="patient-controls-bar">
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <label htmlFor="patient-clinic-select" style={{ fontWeight: 600 }}>Phòng khám:</label>
-          <select
-            id="patient-clinic-select"
-            value={selectedClinicId}
-            onChange={(e) => {
-              setSelectedClinicId(e.target.value)
-              setSelectedPatient(null)
-            }}
-            disabled={loading || clinics.length === 0}
-            style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-          >
-            {clinics.map((c) => (
-              <option key={c.clinicId} value={c.clinicId}>
-                {c.clinicName}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="search-input-box">
-          <input
-            type="search"
-            placeholder="Tìm kiếm bệnh nhân theo tên..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Tìm kiếm bệnh nhân"
-          />
-        </div>
-
-        {canRegister && (
+    <WorkspaceShell
+      context={context}
+      tone="clinic"
+      wide
+      breadcrumb={[{ label: 'Trang chủ', to: '/' }, { label: 'Danh bạ bệnh nhân' }]}
+      title="Quản lý Danh bạ Bệnh nhân Phòng khám"
+      subtitle="Tra cứu hồ sơ bệnh nhân, lịch sử phân tích và gửi ảnh chụp võng mạc trong phạm vi phòng khám."
+      actions={
+        canRegister ? (
           <button
             type="button"
-            className="btn-primary"
+            className="aura-btn aura-btn-primary"
             onClick={() => {
               setRegistrationClinicId(selectedClinicId)
               setError('')
@@ -247,180 +234,248 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
           >
             + Đăng ký Bệnh nhân mới
           </button>
+        ) : undefined
+      }
+    >
+      <div className="clinic-patient-stack">
+        {hasListError && (
+          <div className="aura-callout aura-callout-danger" role="alert">
+            <AuraIcon name="alert" size={18} />
+            <span>{clinicsError || error}</span>
+          </div>
         )}
-      </div>
+        {successMsg && (
+          <div className="aura-callout aura-callout-success" role="status">
+            <AuraIcon name="check" size={18} />
+            <span>{successMsg}</span>
+          </div>
+        )}
 
-      {/* Bảng danh sách bệnh nhân */}
-      <div className="patient-table-container">
-        <table className="patient-table" aria-label="Bảng danh sách bệnh nhân phòng khám">
-          <thead>
-            <tr>
-              <th>Họ và Tên</th>
-              <th>Ngày sinh / Giới tính</th>
-              <th>Số điện thoại</th>
-              <th>Số thẻ BHYT</th>
-              <th>Tiền sử bệnh</th>
-              <th>Trạng thái</th>
-              <th>Hành động</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && patients.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: '24px' }}>
-                  Đang tải danh bạ bệnh nhân...
-                </td>
-              </tr>
-            ) : patients.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
-                  Không tìm thấy hồ sơ bệnh nhân nào trong phòng khám này.
-                </td>
-              </tr>
-            ) : (
-              patients.map((p) => (
-                <tr
-                  key={p.patientId}
-                  style={{
-                    backgroundColor: selectedPatient?.patientId === p.patientId ? '#eff6ff' : undefined,
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => handleSelectPatient(p)}
-                >
-                  <td>
-                    <strong>{p.fullName}</strong>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>Mã: {p.patientId.slice(0, 8)}...</div>
-                  </td>
-                  <td>
-                    {p.dateOfBirth || '—'} /{' '}
-                    {p.gender === 'MALE' ? 'Nam' : p.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
-                  </td>
-                  <td>{p.phone || '—'}</td>
-                  <td>{p.healthInsuranceNumber || '—'}</td>
-                  <td>
-                    {p.medicalHistory?.hasDiabetes && (
-                      <span className="disease-tag diabetes">Đái tháo đường</span>
-                    )}
-                    {p.medicalHistory?.hasHypertension && (
-                      <span className="disease-tag hypertension">Tăng huyết áp</span>
-                    )}
-                    {!p.medicalHistory?.hasDiabetes && !p.medicalHistory?.hasHypertension && (
-                      <span style={{ color: '#94a3b8', fontSize: '12px' }}>Không ghi nhận</span>
-                    )}
-                  </td>
-                  <td>
-                    <span className="badge badge-active">{p.status === 'ACTIVE' ? 'Đang điều trị' : p.status}</span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      style={{
-                        padding: '4px 8px',
-                        border: '1px solid #cbd5e1',
-                        borderRadius: '4px',
-                        background: '#ffffff',
-                        cursor: 'pointer',
-                        fontSize: '12px',
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleSelectPatient(p)
-                      }}
-                    >
-                      Chi tiết
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div style={{ marginTop: '12px', fontSize: '13px', color: '#64748b', textAlign: 'right' }}>
-        Tổng số hồ sơ: <strong>{totalCount}</strong> bệnh nhân thuộc phòng khám.
-      </div>
-
-      {/* Chi tiết bệnh nhân được chọn */}
-      {selectedPatient && (
-        <section className="patient-detail-card" aria-labelledby="patient-detail-title">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 id="patient-detail-title">Hồ Sơ Bệnh Án: {selectedPatient.fullName}</h3>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {uploadHandoff ? <>
-                <button type="button" className="btn-primary" disabled={selectedPatient.status !== 'ACTIVE'}
-                  onClick={() => uploadInput.current?.click()}>+ Chụp / Gửi ảnh phân tích</button>
-                <input hidden ref={uploadInput} type="file" accept="image/png,image/jpeg" multiple onChange={event => {
-                  const files = Array.from(event.currentTarget.files ?? [])
-                  event.currentTarget.value = ''
-                  if (files.length === 0) return
-                  const { clinicId, patientId } = selectedPatient
-                  uploadHandoff.setDraft({ clinicId, patientId, files })
-                  void navigate(`/clinic-upload?clinicContextId=${clinicId}&patientId=${patientId}`)
-                }} />
-              </> : <Link className="btn-primary"
-                to={`/clinic-upload?clinicContextId=${selectedPatient.clinicId}&patientId=${selectedPatient.patientId}`}>
-                + Chụp / Gửi ảnh phân tích
-              </Link>}
-              {currentClinic?.role !== 'STAFF' && <Link
-                className="btn-secondary"
-                to={`/clinics/patients/${selectedPatient.patientId}/history?clinicContextId=${selectedPatient.clinicId}`}
-                style={{ textDecoration: 'none', fontSize: '13px' }}
-              >
-                Lịch sử đợt khám
-              </Link>}
-            </div>
+        <section className="aura-card patient-controls-bar">
+          <div className="patient-clinic-picker">
+            <label htmlFor="patient-clinic-select">Phòng khám:</label>
+            <select
+              id="patient-clinic-select"
+              value={selectedClinicId}
+              onChange={(e) => changeClinic(e.target.value)}
+              disabled={loading || clinics.length === 0}
+            >
+              {clinics.map((c) => (
+                <option key={c.clinicId} value={c.clinicId}>
+                  {c.clinicName}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="patient-detail-grid">
-            <div className="detail-item">
-              <span className="label">Mã định danh bệnh nhân</span>
-              <span className="value">{selectedPatient.patientId}</span>
-            </div>
-            <div className="detail-item">
-              <span className="label">Ngày sinh & Giới tính</span>
-              <span className="value">
-                {selectedPatient.dateOfBirth || 'Chưa cập nhật'} (
-                {selectedPatient.gender === 'MALE' ? 'Nam' : selectedPatient.gender === 'FEMALE' ? 'Nữ' : 'Khác'})
-              </span>
-            </div>
-            <div className="detail-item">
-              <span className="label">Số điện thoại liên hệ</span>
-              <span className="value">{selectedPatient.phone || 'Chưa cập nhật'}</span>
-            </div>
-            <div className="detail-item">
-              <span className="label">Mã thẻ BHYT</span>
-              <span className="value">{selectedPatient.healthInsuranceNumber || 'Không có BHYT'}</span>
-            </div>
-          </div>
-
-          <div style={{ marginTop: '12px', padding: '12px', background: '#f8fafc', borderRadius: '6px' }}>
-            <strong style={{ fontSize: '13px', color: '#334155' }}>Tiền sử bệnh án & Ghi chú lâm sàng:</strong>
-            <p style={{ margin: '6px 0 0 0', fontSize: '13px', color: '#475569' }}>
-              {selectedPatient.medicalHistory?.notes ||
-                'Chưa có ghi chú lâm sàng đặc biệt. Bác sĩ có thể bổ sung khi khám trực tiếp.'}
-            </p>
+          <div className="search-input-box">
+            <input
+              type="search"
+              placeholder="Tìm kiếm bệnh nhân theo tên..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Tìm kiếm bệnh nhân"
+            />
           </div>
         </section>
-      )}
 
-      {/* Modal đăng ký bệnh nhân mới */}
-      <AppModal
-        isOpen={registrationOpen}
-        title="Tiếp Nhận Bệnh Nhân Phòng Khám Mới"
-        className="patient-modal"
-        closeLabel="Hủy bỏ"
-        closeDisabled={saving}
-        onClose={() => setRegistrationClinicId(null)}
-        actions={registrationOpen && (
-          <button type="submit" form={registrationFormId} className="btn-primary" disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
-          </button>
+        {!hasListError && (
+          <section className="aura-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div className="patient-table-container">
+              <table className="patient-table" aria-label="Bảng danh sách bệnh nhân phòng khám">
+                <thead>
+                  <tr>
+                    <th>Họ và Tên</th>
+                    <th>Ngày sinh / Giới tính</th>
+                    <th>Số điện thoại</th>
+                    <th>Số thẻ BHYT</th>
+                    <th>Tiền sử bệnh</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading && patients.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '28px', color: 'var(--color-muted)' }}>
+                        Đang tải danh bạ bệnh nhân...
+                      </td>
+                    </tr>
+                  ) : patients.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '28px', color: 'var(--color-muted)' }}>
+                        Không tìm thấy hồ sơ bệnh nhân nào trong phòng khám này.
+                      </td>
+                    </tr>
+                  ) : (
+                    patients.map((p) => (
+                      <tr
+                        key={p.patientId}
+                        className={selectedPatient?.patientId === p.patientId ? 'is-selected' : undefined}
+                        onClick={() => handleSelectPatient(p)}
+                      >
+                        <td>
+                          <strong>{p.fullName}</strong>
+                          <div className="patient-id-sub">Mã: {p.patientId.slice(0, 8)}...</div>
+                        </td>
+                        <td>
+                          {p.dateOfBirth || '—'} /{' '}
+                          {p.gender === 'MALE' ? 'Nam' : p.gender === 'FEMALE' ? 'Nữ' : 'Khác'}
+                        </td>
+                        <td>{p.phone || '—'}</td>
+                        <td>{p.healthInsuranceNumber || '—'}</td>
+                        <td>
+                          <div className="disease-tag-row">
+                            {p.medicalHistory?.hasDiabetes && (
+                              <span className="aura-badge aura-badge-warning">Đái tháo đường</span>
+                            )}
+                            {p.medicalHistory?.hasHypertension && (
+                              <span className="aura-badge aura-badge-danger">Tăng huyết áp</span>
+                            )}
+                            {!p.medicalHistory?.hasDiabetes && !p.medicalHistory?.hasHypertension && (
+                              <span className="patient-muted">Không ghi nhận</span>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="aura-badge aura-badge-success">
+                            {p.status === 'ACTIVE' ? 'Đang điều trị' : p.status}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="aura-btn aura-btn-secondary"
+                            style={{ minHeight: 34, padding: '4px 12px', fontSize: '0.82rem' }}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleSelectPatient(p)
+                            }}
+                          >
+                            Chi tiết
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="patient-table-footer">
+              Tổng số hồ sơ: <strong>{totalCount}</strong> bệnh nhân thuộc phòng khám.
+            </div>
+          </section>
         )}
-      >
-        {registrationOpen && (
+
+        {selectedPatient && (
+          <section className="aura-card patient-detail-card" aria-labelledby="patient-detail-title">
+            <div className="patient-detail-head">
+              <h3 id="patient-detail-title">Hồ Sơ Bệnh Án: {selectedPatient.fullName}</h3>
+              <div className="patient-detail-actions">
+                {uploadHandoff ? (
+                  <>
+                    <button
+                      type="button"
+                      className="aura-btn aura-btn-primary"
+                      disabled={selectedPatient.status !== 'ACTIVE'}
+                      onClick={() => uploadInput.current?.click()}
+                    >
+                      + Chụp / Gửi ảnh phân tích
+                    </button>
+                    <input
+                      hidden
+                      ref={uploadInput}
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      multiple
+                      onChange={(event) => {
+                        const files = Array.from(event.currentTarget.files ?? [])
+                        event.currentTarget.value = ''
+                        if (files.length === 0) return
+                        const { clinicId, patientId } = selectedPatient
+                        uploadHandoff.setDraft({ clinicId, patientId, files })
+                        void navigate(`/clinic-upload?clinicContextId=${clinicId}&patientId=${patientId}`)
+                      }}
+                    />
+                  </>
+                ) : (
+                  <Link
+                    className="aura-btn aura-btn-primary"
+                    to={`/clinic-upload?clinicContextId=${selectedPatient.clinicId}&patientId=${selectedPatient.patientId}`}
+                  >
+                    + Chụp / Gửi ảnh phân tích
+                  </Link>
+                )}
+                {currentClinic?.role !== 'STAFF' && (
+                  <Link
+                    className="aura-btn aura-btn-secondary"
+                    to={`/clinics/patients/${selectedPatient.patientId}/history?clinicContextId=${selectedPatient.clinicId}`}
+                  >
+                    Lịch sử đợt khám
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="patient-detail-grid">
+              <div className="detail-item">
+                <span className="label">Mã định danh bệnh nhân</span>
+                <span className="value"><code>{selectedPatient.patientId}</code></span>
+              </div>
+              <div className="detail-item">
+                <span className="label">Ngày sinh &amp; Giới tính</span>
+                <span className="value">
+                  {selectedPatient.dateOfBirth || 'Chưa cập nhật'} (
+                  {selectedPatient.gender === 'MALE' ? 'Nam' : selectedPatient.gender === 'FEMALE' ? 'Nữ' : 'Khác'})
+                </span>
+              </div>
+              <div className="detail-item">
+                <span className="label">Số điện thoại liên hệ</span>
+                <span className="value">{selectedPatient.phone || 'Chưa cập nhật'}</span>
+              </div>
+              <div className="detail-item">
+                <span className="label">Mã thẻ BHYT</span>
+                <span className="value">{selectedPatient.healthInsuranceNumber || 'Không có BHYT'}</span>
+              </div>
+            </div>
+
+            <div className="patient-clinical-notes">
+              <strong>Tiền sử bệnh án &amp; Ghi chú lâm sàng:</strong>
+              <p>
+                {selectedPatient.medicalHistory?.notes ||
+                  'Chưa có ghi chú lâm sàng đặc biệt. Bác sĩ có thể bổ sung khi khám trực tiếp.'}
+              </p>
+            </div>
+          </section>
+        )}
+
+        <AppModal
+          isOpen={registrationOpen}
+          title="Tiếp Nhận Bệnh Nhân Phòng Khám Mới"
+          className="patient-modal"
+          closeLabel="Hủy bỏ"
+          closeDisabled={saving}
+          onClose={() => setRegistrationClinicId(null)}
+          actions={
+            registrationOpen && (
+              <button
+                type="submit"
+                form={registrationFormId}
+                className="aura-btn aura-btn-primary"
+                disabled={saving}
+              >
+                {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
+              </button>
+            )
+          }
+        >
+          {registrationOpen && (
             <form id={registrationFormId} onSubmit={handleRegister}>
-              {error && <div className="status-alert error" role="alert">{error}</div>}
+              {error && (
+                <div className="aura-callout aura-callout-danger" role="alert" style={{ marginBottom: 14 }}>
+                  {error}
+                </div>
+              )}
               <div className="form-group">
                 <label htmlFor="reg-fullname">Họ và tên bệnh nhân (*):</label>
                 <input
@@ -480,74 +535,81 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
                 </div>
               </div>
 
-              {currentClinic?.role !== 'STAFF' && <>
-              <div className="form-group">
-                <label>Tiền sử bệnh lý:</label>
-                <div className="checkbox-group">
-                  <label className="checkbox-label">
+              {currentClinic?.role !== 'STAFF' && (
+                <>
+                  <div className="form-group">
+                    <label>Tiền sử bệnh lý:</label>
+                    <div className="checkbox-group">
+                      <label className="checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={formData.medicalHistory?.hasDiabetes === true}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              medicalHistory: {
+                                ...formData.medicalHistory,
+                                hasDiabetes: e.target.checked,
+                              },
+                            })
+                          }
+                        />
+                        Tiền sử Đái tháo đường
+                      </label>
+                      <label className="checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={formData.medicalHistory?.hasHypertension === true}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              medicalHistory: {
+                                ...formData.medicalHistory,
+                                hasHypertension: e.target.checked,
+                              },
+                            })
+                          }
+                        />
+                        Tiền sử Tăng huyết áp
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="reg-notes">Ghi chú lâm sàng:</label>
                     <input
-                      type="checkbox"
-                      checked={formData.medicalHistory?.hasDiabetes === true}
+                      id="reg-notes"
+                      type="text"
+                      placeholder="Ghi chú triệu chứng ban đầu hoặc lý do khám..."
+                      value={formData.medicalHistory?.notes || ''}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
                           medicalHistory: {
                             ...formData.medicalHistory,
-                            hasDiabetes: e.target.checked,
+                            notes: e.target.value,
                           },
                         })
                       }
                     />
-                    Tiền sử Đái tháo đường
-                  </label>
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={formData.medicalHistory?.hasHypertension === true}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          medicalHistory: {
-                            ...formData.medicalHistory,
-                            hasHypertension: e.target.checked,
-                          },
-                        })
-                      }
-                    />
-                    Tiền sử Tăng huyết áp
-                  </label>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="reg-notes">Ghi chú lâm sàng:</label>
-                <input
-                  id="reg-notes"
-                  type="text"
-                  placeholder="Ghi chú triệu chứng ban đầu hoặc lý do khám..."
-                  value={formData.medicalHistory?.notes || ''}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      medicalHistory: {
-                        ...formData.medicalHistory,
-                        notes: e.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-
-              </>}
+                  </div>
+                </>
+              )}
             </form>
-        )}
-      </AppModal>
-    </div>
+          )}
+        </AppModal>
+      </div>
+    </WorkspaceShell>
   )
 }
 
 export default function ClinicPatientPage() {
   const { state } = useBackendSession()
   if (state.status !== 'ready') return <BackendSessionNotice />
-  return <ClinicPatientContent key={`${state.context.accountId}:${state.context.firebaseUid}:${state.context.profileVersion}`} context={state.context} />
+  return (
+    <ClinicPatientContent
+      key={`${state.context.accountId}:${state.context.firebaseUid}:${state.context.profileVersion}`}
+      context={state.context}
+    />
+  )
 }
