@@ -30,6 +30,12 @@ async function fixture(page: Page, roles = ['DOCTOR', 'PATIENT'], research = fal
     if (['/api/v1/admin/clinics', '/api/v1/admin/accounts', '/api/v1/admin/audit-events'].includes(path)) {
       return route.fulfill({ json: { items: [], nextCursor: null } })
     }
+    if (path === '/api/v1/notifications/inbox/unread-count' && request.method() === 'GET') {
+      return route.fulfill({ json: { unreadCount: 0 } })
+    }
+    if ((path === '/api/v1/notifications/inbox' || path === '/api/v1/consultations') && request.method() === 'GET') {
+      return route.fulfill({ json: { items: [], nextCursor: null } })
+    }
     if (path === '/api/v1/clinics') return route.fulfill({ json: { items: [{ clinicId: clinic, clinicName: 'Synthetic clinic', role: 'CLINIC_ADMIN', status: 'ACTIVE' }] } })
     const detail = { analysisId: analysis, batchId: id(7), patientId: patient, processingStatus: 'COMPLETED',
       reviewStatus: state.reviewStatus, reviewVersion: state.reviewVersion, createdAt: '2026-11-01T09:00:00Z',

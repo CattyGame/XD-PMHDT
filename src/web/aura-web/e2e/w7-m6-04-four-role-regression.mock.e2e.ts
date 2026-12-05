@@ -93,6 +93,22 @@ async function signInSyntheticRole(
   await page.route('**/api/v1/notifications/inbox/unread-count', route =>
     route.fulfill({ json: { unreadCount: 1 } }),
   )
+  await page.route('**/api/v1/notifications/inbox?*', route =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  )
+  await page.route(url => url.pathname === '/api/v1/consultations', route =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { items: [], nextCursor: null } })
+      : route.fallback(),
+  )
+  await page.route(url => url.pathname === '/api/v1/clinics', route =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { items: [] } })
+      : route.fallback(),
+  )
+  await page.route('**/api/v1/billing/wallets/ACCOUNT/**', route =>
+    route.fulfill({ json: { ownerType: 'ACCOUNT', ownerId: options.accountId, environment: 'TEST', balance: 0 } }),
+  )
 
   await page.goto('/login')
   await page.getByLabel('Email', { exact: true }).fill(options.email)
@@ -147,7 +163,8 @@ test('SYNTHETIC TC-W7-M6-04 [PATIENT]: measured AVR, PDF export, inbox/FCM deep-
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname
-    if (path === '/api/v1/identity/bootstrap' || path === '/api/v1/profiles/me' || path === '/api/v1/notifications/inbox/unread-count') {
+    if (path === '/api/v1/identity/bootstrap' || path === '/api/v1/profiles/me' || path === '/api/v1/notifications/inbox/unread-count'
+      || (request.method() === 'GET' && path.startsWith('/api/v1/billing/wallets/ACCOUNT/'))) {
       return route.fallback()
     }
     expect(request.headers().authorization).toBe(`Bearer ${token}`)
@@ -448,10 +465,16 @@ test('SYNTHETIC TC-W7-M6-04 [DOCTOR]: unavailable LOW_QUALITY invariant, review 
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname
-    if (path === '/api/v1/identity/bootstrap' || path === '/api/v1/profiles/me' || path === '/api/v1/notifications/inbox/unread-count') {
+    if (path === '/api/v1/identity/bootstrap' || path === '/api/v1/profiles/me' || path === '/api/v1/notifications/inbox/unread-count'
+      || (request.method() === 'GET' && (path === '/api/v1/notifications/inbox' || path === '/api/v1/consultations' || path.startsWith('/api/v1/billing/wallets/ACCOUNT/')))) {
       return route.fallback()
     }
     expect(request.headers().authorization).toBe(`Bearer ${token}`)
+    if (path === '/api/v1/clinics' && request.method() === 'GET') {
+      return route.fulfill({
+        json: { items: [{ clinicId: clinicAlpha, clinicName: 'Synthetic Clinic Alpha', role: 'DOCTOR', status: 'ACTIVE' }] },
+      })
+    }
 
     if (path.startsWith(`/api/v1/analyses/${analysisLowQuality}/files/`) || path.startsWith(`/api/v1/analyses/${id(32)}/files/`)) {
       const ctx = url.searchParams.get('clinicContextId')
@@ -583,7 +606,8 @@ test('SYNTHETIC TC-W7-M6-04 [CLINIC_ADMIN]: clinic members, bulk partial failure
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname
-    if (path === '/api/v1/identity/bootstrap' || path === '/api/v1/profiles/me' || path === '/api/v1/notifications/inbox/unread-count') {
+    if (path === '/api/v1/identity/bootstrap' || path === '/api/v1/profiles/me' || path === '/api/v1/notifications/inbox/unread-count'
+      || (request.method() === 'GET' && (path === '/api/v1/notifications/inbox' || path === '/api/v1/consultations' || path.startsWith('/api/v1/billing/wallets/ACCOUNT/')))) {
       return route.fallback()
     }
     if (path !== '/api/v1/billing/packages') {
@@ -741,7 +765,8 @@ test('SYNTHETIC TC-W7-M6-04 [CLINIC_ADMIN]: clinic members, bulk partial failure
   // 1. Positive: Clinic member view
   await page.goto('/clinics/members')
   await expect(page.getByRole('heading', { name: 'Quản lý Thành viên Phòng khám' })).toBeVisible()
-  await expect(page.getByText('Synthetic Clinic Admin W7')).toBeVisible()
+  const membersTable = page.getByRole('table', { name: 'Bảng thành viên phòng khám' })
+  await expect(membersTable.getByText('Synthetic Clinic Admin W7', { exact: true })).toBeVisible()
 
   // 2. Partial invalid file rejection + transient PUT drop + retry recovery (NFR-5, FR-24)
   await page.goto('/clinic-upload')

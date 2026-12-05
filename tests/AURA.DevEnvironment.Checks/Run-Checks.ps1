@@ -118,10 +118,12 @@ try {
 
     $plan = @(& $initialize -PlanOnly)
     Assert-Check ($plan.Count -eq 54) "Migration plan includes versioned catalog, admin decision notifications, privacy hardening/restore cleanup and forward-only audit hardening"
-    Assert-Check (($plan -contains 'infra/postgres/migrations/analysis/017_upload_recovery_hold.sql') -and
-        ($plan -contains 'infra/postgres/migrations/analysis/018_upload_recovery_hold_provenance.sql') -and
-        ($plan.IndexOf('infra/postgres/migrations/analysis/018_upload_recovery_hold_provenance.sql') -gt
-         $plan.IndexOf('infra/postgres/migrations/analysis/017_upload_recovery_hold.sql'))) "Upload recovery hold and provenance are provisioned in forward order"
+    $uploadRecovery = [Array]::IndexOf($plan, "infra/postgres/migrations/analysis/002_upload_recovery.sql")
+    $uploadHold = [Array]::IndexOf($plan, "infra/postgres/migrations/analysis/017_upload_recovery_hold.sql")
+    $uploadHoldProvenance = [Array]::IndexOf($plan, "infra/postgres/migrations/analysis/018_upload_recovery_hold_provenance.sql")
+    $sharedAudit = [Array]::IndexOf($plan, "infra/postgres/migrations/019_shared_audit.sql")
+    Assert-Check ($uploadRecovery -ge 0 -and $uploadHold -gt $uploadRecovery -and
+        $uploadHoldProvenance -gt $uploadHold -and $sharedAudit -gt $uploadHoldProvenance) "Upload recovery, HOLD and abort provenance migrations run in order before shared audit"
     Assert-Check (($plan -contains "infra/postgres/migrations/024_privacy_requests_and_tombstones.sql") -and ($plan -contains "infra/postgres/migrations/analysis/014_analysis_privacy_tombstones.sql") -and ($plan -contains "infra/postgres/migrations/025_privacy_durable_lease_and_progress.sql") -and ($plan -contains "infra/postgres/migrations/analysis/015_analysis_privacy_hardening.sql") -and ($plan -contains "infra/postgres/migrations/026_privacy_restore_cleanup.sql") -and ($plan -contains "infra/postgres/migrations/analysis/016_analysis_privacy_restore_cleanup.sql")) "Privacy requests, tombstones, hardening and restore cleanup migrations are included"
     Assert-Check ($plan -contains "infra/postgres/migrations/020_notification_consultations.sql") "Integrated consultation persistence is provisioned before shared audit grants"
     Assert-Check ($plan[0] -eq "infra/postgres/migrations/001_notification_devices.sql") "Notification schema is bootstrapped first"

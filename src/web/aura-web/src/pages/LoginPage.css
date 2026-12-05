@@ -1,37 +1,276 @@
-.aura-login { min-height: 100vh; display: grid; place-items: center; background: var(--color-background); padding: clamp(14px, 5vw, 54px); }
-.aura-login-container { display: grid; grid-template-columns: 1fr 1fr; width: min(1120px, 100%); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); box-shadow: var(--shadow-panel); }
-.aura-login-brand { min-height: 555px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(25px, 5vw, 65px); background: var(--color-sidebar) url('../assets/retinal-exam-small.webp') center / cover; color: #fff; position: relative; isolation: isolate; }
-.aura-login-brand::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #082d28cc; }
-.aura-login-logo { color: #fff; display: inline-flex; width: fit-content; align-items: center; gap: 11px; font-size: 25px; font-weight: 760; letter-spacing: .1em; text-decoration: none; }
-.aura-login-logo-icon { display: grid; place-items: center; width: 39px; height: 39px; border: 1px solid #d9f2e7; border-radius: 50%; }
-.aura-login-brand-content h1 { margin: 0 0 12px; max-width: 13ch; font-size: clamp(2.05rem, 3.9vw, 3.5rem); line-height: 1.05; letter-spacing: -.045em; }
-.aura-login-brand-content p { margin: 0; max-width: 33ch; color: #e5f7ef; }
-.aura-login-brand-footer { color: #d2e7df; font-size: var(--font-caption); }
-.aura-login-form-section { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: clamp(25px, 5vw, 65px); }
-.aura-login-heading h2 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2.05rem); line-height: 1.18; letter-spacing: -.035em; }
-.aura-login-heading p { margin: 0 0 var(--space-6); color: var(--color-muted); }
-.aura-login-field { margin-bottom: var(--space-4); }
-.aura-login-field label { display: block; margin-bottom: 6px; font-weight: 650; font-size: var(--font-caption); }
+.aura-login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at top left, #e7f3ee 0%, var(--color-background) 52%);
+  padding: clamp(16px, 4vw, 48px);
+}
+
+.aura-login-container {
+  display: grid;
+  grid-template-columns: 1.04fr 0.96fr;
+  width: min(1100px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 24px 64px rgba(15, 54, 48, 0.11);
+}
+
+.aura-login-brand {
+  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: clamp(28px, 4.5vw, 56px);
+  background: #0d322d url('../assets/hero-retinal-optics.jpg') center / cover;
+  color: #ffffff;
+  position: relative;
+  isolation: isolate;
+}
+
+.aura-login-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(160deg, rgba(10, 42, 38, 0.9) 0%, rgba(11, 56, 49, 0.84) 55%, rgba(8, 33, 31, 0.94) 100%);
+}
+
+.aura-login-logo {
+  color: #ffffff;
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 11px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-decoration: none;
+}
+
+.aura-login-logo-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 11px;
+}
+
+.aura-login-kicker {
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8ee0c7;
+}
+
+.aura-login-brand-content h1 {
+  margin: 0 0 14px;
+  max-width: 13ch;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  line-height: 1.07;
+  letter-spacing: -0.038em;
+}
+
+.aura-login-brand-content > p {
+  margin: 0;
+  max-width: 38ch;
+  color: #d6ede5;
+  font-size: 0.96rem;
+  line-height: 1.65;
+}
+
+.aura-login-pillars {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  gap: 11px;
+}
+
+.aura-login-pillars li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: #dff2ec;
+}
+.aura-login-pillars svg { color: #8ee0c7; flex: none; margin-top: 2px; }
+
+.aura-login-brand-footer {
+  color: #a8ccc2;
+  font-size: 0.8rem;
+}
+
+.aura-login-form-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(28px, 4.5vw, 56px);
+}
+
+.aura-login-heading h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+
+.aura-login-heading p {
+  margin: 0 0 24px;
+  color: var(--color-muted);
+  font-size: 0.93rem;
+}
+
+.aura-login-field { margin-bottom: 16px; }
+
+.aura-login-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 650;
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+}
+
 .aura-login-input-wrapper { position: relative; }
-.aura-login-input-wrapper input { display: block; width: 100%; min-height: 46px; padding: 10px 13px; border: 1px solid var(--color-control); border-radius: var(--radius-control); color: var(--color-text); background: var(--color-surface); }
-.aura-login-input-wrapper input::placeholder { color: var(--color-muted); }
-.aura-login-input-wrapper input.has-toggle { padding-right: 64px; }
-.aura-login-password-toggle { position: absolute; right: 5px; top: 5px; bottom: 5px; padding-inline: 9px; border: 0; border-radius: 5px; color: var(--color-primary); background: transparent; font-size: var(--font-caption); font-weight: 700; }
+
+.aura-login-input-wrapper input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.aura-login-input-wrapper input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(0, 103, 86, 0.14);
+}
+
+.aura-login-input-wrapper input::placeholder { color: var(--color-subtle); }
+.aura-login-input-wrapper input.has-toggle { padding-right: 68px; }
+
+.aura-login-password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  bottom: 6px;
+  padding-inline: 11px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--color-primary);
+  background: transparent;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
 .aura-login-password-toggle:hover { background: var(--color-tint); }
-.aura-login-submit, .aura-login-google { display: flex; justify-content: center; align-items: center; gap: 9px; width: 100%; min-height: 46px; padding: 9px 14px; border: 1px solid transparent; border-radius: var(--radius-control); font-weight: 700; }
-.aura-login-submit { background: var(--color-primary); color: #fff; }
-.aura-login-submit:hover:not(:disabled) { background: var(--color-primary-hover); }
-.aura-login-divider { display: flex; align-items: center; gap: 12px; margin-block: var(--space-4); color: var(--color-muted); font-size: .84rem; }
-.aura-login-divider::before, .aura-login-divider::after { content: ''; flex: 1; height: 1px; background: var(--color-border); }
-.aura-login-google { background: var(--color-surface); color: var(--color-text); border-color: var(--color-control); }
-.aura-login-google:hover:not(:disabled) { background: var(--color-tint); }
-.aura-login-google-icon { color: #315998; font-size: 1.12rem; }
-.aura-login-error { margin: 0 0 var(--space-4); padding: 10px; border-radius: var(--radius-control); color: var(--color-danger); background: var(--color-danger-bg); font-size: var(--font-caption); }
-.aura-login-note { margin: 20px 0 0; color: var(--color-muted); font-size: var(--font-caption); }
-.aura-login-back { width: fit-content; margin-top: 9px; color: var(--color-primary); font-size: var(--font-caption); }
-@media (max-width: 770px) {
+
+.aura-login-submit,
+.aura-login-google {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.93rem;
+  font-weight: 700;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.aura-login-submit {
+  background: var(--color-primary);
+  color: #ffffff;
+  margin-top: 6px;
+}
+.aura-login-submit:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  box-shadow: 0 6px 16px rgba(0, 103, 86, 0.22);
+}
+
+.aura-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 18px;
+  color: var(--color-subtle);
+  font-size: 0.82rem;
+}
+.aura-login-divider::before,
+.aura-login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.aura-login-google {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.aura-login-google:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+  border-color: var(--color-primary);
+}
+.aura-login-google-icon {
+  display: grid;
+  place-items: center;
+}
+
+.aura-login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+.aura-login-error svg { flex: none; margin-top: 2px; }
+
+.aura-login-note {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.aura-login-back {
+  width: fit-content;
+  margin-top: 12px;
+  color: var(--color-primary);
+  font-size: 0.86rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.aura-login-back:hover { text-decoration: underline; }
+
+@media (max-width: 820px) {
   .aura-login-container { grid-template-columns: 1fr; max-width: 520px; }
-  .aura-login-brand { min-height: 0; }
-  .aura-login-brand-content h1 { max-width: none; }
-  .aura-login-brand-footer { display: none; }
+  .aura-login-brand { min-height: 0; padding: 28px 24px; }
+  .aura-login-pillars, .aura-login-brand-footer { display: none; }
+  .aura-login-brand-content h1 { max-width: none; font-size: 1.75rem; }
 }

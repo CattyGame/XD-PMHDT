@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { useBackendSession } from '../auth/backendSession'
 import BackendSessionNotice from '../auth/BackendSessionNotice'
 import type { BackendContext } from '../api/backendContext'
@@ -18,6 +17,8 @@ import {
   type PrivacyRequestKind,
   type UserProfile,
 } from '../api/profile'
+import WorkspaceShell from '../components/layout/WorkspaceShell'
+import AuraIcon from '../components/common/AuraIcons'
 import './ProfilePage.css'
 
 const emptyMedical: MedicalDetails = { dateOfBirth: null, gender: null, medicalHistory: null }
@@ -50,15 +51,14 @@ function ProfileContent({ context }: { context: BackendContext }) {
   const [privacyError, setPrivacyError] = useState('')
 
   const triggerReload = useCallback(() => {
+    setLoading(true)
+    setError('')
+    setConflictError('')
     setReloadTick((prev) => prev + 1)
   }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
-    setError('')
-    setConflictError('')
-
     getMyProfile(context, controller.signal)
       .then((loaded) => {
         if (controller.signal.aborted) return
@@ -67,6 +67,8 @@ function ProfileContent({ context }: { context: BackendContext }) {
         setPhone(loaded.phone ?? '')
         setMedical(loaded.medicalDetails ?? emptyMedical)
         setMedicalDirty(false)
+        setError('')
+        setConflictError('')
       })
       .catch((err) => {
         if (controller.signal.aborted) return
@@ -207,112 +209,109 @@ function ProfileContent({ context }: { context: BackendContext }) {
   }
 
   return (
-    <div className="profile-page">
-      <header className="profile-header">
-        <div>
-          <Link className="profile-back-link" to="/">
-            ← Trang chủ
-          </Link>
-          <h1>Hồ sơ cá nhân</h1>
-          <p className="profile-subtitle">
-            Quản lý thông tin tự phục vụ. Vai trò và phạm vi tenant được quản trị viên hệ thống quản lý, không thể tự chỉnh sửa.
-          </p>
-        </div>
-        <button type="button" className="profile-refresh-btn" onClick={triggerReload} disabled={loading || saving}>
-          Làm mới
+    <WorkspaceShell
+      context={context}
+      breadcrumb={[{ label: 'Trang chủ', to: '/' }, { label: 'Hồ sơ cá nhân' }]}
+      title="Hồ sơ cá nhân"
+      subtitle="Quản lý thông tin tự phục vụ. Vai trò và phạm vi tenant được quản trị viên hệ thống quản lý, không thể tự chỉnh sửa."
+      actions={
+        <button
+          type="button"
+          className="aura-btn aura-btn-secondary"
+          onClick={triggerReload}
+          disabled={loading || saving}
+        >
+          <AuraIcon name="refresh" size={15} /> Làm mới
         </button>
-      </header>
+      }
+    >
+      <div className="profile-page-inner">
+        {error && (
+          <div role="alert" className="aura-callout aura-callout-danger">
+            <AuraIcon name="alert" size={18} />
+            <span>{error}</span>
+          </div>
+        )}
 
-      {error && (
-        <div role="alert" className="profile-alert profile-alert-error">
-          {error}
-        </div>
-      )}
+        {conflictError && (
+          <div role="alert" className="aura-callout aura-callout-warning profile-conflict-bar">
+            <span>{conflictError}</span>
+            <button type="button" className="aura-btn aura-btn-secondary" onClick={triggerReload} disabled={loading}>
+              Tải lại hồ sơ mới nhất
+            </button>
+          </div>
+        )}
 
-      {conflictError && (
-        <div role="alert" className="profile-alert profile-alert-conflict">
-          <span>{conflictError}</span>
-          <button type="button" onClick={triggerReload} disabled={loading}>
-            Tải lại hồ sơ mới nhất
-          </button>
-        </div>
-      )}
+        {successMsg && (
+          <div role="status" className="aura-callout aura-callout-success">
+            <AuraIcon name="check" size={18} />
+            <span>{successMsg}</span>
+          </div>
+        )}
 
-      {successMsg && (
-        <div role="status" className="profile-alert profile-alert-success">
-          {successMsg}
-        </div>
-      )}
+        {loading && !profile ? (
+          <p className="aura-callout aura-callout-info">Đang tải hồ sơ cá nhân...</p>
+        ) : (
+          profile && (
+            <div className="profile-grid">
+              <section className="aura-card profile-card" aria-labelledby="profile-identity-title">
+                <h2 id="profile-identity-title">Định danh &amp; Quyền hạn (Chỉ đọc)</h2>
+                <dl className="profile-dl">
+                  <div>
+                    <dt>Account ID (Tài khoản)</dt>
+                    <dd><code>{profile.accountId}</code></dd>
+                  </div>
+                  <div>
+                    <dt>Patient ID (Hồ sơ bệnh nhân)</dt>
+                    <dd><code>{profile.patientId ?? 'Chưa cấp'}</code></dd>
+                  </div>
+                  <div>
+                    <dt>Personal Tenant ID</dt>
+                    <dd><code>{profile.personalTenantId ?? '—'}</code></dd>
+                  </div>
+                  <div>
+                    <dt>Email xác thực</dt>
+                    <dd>{profile.email ?? 'Chưa có email'}</dd>
+                  </div>
+                  <div>
+                    <dt>Vai trò hiện tại</dt>
+                    <dd>{context.roles.map(formatGlobalRole).join(', ')}</dd>
+                  </div>
+                  <div>
+                    <dt>Phiên bản hồ sơ (ETag)</dt>
+                    <dd>v{profile.profileVersion}</dd>
+                  </div>
+                </dl>
+              </section>
 
-      {loading && !profile ? (
-        <p className="profile-loading">Đang tải hồ sơ cá nhân...</p>
-      ) : (
-        profile && (
-          <div className="profile-grid">
-            <section className="profile-card" aria-labelledby="profile-identity-title">
-              <h2 id="profile-identity-title">Định danh &amp; Quyền hạn (Chỉ đọc)</h2>
-              <dl className="profile-dl">
-                <div>
-                  <dt>Account ID (Tài khoản)</dt>
-                  <dd>
-                    <code>{profile.accountId}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Patient ID (Hồ sơ bệnh nhân)</dt>
-                  <dd>
-                    <code>{profile.patientId ?? 'Chưa cấp'}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Personal Tenant ID</dt>
-                  <dd>
-                    <code>{profile.personalTenantId ?? '—'}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Email xác thực</dt>
-                  <dd>{profile.email ?? 'Chưa có email'}</dd>
-                </div>
-                <div>
-                  <dt>Vai trò hiện tại</dt>
-                  <dd>{context.roles.map(formatGlobalRole).join(', ')}</dd>
-                </div>
-                <div>
-                  <dt>Phiên bản hồ sơ (ETag)</dt>
-                  <dd>v{profile.profileVersion}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section className="profile-card" aria-labelledby="profile-edit-title">
-              <h2 id="profile-edit-title">Cập nhật thông tin cá nhân</h2>
-              <form onSubmit={(e) => void handleSubmit(e)} className="profile-form" noValidate>
-                <div className="profile-field">
-                  <label htmlFor="profile-display-name">Tên hiển thị *</label>
-                  <input
-                    id="profile-display-name"
-                    type="text"
-                    maxLength={120}
-                    required
-                    value={displayName}
-                    disabled={saving || Boolean(conflictError)}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                  />
-                </div>
-                <div className="profile-field">
-                  <label htmlFor="profile-phone">Số điện thoại</label>
-                  <input
-                    id="profile-phone"
-                    type="tel"
-                    maxLength={32}
-                    placeholder="Ví dụ: +84 901234567"
-                    value={phone}
-                    disabled={saving || Boolean(conflictError)}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
-                {profile.patientId && profile.medicalDetails !== undefined && <fieldset className="profile-medical" disabled={saving || Boolean(conflictError)}>
+              <section className="aura-card profile-card" aria-labelledby="profile-edit-title">
+                <h2 id="profile-edit-title">Cập nhật thông tin cá nhân</h2>
+                <form onSubmit={(e) => void handleSubmit(e)} className="profile-form" noValidate>
+                  <div className="profile-field">
+                    <label htmlFor="profile-display-name">Tên hiển thị *</label>
+                    <input
+                      id="profile-display-name"
+                      type="text"
+                      maxLength={120}
+                      required
+                      value={displayName}
+                      disabled={saving || Boolean(conflictError)}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                    />
+                  </div>
+                  <div className="profile-field">
+                    <label htmlFor="profile-phone">Số điện thoại</label>
+                    <input
+                      id="profile-phone"
+                      type="tel"
+                      maxLength={32}
+                      placeholder="Ví dụ: +84 901234567"
+                      value={phone}
+                      disabled={saving || Boolean(conflictError)}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+                  {profile.patientId && profile.medicalDetails !== undefined && <fieldset className="profile-medical" disabled={saving || Boolean(conflictError)}>
                   <legend>Thông tin y tế tự khai</legend>
                   <p>Thông tin do bạn cung cấp, chưa được bác sĩ xác nhận. Không thay đổi hồ sơ bệnh án phòng khám.</p>
                   <div className="profile-field"><label htmlFor="profile-dob">Ngày sinh (tự khai)</label>
@@ -340,88 +339,99 @@ function ProfileContent({ context }: { context: BackendContext }) {
                   </>}
                 </fieldset>}
                 <div className="profile-actions">
-                  <button
-                    type="submit"
-                    className="profile-save-btn"
-                    disabled={saving || Boolean(conflictError)}
-                  >
-                    {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <section className="profile-card" aria-labelledby="profile-privacy-title">
-              <h2 id="profile-privacy-title">Quyền riêng tư &amp; Dữ liệu cá nhân</h2>
-              <p className="profile-subtitle">
-                Xuất dữ liệu hoặc yêu cầu xóa dữ liệu thuộc tài khoản của chính bạn. Lưu ý: tính năng này không phải chứng nhận tuân thủ pháp lý HIPAA/GDPR.
-              </p>
-              {privacyError && (
-                <div role="alert" className="profile-alert profile-alert-error">
-                  {privacyError}
-                </div>
-              )}
-              <form onSubmit={(e) => void handlePrivacySubmit(e)} className="profile-form" noValidate>
-                <div className="profile-field">
-                  <label htmlFor="privacy-kind">Loại yêu cầu</label>
-                  <select
-                    id="privacy-kind"
-                    value={privacyKind}
-                    disabled={privacySubmitting}
-                    onChange={(e) => setPrivacyKind(e.target.value as PrivacyRequestKind)}
-                  >
-                    <option value="ACCESS_EXPORT">Xuất dữ liệu cá nhân (ACCESS_EXPORT)</option>
-                    <option value="ERASE">Yêu cầu xóa dữ liệu (ERASE)</option>
-                  </select>
-                </div>
-                <div className="profile-field">
-                  <label htmlFor="privacy-reason">Lý do yêu cầu *</label>
-                  <input
-                    id="privacy-reason"
-                    type="text"
-                    maxLength={1000}
-                    placeholder="Ví dụ: Tải bản sao dữ liệu cá nhân"
-                    value={privacyReason}
-                    disabled={privacySubmitting}
-                    onChange={(e) => setPrivacyReason(e.target.value)}
-                  />
-                </div>
-                <div className="profile-actions">
-                  <button type="submit" className="profile-save-btn" disabled={privacySubmitting}>
-                    {privacySubmitting ? 'Đang xử lý...' : 'Gửi yêu cầu quyền riêng tư'}
-                  </button>
-                </div>
-              </form>
-              {privacyReceipt && (
-                <div role="status" className="profile-alert profile-alert-success">
-                  <div>
-                    Mã yêu cầu: <code>{privacyReceipt.requestId}</code> — Trạng thái:{' '}
-                    <strong>{privacyReceipt.status}</strong>
-                  </div>
-                  {privacyReceipt.retentionReasons.length > 0 && (
-                    <div>Lý do lưu giữ (retention): {privacyReceipt.retentionReasons.join(', ')}</div>
-                  )}
-                  <button type="button" onClick={() => void handleRefreshPrivacyStatus()} disabled={privacySubmitting}>
-                    Kiểm tra trạng thái
-                  </button>
-                  {privacyReceiptKind === 'ACCESS_EXPORT'
-                    && (privacyReceipt.status === 'COMPLETED' || privacyReceipt.status === 'PARTIAL') && (
                     <button
-                      type="button"
-                      onClick={() => void handleDownloadPrivacyExport()}
-                      disabled={privacySubmitting}
-                      style={{ marginLeft: '8px' }}
+                      type="submit"
+                      className="aura-btn aura-btn-primary"
+                      disabled={saving || Boolean(conflictError)}
                     >
-                      Tải gói dữ liệu (.json)
+                      {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
                     </button>
-                  )}
-                </div>
-              )}
-            </section>
-          </div>
-        )
-      )}
-    </div>
+                  </div>
+                </form>
+              </section>
+
+              <section className="aura-card profile-card profile-privacy-card" aria-labelledby="profile-privacy-title">
+                <h2 id="profile-privacy-title">Quyền riêng tư &amp; Dữ liệu cá nhân</h2>
+                <p className="profile-subtitle">
+                  Xuất dữ liệu hoặc yêu cầu xóa dữ liệu thuộc tài khoản của chính bạn. Lưu ý: tính năng này không phải chứng nhận tuân thủ pháp lý HIPAA/GDPR.
+                </p>
+                {privacyError && (
+                  <div role="alert" className="aura-callout aura-callout-danger">
+                    {privacyError}
+                  </div>
+                )}
+                <form onSubmit={(e) => void handlePrivacySubmit(e)} className="profile-form" noValidate>
+                  <div className="profile-privacy-row">
+                    <div className="profile-field">
+                      <label htmlFor="privacy-kind">Loại yêu cầu</label>
+                      <select
+                        id="privacy-kind"
+                        value={privacyKind}
+                        disabled={privacySubmitting}
+                        onChange={(e) => setPrivacyKind(e.target.value as PrivacyRequestKind)}
+                      >
+                        <option value="ACCESS_EXPORT">Xuất dữ liệu cá nhân (ACCESS_EXPORT)</option>
+                        <option value="ERASE">Yêu cầu xóa dữ liệu (ERASE)</option>
+                      </select>
+                    </div>
+                    <div className="profile-field">
+                      <label htmlFor="privacy-reason">Lý do yêu cầu *</label>
+                      <input
+                        id="privacy-reason"
+                        type="text"
+                        maxLength={1000}
+                        placeholder="Ví dụ: Tải bản sao dữ liệu cá nhân"
+                        value={privacyReason}
+                        disabled={privacySubmitting}
+                        onChange={(e) => setPrivacyReason(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="profile-actions">
+                    <button type="submit" className="aura-btn aura-btn-secondary" disabled={privacySubmitting}>
+                      {privacySubmitting ? 'Đang xử lý...' : 'Gửi yêu cầu quyền riêng tư'}
+                    </button>
+                  </div>
+                </form>
+
+                {privacyReceipt && (
+                  <div role="status" className="aura-callout aura-callout-success profile-receipt">
+                    <div>
+                      Mã yêu cầu: <code>{privacyReceipt.requestId}</code> — Trạng thái:{' '}
+                      <strong>{privacyReceipt.status}</strong>
+                    </div>
+                    {privacyReceipt.retentionReasons.length > 0 && (
+                      <div>Lý do lưu giữ (retention): {privacyReceipt.retentionReasons.join(', ')}</div>
+                    )}
+                    <div className="profile-receipt-actions">
+                      <button
+                        type="button"
+                        className="aura-btn aura-btn-secondary"
+                        onClick={() => void handleRefreshPrivacyStatus()}
+                        disabled={privacySubmitting}
+                      >
+                        Kiểm tra trạng thái
+                      </button>
+                      {privacyReceiptKind === 'ACCESS_EXPORT' &&
+                        (privacyReceipt.status === 'COMPLETED' || privacyReceipt.status === 'PARTIAL') && (
+                          <button
+                            type="button"
+                            className="aura-btn aura-btn-primary"
+                            onClick={() => void handleDownloadPrivacyExport()}
+                            disabled={privacySubmitting}
+                          >
+                            Tải gói dữ liệu (.json)
+                          </button>
+                        )}
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+          )
+        )}
+      </div>
+    </WorkspaceShell>
   )
 }
 
