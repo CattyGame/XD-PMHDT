@@ -18,6 +18,7 @@ import PatientHistoryPage from '../pages/PatientHistoryPage'
 import ClinicInvitationPage from '../pages/ClinicInvitationPage'
 import BillingOrderPage from '../pages/BillingOrderPage'
 import FcmToastHost from '../components/FcmToastHost'
+import QuickConsultationWidget from '../components/QuickConsultationWidget'
 import LoadingState from '../components/common/LoadingState'
 import AdminPortalPage from '../pages/portal/AdminPortalPage'
 import OwnerViewsPage from '../pages/portal/OwnerViewsPage'
@@ -116,6 +117,7 @@ export default function ApplicationRoutes() {
       <Route path="/admin" element={<ProtectedRoute><AdminManagementPage /></ProtectedRoute>} />
     </Routes>
     </Suspense>
+    <QuickConsultationWidget />
     </>
   )
 }
