@@ -1,0 +1,23 @@
+@startuml
+title 07 · Phân công, thu hồi và chuyển bác sĩ — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Admin|
+start
+|Admin|
+:Chọn bệnh nhân và bác sĩ;
+|Profile|
+:Kiểm clinic, doctor capability;
+|Profile|
+:Kiểm patient và optional case;
+if (Binding hợp lệ?) then (CÓ)
+|Profile DB|
+:Lưu assignment hoặc transfer;
+|Web|
+:Áp quyền theo assignment mới;
+else (KHÔNG)
+:400/403/409, không phân công sai;
+endif
+stop
+@enduml

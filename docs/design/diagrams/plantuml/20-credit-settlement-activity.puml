@@ -1,0 +1,23 @@
+@startuml
+title 20 · Reserve, capture và release credit phân tích — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Analysis|
+start
+|Analysis|
+:Xin reserve cho analysis mới;
+|Profile|
+:Kiểm quyền và billing owner;
+if (Có credit và đúng generation?) then (CÓ)
+|Billing DB|
+:Trừ 1 và ghi RESERVED;
+|Billing|
+:Đối soát terminal outcome;
+|Billing DB|
+:CAPTURED hoặc RELEASED đúng một lần;
+else (KHÔNG)
+:402/409, không tạo reserve sai;
+endif
+stop
+@enduml

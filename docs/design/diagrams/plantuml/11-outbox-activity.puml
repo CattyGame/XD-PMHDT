@@ -1,0 +1,23 @@
+@startuml
+title 11 · Outbox và giao nhận công việc bền vững — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Publisher|
+start
+|Publisher|
+:Claim row đến hạn bằng lease;
+|Publisher|
+:Kiểm payload và generation;
+|RabbitMQ|
+:Nhận publish và xác nhận;
+if (Broker xác nhận?) then (CÓ)
+|PostgreSQL|
+:Đánh published_at có fencing;
+|Consumer|
+:Nhận event với ID ổn định;
+else (KHÔNG)
+:Backoff hoặc NEEDS_ATTENTION;
+endif
+stop
+@enduml

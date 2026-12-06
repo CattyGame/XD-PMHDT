@@ -1,0 +1,23 @@
+@startuml
+title 06 · Danh bạ và hồ sơ bệnh nhân phòng khám — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Chọn clinic và tìm bệnh nhân;
+|Profile|
+:Kiểm membership và assignment;
+if (Được xem/sửa?) then (CÓ)
+|Web|
+:Tạo hoặc sửa hồ sơ cho phép;
+|Profile DB|
+:Lưu CLINIC_MANAGED patient;
+|Web|
+:Hiển thị dữ liệu đúng phạm vi;
+else (KHÔNG)
+:403/404, không lộ hồ sơ;
+endif
+stop
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+title 12 · Worker: claim, gọi AI và commit kết quả — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Worker|
+start
+|Worker|
+:Nhận job, claim lease/fence;
+|Profile|
+:Kiểm quyền đọc ảnh hiện hành;
+if (Lần kiểm quyền đầu cho phép?) then (CÓ)
+|Worker|
+:Tải original và gọi AI thật;
+|Worker|
+:Validate output, kiểm quyền lại;
+|DB / Worker|
+:Commit có điều kiện, rồi ACK;
+else (KHÔNG)
+:Bị từ chối: REJECTED và event lỗi;
+endif
+stop
+@enduml

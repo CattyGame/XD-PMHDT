@@ -1,0 +1,23 @@
+@startuml
+title 25 · Bật push, nhận nền và mở thông báo an toàn — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Người dùng chọn bật thông báo;
+|Browser|
+:Xin permission và lấy token;
+if (Permission granted?) then (CÓ)
+|Notification|
+:Lưu device gắn current account;
+|Browser / SW|
+:Hiển thị foreground hoặc nền;
+|Web|
+:Mở route rồi kiểm session/quyền;
+else (KHÔNG)
+:Không đăng ký, hướng dẫn người dùng;
+endif
+stop
+@enduml

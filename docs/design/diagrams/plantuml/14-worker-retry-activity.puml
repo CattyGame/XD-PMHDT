@@ -1,0 +1,23 @@
+@startuml
+title 14 · Lỗi AI, retry và trạng thái kết thúc — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Worker|
+start
+|Worker|
+:Gọi AI trong deadline giới hạn;
+|Worker|
+:Phân loại HTTP và lỗi mạng;
+if (Transient còn lượt?) then (CÓ)
+|Analysis DB|
+:Ghi RETRY_READY và next job;
+|Outbox|
+:Phát job trễ theo backoff;
+|Worker|
+:Xử lý attempt tiếp theo;
+else (KHÔNG)
+:Ghi LOW_QUALITY hoặc FAILED;
+endif
+stop
+@enduml

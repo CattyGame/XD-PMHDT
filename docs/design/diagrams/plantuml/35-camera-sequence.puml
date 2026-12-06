@@ -1,0 +1,19 @@
+@startuml
+title 35 · Camera/NiFi: tiếp nhận ảnh bằng service principal — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Camera / NiFi" as c
+participant "Gateway / Analysis" as g
+participant "Profile Delegation" as p
+participant "Journal + Private Blob" as d
+c -> g : POST /api/v1/analyses/camera; x-device-id + service token
+g -> p : POST /internal/v1/profile/camera-delegation/resolve
+alt [CÓ] Delegation hợp lệ?
+p --> g : Service principal/client/device/patient/tenant/clinic
+g -> d : Cùng admission journal/reservation/blob/outbox
+g --> c : Key/correlation ổn định cho replay và receipt
+else [KHÔNG] Delegation hợp lệ?
+g --> c : Token/delegation/metadata sai; không nhận forged actor/tenant
+end
+@enduml

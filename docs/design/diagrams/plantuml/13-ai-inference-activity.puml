@@ -1,0 +1,23 @@
+@startuml
+title 13 · AI tích hợp đã bật: mạch, AVR và DR — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|AI Core|
+start
+|AI Core|
+:Xác thực, decode ảnh FUNDUS;
+|AI Core|
+:Kiểm chất lượng và model hash;
+if (Ảnh đủ chất lượng?) then (CÓ)
+|Frangi / RRWNet|
+:Mask, OD, cây mạch và caliper;
+|ResNet34 A|
+:DR nhị phân và Grad-CAM384;
+|AI Core|
+:Ghép output và hạn chế rõ ràng;
+else (KHÔNG)
+:422 LOW_QUALITY_IMAGE, dừng AI;
+endif
+stop
+@enduml

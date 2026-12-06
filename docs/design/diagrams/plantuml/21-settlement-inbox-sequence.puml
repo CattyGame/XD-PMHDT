@@ -1,0 +1,21 @@
+@startuml
+title 21 · Inbox đối soát tài chính từ terminal event — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "RabbitMQ" as q
+participant "Billing Worker" as b
+participant "Billing DB / Inbox" as d
+participant "Analysis Resolver" as a
+q -->> b : analysis.completed/failed
+b -> d : Unique consumer/event; hash payload
+b --> q : ACK sau ingest, chưa chờ settlement
+b -> a : POST /internal/v1/analysis/settlements/resolve
+alt [CÓ] Outcome đủ bằng chứng?
+a --> b : Bound tenant/analysis/reservation/generation; nonmock
+b -> d : Capture/release + complete inbox cùng transaction
+else [KHÔNG] Outcome đủ bằng chứng?
+a --> b : Active/dependency/inconsistent outcome
+b -> d : Backoff; age chỉ chọn candidate, không tự refund
+end
+@enduml

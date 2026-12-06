@@ -1,0 +1,20 @@
+@startuml
+title 27 · Danh sách cảnh báo và xác nhận xử lý — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Clinic / Doctor Web" as u
+participant "Analysis AlertService" as a
+participant "Profile Authority" as p
+participant "Alert Repository" as d
+u -> a : GET /api/v1/clinics/{clinicId}/alerts
+a -> p : Clinic/doctor current authorized scope
+alt [CÓ] Cảnh báo trong scope?
+a -> d : Query bounded candidates và dữ liệu hợp lệ
+a --> u : Cursor; không suy missing AVR thành low risk
+u -> a : PATCH /api/v1/clinics/{clinicId}/alerts/{alertId}
+a -> d : Kiểm quyền hiện hành; ACKNOWLEDGED/CLOSED
+else [KHÔNG] Cảnh báo trong scope?
+a --> u : Không được cập nhật/read ngoài scope
+end
+@enduml

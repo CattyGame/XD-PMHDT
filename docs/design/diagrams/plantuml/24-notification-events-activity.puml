@@ -1,0 +1,23 @@
+@startuml
+title 24 · Từ sự kiện đến inbox và giao FCM — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Consumer|
+start
+|Consumer|
+:Nhận và validate event;
+|Authority|
+:Resolve người nhận hiện hành;
+if (Authority hợp lệ?) then (CÓ)
+|Notification DB|
+:Lưu inbox và delivery jobs;
+|Delivery Worker|
+:Claim job, kiểm account/device;
+|FCM|
+:Giao push hoặc backoff lỗi;
+else (KHÔNG)
+:DLQ hoặc requeue, không phát sai;
+endif
+stop
+@enduml

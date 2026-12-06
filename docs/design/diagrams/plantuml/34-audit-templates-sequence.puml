@@ -1,0 +1,20 @@
+@startuml
+title 34 · Audit và mẫu thông báo an toàn — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "System Admin" as u
+participant "Profile Audit API" as p
+participant "Notification API" as n
+participant "Owned DBs" as d
+u -> p : GET /api/v1/admin/audit-events
+p --> u : Role/scope/filter/cursor có quyền
+u -> n : GET /api/v1/admin/notification-templates
+u -> n : PUT .../{templateId}; expectedVersion + reason
+alt [CÓ] Nội dung/version hợp lệ?
+n -> d : Allowlisted neutral title/body; optimistic version + audit
+n --> u : Template version mới; enabled chi phối push
+else [KHÔNG] Nội dung/version hợp lệ?
+n --> u : 400 unsafe content; 409 version conflict
+end
+@enduml

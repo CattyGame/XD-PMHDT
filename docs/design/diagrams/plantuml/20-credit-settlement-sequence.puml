@@ -1,0 +1,21 @@
+@startuml
+title 20 · Reserve, capture và release credit phân tích — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Analysis API" as a
+participant "Billing API" as b
+participant "Profile Authority" as p
+participant "Billing DB" as d
+a -> b : POST /internal/v1/billing/reservations; UUID key
+b -> p : Authoritative ANALYSIS_CREATE, tenant và actor
+alt [CÓ] Có credit và đúng generation?
+b -> d : Wallet -1; RESERVE ledger -1; generation hợp lệ
+b --> a : ReservationId + generation
+a -> b : Capture/release có bằng chứng authoritative outcome
+b -> d : CAPTURE ledger 0 hoặc RELEASE wallet +1
+b --> a : Same key/payload replay an toàn
+else [KHÔNG] Có credit và đúng generation?
+b --> a : 402 thiếu credit; 409 generation/key/state conflict
+end
+@enduml

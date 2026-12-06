@@ -1,0 +1,19 @@
+@startuml
+title 22 · Hoàn credit có bằng chứng và chống lặp — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Admin / Analysis" as u
+participant "Billing API" as b
+participant "Analysis Resolver" as a
+participant "Billing DB" as d
+u -> b : POST /api/v1/admin/billing/reservations/batch-refund hoặc internal
+b -> a : Internal phải resolve exact terminal RELEASE; admin audit alternative
+alt [CÓ] Refund được phép?
+b -> d : Sorted IDs; derived per-item idempotency key
+b -> d : RESERVED -> RELEASED; CAPTURED append ADJUSTMENT
+b --> u : Per-item: RELEASED / REFUNDED / ALREADY_REFUNDED / ALREADY_RELEASED
+else [KHÔNG] Refund được phép?
+b --> u : Internal preflight lỗi -> từ chối toàn batch trước mutation; per-item results sau preflight/repository/admin path
+end
+@enduml

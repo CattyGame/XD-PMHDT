@@ -1,0 +1,22 @@
+@startuml
+title 32 · Xuất campaign và thống kê nghiên cứu — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người được cấp quyền" as u
+participant "Analysis Export API" as a
+participant "Profile Authority" as p
+participant "DB + Private Blob" as s
+u -> a : POST /api/v1/research/exports hoặc /campaigns/{id}/reports
+a -> p : RESEARCH_EXPORT hoặc CAMPAIGN_MANAGE; purpose
+alt [CÓ] Scope/consent hợp lệ?
+a -> s : Đúng tenant/patient/result/model/config/review
+a -> s : Pseudonymize; safe CSV/PDF; private bytes + audit
+a --> u : Export được render trong request; receipt có thể COMPLETED
+u -> a : GET /api/v1/reports/{reportId}/content
+a -> p : Current scope vẫn bao phủ mọi snapshot patient
+a --> u : Private report trong hạn
+else [KHÔNG] Scope/consent hợp lệ?
+a --> u : includeMasks=true bị cấm; scope đổi/conflict hoặc không có quyền
+end
+@enduml

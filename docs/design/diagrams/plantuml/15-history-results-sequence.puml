@@ -1,0 +1,22 @@
+@startuml
+title 15 · Xem kết quả, lịch sử và ảnh chú thích — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Patient / Doctor / Web" as u
+participant "Analysis API" as a
+participant "Profile API" as p
+participant "DB + Private Blob" as d
+u -> a : GET /api/v1/analyses/{analysisId}
+a -> p : Quyền hiện hành và owner/tenant binding
+alt [CÓ] Còn quyền trên case?
+a -> d : Result/review version và metadata
+a --> u : Processing/review status; AVR null không thành 0
+u -> a : GET /api/v1/analyses/patients/{patientId}/history
+u -> a : GET /analyses/{id}/files/{fileId}/access rồi /content
+a -> p : Kiểm lại quyền trước stream và audit
+a --> u : Không trả SAS/public object key
+else [KHÔNG] Còn quyền trên case?
+a --> u : 403/404; không lộ bản ghi ngoài phạm vi
+end
+@enduml

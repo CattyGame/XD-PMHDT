@@ -1,0 +1,23 @@
+@startuml
+title 30 · Quản trị gói dịch vụ và phiên bản giá — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Admin|
+start
+|Admin|
+:Đọc catalog và latest version;
+|Billing|
+:Kiểm SYSTEM_ADMIN và key;
+|Billing|
+:Kiểm expectedVersion/reason;
+if (Version/key khớp?) then (CÓ)
+|Billing DB|
+:Publish giá mới, lưu audit;
+|Web|
+:Dùng active price version mới;
+else (KHÔNG)
+:409, không sửa snapshot đơn cũ;
+endif
+stop
+@enduml

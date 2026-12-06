@@ -1,0 +1,21 @@
+@startuml
+title 13 · AI tích hợp đã bật: mạch, AVR và DR — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Analysis Worker" as w
+participant "FastAPI / Runtime" as a
+participant "Frangi + AVR" as v
+participant "ResNet34 A" as r
+w -> a : POST /api/v1/analyze; admission + pinned config
+a -> a : Decode RGB; chất lượng ảnh; đúng modality
+alt [CÓ] Ảnh đủ chất lượng?
+a -> v : Frangi trước; RRWNet RITE + LU-Net nếu integrated enabled
+v --> a : AVR đo được hoặc null + unavailable_reason
+a -> r : FOV pad384; verified A checkpoint
+r --> a : DR/NO_DR + xác suất nghiên cứu; Grad-CAM384
+a --> w : Research payload; risk_available=false
+else [KHÔNG] Ảnh đủ chất lượng?
+a --> w : HTTP 422; worker ghi LOW_QUALITY
+end
+@enduml

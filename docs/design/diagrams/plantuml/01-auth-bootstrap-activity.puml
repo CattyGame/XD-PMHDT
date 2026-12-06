@@ -1,0 +1,23 @@
+@startuml
+title 01 · Đăng ký, đăng nhập và cấp phiên backend — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Đăng ký hoặc đăng nhập;
+|Firebase|
+:Cấp ID token cho tài khoản;
+|Identity|
+:Bootstrap account ACTIVE;
+|Profile|
+:Provision hồ sơ và PERSONAL;
+if (Profile đã READY?) then (CÓ)
+|Web|
+:Nạp context và vào ứng dụng;
+else (KHÔNG)
+:Giữ lỗi chờ provision, cho thử lại;
+endif
+stop
+@enduml
