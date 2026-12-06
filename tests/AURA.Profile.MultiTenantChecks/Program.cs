@@ -2,6 +2,12 @@ using System.Net;
 using AURA.Profile.Api;
 using AURA.Profile.Api.Models;
 
+if (args.Contains("--http-errors-only"))
+{
+    await HttpErrorChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--self-medical-only"))
 {
     await SelfMedicalProfileChecks.RunInCloneAsync(Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES")
