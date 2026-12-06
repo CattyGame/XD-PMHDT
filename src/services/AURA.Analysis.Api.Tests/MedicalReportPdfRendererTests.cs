@@ -11,6 +11,24 @@ public sealed class MedicalReportPdfRendererTests
     public MedicalReportPdfRendererTests() => QuestPDF.Settings.License = LicenseType.Community;
 
     [Fact]
+    public void CDS_and_structured_physician_text_render_as_separate_versioned_sections()
+    {
+        var id=Guid.NewGuid();
+        var data=new MedicalReportPdfData(Guid.NewGuid(),id,Guid.NewGuid(),Guid.NewGuid(),null,Guid.NewGuid(),
+            DateTime.UtcNow,"CORRECTION_REQUIRED","frangi-v0.2",null,false,null,null,"Synthetic test",.3,1.1,null,
+            "SYNTHETIC SOFTWARE TEST; not a clinical approval.",$"https://aura.example/api/v1/analyses/{id}",TestImages.Png(128,128),TestImages.Png(128,128))
+        {
+            DecisionSupport=ClinicalDecisionSupport.Create(null,false,"legacy"),
+            ClinicalReview=new("UNDETERMINED","Kết luận kiểm thử tổng hợp. "+new string('x',1900),"Đối chiếu ảnh và khám trước khi kết luận.",1,ClinicalDecisionSupport.Version),
+            ResultVersion=1,ReviewVersion=1
+        };
+        var pdf=MedicalReportPdfRenderer.Render(data);
+        Assert.StartsWith("%PDF-",Encoding.ASCII.GetString(pdf,0,8));
+        Assert.True(pdf.Length < MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact("cds-structured-review.pdf",pdf);
+    }
+
+    [Fact]
     public void Clinic_QR_keeps_context_without_embedding_authentication_tokens()
     {
         var image = Guid.NewGuid(); var clinic = Guid.NewGuid();

@@ -26,6 +26,7 @@ import AppModal from '../../components/common/AppModal'
 import DoctorFeedbackForm from './DoctorFeedbackForm'
 import WorkspaceShell from '../../components/layout/WorkspaceShell'
 import AuraIcon from '../../components/common/AuraIcons'
+import ClinicalDecisionSupportCard, { SavedDoctorConclusion } from '../../components/ClinicalDecisionSupportCard'
 import styles from './doctor.module.css'
 
 type Images = {
@@ -350,7 +351,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
       if (requestSelection !== selection.current) return
       setDetail((old) =>
         old?.analysisId === saved.analysisId
-          ? { ...old, reviewStatus: 'REVIEWED', reviewVersion: saved.version }
+          ? { ...old, reviewStatus: 'REVIEWED', reviewVersion: saved.version, latestReview: saved }
           : old,
       )
       setWorklist((old) =>
@@ -752,6 +753,9 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
               </section>
             )}
 
+            {detail.result?.decisionSupport && <ClinicalDecisionSupportCard support={detail.result.decisionSupport} resultVersion={detail.result.version} />}
+            <SavedDoctorConclusion review={detail.latestReview} />
+
             <InteractiveImageViewer
               key={detail.analysisId}
               originalUrl={images.original}
@@ -786,6 +790,8 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                 key={detail.analysisId + ':' + detail.reviewVersion}
                 baseVersion={detail.reviewVersion}
                 aiRisk={detail.result?.riskAvailable ? detail.result.riskLevel : null}
+                aiResultVersion={detail.result?.version}
+                decisionSupport={detail.result?.decisionSupport}
                 reviewed={detail.reviewStatus === 'REVIEWED'}
                 disabled={stale || detail.processingStatus !== 'COMPLETED'}
                 onSubmit={saveReview}

@@ -68,7 +68,7 @@ public sealed class PostgresAnalyticsRepository(NpgsqlDataSource dataSource) : I
             ORDER BY x.version DESC LIMIT 1
         ) result ON true
         LEFT JOIN LATERAL (
-            SELECT d.corrected_risk_level, d.analysis_result_id, d.version, d.doctor_id
+            SELECT d.corrected_risk_level, d.analysis_result_id, d.version, d.doctor_id, d.is_approved
             FROM analysis.doctor_reviews d
             WHERE d.tenant_id=i.tenant_id AND d.image_id=i.id
             ORDER BY d.version DESC LIMIT 1
@@ -90,8 +90,9 @@ public sealed class PostgresAnalyticsRepository(NpgsqlDataSource dataSource) : I
                 SELECT i.processing_status,
                        (review.version IS NOT NULL) AS has_review,
                        COALESCE(review.corrected_risk_level,
-                           reviewed_result.risk_assessment->>'riskLevel',
-                           reviewed_result.risk_assessment->>'risk_level') AS reviewed_risk,
+                           CASE WHEN review.is_approved THEN COALESCE(
+                               reviewed_result.risk_assessment->>'riskLevel',
+                               reviewed_result.risk_assessment->>'risk_level') END) AS reviewed_risk,
                        CASE lower(COALESCE(result.metrics #>> '{research,avr,measurement_available}',''))
                            WHEN 'true' THEN true WHEN 'false' THEN false ELSE NULL END AS avr_available
                 {{ScopeSql}}

@@ -17,6 +17,7 @@ import BackendSessionNotice from '../auth/BackendSessionNotice'
 import ReportDownloadButton from '../components/ReportDownloadButton'
 import WorkspaceShell from '../components/layout/WorkspaceShell'
 import AuraIcon from '../components/common/AuraIcons'
+import ClinicalDecisionSupportCard, { SavedDoctorConclusion } from '../components/ClinicalDecisionSupportCard'
 import './AnalysisResultPage.css'
 
 type AnalysisView =
@@ -493,11 +494,15 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
               <div className="aura-card">
                 <h2>Phạm vi đánh giá nguy cơ</h2>
                 <p className="aura-callout aura-callout-warning" role="note">
-                  Chưa hỗ trợ đánh giá nguy cơ. Không có risk score hoặc khuyến nghị chẩn đoán.
+                  Chưa hỗ trợ đánh giá nguy cơ lâm sàng toàn thân hoặc điểm nguy cơ.
+                  Hướng dẫn sàng lọc DR, nếu có, được trình bày riêng bên dưới để bác sĩ xem xét.
                 </p>
               </div>
             )}
           </div>
+
+          {result.decisionSupport && <ClinicalDecisionSupportCard support={result.decisionSupport} resultVersion={result.version} />}
+          <SavedDoctorConclusion review={analysis.latestReview} />
 
           {result.research && (
             <section className="aura-card" aria-label="Kết quả AI nghiên cứu">
@@ -525,7 +530,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                     <code>{result.research.dr.checkpoint_sha256}</code>)
                   </p>
                   <p>
-                    Xác suất DR do mô hình nghiên cứu ước lượng:{' '}
+                    Điểm DR của mô hình nghiên cứu (chưa hiệu chỉnh):{' '}
                     <strong>{(result.research.dr.probability_dr * 100).toFixed(1)}%</strong>
                   </p>
                   <p className="analysis-muted">

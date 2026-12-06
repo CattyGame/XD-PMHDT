@@ -1693,6 +1693,127 @@ components:
         type: string
         maxLength: 64
   schemas:
+    ClinicalSupportMessage:
+      type: object
+      required:
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+    ClinicalReviewData:
+      type: object
+      additionalProperties: false
+      required:
+      - drFinding
+      - conclusion
+      - recommendation
+      - aiResultVersion
+      - cdsVersion
+      properties:
+        drFinding:
+          enum:
+          - DR
+          - NO_DR
+          - UNDETERMINED
+        conclusion:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+        recommendation:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+        aiResultVersion:
+          type: integer
+          minimum: 1
+        cdsVersion:
+          enum:
+          - aura-cds-dr-v1
+    AiDecisionSupport:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - scope
+      - screeningStatus
+      - reviewPriority
+      - summary
+      - probabilityDr
+      - decisionThreshold
+      - drModelVersion
+      - drCheckpointSha256
+      - clinicalRiskAvailable
+      - clinicalRiskLevel
+      - findings
+      - warnings
+      - recommendations
+      - unsupportedConditions
+      properties:
+        version:
+          enum:
+          - aura-cds-dr-v1
+        scope:
+          enum:
+          - DR_SCREENING_RESEARCH
+        screeningStatus:
+          enum:
+          - POSITIVE
+          - NEGATIVE
+          - UNAVAILABLE
+        reviewPriority:
+          enum:
+          - PRIORITY_REVIEW
+          - REVIEW_REQUIRED
+        summary:
+          type: string
+          minLength: 1
+        probabilityDr:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 1
+        decisionThreshold:
+          enum:
+          - 0.5
+          - null
+        drModelVersion:
+          type: string
+          nullable: true
+        drCheckpointSha256:
+          type: string
+          nullable: true
+        clinicalRiskAvailable:
+          enum:
+          - false
+        clinicalRiskLevel:
+          type: string
+          nullable: true
+          enum:
+          - null
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalSupportMessage'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalSupportMessage'
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalSupportMessage'
+        unsupportedConditions:
+          type: array
+          items:
+            type: string
     AnalyticsRiskCounts:
       type: object
       additionalProperties: false
@@ -1925,8 +2046,10 @@ components:
           - MODERATE_NPDR
           - SEVERE_NPDR
           - PROLIFERATIVE_DR
-          description: Bác sĩ ghi nhận trực tiếp; chỉ chấp nhận khi isApproved=true,
-            không suy diễn từ kết quả AI.
+          description: Bác sĩ ghi nhận trực tiếp; chỉ chấp nhận khi isApproved=true, không suy diễn từ kết
+            quả AI.
+        clinicalReview:
+          $ref: '#/components/schemas/ClinicalReviewData'
     DoctorReview:
       type: object
       required:
@@ -1972,6 +2095,8 @@ components:
           - MODERATE_NPDR
           - SEVERE_NPDR
           - PROLIFERATIVE_DR
+        clinicalReview:
+          $ref: '#/components/schemas/ClinicalReviewData'
     InternalResolveRequest:
       type: object
       additionalProperties: true
@@ -2110,10 +2235,12 @@ components:
     AnalysisResult:
       type: object
       not:
-        required: [research]
+        required:
+        - research
         properties:
           riskAvailable:
-            enum: [true]
+            enum:
+            - true
       required:
       - riskAvailable
       - riskLevel
@@ -2131,7 +2258,11 @@ components:
         riskLevel:
           type: string
           nullable: true
-          enum: [LOW, MODERATE, HIGH, null]
+          enum:
+          - LOW
+          - MODERATE
+          - HIGH
+          - null
         riskScore:
           nullable: true
           type: number
@@ -2162,15 +2293,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FileRef'
-          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses declared crop224 or full-FOV pad384 coordinates, never native lesion coordinates.
+          description: Private mask/overlay and optional native A/V annotated image. DR heatmap uses declared
+            crop224 or full-FOV pad384 coordinates, never native lesion coordinates.
         configVersion:
           type: string
           description: Phiên bản cấu hình/ngưỡng áp dụng (NFR-23, ADR-008)
         version:
           type: integer
           minimum: 1
-          description: Version kết quả AI theo ảnh; dùng để xác định kết quả được
-            review.
+          description: Version kết quả AI theo ảnh; dùng để xác định kết quả được review.
         warnings:
           type: array
           items:
@@ -2179,15 +2310,18 @@ components:
         processingTimeMs:
           type: number
           minimum: 0
-          description: Ánh xạ AI processing_time_ms; chỉ thời gian component, không
-            phải NFR toàn luồng.
+          description: Ánh xạ AI processing_time_ms; chỉ thời gian component, không phải NFR toàn luồng.
         limitations:
           type: string
           description: Giới hạn nguồn AI; không biến mock thành kết quả thật.
-        resultId: *id002
+        resultId:
+          type: string
+          format: uuid
         riskAvailable:
           type: boolean
           description: False means unavailable; nullable risk values are not a clinical zero.
+        decisionSupport:
+          $ref: '#/components/schemas/AiDecisionSupport'
     Analysis:
       type: object
       required:
@@ -2264,9 +2398,8 @@ components:
         total:
           type: integer
     ReviewRequest:
-      description: 'Hai nhánh loại trừ: xác nhận chỉ isApproved/baseVersion/doctorNotes;
-        hiệu chỉnh bắt buộc correctedRiskLevel và reason có ký tự không phải khoảng
-        trắng. Backend trim và kiểm tra quyền/version trong transaction.'
+      description: Xác nhận hoặc chỉnh sửa nhận định gắn đúng phiên bản AI/CDS; legacy correction yêu cầu
+        mức nguy cơ khi không có clinicalReview.
       oneOf:
       - type: object
         title: Confirm AI result
@@ -2286,13 +2419,14 @@ components:
           doctorNotes:
             type: string
             maxLength: 2000
+          clinicalReview:
+            $ref: '#/components/schemas/ClinicalReviewData'
         additionalProperties: false
       - type: object
         title: Correct AI result
         required:
         - isApproved
         - baseVersion
-        - correctedRiskLevel
         - reason
         properties:
           isApproved:
@@ -2315,7 +2449,14 @@ components:
             maxLength: 1000
             description: Bắt buộc khi hiệu chỉnh (ADR-008).
             pattern: \S
+          clinicalReview:
+            $ref: '#/components/schemas/ClinicalReviewData'
         additionalProperties: false
+        anyOf:
+        - required:
+          - correctedRiskLevel
+        - required:
+          - clinicalReview
     Review:
       type: object
       required:
@@ -2353,11 +2494,12 @@ components:
           pattern: \S
         aiResultVersion:
           type: integer
-          description: Phiên bản kết quả AI gốc được review; bản gốc không bị ghi
-            đè
+          description: Phiên bản kết quả AI gốc được review; bản gốc không bị ghi đè
           minimum: 1
-      description: Append-only, version tăng theo analysisId; tham chiếu AnalysisResult
-        đúng ảnh. Không ghi đè AI. aiResultVersion không phải review version.
+        clinicalReview:
+          $ref: '#/components/schemas/ClinicalReviewData'
+      description: Append-only, version tăng theo analysisId; tham chiếu AnalysisResult đúng ảnh. Không ghi
+        đè AI. aiResultVersion không phải review version.
     Error:
       type: object
       required:

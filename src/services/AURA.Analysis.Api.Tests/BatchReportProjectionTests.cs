@@ -7,6 +7,40 @@ namespace AURA.Analysis.Api.Tests;
 public sealed class BatchReportProjectionTests
 {
     [Fact]
+    public void Structured_doctor_conclusion_exports_without_inventing_AI_risk()
+    {
+        var id=Guid.NewGuid();
+        var report=BatchStatusProjection.Create(new(Guid.NewGuid(),DateTime.UtcNow,
+            [new(id,"case.png","COMPLETED","REVIEWED",null,false,null,null)]));
+        var clinical=new ClinicalReviewData("UNDETERMINED","Cần đối chiếu ảnh.","Đề nghị bác sĩ đánh giá thêm.",1,"aura-cds-dr-v1");
+        var reviews=new Dictionary<Guid,DoctorReportReview?> { [id]=new(Guid.NewGuid(),false,null,null,"Reason",null,DateTime.UtcNow) { ClinicalReview=clinical } };
+        var csv=Encoding.UTF8.GetString(AnalysisReportService.RenderBatchCsv(report,DateTimeOffset.UtcNow,reviews));
+        Assert.Contains("doctorDrFinding,doctorClinicalConclusion,doctorRecommendation",csv);
+        Assert.Contains("\"UNDETERMINED\",\"Cần đối chiếu ảnh.\",\"Đề nghị bác sĩ đánh giá thêm.\"",csv);
+        Assert.Contains("\"UNAVAILABLE\",\"UNAVAILABLE\"",csv);
+        Assert.DoesNotContain("\"LOW\"",csv);
+    }
+
+    [Fact]
+    public void Snapshot_pins_both_the_AI_rule_and_doctor_conclusion()
+    {
+        var original="{\"result\":{\"decisionSupport\":{\"version\":\"aura-cds-dr-v1\",\"screeningStatus\":\"NEGATIVE\"}},\"review\":{\"clinicalReview\":{\"drFinding\":\"NO_DR\",\"conclusion\":\"Đã đối chiếu\"}}}";
+        Assert.NotEqual(ReportSnapshotDigest.Compute(original),ReportSnapshotDigest.Compute(original.Replace("NO_DR","UNDETERMINED")));
+        Assert.NotEqual(ReportSnapshotDigest.Compute(original),ReportSnapshotDigest.Compute(original.Replace("aura-cds-dr-v1","aura-cds-dr-v2")));
+    }
+
+    [Fact]
+    public void Batch_summary_uses_the_pinned_CDS_status_instead_of_fabricating_clinical_risk()
+    {
+        var id=Guid.NewGuid();var report=BatchStatusProjection.Create(new(Guid.NewGuid(),DateTime.UtcNow,
+            [new(id,"case.png","COMPLETED","PENDING",null,false,null,null)]));
+        var support=ClinicalDecisionSupport.Create(null,false,"legacy");
+        var csv=Encoding.UTF8.GetString(AnalysisReportService.RenderBatchCsv(report,DateTimeOffset.UtcNow,
+            new Dictionary<Guid,DoctorReportReview?>(),new Dictionary<Guid,AiDecisionSupport>{[id]=support}));
+        Assert.Contains("drScreeningStatus,screeningPriority,cdsVersion",csv);
+        Assert.Contains("\"UNAVAILABLE\",\"REVIEW_REQUIRED\",\"aura-cds-dr-v1\"",csv);
+    }
+    [Fact]
     public void Export_keeps_doctor_correction_separate_from_AI_and_counts_only_available_values()
     {
         var image=Guid.NewGuid();var reviewId=Guid.NewGuid();

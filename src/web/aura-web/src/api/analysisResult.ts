@@ -2,6 +2,7 @@ import { getFirebaseAuth } from '../firebase/config'
 import { isMockEnabled } from './client'
 import type { BackendContext } from './backendContext'
 import { PROCESSING_STATUSES, validBatchId, type ProcessingStatus } from './batchProgress'
+import { parseDecisionSupport, parseLatestReview, type DecisionSupport, type SavedDoctorReview } from './clinicalDecisionSupport'
 
 /** SCRUM-333: GET Analysis REST v0.7. Không dùng HTTP 202 như kết quả AI. */
 export type FileKind = 'original' | 'mask' | 'overlay' | 'heatmap' | 'annotated'
@@ -30,6 +31,7 @@ export type AnalysisResult = Readonly<{
   annotations: readonly FileRef[]
   warnings: readonly Warning[]
   research?: ResearchResults
+  decisionSupport?: DecisionSupport
 }>
 export type AnalysisFailureDetail = Readonly<{
   code: string
@@ -46,6 +48,7 @@ export type AnalysisDetail = Readonly<{
   updatedAt: string
   image: FileRef | null
   result: AnalysisResult | null
+  latestReview?: SavedDoctorReview | null
   error?: AnalysisFailureDetail | null
 }>
 export type PrivateFileAccess = Readonly<{ url: string; expiresAt: string }>
@@ -115,6 +118,8 @@ function parseResult(value: unknown): AnalysisResult {
   if (Object.values(value.metrics).some((v) => v !== null &&
     (typeof v !== 'number' || !Number.isFinite(v)))) invalid()
   const research = parseResearch(value.research)
+  const decisionSupport = parseDecisionSupport(value.decisionSupport, invalid, research?.dr)
+  if (decisionSupport && (value.riskAvailable || (value.isMock && decisionSupport.screeningStatus !== 'UNAVAILABLE'))) invalid()
   if (research && (value.riskAvailable || (value.metrics.avRatio ?? null) !== research.avr.avr)) invalid()
   const warnings: Warning[] = value.warnings.map((entry: unknown) => {
     if (!record(entry) || !string(entry.code) || !string(entry.message)) invalid()
@@ -137,6 +142,7 @@ function parseResult(value: unknown): AnalysisResult {
     annotations: value.annotations.map(fileRef),
     warnings,
     research,
+    ...(decisionSupport ? { decisionSupport } : {}),
   }
 }
 
@@ -165,6 +171,10 @@ export function parseAnalysis(value: unknown, requestedId: string): AnalysisDeta
   const image = value.image == null ? null : fileRef(value.image)
   if (image && image.kind !== 'original') invalid()
   const error = parseFailure(value.error)
+  const result = completed ? parseResult(value.result) : null
+  const latestReview = parseLatestReview(value.latestReview, { analysisId: value.analysisId,
+    reviewVersion: value.reviewVersion as number | undefined, aiResultVersion: result?.version,
+    cdsVersion: result?.decisionSupport?.version }, invalid)
   return {
     analysisId: value.analysisId,
     batchId: value.batchId,
@@ -174,7 +184,8 @@ export function parseAnalysis(value: unknown, requestedId: string): AnalysisDeta
       value.reviewVersion >= 0 ? { reviewVersion: value.reviewVersion } : {}),
     updatedAt: value.updatedAt,
     image,
-    result: completed ? parseResult(value.result) : null,
+    result,
+    ...(value.latestReview !== undefined ? { latestReview } : {}),
     ...(error ? { error } : {}),
   }
 }

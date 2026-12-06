@@ -44,7 +44,9 @@ public sealed class AnalysisReadinessChecks(NpgsqlDataSource source,IPrivateFile
                AND has_table_privilege(current_user,'analysis.analysis_requests','INSERT')
                AND has_table_privilege(current_user,'analysis.images','INSERT')
                AND has_table_privilege(current_user,'analysis.jobs','INSERT')
-               AND has_table_privilege(current_user,'analysis.outbox_events','INSERT');
+               AND has_table_privilege(current_user,'analysis.outbox_events','INSERT')
+               AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='analysis'
+                   AND table_name='doctor_reviews' AND column_name='clinical_review');
             """,c);
         return await privileges.ExecuteScalarAsync(ct) is true;
     }

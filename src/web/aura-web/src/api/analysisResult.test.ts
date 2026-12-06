@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackendContext } from './backendContext'
+import { positiveDecisionSupport, clinicalReview, screeningResearch } from '../testFixtures/clinicalDecisionSupport'
 import {
   AnalysisResultError, getAnalysisResult, getPrivateFileAccess, getProtectedContent, parseAnalysis,
 } from './analysisResult'
@@ -50,6 +51,68 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('SCRUM-333 — Analysis Result client', () => {
+  it('keeps server decision support separate from unavailable clinical risk and supports older servers', () => {
+    const parsed = parseAnalysis({ ...completed, result: { ...completed.result, research: screeningResearch,
+      decisionSupport: positiveDecisionSupport } }, analysisId)
+    expect(parsed.result).toHaveProperty('decisionSupport.screeningStatus', 'POSITIVE')
+    expect(parsed.result?.riskLevel).toBeNull()
+    expect(parseAnalysis(completed, analysisId).result).not.toHaveProperty('decisionSupport')
+  })
+
+  it('rejects incompatible or malformed decision support instead of inventing a suggestion', () => {
+    for (const changes of [
+      { version: 'unknown' }, { scope: 'SYSTEMIC_RISK' }, { probabilityDr: 1.1 },
+      { screeningStatus: 'NEGATIVE' }, { clinicalRiskAvailable: true, clinicalRiskLevel: 'LOW' },
+      { recommendations: [{ code: 'CHECK' }] },
+    ]) {
+      expect(() => parseAnalysis({ ...completed, result: { ...completed.result, research: screeningResearch,
+        decisionSupport: { ...positiveDecisionSupport, ...changes } } }, analysisId)).toThrow(AnalysisResultError)
+    }
+  })
+
+  it('keeps unavailable screening distinct from negative screening', () => {
+    const decisionSupport = { ...positiveDecisionSupport, screeningStatus: 'UNAVAILABLE',
+      reviewPriority: 'REVIEW_REQUIRED', probabilityDr: null, decisionThreshold: null,
+      drModelVersion: null, drCheckpointSha256: null }
+    expect(parseAnalysis({ ...completed, result: { ...completed.result, decisionSupport } }, analysisId).result)
+      .toHaveProperty('decisionSupport.screeningStatus', 'UNAVAILABLE')
+  })
+
+  it('rejects model scores and provenance attached to unavailable screening evidence', () => {
+    const unavailable = { ...positiveDecisionSupport, screeningStatus: 'UNAVAILABLE',
+      reviewPriority: 'REVIEW_REQUIRED', probabilityDr: null, decisionThreshold: null,
+      drModelVersion: null, drCheckpointSha256: null }
+    for (const changes of [{ probabilityDr: 0.61 }, { decisionThreshold: 0.5 },
+      { drModelVersion: positiveDecisionSupport.drModelVersion },
+      { drCheckpointSha256: positiveDecisionSupport.drCheckpointSha256 }]) {
+      expect(() => parseAnalysis({ ...completed, result: { ...completed.result,
+        decisionSupport: { ...unavailable, ...changes } } }, analysisId)).toThrow(AnalysisResultError)
+    }
+  })
+
+  it('rejects available screening with missing or different stored DR evidence', () => {
+    for (const dr of [undefined, { ...screeningResearch.dr, probability_dr: 0.7 },
+      { ...screeningResearch.dr, model_version: 'different-model' },
+      { ...screeningResearch.dr, checkpoint_sha256: 'b'.repeat(64) }]) {
+      expect(() => parseAnalysis({ ...completed, result: { ...completed.result,
+        ...(dr ? { research: { ...screeningResearch, dr } } : {}),
+        decisionSupport: positiveDecisionSupport } }, analysisId)).toThrow(AnalysisResultError)
+    }
+  })
+
+  it('shows saved clinical review only when its result and review versions match the open analysis', () => {
+    const latestReview = { reviewId: maskId, analysisId, version: 3, isApproved: false,
+      aiResultVersion: 2, clinicalReview }
+    const value = { ...completed, reviewVersion: 3, latestReview,
+      result: { ...completed.result, research: screeningResearch, decisionSupport: positiveDecisionSupport } }
+    expect(parseAnalysis(value, analysisId)).toHaveProperty('latestReview.clinicalReview.conclusion', 'Cần đánh giá thêm.')
+    for (const changes of [{ aiResultVersion: 1 }, { cdsVersion: 'old-rules' }]) {
+      expect(() => parseAnalysis({ ...value, latestReview: { ...latestReview,
+        clinicalReview: { ...clinicalReview, ...changes } } }, analysisId)).toThrow(AnalysisResultError)
+    }
+    expect(() => parseAnalysis({ ...value, reviewVersion: 4 }, analysisId)).toThrow(AnalysisResultError)
+  })
+
   it('reads only the authorized analysis and preserves version, warnings and no-risk fields', async () => {
     const data = await getAnalysisResult(analysisId, context)
     expect(data).toMatchObject({ analysisId, batchId, processingStatus: 'COMPLETED' })

@@ -1,4 +1,5 @@
 using AURA.Analysis.Api.Upload;
+using AURA.Analysis.Api.Analytics;
 using Npgsql;
 using Xunit;
 using AURA.Analysis.Api.Auth;
@@ -10,12 +11,197 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace AURA.Analysis.Api.Tests;
 
 public sealed class DoctorReviewTests
 {
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("AURA_SCRUM345_TEST_CONNECTION_STRING");
+
+    private static string VerifiedMetrics(double probability = .8) => JsonSerializer.Serialize(new
+    {
+        research = new
+        {
+            dr = new { probability_dr = probability, model_version = "resnet34-aptos-25e2fb41f73539e9",
+                checkpoint_sha256 = "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494",
+                gradcam_method = "GRAD_CAM", gradcam_geometry = "FUNDUS_FOV_PAD_384_V1" }
+        }
+    });
+
+    [PostgresFact]
+    public async Task Analytics_structured_correction_without_clinical_risk_never_reuses_legacy_AI_risk()
+    {
+        await using var db = NpgsqlDataSource.Create(ConnectionString!);
+        var tenant = Guid.NewGuid(); var patient = Guid.NewGuid(); var owner = Guid.NewGuid(); var image = Guid.NewGuid();
+        await SeedCompletedAnalysis(db, tenant, patient, owner, Guid.NewGuid(), image,
+            Guid.NewGuid(), Guid.NewGuid(), riskLevel: "HIGH");
+        var repository = new PostgresDoctorReviewRepository(db);
+        var analytics = new PostgresAnalyticsRepository(db);
+        var scope = new AnalyticsDataScope(tenant, owner, patient);
+        var window = AnalyticsWindow.Create(DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1));
+        var correction = new DoctorReviewCommand(image, tenant, patient, Guid.NewGuid(), 0, false,
+            null, "Đã đối chiếu ảnh gốc.", null, null, "cds-analytics-test")
+        {
+            ClinicalReview = new("UNDETERMINED", "Cần đánh giá thêm.", "Đối chiếu khám.", 1, "aura-cds-dr-v1")
+        };
+
+        await repository.SubmitAsync(correction, default);
+        var summary = await analytics.ReadSummaryAsync(scope, window, default);
+
+        Assert.Equal(1, summary.RiskUnavailable);
+        Assert.Equal(0, summary.RiskHigh);
+        await repository.SubmitAsync(correction with { BaseVersion = 1, IsApproved = true, Reason = null, ClinicalReview = null }, default);
+        var approved = await analytics.ReadSummaryAsync(scope, window, default);
+        Assert.Equal(1, approved.RiskHigh);
+        Assert.Equal(0, approved.RiskUnavailable);
+        await repository.SubmitAsync(correction with { BaseVersion = 2, CorrectedRiskLevel = "LOW", ClinicalReview = null }, default);
+        var explicitlyCorrected = await analytics.ReadSummaryAsync(scope, window, default);
+        Assert.Equal(1, explicitlyCorrected.RiskLow);
+        Assert.Equal(0, explicitlyCorrected.RiskHigh);
+    }
+
+    [PostgresFact]
+    public async Task Structured_correction_persists_conclusion_and_audit_without_changing_AI_or_assigning_risk()
+    {
+        await using var db = NpgsqlDataSource.Create(ConnectionString!);
+        var tenant = Guid.NewGuid(); var patient = Guid.NewGuid(); var image = Guid.NewGuid();
+        var result = Guid.NewGuid();
+        await SeedCompletedAnalysis(db, tenant, patient, Guid.NewGuid(), Guid.NewGuid(), image, Guid.NewGuid(), result);
+        var reviewData = new ClinicalReviewData("UNDETERMINED", "Cần đánh giá thêm.", "Đối chiếu ảnh gốc.", 1, "aura-cds-dr-v1");
+        var repository = new PostgresDoctorReviewRepository(db);
+        await using var ai = db.CreateCommand("SELECT row_to_json(r)::text FROM analysis.analysis_results r WHERE id=$1");
+        ai.Parameters.AddWithValue(result);
+        var before = await ai.ExecuteScalarAsync();
+
+        var saved = await repository.SubmitAsync(new DoctorReviewCommand(image, tenant, patient, Guid.NewGuid(),
+            0, false, null, "Đã đối chiếu ảnh gốc.", null, null, "cds-review-test") { ClinicalReview = reviewData }, default);
+
+        Assert.Null(saved.CorrectedRiskLevel);
+        Assert.Equal(reviewData, saved.ClinicalReview);
+        Assert.Equal(before, await ai.ExecuteScalarAsync());
+        await using var query = db.CreateCommand("""
+            SELECT r.clinical_review::text, a.metadata->'clinicalReview' AS audited_review
+            FROM analysis.doctor_reviews r JOIN analysis.audit_logs a ON a.requested_target_id=r.id::text
+            WHERE r.id=$1;
+            """);
+        query.Parameters.AddWithValue(saved.ReviewId);
+        await using (var reader = await query.ExecuteReaderAsync())
+        {
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(reviewData, JsonSerializer.Deserialize<ClinicalReviewData>(reader.GetString(0), UploadJson.Options));
+            Assert.Equal(reviewData, JsonSerializer.Deserialize<ClinicalReviewData>(reader.GetString(1), UploadJson.Options));
+        }
+        var projections = new PostgresAnalysisQueryRepository(db);
+        var identity = (await projections.FindIdentityAsync(image, default))!;
+        Assert.Equal(reviewData, (await projections.ReadAsync(identity, null, default))!.LatestReview!.ClinicalReview);
+        Assert.Equal(reviewData, Assert.Single(await projections.ReadManyAsync([identity], null, default)).LatestReview!.ClinicalReview);
+
+        await ExecuteAsync(db, "UPDATE analysis.images SET row_version=0 WHERE id=$1", image);
+        Assert.Null((await projections.ReadAsync(identity, null, default))!.LatestReview);
+        Assert.Null(Assert.Single(await projections.ReadManyAsync([identity], null, default)).LatestReview);
+        await ExecuteAsync(db, "UPDATE analysis.images SET row_version=1 WHERE id=$1", image);
+        var nextJob = Guid.NewGuid();
+        await ExecuteAsync(db, """
+            INSERT INTO analysis.jobs(id,tenant_id,image_id,message_id,attempt_no,status,correlation_id)
+            VALUES ($1,$2,$3,$4,2,'SUCCEEDED','cds-review-test');
+            """, nextJob, tenant, image, Guid.NewGuid());
+        await ExecuteAsync(db, """
+            INSERT INTO analysis.analysis_results
+                (id,tenant_id,image_id,job_id,version,result_schema_version,risk_assessment,metrics,warnings,
+                 is_mock,model_version,config_version,threshold_version,processing_time_ms,limitations)
+            SELECT $1,tenant_id,image_id,$2,2,result_schema_version,risk_assessment,metrics,warnings,
+                   is_mock,model_version,config_version,threshold_version,processing_time_ms,limitations
+            FROM analysis.analysis_results WHERE id=$3;
+            """, Guid.NewGuid(), nextJob, result);
+        Assert.Null((await projections.ReadAsync(identity, null, default))!.LatestReview);
+        Assert.Null(Assert.Single(await projections.ReadManyAsync([identity], null, default)).LatestReview);
+        Assert.Equal(before, await ai.ExecuteScalarAsync());
+    }
+
+    [PostgresFact]
+    public async Task Structured_approval_requires_current_verified_matching_evidence_and_rule()
+    {
+        await using var db = NpgsqlDataSource.Create(ConnectionString!);
+        var tenant = Guid.NewGuid(); var patient = Guid.NewGuid(); var image = Guid.NewGuid();
+        await SeedCompletedAnalysis(db, tenant, patient, Guid.NewGuid(), Guid.NewGuid(), image,
+            Guid.NewGuid(), Guid.NewGuid(), VerifiedMetrics(), false);
+        var repository = new PostgresDoctorReviewRepository(db);
+        var data = new ClinicalReviewData("DR", "Có nhận định DR.", "Đối chiếu khám chuyên khoa.", 1, "aura-cds-dr-v1");
+        var command = new DoctorReviewCommand(image, tenant, patient, Guid.NewGuid(), 0, true, null, null, null, null, "cds-review-test");
+        foreach (var invalid in new[]
+        {
+            (Data: data with { DrFinding = "NO_DR" }, Status: 400),
+            (Data: data with { DrFinding = "UNDETERMINED" }, Status: 400),
+            (Data: data with { AiResultVersion = 2 }, Status: 409),
+            (Data: data with { CdsVersion = "aura-cds-dr-v0" }, Status: 409)
+        })
+        {
+            var error = await Assert.ThrowsAsync<UploadFailure>(() => repository.SubmitAsync(
+                command with { ClinicalReview = invalid.Data }, default));
+            Assert.Equal(invalid.Status, error.Status);
+        }
+
+        var saved = await repository.SubmitAsync(command with { ClinicalReview = data }, default);
+        Assert.Equal(1, saved.Version);
+        Assert.Equal(data, saved.ClinicalReview);
+        await using var count = db.CreateCommand("SELECT count(*) FROM analysis.doctor_reviews WHERE image_id=$1");
+        count.Parameters.AddWithValue(image);
+        Assert.Equal(1L, await count.ExecuteScalarAsync());
+    }
+
+    [PostgresFact]
+    public async Task Structured_approval_rejects_unavailable_AI_evidence_without_writing_a_review()
+    {
+        await using var db = NpgsqlDataSource.Create(ConnectionString!);
+        var tenant = Guid.NewGuid(); var patient = Guid.NewGuid(); var image = Guid.NewGuid();
+        await SeedCompletedAnalysis(db, tenant, patient, Guid.NewGuid(), Guid.NewGuid(), image, Guid.NewGuid(), Guid.NewGuid());
+        var command = new DoctorReviewCommand(image, tenant, patient, Guid.NewGuid(), 0, true, null, null, null, null, "cds-review-test")
+        {
+            ClinicalReview = new("NO_DR", "Chưa thấy DR.", "Đối chiếu ảnh gốc.", 1, "aura-cds-dr-v1")
+        };
+
+        var error = await Assert.ThrowsAsync<UploadFailure>(() => new PostgresDoctorReviewRepository(db).SubmitAsync(command, default));
+
+        Assert.Equal(400, error.Status);
+        await using var count = db.CreateCommand("SELECT count(*) FROM analysis.doctor_reviews WHERE image_id=$1");
+        count.Parameters.AddWithValue(image);
+        Assert.Equal(0L, await count.ExecuteScalarAsync());
+    }
+
+    [PostgresFact]
+    public async Task Structured_negative_approval_accepts_NO_DR_without_assigning_clinical_risk()
+    {
+        await using var db = NpgsqlDataSource.Create(ConnectionString!);
+        var tenant = Guid.NewGuid(); var patient = Guid.NewGuid(); var image = Guid.NewGuid();
+        await SeedCompletedAnalysis(db, tenant, patient, Guid.NewGuid(), Guid.NewGuid(), image,
+            Guid.NewGuid(), Guid.NewGuid(), VerifiedMetrics(.2), false);
+        var command = new DoctorReviewCommand(image, tenant, patient, Guid.NewGuid(), 0, true, null, null, null, null, "cds-review-test")
+        {
+            ClinicalReview = new("NO_DR", "Chưa thấy DR.", "Đối chiếu ảnh gốc.", 1, "aura-cds-dr-v1")
+        };
+
+        var saved = await new PostgresDoctorReviewRepository(db).SubmitAsync(command, default);
+
+        Assert.Equal("NO_DR", saved.ClinicalReview!.DrFinding);
+        Assert.Null(saved.CorrectedRiskLevel);
+    }
+
+    [PostgresFact]
+    public async Task Clinical_review_database_constraint_rejects_incomplete_json()
+    {
+        await using var db = NpgsqlDataSource.Create(ConnectionString!);
+        var tenant = Guid.NewGuid(); var patient = Guid.NewGuid(); var image = Guid.NewGuid(); var result = Guid.NewGuid();
+        await SeedCompletedAnalysis(db, tenant, patient, Guid.NewGuid(), Guid.NewGuid(), image, Guid.NewGuid(), result);
+
+        var error = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(db, """
+            INSERT INTO analysis.doctor_reviews
+                (id,tenant_id,image_id,analysis_result_id,doctor_id,version,base_version,is_approved,clinical_review)
+            VALUES ($1,$2,$3,$4,$5,1,0,true,'{}'::jsonb);
+            """, Guid.NewGuid(), tenant, image, result, Guid.NewGuid()));
+
+        Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
+    }
 
     [PostgresFact]
     public async Task Twenty_HTTP_reviews_use_real_endpoint_and_database_with_one_winner_and_immutable_AI()
@@ -155,7 +341,8 @@ public sealed class DoctorReviewTests
     }
 
     private static async Task SeedCompletedAnalysis(NpgsqlDataSource dataSource, Guid tenant, Guid patient,
-        Guid owner, Guid requestId, Guid analysisId, Guid jobId, Guid resultId)
+        Guid owner, Guid requestId, Guid analysisId, Guid jobId, Guid resultId, string? metrics = null, bool isMock = true,
+        string riskLevel = "LOW")
     {
         var accepted = System.Text.Json.JsonSerializer.Serialize(new
         {
@@ -184,9 +371,10 @@ public sealed class DoctorReviewTests
             INSERT INTO analysis.analysis_results
                 (id,tenant_id,image_id,job_id,version,result_schema_version,risk_assessment,metrics,warnings,
                  is_mock,model_version,config_version,threshold_version,processing_time_ms,limitations)
-            VALUES ($1,$2,$3,$4,1,'0.8.0','{"riskLevel":"LOW"}'::jsonb,'{}'::jsonb,'[]'::jsonb,
-                    true,'test','test','test',1,'synthetic integration fixture');
-            """, resultId, tenant, analysisId, jobId);
+            VALUES ($1,$2,$3,$4,1,'0.8.0',jsonb_build_object('riskLevel',$8::text),$5::jsonb,'[]'::jsonb,
+                    $6,'test',$7,'test',1,'synthetic integration fixture');
+            """, resultId, tenant, analysisId, jobId, metrics ?? "{}", isMock,
+            isMock ? "test" : "s45-frangi-1.3.0-integrated-research-aptos-a-v1", riskLevel);
     }
 
     private static async Task ExecuteAsync(NpgsqlDataSource dataSource, string sql, params object[] values)

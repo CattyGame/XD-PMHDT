@@ -2,6 +2,8 @@ import { getFirebaseAuth } from '../firebase/config'
 import { isMockEnabled } from './client'
 import type { BackendContext } from './backendContext'
 import { AnalysisResultError, getPrivateFileAccess, parseResearch, type ResearchResults } from './analysisResult'
+import { parseDecisionSupport, parseLatestReview, parseSavedReview, validClinicalReview,
+  type ClinicalReview, type DecisionSupport, type SavedDoctorReview } from './clinicalDecisionSupport'
 
 // Contract: contracts/doctor-review-openapi.yaml (M2). Không tự sinh dữ liệu y khoa.
 export type RiskLevel = 'LOW' | 'MODERATE' | 'HIGH'
@@ -14,6 +16,7 @@ export type DoctorResult = Readonly<{
   configVersion?: string
   thresholdVersion?: string
   research?: ResearchResults
+  decisionSupport?: DecisionSupport
   riskAvailable: boolean
   riskLevel: RiskLevel | null
   isMock: boolean
@@ -30,16 +33,13 @@ export type DoctorAnalysis = Readonly<{
   reviewVersion: number
   image: DoctorFile
   result: DoctorResult | null
+  latestReview?: SavedDoctorReview | null
 }>
 export type ReviewRequest =
-  | { isApproved: true; baseVersion: number; doctorNotes?: string }
+  | { isApproved: true; baseVersion: number; doctorNotes?: string; clinicalReview?: ClinicalReview }
   | { isApproved: false; baseVersion: number; correctedRiskLevel: RiskLevel; reason: string; doctorNotes?: string }
-export type DoctorReview = Readonly<{
-  reviewId: string
-  analysisId: string
-  version: number
-  isApproved: boolean
-}>
+  | { isApproved: false; baseVersion: number; correctedRiskLevel?: RiskLevel; reason: string; doctorNotes?: string; clinicalReview: ClinicalReview }
+export type DoctorReview = SavedDoctorReview
 export type PrivateDoctorFile = Readonly<{ url: string; expiresAt: string }>
 export const feedbackTypes = {
   SEGMENTATION: 'Phân vùng mạch máu',
@@ -85,6 +85,9 @@ function parseResult(value: unknown): DoctorResult | null {
   const level = value.riskLevel
   const riskLevel = level === 'LOW' || level === 'MODERATE' || level === 'HIGH' ? level : null
   if (!Array.isArray(value.annotations)) invalid()
+  const research = parseResearch(value.research)
+  const decisionSupport = parseDecisionSupport(value.decisionSupport, invalid, research?.dr)
+  if (decisionSupport && (value.riskAvailable === true || (value.isMock === true && decisionSupport.screeningStatus !== 'UNAVAILABLE'))) invalid()
   return {
     ...(text(value.resultId) && isGuid(value.resultId) ? { resultId: value.resultId } : {}),
     ...(typeof value.version === 'number' && Number.isSafeInteger(value.version) && value.version > 0
@@ -92,7 +95,8 @@ function parseResult(value: unknown): DoctorResult | null {
     ...(text(value.modelVersion) ? { modelVersion: value.modelVersion } : {}),
     ...(text(value.configVersion) ? { configVersion: value.configVersion } : {}),
     ...(text(value.thresholdVersion) ? { thresholdVersion: value.thresholdVersion } : {}),
-    ...(value.research != null ? { research: parseResearch(value.research) } : {}),
+    ...(research ? { research } : {}),
+    ...(decisionSupport ? { decisionSupport } : {}),
     riskAvailable: value.riskAvailable === true && riskLevel !== null,
     riskLevel,
     isMock: value.isMock === true,
@@ -109,6 +113,10 @@ export function parseDoctorAnalysis(value: unknown): DoctorAnalysis {
     !Number.isSafeInteger(value.reviewVersion) || (value.reviewVersion as number) < 0) invalid()
   const image = parseFile(value.image)
   if (image.kind !== 'original') invalid()
+  const result = parseResult(value.result)
+  const latestReview = parseLatestReview(value.latestReview, { analysisId: value.analysisId,
+    reviewVersion: value.reviewVersion as number, aiResultVersion: result?.version,
+    cdsVersion: result?.decisionSupport?.version }, invalid)
   return {
     analysisId: value.analysisId,
     batchId: value.batchId,
@@ -118,7 +126,8 @@ export function parseDoctorAnalysis(value: unknown): DoctorAnalysis {
     reviewVersion: value.reviewVersion as number,
     createdAt: text(value.createdAt) && Number.isFinite(Date.parse(value.createdAt)) ? value.createdAt : null,
     image,
-    result: parseResult(value.result),
+    result,
+    ...(value.latestReview !== undefined ? { latestReview } : {}),
   }
 }
 
@@ -201,12 +210,19 @@ export async function submitDoctorReview(
   if (!isGuid(analysisId) || !Number.isSafeInteger(review.baseVersion) || review.baseVersion < 0) {
     throw new DoctorApiError(400, 'ERR_INVALID_REVIEW')
   }
+  if ('clinicalReview' in review && review.clinicalReview !== undefined &&
+    (!validClinicalReview(review.clinicalReview) || (!review.isApproved && !text(review.reason)))) {
+    throw new DoctorApiError(400, 'ERR_INVALID_REVIEW')
+  }
   const response = await request('/api/v1/doctor/analyses/' + analysisId + '/reviews' + clinicPath(clinicId), 'POST', context, review)
   if (response.status !== 201 || !record(response.data) || !text(response.data.reviewId) ||
     !isGuid(response.data.reviewId) || response.data.analysisId !== analysisId ||
     !Number.isSafeInteger(response.data.version) || response.data.isApproved !== review.isApproved) invalid()
-  return { reviewId: response.data.reviewId, analysisId, version: response.data.version as number,
-    isApproved: response.data.isApproved as boolean }
+  const saved = parseSavedReview(response.data, invalid)
+  if ('clinicalReview' in review && review.clinicalReview &&
+    (!saved.clinicalReview || saved.clinicalReview.aiResultVersion !== review.clinicalReview.aiResultVersion ||
+      saved.clinicalReview.cdsVersion !== review.clinicalReview.cdsVersion)) invalid()
+  return saved
 }
 export async function getDoctorFileAccess(
   context: BackendContext, clinicId: string, analysisId: string, fileId: string, signal?: AbortSignal,

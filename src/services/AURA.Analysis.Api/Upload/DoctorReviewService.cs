@@ -9,13 +9,19 @@ using Microsoft.AspNetCore.Http;
 
 namespace AURA.Analysis.Api.Upload;
 
+public sealed record ClinicalReviewData(string DrFinding, string Conclusion, string Recommendation,
+    int AiResultVersion, string CdsVersion);
+
 public sealed record DoctorReviewRequest(
     bool IsApproved,
     int BaseVersion,
     string? CorrectedRiskLevel = null,
     string? Reason = null,
     string? DoctorNotes = null,
-    string? IcdrLevel = null);
+    string? IcdrLevel = null)
+{
+    public ClinicalReviewData? ClinicalReview { get; init; }
+}
 
 public sealed record DoctorReviewDto(
     Guid ReviewId,
@@ -28,7 +34,10 @@ public sealed record DoctorReviewDto(
     DateTimeOffset CreatedAt,
     string? Reason,
     int AiResultVersion,
-    string? IcdrLevel = null);
+    string? IcdrLevel = null)
+{
+    public ClinicalReviewData? ClinicalReview { get; init; }
+}
 
 public sealed record DoctorReviewCommand(
     Guid AnalysisId,
@@ -41,7 +50,10 @@ public sealed record DoctorReviewCommand(
     string? Reason,
     string? DoctorNotes,
     string? IcdrLevel,
-    string CorrelationId);
+    string CorrelationId)
+{
+    public ClinicalReviewData? ClinicalReview { get; init; }
+}
 
 public interface IDoctorReviewRepository
 {
@@ -71,7 +83,15 @@ public sealed class DoctorReviewService(
         return await reviews.SubmitAsync(new DoctorReviewCommand(
             analysisId, identity.TenantId, identity.PatientId, doctorId, request.BaseVersion,
             request.IsApproved, request.CorrectedRiskLevel?.Trim().ToUpperInvariant(),
-            request.Reason?.Trim(), request.DoctorNotes?.Trim(), request.IcdrLevel?.Trim().ToUpperInvariant(), correlationId), ct);
+            request.Reason?.Trim(), request.DoctorNotes?.Trim(), request.IcdrLevel?.Trim().ToUpperInvariant(), correlationId)
+        {
+            ClinicalReview = request.ClinicalReview is { } clinical ? clinical with
+            {
+                DrFinding = clinical.DrFinding.Trim().ToUpperInvariant(),
+                Conclusion = clinical.Conclusion.Trim(),
+                Recommendation = clinical.Recommendation.Trim()
+            } : null
+        }, ct);
     }
 
     private static void Validate(DoctorReviewRequest request)
@@ -80,6 +100,17 @@ public sealed class DoctorReviewService(
             throw UploadFailure.Validation(new ErrorDetail("baseVersion", "must_be_non_negative"));
         if (request.DoctorNotes?.Length > 2000)
             throw UploadFailure.Validation(new ErrorDetail("doctorNotes", "max_length_2000"));
+        if (request.ClinicalReview is { } clinical)
+        {
+            if (clinical.DrFinding?.Trim().ToUpperInvariant() is not ("DR" or "NO_DR" or "UNDETERMINED"))
+                throw UploadFailure.Validation(new ErrorDetail("clinicalReview.drFinding", "must_be_DR_NO_DR_or_UNDETERMINED"));
+            if (string.IsNullOrWhiteSpace(clinical.Conclusion) || clinical.Conclusion.Trim().Length > 2000)
+                throw UploadFailure.Validation(new ErrorDetail("clinicalReview.conclusion", "required_max_length_2000"));
+            if (string.IsNullOrWhiteSpace(clinical.Recommendation) || clinical.Recommendation.Trim().Length > 2000)
+                throw UploadFailure.Validation(new ErrorDetail("clinicalReview.recommendation", "required_max_length_2000"));
+            if (clinical.AiResultVersion < 1)
+                throw UploadFailure.Validation(new ErrorDetail("clinicalReview.aiResultVersion", "must_be_positive"));
+        }
         var icdrLevel = request.IcdrLevel?.Trim().ToUpperInvariant();
         if (icdrLevel is not null && icdrLevel is not ("NO_DR" or "MILD_NPDR" or "MODERATE_NPDR" or "SEVERE_NPDR" or "PROLIFERATIVE_DR"))
             throw UploadFailure.Validation(new ErrorDetail("icdrLevel", "must_be_a_valid_icdr_grade"));
@@ -92,7 +123,7 @@ public sealed class DoctorReviewService(
         if (icdrLevel is not null)
             throw UploadFailure.Validation(new ErrorDetail("icdrLevel", "requires_approved_doctor_review"));
         var level = request.CorrectedRiskLevel?.Trim().ToUpperInvariant();
-        if (level is not ("LOW" or "MODERATE" or "HIGH"))
+        if (level is not ("LOW" or "MODERATE" or "HIGH") && (level is not null || request.ClinicalReview is null))
             throw UploadFailure.Validation(new ErrorDetail("correctedRiskLevel", "required_valid_risk_level"));
         if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length > 1000)
             throw UploadFailure.Validation(new ErrorDetail("reason", "required_max_length_1000"));
