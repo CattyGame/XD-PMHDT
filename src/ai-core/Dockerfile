@@ -12,8 +12,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 ENV PATH="/opt/venv/bin:$PATH"
 
-ENV PATH="/opt/venv/bin:$PATH"
-
 WORKDIR /app
 
 # Install system dependencies (curl for container healthcheck)
@@ -32,8 +30,9 @@ RUN pip install --no-cache-dir \
 ARG INSTALL_RESEARCH_CNN=false
 COPY requirements-cnn.txt requirements-avr.txt ./
 RUN if [ "$INSTALL_RESEARCH_CNN" = "true" ]; then \
-    pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu -r requirements-cnn.txt; \
-    pip install --no-cache-dir -r requirements-avr.txt; \
+    pip install --no-cache-dir --timeout 120 --index-url https://download.pytorch.org/whl/cpu -r requirements-cnn.txt \
+    && pip install --no-cache-dir -r requirements-avr.txt \
+    && python -c "import torch, torchvision, safetensors, onnxruntime"; \
     fi
 
 # PyTorch requires setuptools; update its vulnerable vendored dependencies too.

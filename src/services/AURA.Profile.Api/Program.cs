@@ -73,7 +73,7 @@ var app = builder.Build();
 // Validate provisioned service-auth material before health or business routes start.
 _ = app.Services.GetRequiredService<ServiceTokenValidator>();
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(ProfileHttpErrors.Options());
 
 if (app.Environment.IsDevelopment())
 {

@@ -2,12 +2,20 @@ using System.Net;
 using AURA.Profile.Api;
 using AURA.Profile.Api.Models;
 
+if (args.Contains("--http-errors-only"))
+{
+    await HttpErrorChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--self-medical-only"))
 {
     await SelfMedicalProfileChecks.RunInCloneAsync(Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES")
         ?? throw new InvalidOperationException("AURA_TEST_POSTGRES is required."));
     return;
 }
+
+await HttpErrorChecks.RunAsync();
 
 Console.WriteLine("====================================================================");
 Console.WriteLine("AURA Task W4-M6-04: Multi-Tenant Authorization, Security & Audit Checks");
