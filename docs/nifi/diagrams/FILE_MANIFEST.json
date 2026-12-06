@@ -4,16 +4,23 @@
   "sources": {
     "infra/nifi/camera_ingestion_flow_v2.json": "d7243d100c588be6bfa71e714ea6586fbdba4e7f740909cd5c5d6ad1718f682f",
     "infra/nifi/SendCameraToGateway.groovy": "08304d48a44a5b2995b246a04add0f93fbc154a6712cce719655984b14fc0baa",
-    "infra/nifi/RecordCameraReceiptSafeV2.groovy": "1f55fc9ffa8cd66a7b1bbf08c7da3a65e35d42f1fbb9f9419372cbc1b2429473"
+    "infra/nifi/RecordCameraReceiptSafeV2.groovy": "1f55fc9ffa8cd66a7b1bbf08c7da3a65e35d42f1fbb9f9419372cbc1b2429473",
+    "docs/design/diagrams/catalog.json": "2a86ddc8fd4fcebbc197422984cedece5a70a7c64a466588a500e5c4d6554f47"
   },
   "files": {
-    ".gitattributes": "b48c66976c5b3de1f5093376e07fedf778c6f3454c7b0b14da1a752cfabcc487",
+    ".gitattributes": "b02d84e8e7d887879bba43cc7b0cb1d520f9eca03104526d02bb068295a8fec1",
     "01-gui-anh-toan-he-thong.html": "80b3e530145487fcb22c91db8e19acd4f422148c75d71c484249f6ce0f3fa339",
     "01-gui-anh-toan-he-thong.svg": "8c69c780a7b6a89e3f8be3bcdd8d64d559cdbdd0930726b195ca7f92f7b8f1de",
     "02-luong-xu-ly-trong-nifi.html": "81f1106e7a4ccfd2e12a71395d0ff9944d655a3940dfd8a51f5ecca5affe7e3f",
     "02-luong-xu-ly-trong-nifi.svg": "43f2115ebf4f337cffd491cbd44bd619dc6938afc1ad31b0612ddb2403fa2951",
     "03-reporting-receipt.html": "244ee426f0e9d7cb183e742b435d8493839b64d151845794cc16594cd23b23ce",
     "03-reporting-receipt.svg": "b27017698186f1ab62c29a236d5336fd933bcdc282efbd1678131965c3d0de11",
-    "README.md": "80cb3f1709a078aa454124a8b0a1f7f08a705ed77a9a11ddbe7ee4f3d80f97aa"
+    "04-camera-nifi-sequence.html": "47327bfe3a936c591771e9d70ca70e4f00970caeefd5f7f58a43570c2dd869d5",
+    "04-camera-nifi-sequence.puml": "ddc969830a1d766dfa9605b927917cafcc05a339433189f8be9aa136b27e7fef",
+    "04-camera-nifi-sequence.svg": "843bfe28e785447ae3a7707c67bc02bd98881c4eb00b5e640979cf7d3c28cb61",
+    "05-camera-ai-async-sequence.html": "6cbdd8c3cdedfbd4f907e4e14e0d47a259e8c88ba623e63543b2516e7739cb9b",
+    "05-camera-ai-async-sequence.puml": "97aa44615c60d20eca1e9ffa33931936f9c1d00ad9694089a0c1ab98ae252dee",
+    "05-camera-ai-async-sequence.svg": "6afb9c087cf9613dc95597cb10fda02f810959a0e39b9ab970b1640c0dd20487",
+    "README.md": "28cf0da4be7d0e7244472d4b27a433c9163de999bd8ecec979ac33f8ecb225a0"
   }
 }

@@ -41,6 +41,37 @@ Flow v2 hiện dùng sender script, không có processor `InvokeHTTP-PostToGatew
 
 Reporting retry xử lý receipt hiện có, không gọi gửi lại ảnh lên Gateway. Receipt COMMITTED không phải trạng thái AI COMPLETED và không phải đồng bộ toàn bộ hồ sơ bệnh nhân.
 
+## 4. Sequence: camera gửi ảnh qua NiFi
+
+![Tuần tự gửi ảnh qua NiFi](04-camera-nifi-sequence.svg)
+
+[Mở HTML](04-camera-nifi-sequence.html) · [Nguồn PlantUML](04-camera-nifi-sequence.puml)
+
+| Thứ tự | Trao đổi | Ý nghĩa |
+|---|---|---|
+| 1 | Camera → NiFi: POST `/ingest/camera` | Gửi metadata, ảnh Base64 và chữ ký thiết bị. |
+| 2 | NiFi → Camera: HTTP 200 | Listener nhận request; chưa xác nhận Analysis tiếp nhận và chưa có kết quả AI. |
+| 3 | NiFi xử lý cục bộ | Metadata, FUNDUS, decode ảnh/SHA-256, xác minh HMAC và chuẩn bị multipart. Dữ liệu/chữ ký sai dừng trước call backend theo routing đã mô tả ở hình 02. |
+| 4–5 | NiFi ↔ Identity: service token | Xin JWT `aura-profile` / `profile:camera` bằng service credentials; token lỗi đi sender retry, không gửi request Analysis với token giả. |
+| 6–7 | NiFi ↔ Gateway/Analysis: camera upload | Giữ key `request_id`; backend kiểm delegation/quyền/credit/binding rồi tiếp nhận bền vững hoặc trả lỗi. |
+| 8 | NiFi kiểm response | HTTP 202 phải có receipt khớp request, device, hash, version, count, IDs và thời điểm tiếp nhận. |
+| Nhánh CÓ | NiFi ↔ Reporting DB | Ghi receipt bằng prepared statement; phân biệt COMMITTED, retry chưa commit và HOLD khi outcome chưa rõ. |
+| Nhánh KHÔNG | NiFi retry/cách ly | Retryable delivery giữ key và bytes, tối đa 10 lượt; lỗi khác/hết lượt vào Quarantine. Receipt sai khi HTTP 202 cũng không được coi là đã ghi Reporting thành công. |
+
+Sơ đồ này ưu tiên một quyết định chính ở response của Analysis. Các lỗi kiểm ảnh/chữ ký/token xảy ra sớm được thể hiện trong hình flow và bảng trên; không hiểu nhánh chính là cho mọi input đi qua tất cả lời gọi.
+
+## 5. Sequence: xử lý AI sau tiếp nhận
+
+![Worker và AI sau tiếp nhận](05-camera-ai-async-sequence.svg)
+
+[Mở HTML](05-camera-ai-async-sequence.html) · [Nguồn PlantUML](05-camera-ai-async-sequence.puml)
+
+Sau durable admission, outbox publisher giao job qua RabbitMQ; Worker claim lease/fence, kiểm quyền hiện hành, đọc original và gọi `POST /api/v1/analyze`. Output được validate, quyền được kiểm lại và kết quả/outbox được commit có điều kiện trước ACK.
+
+Nhánh này có thể bắt đầu trong lúc NiFi đang ghi Reporting receipt; không có điều kiện bắt buộc Reporting COMMITTED rồi mới được chạy AI. `HTTP 200` listener, `HTTP 202` acceptance, `COMMITTED` Reporting và `COMPLETED` analysis là bốn mốc khác nhau.
+
+Thiếu AVR vẫn có thể trả kết quả nghiên cứu và kết thúc COMPLETED với `avr=null` + reason. AI 422, retry, authority denial và commit fencing xem thêm [thuyết minh Worker](../../design/diagrams/workflows/12-worker.md) và [luồng lỗi AI](../../design/diagrams/workflows/14-worker-retry.md).
+
 ## Nguồn và cách dựng
 
 - [Flow v2](../../../infra/nifi/camera_ingestion_flow_v2.json)
@@ -57,6 +88,6 @@ NiFi/Reporting là profile tùy chọn. Bản `flow.json.gz` trong repo còn có
 
 ## Kiểm tra bản vẽ
 
-Ba HTML qua `self_check.py` và `verify_geometry.py` của Diagram Design; ba bản render được kiểm bounding box chữ, không chồng nhãn, không cắt canvas, có local scroll trên mobile. PNG được xuất đúng kích thước toàn hình và kiểm trực quan. Bộ test `scripts.dev.test_camera_flow` đạt 3/3, xác minh sender/writer trong export và nối accepted receipt sang đúng consumer Reporting.
+Năm HTML qua `self_check.py` và `verify_geometry.py` của Diagram Design; các bản render được kiểm bounding box chữ, không chồng nhãn, không cắt canvas, có local scroll trên mobile. Hai nguồn Sequence được kiểm cú pháp bằng PlantUML local. PNG được xuất đúng kích thước toàn hình và kiểm trực quan. Bộ test `scripts.dev.test_camera_flow` đạt 3/3, xác minh sender/writer trong export và nối accepted receipt sang đúng consumer Reporting.
 
 Đây là kiểm source và hình vẽ; chưa chạy lại pipeline NiFi/camera thật trong lượt bổ sung tài liệu này.

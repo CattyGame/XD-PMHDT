@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from render_aura_diagrams import ACCENT, INK, MONO, MUTED, PAPER, ROOT, arrow, label, multiline, page, rect, svg_header, text
+from render_aura_diagrams import ACCENT, INK, MONO, MUTED, PAPER, ROOT, arrow, label, multiline, page, plantuml, rect, sequence, svg_header, text
 
 OUT=ROOT/'docs/nifi/diagrams'
 FLOW=ROOT/'infra/nifi/camera_ingestion_flow_v2.json'
@@ -98,6 +98,43 @@ def reporting():
             'Reporting là nhánh ghi nhận; không phải nơi chạy AI, không phải bản sao toàn bộ bệnh án.'])
 
 
+def sequence_diagrams():
+    def message(a,b,label,detail,kind='call'):
+        return {'from':a,'to':b,'label':label,'detail':detail,'kind':kind}
+    camera={
+        'id':'N04','slug':'camera-nifi-ingest','title':'Tuần tự gửi ảnh camera qua NiFi',
+        'scope':'OPTIONAL_PROFILE — camera ingestion v2',
+        'gate':'HTTP 202 và receipt khớp?',
+        'actors':[{'id':k,'name':v} for k,v in [('c','Người vận hành / Camera'),('n','Apache NiFi'),('i','Identity API'),('a','Gateway / Analysis API'),('d','Reporting DB')]],
+        'sequence':{
+            'before':[
+                message('c','n','HTTP INGEST','POST /ingest/camera: metadata + image_base64 + device signature'),
+                message('n','c','HTTP 200','ListenHTTP xác nhận NiFi nhận request; chưa phải Analysis acceptance hay kết quả AI','return'),
+                message('n','n','KIỂM ẢNH','Metadata, FUNDUS, decode JPEG/PNG, SHA-256, verify HMAC; prepare multipart'),
+                message('n','i','XIN JWT','POST /internal/v1/identity/service-tokens; audience aura-profile, scope profile:camera'),
+                message('i','n','SERVICE JWT','Service token cho nifi-camera; không phải Firebase user token','return'),
+                message('n','a','POST CAMERA','POST /api/v1/analyses/camera; key=request_id; device/tenant/hash headers'),
+                message('a','n','HTTP RESPONSE','202 receipt sau kiểm delegation + durable admission, hoặc HTTP lỗi','return'),
+                message('n','n','SO RECEIPT','Chỉ với 202: kiểm request/device/hash/version/count/IDs/sourceAcceptedAt')],
+            'success':[
+                message('n','d','GHI RECEIPT','Record-Camera-Receipt-Safe-v2: validate contract và prepared CALL reporting.record_camera_receipt'),
+                message('d','n','SQL / ACK','Kết quả SQL/commit hoặc lỗi JDBC; writer phân loại ở NiFi','return'),
+                message('n','n','ĐỐI SOÁT GHI','COMMITTED nếu chắc chắn; transient chưa commit -> retry Reporting; unknown -> HOLD')],
+            'failure':[
+                message('n','n','RETRY / LỖI','Lỗi retryable -> sender retry giữ key, tối đa 10; lỗi còn lại/hết lượt -> Quarantine')]
+        }
+    }
+    catalog=json.loads((ROOT/'docs/design/diagrams/catalog.json').read_text(encoding='utf-8'))
+    worker=next(f for f in catalog['workflows'] if f['slug']=='worker')
+    worker={**worker,'id':'N05','slug':'camera-ai-async','title':'Sau tiếp nhận: Worker và AI bất đồng bộ','scope':'CAMERA_ACCEPTED — same Analysis worker pipeline'}
+    for stem,flow in [('04-camera-nifi-sequence',camera),('05-camera-ai-async-sequence',worker)]:
+        assert len(flow['actors'])<=5
+        assert sum(map(len,flow['sequence'].values()))<=12
+        assert all(len(m['label'])<=14 for part in flow['sequence'].values() for m in part)
+        (OUT/(stem+'.html')).write_text(page(flow,'sequence',sequence(flow)),encoding='utf-8',newline='\n')
+        (OUT/(stem+'.puml')).write_text(plantuml(flow,'sequence'),encoding='utf-8',newline='\n')
+
+
 def main():
     c=json.loads(FLOW.read_text(encoding='utf-8'))['flowContents']
     names={p['name'] for p in c['processors']}
@@ -106,8 +143,8 @@ def main():
     reporting_group=next(g for g in c['processGroups'] if g['name']=='AURA-S3-Reporting-Delivery-v1')
     assert {'Record-Camera-Receipt-Safe-v2','Route-Reporting-Result-v2','Bounded-Reporting-Retry-Delivery-v1'}<={p['name'] for p in reporting_group['processors']}
     OUT.mkdir(exist_ok=True,parents=True)
-    overview();delivery();reporting()
-    print('Built 3 source-verified NiFi diagrams')
+    overview();delivery();reporting();sequence_diagrams()
+    print('Built 3 NiFi flow diagrams + 2 sequence diagrams')
 
 
 if __name__=='__main__':main()
