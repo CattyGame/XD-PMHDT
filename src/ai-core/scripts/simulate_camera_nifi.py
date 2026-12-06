@@ -151,6 +151,8 @@ def main():
         description="Prepare or send camera test requests to NiFi."
     )
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--case", choices=[case[0] for case in build_cases(b"", DEFAULT_PATIENT)],
+                        help="Send/prepare only this case; omit to run all seven test cases.")
     parser.add_argument(
         "--image", type=Path, default=DEFAULT_IMAGE
     )
@@ -204,6 +206,8 @@ def main():
     if args.live and (args.tenant_id == DEFAULT_PATIENT or len(device_key.encode()) < 32):
         parser.error("Live mode requires the registered --tenant-id and AURA_CAMERA_DEVICE_KEY.")
     cases = build_cases(image_bytes, patient_id, tenant_id, clinic_id, args.device_id, device_key)
+    if args.case:
+        cases = [case for case in cases if case[0] == args.case]
 
     print("Mode:", "LIVE INGRESS" if args.live else "DRY RUN")
     print("Patient UUID:", patient_id)

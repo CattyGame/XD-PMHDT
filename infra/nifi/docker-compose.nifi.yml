@@ -1,7 +1,23 @@
 services:
+  nifi-volume-init:
+    image: apache/nifi:1.27.0
+    user: "0:0"
+    entrypoint: [chown, "nifi:nifi", /opt/nifi/quarantine]
+    volumes:
+      - nifi_quarantine:/opt/nifi/quarantine
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    restart: "no"
   nifi:
     image: apache/nifi:1.27.0
     container_name: aura-nifi
+    depends_on:
+      nifi-volume-init:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8443:8443"    # NiFi Web UI HTTPS
       - "127.0.0.1:8081:8081"    # Camera Ingestion HTTP Port
