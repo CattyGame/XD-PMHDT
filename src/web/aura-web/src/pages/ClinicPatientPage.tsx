@@ -35,6 +35,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   const uploadInput = useRef<HTMLInputElement>(null)
   const setUploadDraft = uploadHandoff?.setDraft
   const [clinics, setClinics] = useState<readonly ClinicInfo[]>([])
+  const [clinicAccess, setClinicAccess] = useState<boolean | null>(null)
   const [selectedClinicId, setSelectedClinicId] = useState<string>('')
   const [patients, setPatients] = useState<readonly ClinicPatient[]>([])
   const [totalCount, setTotalCount] = useState<number>(0)
@@ -92,12 +93,14 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
         if (controller.signal.aborted) return
         setClinicsError('')
         setClinics(items)
+        setClinicAccess(items.some(clinic => clinic.status === 'ACTIVE'))
         setSelectedClinicId((previous) =>
           items.some((clinic) => clinic.clinicId === previous) ? previous : (items[0]?.clinicId ?? ''),
         )
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
+          setClinicAccess(false)
           if (err instanceof AnalysisResultError && [401, 403].includes(err.status)) {
             setClinics([])
             setSelectedClinicId('')
@@ -216,7 +219,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={clinics.some(clinic => clinic.status === 'ACTIVE')}
+      hasClinicAccess={clinicAccess}
       context={context}
       tone="clinic"
       wide

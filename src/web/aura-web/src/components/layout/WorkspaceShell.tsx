@@ -6,6 +6,7 @@ import { useBackendSession } from '../../auth/backendSession'
 import { ROLE_LABELS } from '../../routes/roles'
 import AuraIcon, { type AuraIconName } from '../common/AuraIcons'
 import './WorkspaceShell.css'
+import { useClinicNavigation } from './clinicNavigation'
 
 export type WorkspaceTone = 'patient' | 'doctor' | 'clinic' | 'admin'
 
@@ -139,7 +140,7 @@ type WorkspaceShellProps = {
   actions?: ReactNode
   tone?: WorkspaceTone
   wide?: boolean
-  hasClinicAccess?: boolean
+  hasClinicAccess?: boolean | null
   children: ReactNode
 }
 
@@ -193,7 +194,7 @@ function WorkspaceShellBody({
   actions,
   tone,
   wide = false,
-  hasClinicAccess = false,
+  hasClinicAccess,
   children,
   inRouter,
   pathname,
@@ -217,8 +218,9 @@ function WorkspaceShellBody({
     requestAnimationFrame(() => toggle.current?.focus())
   }
 
-  const resolvedTone = tone ?? inferTone(context, pathname)
-  const navGroups = buildNavigation(context, hasClinicAccess)
+  const resolvedTone = tone !== 'admin' && context.roles.includes('DOCTOR') ? 'doctor' : tone ?? inferTone(context, pathname)
+  const clinicNavigationVisible = useClinicNavigation(context, hasClinicAccess)
+  const navGroups = buildNavigation(context, clinicNavigationVisible)
   const primaryRole = context.roles.map((r) => ROLE_LABELS[r]).join(' · ')
   const workspaceSubtitle =
     resolvedTone === 'admin'

@@ -19,6 +19,7 @@ import './ClinicMemberPage.css'
 
 function ClinicMemberContent({ context }: { context: BackendContext }) {
   const [clinics, setClinics] = useState<readonly ClinicInfo[]>([])
+  const [clinicAccess, setClinicAccess] = useState<boolean | null>(null)
   const [selectedClinicId, setSelectedClinicId] = useState<string>('')
   const [members, setMembers] = useState<readonly ClinicMember[]>([])
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
@@ -60,6 +61,7 @@ function ClinicMemberContent({ context }: { context: BackendContext }) {
       .then((items) => {
         if (controller.signal.aborted) return
         setClinics(items)
+        setClinicAccess(items.some(clinic => clinic.status === 'ACTIVE'))
         if (items.length > 0) {
           selectClinic(items[0].clinicId)
         } else {
@@ -68,6 +70,7 @@ function ClinicMemberContent({ context }: { context: BackendContext }) {
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
+          setClinicAccess(false)
           setError(
             err instanceof AnalysisResultError && err.status === 403
               ? 'Bạn không có quyền truy cập quản lý phòng khám này.'
@@ -184,7 +187,7 @@ function ClinicMemberContent({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={clinics.some(clinic => clinic.status === 'ACTIVE')}
+      hasClinicAccess={clinicAccess}
       context={context}
       tone="clinic"
       wide

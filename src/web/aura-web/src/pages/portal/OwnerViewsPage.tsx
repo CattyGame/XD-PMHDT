@@ -26,7 +26,7 @@ function OwnerWorkspace({ context, mode }: { context: BackendContext; mode: Mode
     void getUploadClinics(context, controller.signal)
       .then((rows) => {
         if (!controller.signal.aborted) {
-          setClinics(rows.filter((row) => row.role === (mode === 'doctor' ? 'DOCTOR' : 'CLINIC_ADMIN')))
+          setClinics(rows)
         }
       })
       .catch((cause) => {
@@ -38,6 +38,12 @@ function OwnerWorkspace({ context, mode }: { context: BackendContext; mode: Mode
     return () => controller.abort()
   }, [context, retry, mode])
 
+  const selectableClinics = clinics.filter(row =>
+    mode === 'doctor' ? row.role === 'DOCTOR' :
+      row.role === 'CLINIC_ADMIN' || (mode === 'clinic' && row.role === 'DOCTOR' && context.roles.includes('DOCTOR')),
+  )
+  const selectedClinic = selectableClinics.find(row => row.clinicId === clinicId)
+  const useDoctorScope = mode === 'doctor' || selectedClinic?.role === 'DOCTOR'
   const owner: PortalOwner = clinicId ? { type: 'CLINIC', id: clinicId } : { type: 'PERSONAL', id: context.accountId }
   const title =
     mode === 'billing'
@@ -55,6 +61,7 @@ function OwnerWorkspace({ context, mode }: { context: BackendContext; mode: Mode
   return (
     <WorkspaceShell
       context={context}
+      hasClinicAccess={clinicLoading ? null : !clinicError && clinics.length > 0}
       tone={mode === 'doctor' ? 'doctor' : mode === 'clinic' ? 'clinic' : 'patient'}
       wide
       breadcrumb={[
@@ -78,7 +85,7 @@ function OwnerWorkspace({ context, mode }: { context: BackendContext; mode: Mode
             {mode === 'billing' ? 'Chủ ví' : 'Phòng khám được cấp quyền'}
             <select value={clinicId} onChange={(event) => setClinicId(event.target.value)}>
               <option value="">{mode === 'billing' ? 'Ví cá nhân' : 'Chọn phòng khám'}</option>
-              {clinics.map((clinic) => (
+              {selectableClinics.map((clinic) => (
                 <option key={clinic.clinicId} value={clinic.clinicId}>
                   {clinic.clinicName}
                 </option>
@@ -86,7 +93,7 @@ function OwnerWorkspace({ context, mode }: { context: BackendContext; mode: Mode
             </select>
           </label>
           {clinicLoading && <p role="status" className={styles.muted}>Đang tải danh sách phòng khám…</p>}
-          {!clinicLoading && !clinicError && !clinics.length && (
+          {!clinicLoading && !clinicError && !selectableClinics.length && (
             <p className={styles.muted}>Chưa có phòng khám phù hợp với quyền hiện tại.</p>
           )}
           {clinicError && (
@@ -123,8 +130,8 @@ function OwnerWorkspace({ context, mode }: { context: BackendContext; mode: Mode
         {mode !== 'billing' && clinicId && (
           <PortalSection
             key={clinicId + ':' + range.from + ':' + range.to}
-            title={title}
-            read={(signal) => analytics(context, range, signal, { type: mode, clinicId })}
+            title={mode === 'clinic' && useDoctorScope ? 'Thống kê ca được phân công' : title}
+            read={(signal) => analytics(context, range, signal, { type: useDoctorScope ? 'doctor' : 'clinic', clinicId })}
           >
             {(data) => <AnalyticsCards data={data} />}
           </PortalSection>

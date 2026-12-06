@@ -59,6 +59,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   const [searchParams] = useSearchParams()
   const initialClinic = searchParams.get('clinicContextId') ?? ''
   const [authorizedClinics, setAuthorizedClinics] = useState<readonly UploadClinic[]>([])
+  const [clinicAccess, setClinicAccess] = useState<boolean | null>(null)
   const [clinicInput, setClinicInput] = useState(isGuid(initialClinic) ? initialClinic : '')
   const [clinicId, setClinicId] = useState('')
   const [worklist, setWorklist] = useState<DoctorAnalysis[]>([])
@@ -188,6 +189,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
         if (controller.signal.aborted) return
         const doctorClinics = items.filter((item) => item.role === 'DOCTOR' || item.role === 'CLINIC_ADMIN')
         setAuthorizedClinics(doctorClinics)
+        setClinicAccess(items.length > 0)
         if (userInteracted.current) return
         const target =
           (isGuid(initialClinic) && doctorClinics.some((c) => c.clinicId === initialClinic)
@@ -199,6 +201,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
         }
       })
       .catch(() => {
+        if (!controller.signal.aborted) setClinicAccess(false)
         // Fallback silently to manual clinicContextId input if clinic discovery is unavailable.
       })
     return () => controller.abort()
@@ -427,7 +430,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={authorizedClinics.length > 0}
+      hasClinicAccess={clinicAccess}
       context={context}
       tone="doctor"
       wide

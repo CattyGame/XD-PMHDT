@@ -36,6 +36,7 @@ function campaignStatusTone(status: string): string {
 
 function CampaignManagementContent({ context }: { context: BackendContext }) {
   const [clinics, setClinics] = useState<readonly ClinicInfo[]>([])
+  const [clinicAccess, setClinicAccess] = useState<boolean | null>(null)
   const [selectedClinicId, setSelectedClinicId] = useState<string>('')
   const [campaigns, setCampaigns] = useState<readonly CampaignItem[]>([])
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
@@ -97,6 +98,7 @@ function CampaignManagementContent({ context }: { context: BackendContext }) {
       .then((items) => {
         if (controller.signal.aborted) return
         setClinics(items)
+        setClinicAccess(items.some(clinic => clinic.status === 'ACTIVE'))
         if (items.length > 0) {
           setSelectedClinicId(items[0].clinicId)
         } else {
@@ -105,6 +107,7 @@ function CampaignManagementContent({ context }: { context: BackendContext }) {
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
+          setClinicAccess(false)
           setError(
             err instanceof AnalysisResultError && err.status === 403
               ? 'Bạn không có quyền truy cập quản lý phòng khám.'
@@ -306,6 +309,7 @@ function CampaignManagementContent({ context }: { context: BackendContext }) {
   return (
     <WorkspaceShell
       context={context}
+      hasClinicAccess={clinicAccess}
       tone="clinic"
       wide
       breadcrumb={[{ label: 'Trang chủ', to: '/' }, { label: 'Chiến dịch tầm soát' }]}

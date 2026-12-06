@@ -58,6 +58,7 @@ function FilePreview({ file }: { file: File }) {
 function ClinicUploadForm({ context }: { context: BackendContext }) {
   const { draft, setDraft } = useOutletContext<ClinicUploadHandoff | null>() ?? {}
   const [clinics, setClinics] = useState<readonly UploadClinic[]>([])
+  const [clinicAccess, setClinicAccess] = useState<boolean | null>(null)
   const [clinicId, setClinicId] = useState('')
   const [patients, setPatients] = useState<readonly UploadPatient[]>([])
   const [search, setSearch] = useState('')
@@ -90,10 +91,13 @@ function ClinicUploadForm({ context }: { context: BackendContext }) {
 
   useEffect(() => {
     const controller = new AbortController()
+    let membershipRead = false
     void getUploadClinics(context, controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return
+        membershipRead = true
         setClinics(items)
+        setClinicAccess(items.length > 0)
         if (savedClinic && !items.some((x) => x.clinicId === savedClinic)) {
           throw new AnalysisResultError(403, 'ERR_FORBIDDEN')
         }
@@ -101,6 +105,7 @@ function ClinicUploadForm({ context }: { context: BackendContext }) {
       })
       .catch((cause) => {
         if (!controller.signal.aborted) {
+          if (!membershipRead) setClinicAccess(false)
           setDraft?.(null)
           setRestoring(false)
           setError(
@@ -327,7 +332,7 @@ function ClinicUploadForm({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={clinics.length > 0}
+      hasClinicAccess={clinicAccess}
       context={context}
       tone="clinic"
       wide
