@@ -15,6 +15,8 @@ if (args.Contains("--self-medical-only"))
     return;
 }
 
+await HttpErrorChecks.RunAsync();
+
 Console.WriteLine("====================================================================");
 Console.WriteLine("AURA Task W4-M6-04: Multi-Tenant Authorization, Security & Audit Checks");
 Console.WriteLine("====================================================================");
