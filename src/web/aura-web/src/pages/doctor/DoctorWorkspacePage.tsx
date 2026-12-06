@@ -427,7 +427,6 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={authorizedClinics.length > 0}
       context={context}
       tone="doctor"
       wide

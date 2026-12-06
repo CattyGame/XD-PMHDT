@@ -3,6 +3,7 @@ import type { BackendSessionState } from './backendSessionStore'
 
 export type BackendSession = {
   state: BackendSessionState
+  hasClinicAccess?: boolean
   retry: () => void
   logout: () => Promise<void>
 }

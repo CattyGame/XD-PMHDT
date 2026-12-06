@@ -184,7 +184,6 @@ function ClinicMemberContent({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={clinics.some(clinic => clinic.status === 'ACTIVE')}
       context={context}
       tone="clinic"
       wide

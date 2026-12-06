@@ -148,6 +148,17 @@ test('MOCK: personal history keeps cursor, account scope and usable navigation a
   clinicMembership = true
   await page.goto('/')
   await expect(menu.getByRole('link', { name: 'Thành viên phòng khám' })).toBeVisible()
+  await menu.getByRole('link', { name: 'Lịch sử phân tích cá nhân' }).click()
+  await expect(page).toHaveURL(/\/analyses\/history$/)
+  await expect(menu.getByRole('link', { name: 'Thành viên phòng khám' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('clinic-menu-history-1366.png') })
+  await menu.getByRole('link', { name: 'Hồ sơ cá nhân' }).click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(menu.getByRole('link', { name: 'Thành viên phòng khám' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('clinic-menu-profile-1366.png') })
+  clinicMembership = false
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(menu.getByRole('link', { name: 'Thành viên phòng khám' })).toHaveCount(0)
 })
 
 test('MOCK: clinic registration validates locally, preserves payload and shows the pending receipt', async ({ page }, info) => {

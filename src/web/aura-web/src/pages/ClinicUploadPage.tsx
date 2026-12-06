@@ -327,7 +327,6 @@ function ClinicUploadForm({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={clinics.length > 0}
       context={context}
       tone="clinic"
       wide

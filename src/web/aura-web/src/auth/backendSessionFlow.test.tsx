@@ -51,11 +51,12 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 describe('Session provider with the actual 8A helper and mocked HTTP', () => {
   it('requires READY bootstrap plus matching Profile before rendering children, also in StrictMode', async () => {
     fetchMock.mockResolvedValueOnce(response(account)).mockResolvedValueOnce(response(profile))
+      .mockResolvedValueOnce(response({ items: [] }))
     app(true)
     expect(await screen.findByText('Đã xác nhận: Người A')).toBeTruthy()
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      '/api/v1/identity/bootstrap', '/api/v1/profiles/me',
-    ])
+    await waitFor(() => expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/v1/identity/bootstrap', '/api/v1/profiles/me', '/api/v1/clinics',
+    ]))
     for (const [, options] of fetchMock.mock.calls) {
       expect(options?.headers).toEqual({ Authorization: 'Bearer fake-id-token' })
     }
@@ -65,13 +66,14 @@ describe('Session provider with the actual 8A helper and mocked HTTP', () => {
   it('does not fetch Profile for PENDING and resumes only after the user requests retry', async () => {
     fetchMock.mockResolvedValueOnce(response({ ...account, profileProvisioningStatus: 'PENDING' }))
       .mockResolvedValueOnce(response(account)).mockResolvedValueOnce(response(profile))
+      .mockResolvedValueOnce(response({ items: [] }))
     app()
     expect((await screen.findByRole('alert')).textContent).toContain('đang được khởi tạo')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Đã xác nhận: Người A')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại xác nhận hồ sơ' }))
     expect(await screen.findByText('Đã xác nhận: Người A')).toBeTruthy()
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
   })
 
   it('blocks an account/profile mismatch using the real schema validation', async () => {

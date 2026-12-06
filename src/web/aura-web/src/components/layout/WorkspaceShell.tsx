@@ -139,7 +139,6 @@ type WorkspaceShellProps = {
   actions?: ReactNode
   tone?: WorkspaceTone
   wide?: boolean
-  hasClinicAccess?: boolean
   children: ReactNode
 }
 
@@ -193,12 +192,12 @@ function WorkspaceShellBody({
   actions,
   tone,
   wide = false,
-  hasClinicAccess = false,
   children,
   inRouter,
   pathname,
 }: WorkspaceShellProps & { inRouter: boolean; pathname: string }) {
   const session = useBackendSession()
+  const hasClinicAccess = session.hasClinicAccess === true
   const [menuOpen, setMenuOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const close = useRef<HTMLButtonElement>(null)

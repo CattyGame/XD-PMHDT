@@ -249,7 +249,6 @@ function SessionHomeContent({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
-      hasClinicAccess={hasClinicAccess}
       context={context}
       tone={isAdminPrimary ? 'admin' : doctor ? 'doctor' : clinic ? 'clinic' : 'patient'}
       breadcrumb={[{ label: 'Trang chủ' }]}
