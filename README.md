@@ -20,6 +20,8 @@ Lượt cài ngày 30/11 trên host có sẵn Docker/images, với volumes mới
 
 Bộ [Activity và Sequence hiện hành](docs/design/diagrams/README.md) gồm 36 luồng / 72 sơ đồ theo implementation ngày 06/12/2026, có HTML/SVG/PlantUML, thuyết minh và [bảng phủ FR-1–FR-39](docs/design/diagrams/COVERAGE.md). Có thể đọc [bản ghép để đưa vào báo cáo](docs/design/diagrams/AURA_ACTIVITY_SEQUENCE.md) hoặc mở [thư viện HTML](docs/design/diagrams/index.html).
 
+[Luồng NiFi từ lúc gửi ảnh](docs/nifi/diagrams/README.md) bổ sung ba hình: đường Web/camera, các processor xử lý và nhánh Reporting receipt/retry/HOLD theo flow v2.
+
 [SAD 4+1](docs/design/sad_v1.0.md) là mô tả hiện tại; [ADR-005 D1–D6](docs/adr/ADR-005-shared-design-decisions-d1-d6.md) là chuẩn quyết định, có nguồn gốc và bối cảnh lịch sử rõ ràng.
 
 ```mermaid

@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-06",
+  "scope": "SOURCE_DIAGRAM_NOT_LIVE_PIPELINE_ACCEPTANCE",
+  "sources": {
+    "infra/nifi/camera_ingestion_flow_v2.json": "d7243d100c588be6bfa71e714ea6586fbdba4e7f740909cd5c5d6ad1718f682f",
+    "infra/nifi/SendCameraToGateway.groovy": "08304d48a44a5b2995b246a04add0f93fbc154a6712cce719655984b14fc0baa",
+    "infra/nifi/RecordCameraReceiptSafeV2.groovy": "1f55fc9ffa8cd66a7b1bbf08c7da3a65e35d42f1fbb9f9419372cbc1b2429473"
+  },
+  "files": {
+    ".gitattributes": "b48c66976c5b3de1f5093376e07fedf778c6f3454c7b0b14da1a752cfabcc487",
+    "01-gui-anh-toan-he-thong.html": "80b3e530145487fcb22c91db8e19acd4f422148c75d71c484249f6ce0f3fa339",
+    "01-gui-anh-toan-he-thong.svg": "8c69c780a7b6a89e3f8be3bcdd8d64d559cdbdd0930726b195ca7f92f7b8f1de",
+    "02-luong-xu-ly-trong-nifi.html": "81f1106e7a4ccfd2e12a71395d0ff9944d655a3940dfd8a51f5ecca5affe7e3f",
+    "02-luong-xu-ly-trong-nifi.svg": "43f2115ebf4f337cffd491cbd44bd619dc6938afc1ad31b0612ddb2403fa2951",
+    "03-reporting-receipt.html": "244ee426f0e9d7cb183e742b435d8493839b64d151845794cc16594cd23b23ce",
+    "03-reporting-receipt.svg": "b27017698186f1ab62c29a236d5336fd933bcdc282efbd1678131965c3d0de11",
+    "README.md": "80cb3f1709a078aa454124a8b0a1f7f08a705ed77a9a11ddbe7ee4f3d80f97aa"
+  }
+}
