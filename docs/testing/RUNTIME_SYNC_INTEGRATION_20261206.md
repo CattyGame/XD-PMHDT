@@ -89,6 +89,7 @@ Fixture setup cấp SYSTEM_ADMIN bằng thao tác vận hành chỉ cho đúng U
 - Luồng chấp nhận lời mời với email đã xác minh và liên kết bệnh nhân tự phục vụ không được chứng minh bởi fixture vận hành ở trên.
 - Không biến kết quả DR nhị phân thành phân độ ICDR hoặc chẩn đoán. Kiểm software/model hash không làm gate Iowa, độ chính xác lâm sàng, p95 dưới 5 ms hoặc nghiệm thu máy sạch/người nhận khác tự động đạt.
 - Các ca FAILED trước sửa được giữ trong lịch sử; không viết lại thành COMPLETED và không sửa số liệu để che lỗi đã xảy ra.
+- Ba ca thành công sau sửa dùng phạm vi bệnh nhân TEST mới, không phải ghi lại kết quả cho ca FAILED cũ. Dedupe hiện tìm cả ảnh FAILED theo patient/modality/eye/hash (`PostgresUploadRepository.FindExistingAnalysisAsync`), nên gửi lại cùng ảnh/phạm vi trả DUPLICATE thay vì tạo lượt reprocess. Đã kiểm retry tự động tối đa ba attempt và replay không trùng; chưa triển khai một thao tác reprocess có audit/credit riêng cho ca đã terminal FAILED.
 
 ## Hồ sơ kiểm chứng local
 
