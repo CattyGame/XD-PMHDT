@@ -233,6 +233,11 @@ async function finish(state: Prepared, initial: UploadInventory, context: Backen
   if (reconciled.finalizedResponse) return readReceipt(reconciled.finalizedResponse, true)
   if (awaitingAdmission(reconciled)) throw reconcileAdmission()
   if (reconciled.items.some(x => x.uploadStatus === 'DECLARED')) {
+    // The server serializes inventory updates per batch; reconcile before one serial recovery pass.
+    if (!stop && limit > 1 && failures.size > 0 && [...failures.values()].every(error =>
+      error.status === 409 && error.code === 'ERR_REQUEST_IN_PROGRESS')) {
+      return finish(state, reconciled, context, { ...options, concurrency: 1 })
+    }
     const failure = failures.values().next().value
     if (failure) throw failure
     if (options.retryItemId) return undefined

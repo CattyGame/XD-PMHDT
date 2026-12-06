@@ -56,6 +56,29 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('Versioned staged upload against one persisted batch', () => {
+  it('reconciles batch-lock contention and retries only unstaged items serially with the same intent', async () => {
+    fetchMock.mockImplementation((url, init) => init?.method === 'PUT' && active > 0
+      ? Promise.resolve(json({ error: { code: 'ERR_REQUEST_IN_PROGRESS' } }, 409))
+      : server(url, init))
+    const result = await sendItemUploadAttempt(createUploadAttempt(context, [image(0), image(1), image(2)], 'left'))
+    expect(result.items).toHaveLength(3)
+    const puts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')
+    expect(puts.map(([url]) => String(url).split('/').at(-1))).toEqual([
+      items[0].itemId, items[1].itemId, items[2].itemId, items[1].itemId, items[2].itemId,
+    ])
+    expect(fetchMock.mock.calls.filter(([url, init]) => init?.method === 'POST' && String(url).endsWith('/analysis-upload-batches'))).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/finalize'))).toHaveLength(1)
+    expect(items.every(item => item.uploadStatus === 'STAGED')).toBe(true)
+  })
+  it('stops after one serial recovery pass when the batch lock remains busy', async () => {
+    fetchMock.mockImplementation((url, init) => init?.method === 'PUT'
+      ? Promise.resolve(json({ error: { code: 'ERR_REQUEST_IN_PROGRESS' } }, 409))
+      : server(url, init))
+    await expect(sendItemUploadAttempt(createUploadAttempt(context, [image(0), image(1)], 'left')))
+      .rejects.toMatchObject({ status: 409, code: 'ERR_REQUEST_IN_PROGRESS' })
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(4)
+    expect(finalized).toBe(false)
+  })
   it('uploads100images as one parent batch, one file per request, at most4in flight', async () => {
     const files = Array.from({ length: 100 }, (_, i) => image(i))
     const result = await sendItemUploadAttempt(createUploadAttempt(context, files, 'left'))
