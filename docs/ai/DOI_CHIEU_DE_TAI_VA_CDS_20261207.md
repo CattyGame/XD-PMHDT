@@ -78,7 +78,7 @@ ResNet34 A đạt 515/529 ảnh đúng (~97,35%) và AUC ~0,9977 trên holdout A
 
 RRWNet được đánh giá bằng metric phân vùng; không chuyển Dice thành phần trăm chẩn đoán bệnh. Phép đo AVR cần đối chiếu tham chiếu và sai số, không thể dùng một ảnh đo được để tuyên bố Iowa/SCRUM-373 đạt. Bản vá CDS không thay model, không tăng các số đo accuracy/Dice hoặc tự đóng gate khoa học.
 
-Biên bản kiểm thử và triển khai local của phần mềm được ghi riêng trong `docs/testing/CDS_LOCAL_ACCEPTANCE_20261207.md`; chỉ ghi PASS sau khi có kết quả thực thi. Bằng chứng local/credentials ở `.review-evidence/cds-20261207/`, không commit bí mật.
+Biên bản [kiểm thử và triển khai local](../testing/CDS_LOCAL_ACCEPTANCE_20261207.md) đã ghi PASS phần mềm: hai ca DR âm/dương, ca mới qua AI thật bị thiếu AVR vẫn hoàn tất, bác sĩ TEST xác nhận/chỉnh sửa, bảo vệ phiên bản/quyền và PDF/CSV/ZIP nhất quán. Không thay weights, không coi review TEST là nhãn lâm sàng. Bằng chứng local/credentials ở `.review-evidence/cds-20261207/`, không commit bí mật.
 
 ## 7. Muốn đạt toàn bộ mục tiêu bệnh hệ thống cần bổ sung gì?
 
