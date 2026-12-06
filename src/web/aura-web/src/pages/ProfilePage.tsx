@@ -46,6 +46,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
   const [privacyKind, setPrivacyKind] = useState<PrivacyRequestKind>('ACCESS_EXPORT')
   const [privacyReason, setPrivacyReason] = useState('')
   const [privacySubmitting, setPrivacySubmitting] = useState(false)
+  const [eraseConfirmed, setEraseConfirmed] = useState(false)
   const [privacyReceipt, setPrivacyReceipt] = useState<PrivacyReceipt | null>(null)
   const [privacyReceiptKind, setPrivacyReceiptKind] = useState<PrivacyRequestKind | null>(null)
   const [privacyError, setPrivacyError] = useState('')
@@ -139,7 +140,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
 
   async function handlePrivacySubmit(event: FormEvent) {
     event.preventDefault()
-    if (privacySubmitting) return
+    if (privacySubmitting || (privacyKind === 'ERASE' && !eraseConfirmed)) return
     setPrivacyError('')
     const cleanReason = privacyReason.trim()
     if (!cleanReason || cleanReason.length > 1000) {
@@ -147,23 +148,28 @@ function ProfileContent({ context }: { context: BackendContext }) {
       return
     }
     setPrivacySubmitting(true)
+    const signal = scope.current.signal
     try {
       const receipt = await createPrivacyRequest(
         context,
         privacyKind,
         cleanReason,
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined,
+        signal,
       )
+      if (signal.aborted) return
       setPrivacyReceipt(receipt)
       setPrivacyReceiptKind(privacyKind)
+      setEraseConfirmed(false)
     } catch (err) {
+      if (signal.aborted) return
       if (err instanceof AnalysisResultError && err.status === 409) {
         setPrivacyError('Xung đột yêu cầu quyền riêng tư (409). Vui lòng thử lại với khóa mới.')
       } else {
         setPrivacyError('Không thể gửi yêu cầu quyền riêng tư.')
       }
     } finally {
-      setPrivacySubmitting(false)
+      if (!signal.aborted) setPrivacySubmitting(false)
     }
   }
 
@@ -171,13 +177,14 @@ function ProfileContent({ context }: { context: BackendContext }) {
     if (!privacyReceipt || privacySubmitting) return
     setPrivacyError('')
     setPrivacySubmitting(true)
+    const signal = scope.current.signal
     try {
-      const updated = await getPrivacyRequest(context, privacyReceipt.requestId)
-      setPrivacyReceipt(updated)
+      const updated = await getPrivacyRequest(context, privacyReceipt.requestId, signal)
+      if (!signal.aborted) setPrivacyReceipt(updated)
     } catch {
-      setPrivacyError('Không thể cập nhật trạng thái yêu cầu quyền riêng tư.')
+      if (!signal.aborted) setPrivacyError('Không thể cập nhật trạng thái yêu cầu quyền riêng tư.')
     } finally {
-      setPrivacySubmitting(false)
+      if (!signal.aborted) setPrivacySubmitting(false)
     }
   }
 
@@ -185,8 +192,10 @@ function ProfileContent({ context }: { context: BackendContext }) {
     if (!privacyReceipt || privacySubmitting) return
     setPrivacyError('')
     setPrivacySubmitting(true)
+    const signal = scope.current.signal
     try {
-      const blob = await downloadPrivacyExport(context, privacyReceipt.requestId)
+      const blob = await downloadPrivacyExport(context, privacyReceipt.requestId, signal)
+      if (signal.aborted) return
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -196,6 +205,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
       link.remove()
       URL.revokeObjectURL(url)
     } catch (err) {
+      if (signal.aborted) return
       if (err instanceof AnalysisResultError && err.status === 404) {
         setPrivacyError('Gói xuất dữ liệu đã hết hạn lưu giữ hoặc đã bị xóa.')
       } else if (err instanceof AnalysisResultError && err.status === 409) {
@@ -204,7 +214,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
         setPrivacyError('Không thể tải xuống gói dữ liệu cá nhân.')
       }
     } finally {
-      setPrivacySubmitting(false)
+      if (!signal.aborted) setPrivacySubmitting(false)
     }
   }
 
@@ -254,36 +264,6 @@ function ProfileContent({ context }: { context: BackendContext }) {
         ) : (
           profile && (
             <div className="profile-grid">
-              <section className="aura-card profile-card" aria-labelledby="profile-identity-title">
-                <h2 id="profile-identity-title">Định danh &amp; Quyền hạn (Chỉ đọc)</h2>
-                <dl className="profile-dl">
-                  <div>
-                    <dt>Account ID (Tài khoản)</dt>
-                    <dd><code>{profile.accountId}</code></dd>
-                  </div>
-                  <div>
-                    <dt>Patient ID (Hồ sơ bệnh nhân)</dt>
-                    <dd><code>{profile.patientId ?? 'Chưa cấp'}</code></dd>
-                  </div>
-                  <div>
-                    <dt>Personal Tenant ID</dt>
-                    <dd><code>{profile.personalTenantId ?? '—'}</code></dd>
-                  </div>
-                  <div>
-                    <dt>Email xác thực</dt>
-                    <dd>{profile.email ?? 'Chưa có email'}</dd>
-                  </div>
-                  <div>
-                    <dt>Vai trò hiện tại</dt>
-                    <dd>{context.roles.map(formatGlobalRole).join(', ')}</dd>
-                  </div>
-                  <div>
-                    <dt>Phiên bản hồ sơ (ETag)</dt>
-                    <dd>v{profile.profileVersion}</dd>
-                  </div>
-                </dl>
-              </section>
-
               <section className="aura-card profile-card" aria-labelledby="profile-edit-title">
                 <h2 id="profile-edit-title">Cập nhật thông tin cá nhân</h2>
                 <form onSubmit={(e) => void handleSubmit(e)} className="profile-form" noValidate>
@@ -314,6 +294,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
                   {profile.patientId && profile.medicalDetails !== undefined && <fieldset className="profile-medical" disabled={saving || Boolean(conflictError)}>
                   <legend>Thông tin y tế tự khai</legend>
                   <p>Thông tin do bạn cung cấp, chưa được bác sĩ xác nhận. Không thay đổi hồ sơ bệnh án phòng khám.</p>
+                  <div className="profile-field-grid">
                   <div className="profile-field"><label htmlFor="profile-dob">Ngày sinh (tự khai)</label>
                     <input id="profile-dob" type="date" min="1900-01-01" max={today}
                       value={medical.dateOfBirth ?? ''} onChange={event => editMedical({ ...medical, dateOfBirth: event.target.value || null })} /></div>
@@ -323,9 +304,10 @@ function ProfileContent({ context }: { context: BackendContext }) {
                       <option value="">Chưa khai báo</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option>
                       <option value="OTHER">Khác</option><option value="UNKNOWN">Không xác định</option>
                     </select></div>
+                  </div>
                   <label><input type="checkbox" checked={medical.medicalHistory !== null} onChange={event => editMedical({ ...medical,
                     medicalHistory: event.target.checked ? { hasDiabetes: null, hasHypertension: null, notes: null, otherConditions: null } : null })} /> Khai báo tiền sử bệnh</label>
-                  {medical.medicalHistory && <>
+                  {medical.medicalHistory && <div className="profile-field-grid">
                     {([['hasDiabetes', 'Đái tháo đường (tự khai)'], ['hasHypertension', 'Tăng huyết áp (tự khai)']] as const).map(([field, label]) =>
                       <div className="profile-field" key={field}><label htmlFor={`profile-${field}`}>{label}</label>
                         <select id={`profile-${field}`} value={medical.medicalHistory![field] === null ? 'unknown' : medical.medicalHistory![field] ? 'yes' : 'no'}
@@ -336,8 +318,11 @@ function ProfileContent({ context }: { context: BackendContext }) {
                       <label htmlFor={`profile-${field}`}>{label}</label><textarea id={`profile-${field}`} maxLength={2000} value={medical.medicalHistory![field] ?? ''}
                         onChange={event => editMedical({ ...medical, medicalHistory: { ...medical.medicalHistory!, [field]: event.target.value || null } })} />
                     </div>)}
-                  </>}
+                  </div>}
                 </fieldset>}
+                {profile.patientId && profile.medicalDetails === undefined && <p className="profile-subtitle">
+                  Môi trường hiện tại chưa hỗ trợ lưu thông tin y tế tự khai.
+                </p>}
                 <div className="profile-actions">
                     <button
                       type="submit"
@@ -349,6 +334,18 @@ function ProfileContent({ context }: { context: BackendContext }) {
                   </div>
                 </form>
               </section>
+
+              <details className="aura-card profile-card profile-identity">
+                <summary>Định danh kỹ thuật và quyền hạn (chỉ đọc)</summary>
+                <dl className="profile-dl">
+                  <div><dt>Account ID (Tài khoản)</dt><dd><code>{profile.accountId}</code></dd></div>
+                  <div><dt>Patient ID (Hồ sơ bệnh nhân)</dt><dd><code>{profile.patientId ?? 'Chưa cấp'}</code></dd></div>
+                  <div><dt>Personal Tenant ID</dt><dd><code>{profile.personalTenantId ?? '—'}</code></dd></div>
+                  <div><dt>Email xác thực</dt><dd>{profile.email ?? 'Chưa có email'}</dd></div>
+                  <div><dt>Vai trò hiện tại</dt><dd>{context.roles.map(formatGlobalRole).join(', ')}</dd></div>
+                  <div><dt>Phiên bản hồ sơ (ETag)</dt><dd>v{profile.profileVersion}</dd></div>
+                </dl>
+              </details>
 
               <section className="aura-card profile-card profile-privacy-card" aria-labelledby="profile-privacy-title">
                 <h2 id="profile-privacy-title">Quyền riêng tư &amp; Dữ liệu cá nhân</h2>
@@ -368,7 +365,7 @@ function ProfileContent({ context }: { context: BackendContext }) {
                         id="privacy-kind"
                         value={privacyKind}
                         disabled={privacySubmitting}
-                        onChange={(e) => setPrivacyKind(e.target.value as PrivacyRequestKind)}
+                        onChange={(e) => { setPrivacyKind(e.target.value as PrivacyRequestKind); setEraseConfirmed(false) }}
                       >
                         <option value="ACCESS_EXPORT">Xuất dữ liệu cá nhân (ACCESS_EXPORT)</option>
                         <option value="ERASE">Yêu cầu xóa dữ liệu (ERASE)</option>
@@ -387,8 +384,14 @@ function ProfileContent({ context }: { context: BackendContext }) {
                       />
                     </div>
                   </div>
+                  {privacyKind === 'ERASE' && <label className="aura-callout aura-callout-danger profile-erase-confirm">
+                    <input type="checkbox" checked={eraseConfirmed} disabled={privacySubmitting}
+                      onChange={event => setEraseConfirmed(event.target.checked)} />
+                    <span>Tôi xác nhận yêu cầu xóa dữ liệu của tài khoản này. Dữ liệu đã xóa có thể không khôi phục được.</span>
+                  </label>}
                   <div className="profile-actions">
-                    <button type="submit" className="aura-btn aura-btn-secondary" disabled={privacySubmitting}>
+                    <button type="submit" className={`aura-btn ${privacyKind === 'ERASE' ? 'aura-btn-danger' : 'aura-btn-secondary'}`}
+                      disabled={privacySubmitting || (privacyKind === 'ERASE' && !eraseConfirmed)}>
                       {privacySubmitting ? 'Đang xử lý...' : 'Gửi yêu cầu quyền riêng tư'}
                     </button>
                   </div>

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useBackendSession } from '../auth/backendSession'
-import { consultationError, listConsultations, type Consultation } from '../api/consultations'
+import { consultationError, isChatDenied, listConsultations, type Consultation } from '../api/consultations'
+import { AnalysisResultError } from '../api/analysisResult'
 import type { BackendContext } from '../api/backendContext'
 import AuraIcon from './common/AuraIcons'
 import './QuickConsultationWidget.css'
@@ -14,9 +15,10 @@ type ThreadLoadState =
   | { kind: 'error'; message: string }
 
 const HIDDEN_PREFIXES = ['/login', '/403', '/500', '/consultations', '/demo', '/router-demo']
+const INLINE_MOBILE_PREFIXES = ['/clinics/register', '/profile', '/upload', '/clinic-upload', '/billing/pay']
 
-function shouldHideWidget(pathname: string): boolean {
-  return HIDDEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+function matchesPath(pathname: string, prefixes: readonly string[]): boolean {
+  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }
 
 function AuthenticatedQuickPanel({
@@ -44,7 +46,9 @@ function AuthenticatedQuickPanel({
           }
         })
         .catch((cause) => {
-          if (!controller.signal.aborted && !silent) {
+          if (!controller.signal.aborted && (!silent || isChatDenied(cause) ||
+              cause instanceof AnalysisResultError && cause.status === 503)) {
+            setActiveId(null)
             setLoadState({ kind: 'error', message: consultationError(cause) })
           }
         })
@@ -66,7 +70,7 @@ function AuthenticatedQuickPanel({
           setLoadState({ kind: 'error', message: consultationError(cause) })
         }
       })
-    return () => controller.abort()
+    return () => requestAbort.current?.abort()
   }, [context])
 
   const activeConversation =
@@ -289,6 +293,7 @@ export default function QuickConsultationWidget() {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
   const headingId = useId()
 
   const isAuthenticated = state.status === 'ready'
@@ -296,7 +301,8 @@ export default function QuickConsultationWidget() {
     isAuthenticated &&
     (state.context.roles.includes('PATIENT') || state.context.roles.includes('DOCTOR'))
   const isAdminOnly = isAuthenticated && !canConsult
-  const hidden = shouldHideWidget(location.pathname) || isAdminOnly
+  const hidden = matchesPath(location.pathname, HIDDEN_PREFIXES) || isAdminOnly
+  const inlineOnMobile = matchesPath(location.pathname, INLINE_MOBILE_PREFIXES)
 
   const closePanel = useCallback((restoreFocus = false) => {
     setOpen(false)
@@ -306,9 +312,11 @@ export default function QuickConsultationWidget() {
   }, [])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || hidden) return
+    closeRef.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && event.target instanceof Node &&
+          (panelRef.current?.contains(event.target) || triggerRef.current === event.target)) {
         event.preventDefault()
         closePanel(true)
       }
@@ -325,12 +333,12 @@ export default function QuickConsultationWidget() {
       window.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('mousedown', onPointerDown)
     }
-  }, [open, closePanel])
+  }, [open, hidden, closePanel])
 
   if (hidden) return null
 
   return (
-    <div className="quick-chat-root">
+    <div className={`quick-chat-root${inlineOnMobile ? ' is-inline-on-mobile' : ''}`}>
       {open && (
         <section
           ref={panelRef}
@@ -349,6 +357,7 @@ export default function QuickConsultationWidget() {
               </div>
             </div>
             <button
+              ref={closeRef}
               type="button"
               className="quick-chat-close"
               aria-label="Đóng khung tư vấn nhanh"
@@ -359,7 +368,8 @@ export default function QuickConsultationWidget() {
           </header>
 
           {canConsult ? (
-            <AuthenticatedQuickPanel context={state.context} onClose={() => closePanel(false)} />
+            <AuthenticatedQuickPanel key={`${state.context.accountId}:${state.context.firebaseUid}:${state.context.profileVersion}`}
+              context={state.context} onClose={() => closePanel(false)} />
           ) : (
             <PublicQuickPanel onClose={() => closePanel(false)} />
           )}

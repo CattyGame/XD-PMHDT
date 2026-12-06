@@ -169,6 +169,9 @@ test('SYNTHETIC TC-W7-M6-04 [PATIENT]: measured AVR, PDF export, inbox/FCM deep-
     }
     expect(request.headers().authorization).toBe(`Bearer ${token}`)
 
+    if (request.method() === 'GET' && path === '/api/v1/clinics') {
+      return route.fulfill({ json: { items: [] } })
+    }
     if (path.startsWith('/api/v1/admin/') || path.startsWith('/api/v1/doctor/')) {
       return route.fulfill({ status: 403, json: { error: { code: 'ERR_FORBIDDEN', message: 'Forbidden for PATIENT' } } })
     }

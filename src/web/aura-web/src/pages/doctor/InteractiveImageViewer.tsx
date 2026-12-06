@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import styles from './doctor.module.css'
 import type { ResearchResults } from '../../api/analysisResult'
 
@@ -16,6 +16,13 @@ export const layerLabels = {
 } as const
 export type LayerKind = keyof typeof layerLabels
 
+const arrowOffsets = new Map([
+  ['ArrowLeft', { x: -24, y: 0 }],
+  ['ArrowRight', { x: 24, y: 0 }],
+  ['ArrowUp', { x: 0, y: -24 }],
+  ['ArrowDown', { x: 0, y: 24 }],
+])
+
 /** Chỉ hiển thị ảnh API cấp quyền; không dùng ảnh võng mạc mẫu trong quy trình thật. */
 export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeometry }: Props) {
   const padded = gradcamGeometry === 'FUNDUS_FOV_PAD_384_V1'
@@ -27,6 +34,7 @@ export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeo
   const [opacity, setOpacity] = useState(55)
   const [sideBySide, setSideBySide] = useState(false)
   const [selectedLayer, setSelectedLayer] = useState<LayerKind>()
+  const panInstructions = useId()
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null)
   const kinds = (Object.keys(layerLabels) as LayerKind[]).filter(kind => layers[kind])
   const kind = selectedLayer && layers[selectedLayer] ? selectedLayer : kinds[0]
@@ -36,7 +44,7 @@ export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeo
   const separate = sideBySide || isCrop
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || !originalUrl) return
+    if (event.button !== 0 || !originalUrl || (event.pointerType === 'touch' && zoom <= 1)) return
     pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
@@ -48,6 +56,12 @@ export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeo
   }
   function endDrag(event: PointerEvent<HTMLDivElement>) {
     if (pointer.current?.id === event.pointerId) pointer.current = null
+  }
+  function panWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    const direction = arrowOffsets.get(event.key)
+    if (zoom <= 1 || !direction) return
+    event.preventDefault()
+    setOffset(old => ({ x: old.x + direction.x, y: old.y + direction.y }))
   }
   function reset() { setZoom(1); setAngle(0); setOffset({ x: 0, y: 0 }) }
 
@@ -88,8 +102,9 @@ export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeo
       <div className={separate ? styles.compareGrid : styles.singleGrid}>
         <div>
           <p className={styles.imageLabel}>{separate ? 'Ảnh gốc' : 'Ảnh võng mạc'}</p>
-          <div className={styles.viewport} onPointerDown={startDrag} onPointerMove={moveDrag}
-            onPointerUp={endDrag} onPointerCancel={endDrag} aria-label="Kéo rê ảnh">
+          <div className={styles.viewport} data-zoomed={zoom > 1} role="group" tabIndex={0}
+            onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
+            onKeyDown={panWithKeyboard} aria-label="Di chuyển ảnh gốc" aria-describedby={panInstructions}>
             <div className={styles.imageLayers} style={transformation}>
               {originalImage}
               {!separate && overlay && vesselImage && <div className={styles.overlayLayer}
@@ -99,13 +114,15 @@ export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeo
         </div>
         {separate && vesselImage && <div>
           <p className={styles.imageLabel}>{labels[kind]}</p>
-          <div className={styles.viewport} onPointerDown={startDrag} onPointerMove={moveDrag}
-            onPointerUp={endDrag} onPointerCancel={endDrag} aria-label="Kéo rê ảnh mạch máu">
+          <div className={styles.viewport} data-zoomed={zoom > 1} role="group" tabIndex={0}
+            onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
+            onKeyDown={panWithKeyboard} aria-label="Di chuyển lớp ảnh" aria-describedby={panInstructions}>
             <div className={styles.imageLayers} style={transformation}>{vesselImage}</div>
           </div>
         </div>}
       </div>}
-    <p className={styles.hint}>Nhấn giữ chuột và kéo để di chuyển ảnh. Ảnh và kết luận AI chỉ dùng hỗ trợ bác sĩ, không thay thế chẩn đoán lâm sàng.</p>
+    <p className={styles.hint} id={panInstructions}>Kéo bằng chuột để di chuyển ảnh. Khi phóng to, bạn có thể kéo trên màn hình cảm ứng hoặc dùng phím mũi tên.</p>
+    <p className={styles.hint}>Ảnh và kết luận AI chỉ dùng hỗ trợ bác sĩ, không thay thế chẩn đoán lâm sàng.</p>
     {isCrop && <p className={styles.hint}>{padded
       ? 'Grad-CAM giữ toàn trường ảnh, thêm đệm vuông rồi thu về 384×384; hiển thị riêng, không kéo giãn lên ảnh gốc.'
       : 'Grad-CAM hiển thị trên ảnh cắt giữa sau khi thu cạnh ngắn về 256 px.'} Màu biểu thị vùng ảnh ảnh hưởng đến mô hình phân loại DR nhị phân.</p>}

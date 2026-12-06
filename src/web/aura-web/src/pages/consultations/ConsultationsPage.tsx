@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { AnalysisResultError } from '../../api/analysisResult'
 import type { BackendContext } from '../../api/backendContext'
 import {
   chatId,
@@ -323,6 +324,7 @@ function Workspace({
   const [reload, setReload] = useState(0)
   const userSelectedRef = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clinicContextId = scope?.clinicContextId
 
   const update = useCallback(() => {
     if (timer.current) return
@@ -350,15 +352,32 @@ function Workspace({
   useEffect(() => {
     const controller = new AbortController()
     if (!navigator.onLine) return
-    void listConsultations(context, cursor, controller.signal)
-      .then((page) => {
+
+    async function readListing() {
+      const { signal } = controller
+      const page = await listConsultations(context, cursor, signal)
+      const matchesTarget = (item: Consultation) => item.conversationId === initialConversationId &&
+        (!clinicContextId || item.clinicContextId === clinicContextId)
+      const visited = new Set<string>()
+      let target = page.items.find(matchesTarget)
+      let next = page.nextCursor
+      while (initialConversationId && !cursor && !target && !userSelectedRef.current && next) {
+        if (visited.has(next) || visited.size >= 100) throw new AnalysisResultError(0, 'ERR_INVALID_RESPONSE')
+        visited.add(next)
+        signal.throwIfAborted()
+        const more = await listConsultations(context, next, signal)
+        target = more.items.find(matchesTarget)
+        next = more.nextCursor
+      }
+      return { page, target }
+    }
+
+    void readListing()
+      .then(({ page, target: matchedTarget }) => {
         if (controller.signal.aborted) return
         setListing(page)
         setError('')
         setListDenied(false)
-        const matchedTarget = initialConversationId
-          ? page.items.find((item) => item.conversationId.toLowerCase() === initialConversationId)
-          : undefined
         if (initialConversationId && !cursor && !matchedTarget && !userSelectedRef.current) {
           setDeepLinkDenied(true)
           setActive(undefined)
@@ -377,14 +396,14 @@ function Workspace({
       .catch((cause) => {
         if (controller.signal.aborted) return
         setError(consultationError(cause))
-        if (isChatDenied(cause)) {
+        if (isChatDenied(cause) || (cause instanceof AnalysisResultError && cause.status === 503)) {
           setListDenied(true)
           setListing(undefined)
           setActive(undefined)
         }
       })
     return () => controller.abort()
-  }, [context, cursor, reload, initialConversationId, revokedIds])
+  }, [context, cursor, reload, initialConversationId, revokedIds, clinicContextId])
 
   const visible =
     listing?.items.filter(

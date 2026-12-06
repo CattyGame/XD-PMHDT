@@ -119,7 +119,7 @@ export default function LoginPage() {
         <section className="aura-login-form-section" aria-labelledby="aura-login-title">
           <div className="aura-login-heading">
             <h2 id="aura-login-title">AURA — {registering ? 'Đăng ký' : 'Đăng nhập'}</h2>
-            <p>Dùng tài khoản của bạn để mở hồ sơ AURA.</p>
+            <p>{registering ? 'Tạo tài khoản cá nhân bằng email và mật khẩu.' : 'Dùng tài khoản của bạn để mở hồ sơ AURA.'}</p>
           </div>
 
           <BackendSessionNotice />
@@ -153,6 +153,7 @@ export default function LoginPage() {
                   <div className="aura-login-input-wrapper">
                     <input id="password" className="has-toggle" type={showPassword ? 'text' : 'password'}
                       autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 6 : undefined} placeholder="Nhập mật khẩu" required
+                      aria-describedby={registering ? 'aura-signup-password-hint' : undefined}
                       value={password} disabled={!canLogin} onChange={(event) => setPassword(event.target.value)} />
                     <button type="button" className="aura-login-password-toggle" disabled={!canLogin}
                       aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={showPassword}
@@ -160,6 +161,7 @@ export default function LoginPage() {
                       {showPassword ? 'Ẩn' : 'Hiện'}
                     </button>
                   </div>
+                  {registering && <small id="aura-signup-password-hint" className="aura-login-field-hint">Mật khẩu có ít nhất 6 ký tự.</small>}
                 </div>
 
                 {error && (
@@ -173,10 +175,6 @@ export default function LoginPage() {
                   {loading ? 'Đang xử lý...' : registering ? 'Đăng ký bằng Email' : 'Đăng nhập bằng Email'}
                 </button>
               </form>
-              <button type="button" className="aura-login-google" disabled={!canLogin}
-                onClick={() => { setRegistering(value => !value); setError('') }}>
-                {registering ? 'Đã có tài khoản? Đăng nhập' : 'Tạo tài khoản mới'}
-              </button>
               <div className="aura-login-divider">hoặc tiếp tục với</div>
 
               <button
@@ -194,6 +192,10 @@ export default function LoginPage() {
                   </svg>
                 </span>
                 Tiếp tục với Google
+              </button>
+              <button type="button" className="aura-login-switch" disabled={!canLogin}
+                onClick={() => { setRegistering(value => !value); setError(''); setShowPassword(false) }}>
+                {registering ? 'Đã có tài khoản? Đăng nhập' : 'Tạo tài khoản mới'}
               </button>
             </>
           )}

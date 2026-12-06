@@ -104,6 +104,123 @@ async function fixture(page: Page, roles = ['DOCTOR', 'PATIENT'], research = fal
   return state
 }
 
+test('MOCK: personal history keeps cursor, account scope and usable navigation across viewport sizes', async ({ page }, info) => {
+  await fixture(page, ['PATIENT'])
+  const older = id(92), cursor = 'opaque+/history='
+  let clinicMembership = false
+  await page.route('**/api/v1/clinics', route => route.fulfill({ json: { items: clinicMembership
+    ? [{ clinicId: clinic, clinicName: 'Synthetic clinic', role: 'CLINIC_ADMIN', status: 'ACTIVE' }] : [] } }))
+  await page.route(url => url.pathname === '/api/v1/analyses/me/history', route => {
+    const request = route.request()
+    const query = new URL(request.url()).searchParams
+    expect(request.headers().authorization).toBe(`Bearer ${token}`)
+    expect(query.has('clinicContextId')).toBe(false)
+    expect(query.get('limit')).toBe('20')
+    expect([null, cursor]).toContain(query.get('cursor'))
+    return route.fulfill({ json: { items: [{
+      analysisId: query.has('cursor') ? older : analysis, batchId: id(7), createdAt: '2026-12-05T08:00:00Z',
+      processingStatus: query.has('cursor') ? 'LOW_QUALITY' : 'COMPLETED', reviewStatus: 'NOT_REQUIRED',
+    }], nextCursor: query.has('cursor') ? null : cursor } })
+  })
+  await page.goto('/analyses/history')
+  await expect(page.getByRole('link', { name: 'Xem kết quả' })).toHaveAttribute('href', `/analyses/${analysis}`)
+  const menu = page.getByRole('navigation', { name: 'Menu chính' })
+  for (const width of [360, 390, 768, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if (width <= 1024) {
+      await expect(menu).toBeHidden()
+      const toggle = page.getByRole('button', { name: 'Mở menu điều hướng' })
+      await toggle.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: 'Đóng menu điều hướng' })).toBeFocused()
+      await expect(menu.getByRole('link', { name: 'Lịch sử phân tích cá nhân' })).toHaveAttribute('aria-current', 'page')
+      await page.keyboard.press('Escape')
+      await expect(toggle).toBeFocused()
+    }
+    if (width === 390 || width === 1366) await page.screenshot({ path: info.outputPath(`personal-history-${width}.png`) })
+  }
+  await expect(menu.getByRole('link', { name: 'Thành viên phòng khám' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Các lượt cũ hơn' }).click()
+  await expect(page.getByText('Ảnh không đạt chất lượng', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Xem kết quả' })).toHaveAttribute('href', `/analyses/${older}`)
+  await expect(page.getByRole('button', { name: 'Các lượt cũ hơn' })).toHaveCount(0)
+  clinicMembership = true
+  await page.goto('/')
+  await expect(menu.getByRole('link', { name: 'Thành viên phòng khám' })).toBeVisible()
+})
+
+test('MOCK: clinic registration validates locally, preserves payload and shows the pending receipt', async ({ page }, info) => {
+  await fixture(page, ['PATIENT'])
+  let posts = 0
+  await page.route('**/api/v1/clinics', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { items: [] } })
+    posts++
+    expect(route.request().headers().authorization).toBe(`Bearer ${token}`)
+    expect(route.request().postDataJSON()).toEqual({ name: 'Synthetic M5 clinic', taxId: null,
+      address: null, representativeName: null, phone: '+84 901234567' })
+    return route.fulfill({ status: 201, json: { clinicId: clinic, name: 'Synthetic M5 clinic', status: 'PENDING' } })
+  })
+  await page.goto('/clinics/register')
+  const submit = page.getByRole('button', { name: 'Gửi đăng ký' })
+  const name = page.getByRole('textbox', { name: /Tên phòng khám/ })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await submit.click()
+  await expect(name).toBeFocused()
+  await expect(name).toHaveAttribute('aria-invalid', 'true')
+  expect(posts).toBe(0)
+  const launcher = page.getByRole('button', { name: 'Mở tư vấn nhanh' })
+  const submitPosition = await submit.boundingBox()
+  const launcherPosition = await launcher.boundingBox()
+  expect(launcherPosition!.y).toBeGreaterThan(submitPosition!.y + submitPosition!.height)
+  await name.fill(' Synthetic M5 clinic ')
+  await page.getByRole('textbox', { name: 'Điện thoại', exact: true }).fill('+84 901234567')
+  await page.screenshot({ path: info.outputPath('clinic-registration-390.png') })
+  await page.setViewportSize({ width: 1366, height: 844 })
+  await page.screenshot({ path: info.outputPath('clinic-registration-1366.png') })
+  await submit.click()
+  await expect(page.getByRole('status').filter({ hasText: 'Chờ phê duyệt' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Synthetic M5 clinic' })).toBeFocused()
+  await expect(submit).toHaveCount(0)
+  expect(posts).toBe(1)
+})
+
+test('MOCK: quick consultation keeps the composer onscreen and restores focus on Escape', async ({ page }, info) => {
+  await fixture(page, ['PATIENT'])
+  const conversationId = id(93)
+  await page.route('**/hubs/consultations/**', route => route.abort())
+  await page.route(url => url.pathname.startsWith('/api/v1/consultations'), route => {
+    const url = new URL(route.request().url())
+    expect(route.request().headers().authorization).toBe(`Bearer ${token}`)
+    if (url.pathname === '/api/v1/consultations') return route.fulfill({ json: { items: [{
+      conversationId, analysisId: analysis, clinicContextId: clinic, status: 'OPEN', unreadCount: 0,
+    }], nextCursor: null } })
+    return route.fulfill({ json: { items: [{
+      conversationId, messageId: id(94), clientMessageId: id(95), senderAccountId: id(96),
+      text: 'Tin nhắn thử giao diện M5', sentAt: '2026-12-05T08:00:00Z', deliveryState: 'PERSISTED',
+    }], nextBeforeId: null } })
+  })
+  const trigger = page.getByRole('button', { name: 'Mở tư vấn nhanh' })
+  await page.setViewportSize({ width: 360, height: 430 })
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  const panel = page.getByRole('dialog', { name: 'Tư vấn nhanh AURA' })
+  await expect(panel.getByRole('button', { name: 'Đóng khung tư vấn nhanh' })).toBeFocused()
+  await panel.getByRole('button', { name: /Ca 10000000/ }).click()
+  await expect(panel.getByText('Tin nhắn thử giao diện M5')).toBeVisible()
+  const composer = panel.getByRole('textbox', { name: 'Nhập tin nhắn tư vấn nhanh' })
+  await expect(composer).toBeInViewport({ ratio: 1 })
+  await expect(panel.getByRole('button', { name: 'Gửi', exact: true })).toBeInViewport({ ratio: 1 })
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.screenshot({ path: info.outputPath(`quick-chat-${width}.png`) })
+  }
+  await composer.focus()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+})
+
 test('MOCK: SCRUM-389 shows provenance, isolated crop and versioned feedback on mobile', async ({ page }, info) => {
   const state = await fixture(page, ['DOCTOR'], true)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -337,6 +454,7 @@ test('MOCK: clinician opens the result in three clicks after selecting a clinic 
   await page.reload()
   const avr = page.getByRole('region', { name: 'Tỷ số động/tĩnh mạch (AVR)' })
   await expect(avr).toContainText('Synthetic AVR unavailable reason')
+  await expect(page.getByRole('link', { name: batchId })).toHaveAttribute('href', `/batches/${batchId}?clinicContextId=${clinic}`)
   await expect(avr).not.toContainText(/AVR:\s*0/)
   const image = page.getByRole('img', { name: 'Ảnh võng mạc gốc' })
   await expect(image).toHaveAttribute('src', /^blob:/)

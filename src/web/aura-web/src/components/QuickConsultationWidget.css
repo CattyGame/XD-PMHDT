@@ -46,6 +46,7 @@
 .quick-chat-panel {
   width: min(390px, calc(100vw - 24px));
   max-height: min(560px, calc(100vh - 96px));
+  max-height: min(560px, calc(100dvh - 96px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -99,8 +100,8 @@
 }
 
 .quick-chat-close {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.12);
@@ -145,6 +146,7 @@
   font-size: 0.78rem;
   font-weight: 650;
   padding: 4px 10px;
+  min-height: 44px;
   white-space: nowrap;
 }
 
@@ -281,8 +283,8 @@
 .quick-chat-thread-view {
   display: flex;
   flex-direction: column;
-  min-height: 360px;
-  max-height: calc(min(560px, calc(100vh - 96px)) - 64px);
+  min-height: 0;
+  height: 420px;
 }
 
 .quick-chat-subbar {
@@ -305,6 +307,7 @@
   font-weight: 650;
   padding: 4px 9px;
   white-space: nowrap;
+  min-height: 44px;
 }
 
 .quick-chat-back-btn:hover {
@@ -333,7 +336,7 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
-  white-space: nowrap;
+  text-align: center;
 }
 
 .quick-chat-stream-live {
@@ -353,8 +356,8 @@
 }
 
 .quick-chat-expand-link {
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 7px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -426,7 +429,7 @@
   margin: 0;
   padding: 12px;
   flex: 1;
-  min-height: 180px;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -554,7 +557,7 @@
 }
 
 .quick-chat-send-btn {
-  min-height: 34px;
+  min-height: 44px;
   padding: 5px 14px;
   font-size: 0.82rem;
 }
@@ -648,13 +651,29 @@
 
 @media (max-width: 640px) {
   .quick-chat-root {
-    right: 12px;
-    bottom: 12px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
   }
 
   .quick-chat-fab {
     padding: 0 14px 0 11px;
     min-height: 44px;
     font-size: 0.84rem;
+  }
+
+  .quick-chat-root.is-inline-on-mobile {
+    position: static;
+    padding: 0 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .quick-chat-root.is-inline-on-mobile .quick-chat-panel {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 45;
+  }
+
+  body:has(.quick-chat-root.is-inline-on-mobile) .ws-main {
+    padding-bottom: 24px;
   }
 }

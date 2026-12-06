@@ -86,13 +86,16 @@ describe('TC-W6-M6-04 — Consultation FCM deep-link authorization and re-auth',
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('opens the target consultation thread for an authorized participant', async () => {
+  it.each([false, true])('opens the authorized consultation thread with pagination=%s', async paginated => {
     fetchMock.mockImplementation(async input => {
-      const path = String(input).split('?')[0]
-      if (path === '/api/v1/consultations') {
+      const url = new URL(String(input), 'https://test.example')
+      if (url.pathname === '/api/v1/consultations') {
+        if (paginated && url.searchParams.get('cursor') !== 'authorized-next-page') {
+          return json({ items: [], nextCursor: 'authorized-next-page' })
+        }
         return json({ items: [{ conversationId, analysisId, clinicContextId, status: 'OPEN', unreadCount: 0 }], nextCursor: null })
       }
-      if (path === `/api/v1/consultations/${conversationId}/messages`) {
+      if (url.pathname === `/api/v1/consultations/${conversationId}/messages`) {
         return json({
           items: [{
             messageId: '11111111-1111-4111-8111-500000000005',
@@ -116,6 +119,7 @@ describe('TC-W6-M6-04 — Consultation FCM deep-link authorization and re-auth',
     }
     renderDeepLink({ status: 'ready', context }, `/consultations/${conversationId}`)
     expect(await screen.findByText('Tin nhắn được cấp quyền')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('denies deep-link when conversation is not in authorized list (revoked or cross-clinic)', async () => {

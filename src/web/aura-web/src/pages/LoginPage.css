@@ -233,6 +233,19 @@
   display: grid;
   place-items: center;
 }
+.aura-login-field-hint { display: block; margin-top: 6px; color: var(--color-muted); }
+.aura-login-switch {
+  display: block;
+  min-height: 44px;
+  margin: 8px auto 0;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.aura-login-switch:hover:not(:disabled) { background: var(--color-primary-soft); }
 
 .aura-login-error {
   display: flex;
