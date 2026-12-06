@@ -11,6 +11,33 @@ using Npgsql;
 
 internal static class SelfMedicalProfileChecks
 {
+    public static async Task RunInCloneAsync(string connectionString)
+    {
+        var settings = DatabaseChecks.FixtureSettings(connectionString);
+        var template = settings.Database!;
+        var clone = "aura_profile_medical_test_" + Guid.NewGuid().ToString("N");
+        settings.Database = "postgres";
+        settings.Options = null;
+        settings.Pooling = false;
+        await using var cluster = NpgsqlDataSource.Create(settings.ConnectionString);
+        using var identifiers = new NpgsqlCommandBuilder();
+        // Preserve the fixture template; self-medical writes run only in our disposable clone.
+        await using (var create = cluster.CreateCommand($"CREATE DATABASE {clone} TEMPLATE {identifiers.QuoteIdentifier(template)}"))
+            await create.ExecuteNonQueryAsync();
+        try
+        {
+            settings.Database = clone;
+            settings.Pooling = true;
+            await RunAsync(settings.ConnectionString);
+        }
+        finally
+        {
+            await using var drop = cluster.CreateCommand($"DROP DATABASE {clone} WITH (FORCE)");
+            await drop.ExecuteNonQueryAsync();
+        }
+        Console.WriteLine("Self medical isolation PASS: disposable database removed; source fixture preserved.");
+    }
+
     public static async Task RunAsync(string connectionString)
     {
         var settings = new NpgsqlConnectionStringBuilder(connectionString) { MaxPoolSize = 4 };

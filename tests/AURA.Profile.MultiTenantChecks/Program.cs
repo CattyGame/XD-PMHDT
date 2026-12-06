@@ -4,7 +4,7 @@ using AURA.Profile.Api.Models;
 
 if (args.Contains("--self-medical-only"))
 {
-    await SelfMedicalProfileChecks.RunAsync(Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES")
+    await SelfMedicalProfileChecks.RunInCloneAsync(Environment.GetEnvironmentVariable("AURA_TEST_POSTGRES")
         ?? throw new InvalidOperationException("AURA_TEST_POSTGRES is required."));
     return;
 }
@@ -745,6 +745,22 @@ Console.WriteLine("=============================================================
 Console.WriteLine($"Model checks: {passed}/38 PASS; not HTTP/DB security acceptance.");
 Console.WriteLine("====================================================================");
 
+foreach (var unsafeFixture in new[]
+{
+    "Host=127.0.0.1;Database=production",
+    "Host=127.0.0.1;Port=55433;Database=aura_dev",
+    "Host=example.invalid;Port=55432;Database=aura_dev",
+    "Host=127.0.0.1;Database="
+})
+{
+    Check("Fixture guard refuses unapproved source without connecting: " + unsafeFixture, () =>
+    {
+        try { DatabaseChecks.FixtureSettings(unsafeFixture); }
+        catch (InvalidOperationException) { return; }
+        throw new Exception("Unapproved fixture was accepted.");
+    });
+}
+
 await AuthorityChecks.RunAsync();
 await W7M601MultiTenantAuditChecks.RunAsync();
 await W7M603PrivacyChecks.RunAsync();
@@ -755,7 +771,7 @@ var dbConnection = args.Contains("--database")
 if (dbConnection is not null)
 {
     await DatabaseChecks.RunAsync(dbConnection);
-    await SelfMedicalProfileChecks.RunAsync(dbConnection);
+    await SelfMedicalProfileChecks.RunInCloneAsync(dbConnection);
 }
 if (args.Contains("--benchmark-w7m602"))
 {
