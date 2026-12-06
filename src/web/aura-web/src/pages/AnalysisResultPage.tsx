@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import type { BackendContext } from '../api/backendContext'
 import { validBatchId } from '../api/batchProgress'
 import {
   analysisErrorMessage,
+  clinicSelector,
   getAnalysisResult,
   getPrivateFileAccess,
   getProtectedContent,
@@ -327,7 +328,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
           </div>
           <div className="analysis-status-item">
             <span className="analysis-status-kicker">Batch</span>
-            <Link to={`/batches/${analysis.batchId}`}>
+            <Link to={`/batches/${analysis.batchId}${clinicSelector(context)}`}>
               <code>{analysis.batchId}</code>
             </Link>
           </div>
@@ -638,7 +639,8 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
 export default function AnalysisResultPage() {
   const { state } = useBackendSession()
   const { analysisId } = useParams<{ analysisId: string }>()
-  const clinicContextId = new URLSearchParams(window.location.search).get('clinicContextId') || undefined
+  const [searchParams] = useSearchParams()
+  const clinicContextId = searchParams.get('clinicContextId') || undefined
   const context = useMemo(
     () => (state.status === 'ready' ? { ...state.context, clinicContextId } : undefined),
     [state, clinicContextId],
@@ -652,7 +654,9 @@ export default function AnalysisResultPage() {
       wide
       breadcrumb={[
         { label: 'Trang chủ', to: '/' },
-        { label: 'Theo dõi lô ảnh', to: '/batches' },
+        clinicContextId && validBatchId(clinicContextId)
+          ? { label: 'Theo dõi lô ảnh', to: `/batches?clinicContextId=${encodeURIComponent(clinicContextId)}` }
+          : { label: 'Theo dõi lô ảnh', to: '/batches' },
         { label: 'Kết quả phân tích' },
       ]}
       title="Kết quả phân tích võng mạc"

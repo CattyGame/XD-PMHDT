@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useInRouterContext, useLocation } from 'react-router-dom'
 import type { BackendContext } from '../../api/backendContext'
 import { canUploadPersonal } from '../../api/analysisUpload'
@@ -34,7 +34,7 @@ function inferTone(context: BackendContext, pathname: string): WorkspaceTone {
   return 'patient'
 }
 
-function buildNavigation(context: BackendContext): NavGroup[] {
+function buildNavigation(context: BackendContext, hasClinicAccess: boolean): NavGroup[] {
   const isPatient = context.roles.includes('PATIENT')
   const isDoctor = context.roles.includes('DOCTOR')
   const isClinic = context.roles.includes('CLINIC')
@@ -72,6 +72,7 @@ function buildNavigation(context: BackendContext): NavGroup[] {
   const primary: NavItem[] = [{ to: '/', label: 'Tổng quan', icon: 'home', end: true }]
   if (personalUpload) {
     primary.push({ to: '/upload', label: 'Tải ảnh võng mạc', icon: 'upload' })
+    primary.push({ to: '/analyses/history', label: 'Lịch sử phân tích cá nhân', icon: 'layers', end: true })
   }
   if (isDoctor) {
     primary.push({ to: '/doctor/workspace', label: 'Thẩm định ca chụp', icon: 'stethoscope' })
@@ -88,7 +89,7 @@ function buildNavigation(context: BackendContext): NavGroup[] {
   }
   groups.push({ title: isDoctor ? 'Chuyên môn bác sĩ' : 'Chăm sóc sức khỏe', items: primary })
 
-  if (isDoctor || isClinic) {
+  if (hasClinicAccess) {
     groups.push({
       title: 'Vận hành phòng khám',
       items: [
@@ -117,6 +118,7 @@ function buildNavigation(context: BackendContext): NavGroup[] {
     { to: '/profile', label: 'Hồ sơ cá nhân', icon: 'user' },
     { to: '/clinics/invitations', label: 'Chấp nhận lời mời', icon: 'key' },
   ]
+  if (!isAdmin) accountItems.push({ to: '/clinics/register', label: 'Đăng ký phòng khám', icon: 'building', end: true })
   groups.push({ title: 'Tài chính & Tài khoản', items: accountItems })
 
   return groups
@@ -137,6 +139,7 @@ type WorkspaceShellProps = {
   actions?: ReactNode
   tone?: WorkspaceTone
   wide?: boolean
+  hasClinicAccess?: boolean
   children: ReactNode
 }
 
@@ -190,15 +193,32 @@ function WorkspaceShellBody({
   actions,
   tone,
   wide = false,
+  hasClinicAccess = false,
   children,
   inRouter,
   pathname,
 }: WorkspaceShellProps & { inRouter: boolean; pathname: string }) {
   const session = useBackendSession()
   const [menuOpen, setMenuOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const close = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    close.current?.focus()
+    const desktop = window.matchMedia('(min-width: 1025px)')
+    const reset = (event: MediaQueryListEvent) => { if (event.matches) setMenuOpen(false) }
+    desktop.addEventListener('change', reset)
+    return () => desktop.removeEventListener('change', reset)
+  }, [menuOpen])
+
+  function dismissMenu() {
+    setMenuOpen(false)
+    requestAnimationFrame(() => toggle.current?.focus())
+  }
 
   const resolvedTone = tone ?? inferTone(context, pathname)
-  const navGroups = buildNavigation(context)
+  const navGroups = buildNavigation(context, hasClinicAccess)
   const primaryRole = context.roles.map((r) => ROLE_LABELS[r]).join(' · ')
   const workspaceSubtitle =
     resolvedTone === 'admin'
@@ -226,7 +246,7 @@ function WorkspaceShellBody({
         <div
           className="ws-backdrop"
           aria-hidden="true"
-          onClick={() => setMenuOpen(false)}
+          onClick={dismissMenu}
         />
       )}
 
@@ -234,6 +254,12 @@ function WorkspaceShellBody({
         id="ws-sidebar"
         className={`ws-sidebar ${menuOpen ? 'is-open' : ''}`}
         aria-label="Điều hướng không gian làm việc"
+        onKeyDown={event => {
+          if (menuOpen && event.key === 'Escape') {
+            event.stopPropagation()
+            dismissMenu()
+          }
+        }}
       >
         <div className="ws-sidebar-head">
           <SafeLink className="ws-brand" to="/" onClick={() => setMenuOpen(false)}>
@@ -247,9 +273,10 @@ function WorkspaceShellBody({
           </SafeLink>
           <button
             type="button"
+            ref={close}
             className="ws-close-btn"
             aria-label="Đóng menu điều hướng"
-            onClick={() => setMenuOpen(false)}
+            onClick={dismissMenu}
           >
             <AuraIcon name="close" size={18} />
           </button>
@@ -306,11 +333,12 @@ function WorkspaceShellBody({
         </div>
       </aside>
 
-      <div className="ws-body">
+      <div className="ws-body" inert={menuOpen}>
         <header className="ws-topbar">
           <div className="ws-topbar-left">
             <button
               type="button"
+              ref={toggle}
               className="ws-menu-btn"
               aria-label="Mở menu điều hướng"
               aria-expanded={menuOpen}

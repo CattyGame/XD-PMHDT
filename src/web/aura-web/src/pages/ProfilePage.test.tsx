@@ -214,6 +214,8 @@ describe('ProfilePage (TC-W6-M6-02)', () => {
     fireEvent.change(screen.getByLabelText('Lý do yêu cầu *'), {
       target: { value: 'Xóa dữ liệu cá nhân' },
     })
+    expect((screen.getByRole('button', { name: 'Gửi yêu cầu quyền riêng tư' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận yêu cầu xóa dữ liệu/ }))
     fetchMock.mockResolvedValueOnce(
       json(
         {

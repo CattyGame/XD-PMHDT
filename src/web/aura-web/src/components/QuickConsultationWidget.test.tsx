@@ -96,7 +96,7 @@ describe('QuickConsultationWidget', () => {
     expect(screen.getByRole('link', { name: /Đăng nhập để mở tư vấn/ })).toBeTruthy()
     expect(mocks.listConsultations).not.toHaveBeenCalled()
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Đóng khung tư vấn nhanh' }), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
 
     cleanup()

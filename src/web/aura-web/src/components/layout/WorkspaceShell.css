@@ -65,7 +65,7 @@
 .ws-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  z-index: 40;
+  z-index: 55;
   width: 260px;
   display: flex;
   flex-direction: column;
@@ -298,8 +298,8 @@
 
 .ws-menu-btn {
   display: none;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -360,8 +360,8 @@
 }
 
 .ws-icon-link {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -425,16 +425,18 @@
 .ws-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 35;
+  z-index: 50;
   background: rgba(9, 25, 29, 0.5);
   backdrop-filter: blur(2px);
 }
 
 @media (max-width: 1024px) {
   .ws-sidebar {
+    visibility: hidden;
     transform: translateX(-100%);
   }
   .ws-sidebar.is-open {
+    visibility: visible;
     transform: translateX(0);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
   }
@@ -442,6 +444,8 @@
   .ws-menu-btn {
     display: grid;
   }
+  .ws-close-btn { min-width: 44px; min-height: 44px; }
+  body:has(.ws-sidebar.is-open) .quick-chat-root { visibility: hidden; }
   .ws-body {
     margin-left: 0;
   }
@@ -449,7 +453,7 @@
     padding: 10px 16px;
   }
   .ws-main {
-    padding: 20px 16px 52px;
+    padding: 20px 16px 84px;
   }
 }
 

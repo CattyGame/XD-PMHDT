@@ -4,6 +4,10 @@
   width: min(480px, calc(100% - 32px));
   box-sizing: border-box;
   padding: 28px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: none;
   border-radius: 12px;
   background: var(--color-surface);
@@ -33,6 +37,8 @@
 
 /* Nút đóng */
 .aura-modal button {
+  min-width: 44px;
+  min-height: 44px;
   padding: 10px 24px;
   border: 1px solid var(--color-control);
   border-radius: 8px;
@@ -42,6 +48,13 @@
   font-weight: 600;
   cursor: pointer;
 }
+.aura-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 480px) { .aura-modal { padding: 18px; } }
 
 .aura-modal button:hover {
   background: #f2f4f7;

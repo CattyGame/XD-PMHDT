@@ -115,6 +115,7 @@ export default function QuickConsultationThread({
         ref={listRef}
         className="quick-chat-messages"
         aria-label="Tin nhắn tư vấn nhanh"
+        tabIndex={0}
       >
         {thread.olderAvailable && (
           <li className="quick-chat-older-row">

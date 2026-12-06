@@ -146,6 +146,7 @@ test('MOCK: TC-W8-M6-03 PATIENT profile If-Match update and fail-closed /admin d
 
   await completeLoginForm(page, 'patient.demo@example.invalid')
   await page.goto('/profile')
+  await page.getByText('Định danh kỹ thuật và quyền hạn (chỉ đọc)', { exact: true }).click()
   await expect(page.getByText('v1')).toBeVisible()
 
   await page.getByLabel('Tên hiển thị *').fill('W8 Demo Patient Verified')

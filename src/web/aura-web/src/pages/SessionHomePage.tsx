@@ -82,7 +82,6 @@ function useLiveDashboardData(context: BackendContext) {
     context.roles.includes('SYSTEM_ADMIN') &&
     !context.roles.includes('DOCTOR') &&
     !context.roles.includes('CLINIC')
-  const isDoctorOrClinic = context.roles.includes('DOCTOR') || context.roles.includes('CLINIC')
   const canChat = context.roles.includes('PATIENT') || context.roles.includes('DOCTOR')
 
   // Only perform live dashboard requests when an active Firebase session is present.
@@ -105,7 +104,7 @@ function useLiveDashboardData(context: BackendContext) {
     kind: hasLiveFirebaseUser && canChat && !isAdminOnly ? 'loading' : 'idle',
   })
   const [clinics, setClinics] = useState<LiveMetric<readonly UploadClinic[]>>({
-    kind: hasLiveFirebaseUser && isDoctorOrClinic ? 'loading' : 'idle',
+    kind: hasLiveFirebaseUser && !isAdminOnly ? 'loading' : 'idle',
   })
 
   useEffect(() => {
@@ -154,20 +153,17 @@ function useLiveDashboardData(context: BackendContext) {
         })
     }
 
-    if (isDoctorOrClinic) {
-      void getUploadClinics(context, controller.signal)
-        .then((items) => {
-          if (!controller.signal.aborted) setClinics({ kind: 'ready', value: items })
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setClinics({ kind: 'unavailable', reason: 'Chưa đọc được danh sách phòng khám.' })
-          }
-        })
-    }
-
+    void getUploadClinics(context, controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) setClinics({ kind: 'ready', value: items })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setClinics({ kind: 'unavailable', reason: 'Chưa đọc được danh sách phòng khám.' })
+        }
+      })
     return () => controller.abort()
-  }, [context, hasLiveFirebaseUser, isAdminOnly, canChat, isDoctorOrClinic])
+  }, [context, hasLiveFirebaseUser, isAdminOnly, canChat])
 
   return { hasLiveFirebaseUser, wallet, unread, recentNotifications, consultations, clinics }
 }
@@ -175,7 +171,10 @@ function useLiveDashboardData(context: BackendContext) {
 export default function SessionHomePage() {
   const { state } = useBackendSession()
   if (state.status !== 'ready') return <BackendSessionNotice />
-  return <SessionHomeContent key={`${state.context.firebaseUid}:${state.context.accountId}`} context={state.context} />
+  return <SessionHomeContent
+    key={`${state.context.firebaseUid}:${state.context.accountId}:${state.context.profileVersion}`}
+    context={state.context}
+  />
 }
 
 function SessionHomeContent({ context }: { context: BackendContext }) {
@@ -187,6 +186,7 @@ function SessionHomeContent({ context }: { context: BackendContext }) {
   const isAdminPrimary = admin && !doctor && !clinic
 
   const live = useLiveDashboardData(context)
+  const hasClinicAccess = live.clinics.kind === 'ready' && live.clinics.value.length > 0
 
   const items: WorkspaceLink[] = []
   if (personalUpload) {
@@ -249,6 +249,7 @@ function SessionHomeContent({ context }: { context: BackendContext }) {
 
   return (
     <WorkspaceShell
+      hasClinicAccess={hasClinicAccess}
       context={context}
       tone={isAdminPrimary ? 'admin' : doctor ? 'doctor' : clinic ? 'clinic' : 'patient'}
       breadcrumb={[{ label: 'Trang chủ' }]}
@@ -492,19 +493,14 @@ function SessionHomeContent({ context }: { context: BackendContext }) {
               </section>
             )}
 
-            {(clinic || doctor) && (
+            {hasClinicAccess && (
               <section className="session-group" aria-labelledby="session-clinic-title">
                 <h2 id="session-clinic-title">Không gian phòng khám</h2>
                 <WorkspaceLinks items={clinicalLinks} />
               </section>
             )}
 
-            {!clinic && !doctor && (
-              <details className="session-group session-collapsible">
-                <summary>Không gian phòng khám đã được cấp quyền</summary>
-                <WorkspaceLinks items={clinicalLinks} />
-              </details>
-            )}
+            {live.clinics.kind === 'unavailable' && <p className="session-metric-muted">{live.clinics.reason}</p>}
           </>
         )}
 

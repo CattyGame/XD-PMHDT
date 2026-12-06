@@ -26,6 +26,18 @@ describe('SCRUM-354: InteractiveImageViewer', () => {
     expect(screen.getByText(/Chưa có lớp ảnh/)).toBeTruthy()
   })
 
+  it('pans with arrow keys only after zooming in', () => {
+    render(<InteractiveImageViewer originalUrl="blob:original" layers={{}} />)
+    const viewport = screen.getByRole('group', { name: 'Di chuyển ảnh gốc' })
+    const image = screen.getByRole('img', { name: 'Ảnh võng mạc gốc' })
+    expect(fireEvent.keyDown(viewport, { key: 'ArrowLeft' })).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Phóng to' }))
+    expect(fireEvent.keyDown(viewport, { key: 'ArrowLeft' })).toBe(false)
+    expect(image.parentElement?.style.transform).toContain('translate(-24px, 0px) scale(1.25)')
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại' }))
+    expect(image.parentElement?.style.transform).toContain('translate(0px, 0px) scale(1)')
+  })
+
   it('renders the Grad-CAM crop separately from the original even with overlay selected', () => {
     render(<InteractiveImageViewer originalUrl="blob:original" layers={{ overlay: 'blob:frangi', heatmap: 'blob:crop' }} />)
     fireEvent.change(screen.getByRole('combobox', { name: 'Lớp ảnh' }), { target: { value: 'heatmap' } })
