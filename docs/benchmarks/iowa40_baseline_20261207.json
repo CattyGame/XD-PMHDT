@@ -1,0 +1,168 @@
+{
+  "schema": "AURA_IOWA40_BASELINE_V1",
+  "date": "2026-12-07",
+  "source_commit": "81ef0a2befdad36a6031072dffcc5c1002d7b31f",
+  "evaluation_status": "COMPLETE",
+  "numeric_bias_criterion": "PASS",
+  "numeric_criterion_scope": "35 available pairs from the complete 40-case inventory; reference is mean of two observers",
+  "threshold_abs_bias": 0.02,
+  "coverage_threshold_in_existing_gate": "NOT_SPECIFIED",
+  "full_gate_automatically_closed": false,
+  "clinical_validation": false,
+  "holdout_independence": "NOT_ESTABLISHED; OD training cohort is not established by artifact metadata",
+  "total_cases": 40,
+  "quality_accepted": 40,
+  "measured": 35,
+  "unavailable": 5,
+  "coverage": 0.875,
+  "agreement": {
+    "total_cases": 40,
+    "quality_accepted": 40,
+    "measurements": 35,
+    "coverage": 0.875,
+    "error_sign": "prediction minus reference; errors conditional on available measurements",
+    "versus_mean_observers": {
+      "pairs": 35,
+      "mae": 0.06818634749770006,
+      "bias": 0.01359012586736644,
+      "rmse": 0.12289386073190521,
+      "median_absolute_error": 0.04642001720810174,
+      "difference_sd": 0.1239232841385883,
+      "limits_of_agreement_95": [
+        -0.22929951104426663,
+        0.25647976277899953
+      ]
+    },
+    "versus_observer_1": {
+      "pairs": 35,
+      "mae": 0.073338103477374,
+      "bias": 0.006875840153080724,
+      "rmse": 0.11992780193499981,
+      "median_absolute_error": 0.04408514436349287,
+      "difference_sd": 0.12147851631294897,
+      "limits_of_agreement_95": [
+        -0.23122205182029923,
+        0.2449737321264607
+      ]
+    },
+    "versus_observer_2": {
+      "pairs": 35,
+      "mae": 0.06909796047275717,
+      "bias": 0.02030441158165216,
+      "rmse": 0.13223997144778502,
+      "median_absolute_error": 0.048204610296159744,
+      "difference_sd": 0.13257960229936727,
+      "limits_of_agreement_95": [
+        -0.23955160892510766,
+        0.28016043208841196
+      ]
+    },
+    "interobserver_all_cases": {
+      "pairs": 40,
+      "mae": 0.052000000000000005,
+      "bias": 0.0065000000000000014,
+      "rmse": 0.07483314773547882,
+      "median_absolute_error": 0.040000000000000036,
+      "difference_sd": 0.07550004245201726,
+      "limits_of_agreement_95": [
+        -0.14148008320595382,
+        0.15448008320595383
+      ]
+    }
+  },
+  "largest_absolute_error": 0.6276954581575889,
+  "outlier_removed": false,
+  "unavailable_cases": [
+    {
+      "case_id": "image3",
+      "reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+      "accepted_arterial_branches": 4,
+      "accepted_venous_branches": 6,
+      "rejected_branch_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 16,
+        "AMBIGUOUS_AV_CLASS": 3
+      }
+    },
+    {
+      "case_id": "image10",
+      "reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+      "accepted_arterial_branches": 4,
+      "accepted_venous_branches": 5,
+      "rejected_branch_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 19
+      }
+    },
+    {
+      "case_id": "image11",
+      "reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+      "accepted_arterial_branches": 5,
+      "accepted_venous_branches": 6,
+      "rejected_branch_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 10
+      }
+    },
+    {
+      "case_id": "image15",
+      "reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+      "accepted_arterial_branches": 6,
+      "accepted_venous_branches": 3,
+      "rejected_branch_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 26,
+        "AMBIGUOUS_AV_CLASS": 2
+      }
+    },
+    {
+      "case_id": "image35",
+      "reason": "INSUFFICIENT_SIX_VESSEL_SETS",
+      "accepted_arterial_branches": 5,
+      "accepted_venous_branches": 5,
+      "rejected_branch_reasons": {
+        "UNSTABLE_NATIVE_EDGE_WIDTH": 14,
+        "AMBIGUOUS_AV_CLASS": 2
+      }
+    }
+  ],
+  "rejected_branches_within_unavailable_cases": {
+    "UNSTABLE_NATIVE_EDGE_WIDTH": 85,
+    "AMBIGUOUS_AV_CLASS": 7
+  },
+  "elapsed_minutes": 20.05758175,
+  "timing_scope": "Local function time, not HTTP; cached neural inference excluded where cache_hit is true; original neural timing recorded separately.",
+  "environment": {
+    "python": "3.14.8",
+    "os": "Windows-11-10.0.26300-SP0",
+    "device": "CPU",
+    "torch_threads": 2,
+    "library_versions": {
+      "numpy": "2.5.3",
+      "Pillow": "12.3.0",
+      "scipy": "1.18.1",
+      "torch": "2.15.0+cpu",
+      "onnxruntime": "1.31.1",
+      "xlrd": "2.0.2"
+    }
+  },
+  "source_archive_sha256": "062596abc54748d2cca563d09f8256ad5db1ee7156c2b7417d08dbde1e1c369e",
+  "reference_file_sha256": "21d5da690f6a26aa0d3678845ce86400c3c8a9aa8d4eef88fe2fb4ce03bfa395",
+  "private_full_report_sha256": "4333fb9e64fc9bc2ba784cf50074c6902109a683425921ac6099e3ee9d385583",
+  "frozen_protocol_sha256": "0b4ca9647ab750c867be4d491c7030e32aa255b894793728684c779fe4b49579",
+  "artifacts_sha256": {
+    "runtime.json": "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa",
+    "model.safetensors": "32d93fa770f2f1c52359cc30ae524346043443b972b108974dbf524db8104485",
+    "lunetv2_odc.onnx": "f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f"
+  },
+  "serving_artifact_hashes_match": true,
+  "serving_core_source_files_verified": {
+    "avr_model.py": "f293066105e4ff09beb20558c82da71cf7c6679c0917b21ce6069512beb142d7",
+    "avr_rrwnet.py": "a16254124f8643e281eb76399aa6a2da1c1e53a1e27b5fa8ca1f7bbd5a2def3a",
+    "avr_optic_disc.py": "921e9a93363bb55ee03732f594ef7f1a97f1feeb8d1388615a6582e5f0f606c2",
+    "avr_geometry.py": "e91844f06f13defb99253662c26d0e3e2681f19a33073232da826e2ff1291e5d",
+    "avr_service.py": "86bc51ad7f9cfe39a8ef11446ba36c917d493c08941cdbcee2f7d504c83bd116",
+    "frangi_service.py": "608fa9101c67257c8f242b5fb73966f606a2e49882c20bd4f6b4fe883d439c37",
+    "vision_runtime.py": "151c24f9a8d566d37a6bc24acfc1d7c0af37147cb6dd385492f9722020c1411a"
+  },
+  "source_files_changed_during_run": [],
+  "current_serving_changed": false,
+  "calibration_on_iowa": false,
+  "reference_or_images_redistributed": false
+}

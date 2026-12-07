@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import re
+import runpy
 import subprocess
 import sys
 import zipfile
@@ -20,7 +21,7 @@ from typing import Any, Dict, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_artifact_registry_v1.0.json"
-DEFAULT_CURRENT_SERVING_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_current_serving_registry_v1.1.json"
+DEFAULT_CURRENT_SERVING_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "w8_current_serving_registry_v1.2.json"
 DEFAULT_MANIFEST_CATALOG_PATH = REPO_ROOT / "src" / "ai-core" / "config" / "artifact-manifests.json"
 DEFAULT_MODEL_CARD_REGISTRY_PATH = REPO_ROOT / "docs" / "benchmarks" / "model_card_v2_registry.json"
 DEFAULT_S7_REPORT_PATH = REPO_ROOT / "docs" / "benchmarks" / "v2_evaluation_report_s7.json"
@@ -320,8 +321,9 @@ def verify_current_serving_registry(
             errors.append(f"Forbidden clinical claim detected in current serving registry: {phrase!r}")
 
     data = json.loads(raw_text)
-    if data.get("registrySchemaVersion") != "1.1.0-current-serving":
-        errors.append("Current serving registry must declare registrySchemaVersion='1.1.0-current-serving'.")
+    schema_version = data.get("registrySchemaVersion")
+    if schema_version not in ("1.1.0-current-serving", "1.2.0-current-serving"):
+        errors.append("Unsupported current serving registry schema version.")
     if data.get("clinicalValidation") is not False or data.get("icdrGradingSupported") is not False:
         errors.append("Current serving registry must preserve clinicalValidation=false and icdrGradingSupported=false.")
     if data.get("iowaRedistributedInGit") is not False or data.get("iowaRedistributedInZip") is not False:
@@ -330,8 +332,22 @@ def verify_current_serving_registry(
         errors.append("gitContainsModelWeightsOrCredentials must remain false.")
 
     gate = data.get("scientificGateScrum373", {})
-    if gate.get("status") != "OPEN_NOT_PASSED" or gate.get("autoCloseAllowed") is not False:
-        errors.append("SCRUM-373 must remain OPEN_NOT_PASSED with autoCloseAllowed=false.")
+    if schema_version == "1.2.0-current-serving":
+        try:
+            predecessor = data["previousServingRegistry"]
+            if predecessor["path"] != "docs/benchmarks/w8_current_serving_registry_v1.1.json":
+                raise ValueError("Unexpected predecessor registry path.")
+            verify_artifact_file_sha256(root / predecessor["path"], predecessor["sha256Lf"], canonical_lf=True)
+            verifier = runpy.run_path(str(Path(__file__).with_name("verify_iowa_gate.py")))
+            expected_models = {"runtime.json": CURRENT_AVR_DESCRIPTOR_SHA256,
+                               "model.safetensors": CURRENT_AVR_RRWNET_SHA256,
+                               "lunetv2_odc.onnx": CURRENT_AVR_OD_ONNX_SHA256}
+            current_iowa = verifier["verify_iowa_gate"](gate, root=root, artifact_hashes=expected_models)
+            errors.extend("Iowa research gate: " + error for error in current_iowa["errors"])
+        except (OSError, ValueError, KeyError, TypeError, ArtifactVerificationError) as exc:
+            errors.append(f"Iowa research gate binding failed: {exc}")
+    elif gate.get("status") != "OPEN_NOT_PASSED" or gate.get("autoCloseAllowed") is not False:
+        errors.append("Archived v1.1 SCRUM-373 must remain OPEN_NOT_PASSED with autoCloseAllowed=false.")
     if gate.get("thresholdAbsBias") != 0.02:
         errors.append("SCRUM-373 thresholdAbsBias must remain 0.02.")
 
@@ -491,15 +507,16 @@ def verify_current_serving_registry(
         "servingReadinessStatus": serving_status,
         "missingServingBinaries": missing_serving_binaries,
         "drProfileChecked": effective_dr_profile,
+        "scientificGateStatus": gate.get("status"),
         "errors": errors,
         "localArtifactStatuses": local_statuses,
         "gitHygieneClean": len(git_violations) == 0,
     }
 
 
-def _assert_safe_repro_member(rel_posix: str) -> None:
+def _assert_safe_repro_member(rel_posix: str, *, verified_public_metadata: bool = False) -> None:
     low = rel_posix.lower()
-    if "iowa" in low:
+    if "iowa" in low and not verified_public_metadata:
         raise ArtifactVerificationError(
             f"Refusing to bundle forbidden Iowa dataset reference into ZIP: {rel_posix}"
         )
@@ -546,10 +563,16 @@ def build_reproducibility_pack(
                 _assert_safe_repro_member(rel)
 
     bundle_paths: List[str] = []
+    verified_public_metadata = set()
     for path, _ in registries:
         reg_data = json.loads(path.read_text(encoding="utf-8"))
         bundle_paths.extend([path.resolve().relative_to(root.resolve()).as_posix(),
                              reg_data["runtimeManifestCatalog"]["catalogPath"]])
+        if reg_data.get("registrySchemaVersion") == "1.2.0-current-serving":
+            bundle_paths.append(reg_data["previousServingRegistry"]["path"])
+            receipt_path = reg_data["scientificGateScrum373"]["evidence"]["path"]
+            bundle_paths.append(receipt_path)
+            verified_public_metadata.add(receipt_path)
         for item in reg_data.get("artifacts", []):
             if item.get("trackedInGit") is True:
                 bundle_paths.append(item["path"])
@@ -565,7 +588,7 @@ def build_reproducibility_pack(
 
     dedup_paths = sorted(set(bundle_paths))
     for rel in dedup_paths:
-        _assert_safe_repro_member(rel)
+        _assert_safe_repro_member(rel, verified_public_metadata=rel in verified_public_metadata)
         if not (root / rel).is_file():
             raise ArtifactVerificationError(f"Missing reproducibility pack member: {rel}")
 
@@ -620,7 +643,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "--profile",
         choices=("both", "current", "historical"),
         default="both",
-        help="Which registry profile to verify: both (default), current (A384/RRWNet v1.1), or historical (HRF224 v1.0).",
+        help="Which registry profile to verify: both (default), current (A384/RRWNet v1.2), or historical (HRF224 v1.0).",
     )
     parser.add_argument("--registry", type=Path, default=None, help="Explicit registry JSON path override.")
     parser.add_argument("--dr-profile", type=str, default=None, help="DR profile selector check for current serving (must be 'aptos_a').")
@@ -702,13 +725,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         )
         if not cur_result["ok"]:
             for err in cur_result["errors"]:
-                print(f"FAIL (current serving v1.1): {err}", file=sys.stderr)
+                print(f"FAIL (current serving): {err}", file=sys.stderr)
             return 1
         print(
             "PASS: W8-M4-01 current serving registry verified "
             f"(metadataVerified={cur_result['metadataVerified']}, servingReady={cur_result['servingReady']}, "
             f"servingReadinessStatus={cur_result['servingReadinessStatus']}, drProfile={cur_result['drProfileChecked']}, "
-            f"gitHygieneClean={cur_result['gitHygieneClean']}, SCRUM-373=OPEN_NOT_PASSED)."
+            f"gitHygieneClean={cur_result['gitHygieneClean']}, SCRUM-373={cur_result['scientificGateStatus']})."
         )
     return 0
 

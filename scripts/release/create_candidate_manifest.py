@@ -25,7 +25,7 @@ REQUIRED_CHECKS = (
     "m1-regression", "consultation-cross-checks", "frontend-journeys",
 )
 TRX_REQUIRED_CHECKS = ("analysis-tests", "billing-tests", "worker-tests", "m1-regression")
-CURRENT_SERVING_REGISTRY = "docs/benchmarks/w8_current_serving_registry_v1.1.json"
+CURRENT_SERVING_REGISTRY = "docs/benchmarks/w8_current_serving_registry_v1.2.json"
 
 
 def registry_digest(content: bytes) -> str:

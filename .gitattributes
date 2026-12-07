@@ -1,1 +1,3 @@
 infra/postgres/reporting/*.sh text eol=lf
+# Preserve the raw SHA-256 of the approved, derived Iowa receipt across checkouts.
+docs/benchmarks/iowa40_baseline_20261207.json text eol=lf
