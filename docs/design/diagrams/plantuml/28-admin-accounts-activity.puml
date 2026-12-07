@@ -1,0 +1,23 @@
+@startuml
+title 28 · Quản trị tài khoản, vai trò và doctor capability — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Admin|
+start
+|Admin|
+:Tìm account và đọc version;
+|Identity|
+:Kiểm SYSTEM_ADMIN hiện hành;
+|Admin|
+:Gửi reason và expectedVersion;
+if (Guard/version hợp lệ?) then (CÓ)
+|Identity DB|
+:Khóa, kiểm guard, đổi + audit;
+|Web|
+:Đọc version và quyền mới;
+else (KHÔNG)
+:400/403/409, không mất last admin;
+endif
+stop
+@enduml

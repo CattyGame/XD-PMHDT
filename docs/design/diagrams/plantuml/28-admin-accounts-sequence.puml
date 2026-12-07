@@ -1,0 +1,20 @@
+@startuml
+title 28 · Quản trị tài khoản, vai trò và doctor capability — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "System Admin" as u
+participant "Identity API" as i
+participant "Identity DB" as d
+u -> i : GET /api/v1/admin/accounts
+i -> d : Filter/cursor trong phạm vi admin
+i --> u : Account status/roles/version
+u -> i : PATCH .../status hoặc .../roles; expectedVersion + reason
+i -> d : Recheck actor; chặn self-disable/self-demote/last admin
+alt [CÓ] Guard/version hợp lệ?
+i -> d : Atomic version/role/status và lifecycle audit
+i --> u : 200; doctor capability dùng PUT riêng
+else [KHÔNG] Guard/version hợp lệ?
+i --> u : 400 self/last-admin guard; actor auth 403; stale version 409; DOCTOR capability route riêng
+end
+@enduml

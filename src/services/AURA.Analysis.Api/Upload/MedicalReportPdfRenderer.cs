@@ -39,6 +39,8 @@ public sealed record MedicalReportPdfData(
     public string ThresholdVersion { get; init; } = "";
     public string? CorrectedRiskLevel { get; init; }
     public JsonElement? Research { get; init; }
+    public AiDecisionSupport? DecisionSupport { get; init; }
+    public ClinicalReviewData? ClinicalReview { get; init; }
 }
 
 /// <summary>Renders one case as a compressed A4 clinical report. ICDR is only shown when stored on an approved review.</summary>
@@ -183,15 +185,32 @@ public static class MedicalReportPdfRenderer
                         content.Item().Text($"Research artifact hashes: AVR={avrSha ?? "N/A"} | DR={drSha ?? "N/A"}").FontSize(6);
                 }
 
+                if (data.DecisionSupport is { } support)
+                {
+                    content.Item().PaddingTop(2).Text("AI SUGGESTION - PHYSICIAN CONFIRMATION REQUIRED").Bold().FontSize(10);
+                    content.Item().Text($"DR screening: {support.ScreeningStatus} | Workflow: {support.ReviewPriority} | Rule: {support.Version}");
+                    content.Item().Text(support.Summary);
+                    content.Item().Text("Clinical disease risk: UNAVAILABLE. Workflow priority is not a clinical risk grade.");
+                    foreach (var warning in support.Warnings)
+                        content.Item().Text($"Warning [{warning.Code}]: {warning.Message}").FontSize(8);
+                    foreach (var recommendation in support.Recommendations)
+                        content.Item().Text($"Suggested next step [{recommendation.Code}]: {recommendation.Message}").FontSize(8);
+                }
                 content.Item().PaddingTop(2).Text("CLINICAL REVIEW").Bold().FontSize(10);
-                content.Item().Text($"Doctor conclusion: {data.CorrectedRiskLevel ?? (data.DoctorApproved?data.AiRiskLevel:null) ?? "Not reviewed"}");
+                if (data.ClinicalReview is { } clinical)
+                {
+                    content.Item().Text($"Physician DR finding: {clinical.DrFinding} | AI result: v{clinical.AiResultVersion} | CDS rule: {clinical.CdsVersion}");
+                    content.Item().Text("Physician conclusion: " + clinical.Conclusion);
+                    content.Item().Text("Physician recommendation: " + clinical.Recommendation);
+                }
+                content.Item().Text($"Doctor clinical risk: {data.CorrectedRiskLevel ?? (data.DoctorApproved?data.AiRiskLevel:null) ?? (data.ClinicalReview is null?"Not reviewed":"Not assessed; see physician finding above")}");
                 content.Item().Text($"Snapshot SHA-256: {data.SnapshotDigest}").FontSize(6);
                 content.Item().Text(text =>
                 {
                     text.Span("AI model version: ").SemiBold();
                     text.Span(data.ModelVersion);
-                    text.Span("  |  AI result: ").SemiBold();
-                    text.Span(data.AiRiskLevel ?? "Not classified");
+                    text.Span("  |  AI clinical risk: ").SemiBold();
+                    text.Span(data.AiRiskLevel ?? "Not assessed");
                 });
                 content.Item().Text(text =>
                 {

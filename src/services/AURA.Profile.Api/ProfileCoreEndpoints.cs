@@ -763,7 +763,10 @@ public static class ProfileCoreEndpoints
             CancellationToken ct,
             Guid? doctorId = null,
             Guid? patientId = null,
-            string? status = null) =>
+            string? status = null,
+            string? search = null,
+            int? limit = null,
+            int offset = 0) =>
         {
             var correlationId = (string)request.HttpContext.Items["CorrelationId"]!;
             var identity = await identityResolver.ResolveAsync(request, ct);
@@ -775,7 +778,7 @@ public static class ProfileCoreEndpoints
             }
 
             var (success, items, errCode, errMsg) = await repository.GetDoctorAssignmentsAsync(
-                clinicId, identity.AccountId, identity.Roles, doctorId, patientId, status, ct);
+                clinicId, identity.AccountId, identity.Roles, doctorId, patientId, status, ct, search, limit, offset);
 
             if (!success)
             {
@@ -783,6 +786,8 @@ public static class ProfileCoreEndpoints
                 {
                     "ERR_CLINIC_NOT_FOUND" => StatusCodes.Status404NotFound,
                     "ERR_FORBIDDEN_DOCTOR_ACCESS" => StatusCodes.Status403Forbidden,
+                    "ERR_VALIDATION" => StatusCodes.Status400BadRequest,
+                    "ERR_FORBIDDEN" => StatusCodes.Status403Forbidden,
                     _ => StatusCodes.Status500InternalServerError
                 };
 

@@ -1,0 +1,23 @@
+@startuml
+title 34 · Audit và mẫu thông báo an toàn — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Admin|
+start
+|Admin|
+:Chọn audit hoặc template;
+|API|
+:Kiểm SYSTEM_ADMIN hiện hành;
+|Web|
+:Đọc audit hoặc sửa template;
+if (Nội dung/version hợp lệ?) then (CÓ)
+|Owned DB|
+:Commit version và audit thay đổi;
+|Delivery|
+:Dùng template an toàn còn enabled;
+else (KHÔNG)
+:400/409, giữ template an toàn;
+endif
+stop
+@enduml

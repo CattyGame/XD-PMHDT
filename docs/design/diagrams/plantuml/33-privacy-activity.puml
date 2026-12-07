@@ -1,0 +1,23 @@
+@startuml
+title 33 · Yêu cầu xuất hoặc xóa dữ liệu cá nhân — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Gửi ACCESS_EXPORT hoặc ERASE;
+|Profile|
+:Validate identity, kind và reason;
+if (Yêu cầu hợp lệ?) then (CÓ)
+|Orchestrator|
+:Claim lease, gọi từng owner;
+|Privacy Store|
+:Lưu progress và retention reasons;
+|Web|
+:Đọc COMPLETED/PARTIAL/REJECTED;
+else (KHÔNG)
+:400/403, không chạy xóa ngoài scope;
+endif
+stop
+@enduml

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import DoctorWorkspacePage from './DoctorWorkspacePage'
+import { positiveDecisionSupport, clinicalReview } from '../../testFixtures/clinicalDecisionSupport'
 
 const clinicId = '10000000-0000-4000-8000-000000000001'
 const analysisId = '20000000-0000-4000-8000-000000000002'
@@ -90,6 +91,15 @@ it('loads the APTOS384 heatmap and labels its separate coordinate frame', async 
 })
 
 describe('SCRUM-354: Doctor workspace', () => {
+  it('presents the shared screening card and the saved doctor conclusion separately', async () => {
+    mocks.detail.mockResolvedValue({ ...data, reviewStatus: 'REVIEWED',
+      result: { ...data.result, version: 2, riskAvailable: false, riskLevel: null, decisionSupport: positiveDecisionSupport },
+      latestReview: { reviewId: analysisId, analysisId, version: 1, isApproved: false, clinicalReview } })
+    start(); await openDetail()
+    expect(screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' }).textContent).toContain('Sàng lọc DR dương tính')
+    expect(screen.getByRole('region', { name: 'Kết luận bác sĩ đã lưu' }).textContent).toContain('Cần đánh giá thêm.')
+  })
+
   it('loads beyond the first page, deduplicates overlap and searches IDs across all pages', async () => {
     const first = Array.from({ length: 20 }, (_, i) => ({ ...data, analysisId: `20000000-0000-4000-8000-${String(i + 100).padStart(12, '0')}` }))
     const other = { ...data, analysisId: '20000000-0000-4000-8000-00000000000b', patientId: '40000000-0000-4000-8000-00000000000b' }
@@ -101,10 +111,23 @@ describe('SCRUM-354: Doctor workspace', () => {
     expect(screen.queryByRole('button', { name: 'Mở chi tiết' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Tải tất cả để lọc' }))
     expect(await screen.findByRole('button', { name: 'Mở chi tiết' })).toBeTruthy()
-    expect(mocks.worklist).toHaveBeenLastCalledWith(mocks.context, clinicId, expect.any(AbortSignal), 'page2')
+    expect(mocks.worklist).toHaveBeenLastCalledWith(mocks.context, clinicId, expect.any(AbortSignal), 'page2', '')
     expect(screen.queryByRole('button', { name: 'Tải thêm ca' })).toBeNull()
     fireEvent.change(screen.getByLabelText('Tìm mã bệnh nhân hoặc ca'), { target: { value: '' } })
     expect(screen.getAllByRole('button', { name: 'Mở chi tiết' })).toHaveLength(21)
+  })
+
+  it('searches names on the server and keeps the same query through continuation', async () => {
+    mocks.worklist.mockResolvedValueOnce({ items: [data], nextCursor: null })
+      .mockResolvedValueOnce({ items: [data], nextCursor: 'name-page-2' })
+      .mockResolvedValueOnce({ items: [], nextCursor: null })
+    start()
+    await screen.findByRole('button', { name: 'Mở chi tiết' })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm tên bệnh nhân' }), { target: { value: 'Nguyễn Hoa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Tìm theo tên' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải thêm ca' }))
+    await waitFor(() => expect(mocks.worklist).toHaveBeenLastCalledWith(
+      mocks.context, clinicId, expect.any(AbortSignal), 'name-page-2', 'Nguyễn Hoa'))
   })
 
   it('clears already loaded PHI when continuation loses authority', async () => {

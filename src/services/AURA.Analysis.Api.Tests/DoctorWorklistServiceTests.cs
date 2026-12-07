@@ -34,11 +34,17 @@ public sealed class DoctorWorklistServiceTests
         Assert.Equal(candidates[200].Identity.AnalysisId,all[^1].AnalysisId);
 
         await Assert.ThrowsAsync<UploadFailure>(()=>service.GetAsync(request,Guid.NewGuid(),clinic,100,firstCursor,default,"worklist-test"));
+        await Assert.ThrowsAsync<UploadFailure>(()=>service.GetAsync(request,doctor,clinic,100,firstCursor,default,"worklist-test","Hoa"));
+        var longName=new string('ắ',200);
+        var named=await service.GetAsync(request,doctor,clinic,100,null,default,"worklist-test",longName);
+        Assert.NotNull(named.NextCursor);Assert.True(named.NextCursor!.Length<=512);
+        var namedNext=await service.GetAsync(request,doctor,clinic,100,named.NextCursor,default,"worklist-test",longName);
+        Assert.NotEmpty(namedNext.Items);
     }
 
     private sealed class Assignments(Guid[] patients):IDoctorAssignmentClient
     {
-        public Task<IReadOnlyList<Guid>> GetActivePatientIdsAsync(HttpRequest request,Guid clinicId,Guid doctorId,string? correlationId,CancellationToken ct)
+        public Task<IReadOnlyList<Guid>> GetActivePatientIdsAsync(HttpRequest request,Guid clinicId,Guid doctorId,string? correlationId,CancellationToken ct,string? search=null)
             =>Task.FromResult<IReadOnlyList<Guid>>(patients);
     }
     private sealed class WorklistRepository(DoctorWorklistCandidate[] rows):IDoctorWorklistRepository

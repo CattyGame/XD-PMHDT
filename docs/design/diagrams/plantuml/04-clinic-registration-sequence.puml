@@ -1,0 +1,21 @@
+@startuml
+title 04 · Đăng ký và xét duyệt phòng khám — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người đăng ký / Web" as u
+participant "Profile API" as p
+participant "System Admin" as a
+participant "Profile DB" as d
+u -> p : POST /api/v1/clinics
+p -> d : CLINIC tenant; creator membership CLINIC_ADMIN ACTIVE
+p --> u : 201; clinic còn PENDING
+a -> p : PATCH /api/v1/admin/clinics/{clinicId}/status
+alt [CÓ] Admin có quyền?
+p -> d : Khóa hàng; reason và optional expectedVersion
+d --> p : Trạng thái mới + version
+p --> a : 200; decision inbox được xử lý độc lập
+else [KHÔNG] Admin có quyền?
+p --> a : 403; không có SYSTEM_ADMIN hiện hành
+end
+@enduml

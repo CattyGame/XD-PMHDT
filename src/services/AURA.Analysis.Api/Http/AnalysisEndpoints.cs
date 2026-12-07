@@ -148,7 +148,7 @@ public static class AnalysisEndpoints
             var clinic=Clinic(c) ?? throw UploadFailure.Validation(new ErrorDetail("clinicContextId","required"));
             var limit=QueryLimit(c,20,100);var cursor=QueryValue(c,"cursor");
             var response=await c.RequestServices.GetRequiredService<DoctorWorklistService>().GetAsync(
-                c.Request,user.AccountId,clinic,limit,cursor,c.RequestAborted,Correlation(c));
+                c.Request,user.AccountId,clinic,limit,cursor,c.RequestAborted,Correlation(c),QueryValue(c,"search"));
             return Results.Json(response,UploadJson.Options);
         })));
         app.MapGet("/api/v1/doctor/analyses/{analysisId}",(HttpContext c,string analysisId)=>Handle(c,async()=>

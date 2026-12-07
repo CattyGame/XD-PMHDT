@@ -1,0 +1,21 @@
+@startuml
+title 03 · Xem và cập nhật hồ sơ cá nhân — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người dùng / Web" as u
+participant "Profile API" as p
+participant "Identity API" as i
+participant "Profile DB" as d
+u -> p : GET /api/v1/profiles/me
+p -> i : Current active account context
+p --> u : Profile + ETag profileVersion
+u -> p : PATCH /api/v1/profiles/me; If-Match
+alt [CÓ] Version còn khớp?
+p -> d : Conditional update theo account và expected version
+d --> p : Commit cập nhật hồ sơ PERSONAL
+p --> u : 200 + ETag mới
+else [KHÔNG] Version còn khớp?
+p --> u : 409; không ghi đè chỉnh sửa đồng thời
+end
+@enduml

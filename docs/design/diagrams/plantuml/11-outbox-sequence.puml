@@ -1,0 +1,21 @@
+@startuml
+title 11 · Outbox và giao nhận công việc bền vững — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Outbox Publisher" as o
+participant "PostgreSQL" as d
+participant "RabbitMQ" as q
+participant "Job Consumer" as w
+o -> d : FOR UPDATE SKIP LOCKED; claim_generation
+d --> o : Row và ownership còn hiệu lực
+o -->> q : Persistent message; mandatory route
+alt [CÓ] Broker xác nhận?
+q --> o : Ack và không returned
+o -> d : published_at chỉ với live generation
+q -->> w : Có thể lặp cùng event ID
+w --> q : Sau xử lý/durable ingest phù hợp consumer
+else [KHÔNG] Broker xác nhận?
+o -> d : Nack/return/timeout; quá lượt NEEDS_ATTENTION
+end
+@enduml

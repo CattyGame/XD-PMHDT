@@ -1,0 +1,23 @@
+@startuml
+title 23 · Chat: gửi REST, nhận SignalR và chống lặp — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Patient / Doctor Web" as u
+participant "Notification REST / Hub" as n
+participant "Profile Authority" as p
+participant "Notification DB" as d
+participant "Web người nhận" as r
+u -> n : POST /api/v1/consultations; Idempotency-Key
+n -> p : CONSULTATION_CREATE/JOIN; exact patient/doctor/assignment
+u -> n : POST /api/v1/consultations/{id}/messages; clientMessageId
+alt [CÓ] Còn quyền gửi?
+n -> p : Kiểm current CONSULTATION_SEND
+n -> d : Replay trước quota; message + outbox trong transaction
+n -->> r : MessagePersisted sau reauthorize recipient
+n --> u : Replay cùng ID/text không tạo message mới
+r -> n : POST .../{id}/read; cursor chỉ tiến
+else [KHÔNG] Còn quyền gửi?
+n --> u : REST từ chối; hub monitor rời nhóm/ngắt kết nối
+end
+@enduml

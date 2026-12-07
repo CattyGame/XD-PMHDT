@@ -11,14 +11,17 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
         await using var transaction = await connection.BeginTransactionAsync(ct);
         int baseVersion;
         int aiResultVersion;
+        JsonElement? research;
+        bool isMock;
+        string configVersion;
         Guid requestId;
         string processingStatus;
         await using (var current = new NpgsqlCommand("""
             SELECT i.analysis_request_id, i.processing_status, i.row_version,
-                   ar.id, ar.version
+                   ar.id, ar.version, ar.research, ar.is_mock, ar.config_version
             FROM analysis.images i
             LEFT JOIN LATERAL (
-                SELECT r.id, r.version
+                SELECT r.id, r.version, r.metrics->'research' AS research, r.is_mock, r.config_version
                 FROM analysis.analysis_results r
                 WHERE r.tenant_id = i.tenant_id AND r.image_id = i.id
                 ORDER BY r.version DESC LIMIT 1
@@ -41,11 +44,26 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
             if (reader.IsDBNull(3) || reader.IsDBNull(4))
                 throw new UploadFailure(409, "ERR_INVALID_STATE", "Ca phân tích chưa có kết quả AI để review.");
             aiResultVersion = reader.GetInt32(4);
+            research = reader.IsDBNull(5) ? null : JsonSerializer.Deserialize<JsonElement>(reader.GetString(5));
+            isMock = reader.GetBoolean(6);
+            configVersion = reader.GetString(7);
         }
         if (processingStatus != "COMPLETED")
             throw new UploadFailure(409, "ERR_INVALID_STATE", "Chỉ ca phân tích đã hoàn tất mới được review.");
         if (baseVersion != request.BaseVersion)
             throw new UploadFailure(409, "ERR_CONCURRENT_REVIEW", "Ca bệnh đã được bác sĩ khác cập nhật; hãy tải lại phiên làm việc.");
+        if (request.ClinicalReview is { } clinical)
+        {
+            if (clinical.AiResultVersion != aiResultVersion || clinical.CdsVersion != ClinicalDecisionSupport.Version)
+                throw new UploadFailure(409, "ERR_STALE_CLINICAL_REVIEW", "Kết quả AI hoặc quy tắc hỗ trợ đã thay đổi; hãy tải lại phiên làm việc.");
+            if (request.IsApproved)
+            {
+                var status = ClinicalDecisionSupport.Create(research, isMock, configVersion).ScreeningStatus;
+                var finding = status switch { "POSITIVE" => "DR", "NEGATIVE" => "NO_DR", _ => null };
+                if (finding is null || clinical.DrFinding != finding)
+                    throw UploadFailure.Validation(new ErrorDetail("clinicalReview.drFinding", "must_match_verified_ai_finding"));
+            }
+        }
 
         var version = checked(baseVersion + 1);
         var reviewId = Guid.NewGuid();
@@ -53,8 +71,8 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
         await using (var insert = new NpgsqlCommand("""
             INSERT INTO analysis.doctor_reviews
                 (id, tenant_id, image_id, analysis_result_id, doctor_id, version, base_version,
-                 is_approved, corrected_risk_level, reason, doctor_notes, icdr_level)
-            SELECT $1, $2, $3, r.id, $4, $5, $6, $7, $8, $9, $10, $11
+                 is_approved, corrected_risk_level, reason, doctor_notes, icdr_level, clinical_review)
+            SELECT $1, $2, $3, r.id, $4, $5, $6, $7, $8, $9, $10, $11, $13::jsonb
             FROM analysis.analysis_results r
             WHERE r.tenant_id = $2 AND r.image_id = $3 AND r.version = $12
             RETURNING created_at;
@@ -72,6 +90,8 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
             insert.Parameters.AddWithValue((object?)request.DoctorNotes ?? DBNull.Value);
             insert.Parameters.AddWithValue((object?)request.IcdrLevel ?? DBNull.Value);
             insert.Parameters.AddWithValue(aiResultVersion);
+            insert.Parameters.AddWithValue((object?)(request.ClinicalReview is null ? null
+                : JsonSerializer.Serialize(request.ClinicalReview, UploadJson.Options)) ?? DBNull.Value);
             var value = await insert.ExecuteScalarAsync(ct);
             if (value is not DateTime created)
                 throw new UploadFailure(409, "ERR_CONCURRENT_REVIEW", "Kết quả AI đã thay đổi; hãy tải lại phiên làm việc.");
@@ -100,8 +120,9 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
             request.CorrectedRiskLevel,
             request.Reason,
             request.DoctorNotes,
-            request.IcdrLevel
-        });
+            request.IcdrLevel,
+            request.ClinicalReview
+        }, UploadJson.Options);
         await using (var audit = new NpgsqlCommand("""
             INSERT INTO analysis.audit_logs
                 (id, tenant_id, analysis_request_id, image_id, actor_id, actor_type, action,
@@ -122,6 +143,7 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
         }
         await transaction.CommitAsync(ct);
         return new(reviewId, request.AnalysisId, version, request.IsApproved, request.CorrectedRiskLevel,
-            request.DoctorNotes, request.DoctorId, createdAt, request.Reason, aiResultVersion, request.IcdrLevel);
+            request.DoctorNotes, request.DoctorId, createdAt, request.Reason, aiResultVersion, request.IcdrLevel)
+            { ClinicalReview = request.ClinicalReview };
     }
 }

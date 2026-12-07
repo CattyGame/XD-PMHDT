@@ -1,0 +1,21 @@
+@startuml
+title 33 · Yêu cầu xuất hoặc xóa dữ liệu cá nhân — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Chủ tài khoản" as u
+participant "Profile / Orchestrator" as p
+participant "Các owner service" as o
+participant "Privacy Store" as d
+u -> p : POST /api/v1/privacy/requests
+alt [CÓ] Yêu cầu hợp lệ?
+p -> d : Persist own request + optional idempotency key
+p -> d : Lease và progress theo owner
+p -> o : analysis/billing/notification export hoặc erase theo service scope
+o --> p : Đúng account/service; data hoặc retention reasons
+p -> d : Persist từng owner; retry không làm lại phần đã hoàn tất
+p --> u : GET /api/v1/privacy/requests/{requestId}
+else [KHÔNG] Yêu cầu hợp lệ?
+p --> u : Payload/identity không hợp lệ; không tạo thao tác sai
+end
+@enduml

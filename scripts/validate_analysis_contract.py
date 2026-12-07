@@ -13,6 +13,11 @@ from openapi_spec_validator import validate
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = ROOT / 'contracts'
+# These two paths evolved after W1; compare the original bytes, never rewrite the W1 hashes.
+HISTORICAL_FILES = {
+    'contracts/analysis-openapi.yaml': 'contracts/baselines/w1-v0.2/analysis-openapi.yaml',
+    'scripts/validate_analysis_contract.py': 'contracts/baselines/w1-v0.2/validate_analysis_contract.py',
+}
 
 def read_json(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
@@ -22,6 +27,8 @@ def main():
     validate(doc)
     current_doc = yaml.safe_load((CONTRACTS / 'analysis-openapi-0.9.yaml').read_text(encoding='utf-8-sig'))
     validate(current_doc)
+    profile_doc = yaml.safe_load((CONTRACTS / 'profile-openapi.yaml').read_text(encoding='utf-8-sig'))
+    validate(profile_doc, base_uri=(CONTRACTS / 'profile-openapi.yaml').resolve().as_uri())
     if doc['info']['version'] != '0.6.0':
         raise ValueError('Expected Analysis REST version 0.6.0')
     schemas = doc['components']['schemas']
@@ -29,6 +36,7 @@ def main():
         warnings.simplefilter('ignore', DeprecationWarning)
         resolver = RefResolver.from_schema(doc)
         current_resolver = RefResolver.from_schema(current_doc)
+        profile_resolver = RefResolver.from_schema(profile_doc)
     def rest_validator(name):
         return OAS30Validator(schemas[name], resolver=resolver, format_checker=FormatChecker())
     event_schema = read_json(CONTRACTS / 'analysis-events.schema.json')
@@ -46,7 +54,16 @@ def main():
             'scrum385-feedback-create-request.json': 'FeedbackCreate',
             'scrum385-research-export-receipt-202.json': 'ExportReceipt',
         }
-        if path.name in scrum385_schemas:
+        profile_schemas = {
+            'clinic-membership-add-201.json': 'ClinicMembershipDto',
+            'clinic-membership-add-request.json': 'AddClinicMemberRequest',
+            'clinic-membership-list-200.json': 'ClinicMemberListResponse',
+        }
+        if path.name in profile_schemas:
+            OAS30Validator(profile_doc['components']['schemas'][profile_schemas[path.name]],
+                           resolver=profile_resolver, format_checker=FormatChecker()).validate(value)
+            rest_count += 1
+        elif path.name in scrum385_schemas:
             OAS30Validator(current_doc['components']['schemas'][scrum385_schemas[path.name]],
                            resolver=current_resolver, format_checker=FormatChecker()).validate(value)
             rest_count += 1
@@ -104,7 +121,7 @@ def main():
     for line in (CONTRACTS/'BASELINE-W1-v0.2.md').read_text(encoding='utf-8-sig').splitlines():
         match = re.fullmatch(r'\| `([^`]+)` \| `([a-f0-9]{64})` \|',line)
         if not match: continue
-        path = ROOT / match[1]
+        path = ROOT / HISTORICAL_FILES.get(match[1], match[1])
         actual = hashlib.sha256(path.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
         if actual != match[2]: raise ValueError('Baseline hash mismatch: '+match[1])
         hash_count += 1

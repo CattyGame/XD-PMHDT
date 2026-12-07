@@ -1,0 +1,19 @@
+@startuml
+title 31 · Phản hồi bác sĩ gắn đúng kết quả AI — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Doctor / Web" as u
+participant "Analysis API" as a
+participant "Profile Authority" as p
+participant "Analysis DB" as d
+u -> a : POST /api/v1/analyses/{analysisId}/feedback
+a -> p : Role + assignment hiện hành
+a -> d : Result ID/model/review version khớp current result
+alt [CÓ] Snapshot còn khớp?
+a -> d : Lưu kind/comment cùng provenance
+a --> u : 201 receipt
+else [KHÔNG] Snapshot còn khớp?
+a --> u : 409 ERR_CONFLICT; không gắn phản hồi vào model sai
+end
+@enduml

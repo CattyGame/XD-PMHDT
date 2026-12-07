@@ -1,0 +1,23 @@
+@startuml
+title 01 · Đăng ký, đăng nhập và cấp phiên backend — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người dùng / Web" as u
+participant "Firebase Auth" as f
+participant "Identity / Gateway" as i
+participant "Profile API" as p
+u -> f : Email/password, đăng ký email hoặc Google popup
+f --> u : Firebase ID token
+u -> i : POST /api/v1/identity/bootstrap
+i -> p : POST /internal/v1/profile/provision; service JWT
+alt [CÓ] Profile đã READY?
+p --> i : Provision idempotent; PERSONAL tenant/patient
+i --> u : ACTIVE account và provisioning READY
+u -> p : GET /api/v1/profiles/me
+p --> u : Context hợp lệ; session ready
+else [KHÔNG] Profile đã READY?
+p --> i : Provision lỗi hoặc dependency chưa sẵn sàng
+i --> u : HTTP 200 có provisioning PENDING; Web chưa vào app
+end
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+title 10 · Khôi phục tải ảnh và kết quả chưa rõ — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Đọc inventory server sau F5;
+|Analysis|
+:Đọc intent và receipt bền vững;
+|Reconciler|
+:Đối soát cùng key và generation;
+if (Đã rõ kết quả?) then (CÓ)
+|Analysis|
+:Bù trừ nếu có bằng chứng chắc;
+|Web|
+:Cập nhật trạng thái xác minh;
+else (KHÔNG)
+:Giữ UNKNOWN/HOLD, chưa xóa ảnh;
+endif
+stop
+@enduml

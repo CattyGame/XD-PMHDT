@@ -1,5 +1,7 @@
 # AURA — Sơ đồ Tuần tự Phân quyền Đa Tenant (Sequence Diagrams Sprint 3)
 
+> **Tài liệu lịch sử Sprint 3.** Xem [bộ sơ đồ hiện hành](../design/diagrams/README.md) ngày 06/12/2026, gồm assignment, patient history, camera delegation và các nhánh từ chối hiện tại. Các trạng thái/bằng chứng Sprint 3 bên dưới được bảo toàn theo thời điểm.
+
 - **Mã nhiệm vụ:** W3-M6-03 (Task Jira: SCRUM W3-M6-03)
 - **Tiêu đề:** Sơ đồ Tuần tự Thẩm định Quyền Đa Tenant, Camera Delegation & Vòng đời Phân công
 - **Phụ trách:** M6 (Identity & Profile Services)

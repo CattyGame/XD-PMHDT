@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Message": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {"code": {"type": "string", "minLength": 1}, "message": {"type": "string", "minLength": 1}}
+    },
+    "ClinicalReview": {
+      "type": "object", "additionalProperties": false,
+      "required": ["drFinding", "conclusion", "recommendation", "aiResultVersion", "cdsVersion"],
+      "properties": {
+        "drFinding": {"enum": ["DR", "NO_DR", "UNDETERMINED"]},
+        "conclusion": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
+        "recommendation": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
+        "aiResultVersion": {"type": "integer", "minimum": 1},
+        "cdsVersion": {"const": "aura-cds-dr-v1"}
+      }
+    },
+    "DecisionSupport": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "scope", "screeningStatus", "reviewPriority", "summary", "probabilityDr", "decisionThreshold", "drModelVersion", "drCheckpointSha256", "clinicalRiskAvailable", "clinicalRiskLevel", "findings", "warnings", "recommendations", "unsupportedConditions"],
+      "properties": {
+        "version": {"const": "aura-cds-dr-v1"}, "scope": {"const": "DR_SCREENING_RESEARCH"},
+        "screeningStatus": {"enum": ["POSITIVE", "NEGATIVE", "UNAVAILABLE"]},
+        "reviewPriority": {"enum": ["PRIORITY_REVIEW", "REVIEW_REQUIRED"]},
+        "summary": {"type": "string", "minLength": 1},
+        "probabilityDr": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "decisionThreshold": {"enum": [0.5, null]},
+        "drModelVersion": {"type": ["string", "null"]},
+        "drCheckpointSha256": {"type": ["string", "null"]},
+        "clinicalRiskAvailable": {"const": false}, "clinicalRiskLevel": {"type": "null"},
+        "findings": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
+        "warnings": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
+        "recommendations": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
+        "unsupportedConditions": {"type": "array", "items": {"type": "string"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"screeningStatus": {"const": "UNAVAILABLE"}}},
+         "then": {"properties": {"probabilityDr": {"type": "null"}, "decisionThreshold": {"type": "null"}, "drModelVersion": {"type": "null"}, "drCheckpointSha256": {"type": "null"}, "reviewPriority": {"const": "REVIEW_REQUIRED"}}},
+         "else": {"properties": {"probabilityDr": {"type": "number"}, "decisionThreshold": {"const": 0.5}, "drModelVersion": {"const": "resnet34-aptos-25e2fb41f73539e9"}, "drCheckpointSha256": {"const": "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"}}}},
+        {"if": {"properties": {"screeningStatus": {"const": "POSITIVE"}}}, "then": {"properties": {"probabilityDr": {"minimum": 0.5}, "reviewPriority": {"const": "PRIORITY_REVIEW"}}}},
+        {"if": {"properties": {"screeningStatus": {"const": "NEGATIVE"}}}, "then": {"properties": {"probabilityDr": {"exclusiveMaximum": 0.5}, "reviewPriority": {"const": "REVIEW_REQUIRED"}}}}
+      ]
+    }
+  }
+}

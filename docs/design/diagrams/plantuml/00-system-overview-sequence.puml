@@ -1,0 +1,23 @@
+@startuml
+title 00 · Toàn hệ thống: từ ảnh đến báo cáo — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người dùng / Web" as u
+participant "Gateway / API + Outbox" as s
+participant "RabbitMQ" as q
+participant "Worker + AI Core" as w
+participant "Dữ liệu riêng tư" as d
+u -> s : Firebase ID token; Identity bootstrap và Profile
+u -> s : Manifest/item/finalize; clinicContextId và Idempotency-Key
+alt [CÓ] Đủ quyền và credit?
+s -> d : Blob riêng tư, journal, reservation, job và outbox
+s -->> q : Publisher confirm; analysis.job.run
+q -->> w : Giao at-least-once
+w -> d : Fenced transaction: result, annotation và outbox
+s -->> q : Outbox Publisher phát analysis.completed/failed đã được Worker ghi trong DB; Billing/Notification xử lý riêng
+u -> s : Đọc lại quyền hiện hành và snapshot trước khi stream
+else [KHÔNG] Đủ quyền và credit?
+s --> u : 401/403/402/400 hoặc lỗi dependency; không ACK ảnh chưa bền vững
+end
+@enduml

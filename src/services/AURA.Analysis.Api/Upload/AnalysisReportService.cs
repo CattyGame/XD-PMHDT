@@ -20,6 +20,7 @@ public sealed record DoctorReportReview(Guid DoctorId, bool IsApproved, string? 
 {
     public Guid ReviewId { get; init; }
     public int ReviewVersion { get; init; }
+    public ClinicalReviewData? ClinicalReview { get; init; }
 }
 
 public sealed record BatchArchiveManifestItem(string CaseCode, Guid AnalysisId, string ProcessingStatus,
@@ -99,7 +100,8 @@ public sealed class AnalysisReportService(
             secureAnalysisUrl, originalBytes, overlayBytes)
             {ResultId=detail.Result.ResultId,ResultVersion=detail.Result.Version,ReviewId=review?.ReviewId,
                 ReviewVersion=review?.ReviewVersion,ConfigVersion=detail.Result.ConfigVersion,ThresholdVersion=detail.Result.ThresholdVersion,
-                CorrectedRiskLevel=review?.CorrectedRiskLevel,SnapshotDigest=digest,Research=detail.Result.Research});
+                CorrectedRiskLevel=review?.CorrectedRiskLevel,SnapshotDigest=digest,Research=detail.Result.Research,
+                DecisionSupport=detail.Result.DecisionSupport,ClinicalReview=review?.ClinicalReview});
         await using var pdf = new MemoryStream(pdfBytes, writable: false);
         return await StoreAndSignAsync(reportId, "pdf", original.TenantId, detail.BatchId, detail.AnalysisId,
             "application/pdf", pdf,requesterId,clinicId,snapshotJson,ct);
@@ -135,6 +137,7 @@ public sealed class AnalysisReportService(
         var sources=new List<object>();var pinned=new List<BatchPublicItem>();
         var expectedSources=new Dictionary<Guid,(Guid ResultId,int ResultVersion,Guid? ReviewId)>();
         var doctorReviews=new Dictionary<Guid,DoctorReportReview?>();
+        var decisionSupports=new Dictionary<Guid,AiDecisionSupport>();
         foreach(var item in status.Items)
         {
             if(item.ProcessingStatus!="COMPLETED"){pinned.Add(item);continue;}
@@ -144,6 +147,7 @@ public sealed class AnalysisReportService(
             sources.Add(new{detail.AnalysisId,detail.Image,detail.Result,review});
             expectedSources.Add(item.AnalysisId,(detail.Result.ResultId,detail.Result.Version,review?.ReviewId));
             doctorReviews.Add(item.AnalysisId,review);
+            if(detail.Result.DecisionSupport is { } support)decisionSupports.Add(item.AnalysisId,support);
             pinned.Add(item with{RiskLevel=detail.Result.RiskLevel,ReviewStatus=review is null?"PENDING":review.IsApproved?"REVIEWED":"CORRECTION_REQUIRED"});
         }
         status=status with{Items=pinned};
@@ -190,7 +194,7 @@ public sealed class AnalysisReportService(
                 }
                 await using (var summary = zip.CreateEntry("summary.csv").Open())
                 {
-                    await summary.WriteAsync(RenderBatchCsv(status, clock.GetUtcNow(), doctorReviews), ct);
+                    await summary.WriteAsync(RenderBatchCsv(status, clock.GetUtcNow(), doctorReviews, decisionSupports), ct);
                 }
                 var manifest=JsonSerializer.SerializeToUtf8Bytes(new
                 {
@@ -208,9 +212,9 @@ public sealed class AnalysisReportService(
             bytes=archiveBytes.ToArray();
         }
         else if (normalized == "csv")
-            bytes = RenderBatchCsv(status, clock.GetUtcNow(),doctorReviews);
+            bytes = RenderBatchCsv(status, clock.GetUtcNow(),doctorReviews,decisionSupports);
         else
-            bytes = RenderBatchPdf(status, reportId, clock.GetUtcNow(),doctorReviews);
+            bytes = RenderBatchPdf(status, reportId, clock.GetUtcNow(),doctorReviews,decisionSupports);
 
         if (bytes.LongLength > MaximumBatchExportBytes) throw ReportTooLarge();
         await using var content = new MemoryStream(bytes, writable: false);
@@ -232,7 +236,7 @@ public sealed class AnalysisReportService(
     private async Task<DoctorReportReview?> ReadReviewAsync(Guid analysisId, Guid tenantId,Guid resultId,int reviewVersion, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand("""
-            SELECT doctor_id,is_approved,corrected_risk_level,icdr_level,reason,doctor_notes,created_at,id,version
+            SELECT doctor_id,is_approved,corrected_risk_level,icdr_level,reason,doctor_notes,created_at,id,version,clinical_review::text
             FROM analysis.doctor_reviews
             WHERE tenant_id=$1 AND image_id=$2 AND analysis_result_id=$3 AND version<=$4
             ORDER BY version DESC LIMIT 1;
@@ -244,7 +248,8 @@ public sealed class AnalysisReportService(
         if (!await reader.ReadAsync(ct)) return null;
         return new(reader.GetGuid(0), reader.GetBoolean(1), reader.IsDBNull(2) ? null : reader.GetString(2),
             reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4),
-            reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetDateTime(6)){ReviewId=reader.GetGuid(7),ReviewVersion=reader.GetInt32(8)};
+            reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetDateTime(6)){ReviewId=reader.GetGuid(7),ReviewVersion=reader.GetInt32(8),
+            ClinicalReview=reader.IsDBNull(9)?null:JsonSerializer.Deserialize<ClinicalReviewData>(reader.GetString(9),UploadJson.Options)};
     }
 
     private async Task<ReportDownloadResponse> StoreAndSignAsync(Guid reportId, string format, Guid tenantId,
@@ -314,7 +319,8 @@ public sealed class AnalysisReportService(
         catch{await stream.DisposeAsync();throw;}
     }
 
-    public static byte[] RenderBatchCsv(BatchStatusResponse report, DateTimeOffset generatedAt,IReadOnlyDictionary<Guid,DoctorReportReview?> reviews)
+    public static byte[] RenderBatchCsv(BatchStatusResponse report, DateTimeOffset generatedAt,IReadOnlyDictionary<Guid,DoctorReportReview?> reviews,
+        IReadOnlyDictionary<Guid,AiDecisionSupport>? decisionSupports=null)
     {
         var suspicious = report.Items.Count(x => x.ProcessingStatus == "COMPLETED" && x.RiskLevel is "MODERATE" or "HIGH");
         var denominator = report.Items.Count(x => x.ProcessingStatus == "COMPLETED" && x.RiskLevel is not null);
@@ -325,17 +331,20 @@ public sealed class AnalysisReportService(
         using var output = new MemoryStream();
         using (var writer = new StreamWriter(output, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), leaveOpen: true))
         {
-            writer.WriteLine("recordType,caseCode,processingStatus,reviewStatus,aiRiskLevel,doctorConclusion,reviewId,reviewVersion,errorCode,totalAccepted,completed,failed,aiAtypicalRate,aiAvailableCount,doctorAtypicalRate,doctorAvailableCount,generatedAtUtc");
+            writer.WriteLine("recordType,caseCode,processingStatus,reviewStatus,aiRiskLevel,doctorConclusion,reviewId,reviewVersion,errorCode,totalAccepted,completed,failed,aiAtypicalRate,aiAvailableCount,doctorAtypicalRate,doctorAvailableCount,generatedAtUtc,drScreeningStatus,screeningPriority,cdsVersion,doctorDrFinding,doctorClinicalConclusion,doctorRecommendation");
             writer.WriteLine(CsvRow("summary", "", report.BatchStatus, "", "", "", "", "", "", report.Summary.Total,
-                report.Summary.Succeeded, report.Summary.Failed, rate,denominator,reviewedRate,reviewedAvailable.Length, generatedAt.ToString("O", CultureInfo.InvariantCulture)));
+                report.Summary.Succeeded, report.Summary.Failed, rate,denominator,reviewedRate,reviewedAvailable.Length, generatedAt.ToString("O", CultureInfo.InvariantCulture),"","","","","",""));
             var index = 0;
             foreach (var item in report.Items)
             {
                 index++;
                 var review=reviews.GetValueOrDefault(item.AnalysisId);
+                var support=decisionSupports?.GetValueOrDefault(item.AnalysisId);
                 writer.WriteLine(CsvRow("case", $"CASE-{index:D4}", item.ProcessingStatus, item.ReviewStatus,
-                    item.RiskLevel ?? "UNAVAILABLE",DoctorConclusion(item,review)??"NOT_REVIEWED",review?.ReviewId,review?.ReviewVersion,
-                    item.Error?.Code ?? "", "", "", "", "", "", "", "", ""));
+                    item.RiskLevel ?? "UNAVAILABLE",DoctorConclusion(item,review)??(review is null?"NOT_REVIEWED":"UNAVAILABLE"),review?.ReviewId,review?.ReviewVersion,
+                    item.Error?.Code ?? "", "", "", "", "", "", "", "", "",
+                    support?.ScreeningStatus??"UNAVAILABLE",support?.ReviewPriority??"",support?.Version??"",
+                    review?.ClinicalReview?.DrFinding??"",review?.ClinicalReview?.Conclusion??"",review?.ClinicalReview?.Recommendation??""));
             }
             writer.Flush();
         }
@@ -347,7 +356,7 @@ public sealed class AnalysisReportService(
     private static string? DoctorConclusion(BatchPublicItem item,DoctorReportReview? review)=>review is null?null:review.CorrectedRiskLevel??(review.IsApproved?item.RiskLevel:null);
 
     public static byte[] RenderBatchPdf(BatchStatusResponse report, Guid reportId, DateTimeOffset generatedAt,
-        IReadOnlyDictionary<Guid,DoctorReportReview?> reviews)
+        IReadOnlyDictionary<Guid,DoctorReportReview?> reviews,IReadOnlyDictionary<Guid,AiDecisionSupport>? decisionSupports=null)
     {
         var suspicious = report.Items.Count(x => x.ProcessingStatus == "COMPLETED" && x.RiskLevel is "MODERATE" or "HIGH");
         var denominator = report.Items.Count(x => x.ProcessingStatus == "COMPLETED" && x.RiskLevel is not null);
@@ -379,17 +388,29 @@ public sealed class AnalysisReportService(
                     });
                     table.Header(header =>
                     {
-                        foreach (var title in new[] { "Case", "Processing", "Review", "AI", "Doctor" })
+                        foreach (var title in new[] { "Case", "Processing", "Review", "AI risk", "Doctor risk" })
                             header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(title).Bold();
                     });
                     for (var index = 0; index < report.Items.Count; index++)
                     {
                         var item = report.Items[index];
                         foreach (var value in new[] { $"CASE-{index+1:D4}", item.ProcessingStatus, item.ReviewStatus,
-                            item.RiskLevel ?? "UNAVAILABLE", DoctorConclusion(item,reviews.GetValueOrDefault(item.AnalysisId)) ?? "Not reviewed" })
+                            item.RiskLevel ?? "UNAVAILABLE", DoctorConclusion(item,reviews.GetValueOrDefault(item.AnalysisId)) ?? (reviews.GetValueOrDefault(item.AnalysisId) is null?"Not reviewed":"Unavailable") })
                             table.Cell().BorderBottom(.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(value);
                     }
                 });
+                for(var index=0;index<report.Items.Count;index++)
+                {
+                    var item=report.Items[index];var support=decisionSupports?.GetValueOrDefault(item.AnalysisId);
+                    var clinical=reviews.GetValueOrDefault(item.AnalysisId)?.ClinicalReview;
+                    if(support is null && clinical is null)continue;
+                    content.Item().Text($"CASE-{index+1:D4} - DR screening: {support?.ScreeningStatus??"UNAVAILABLE"}; CDS: {support?.Version??"N/A"}. Clinical disease risk is not inferred.").Bold();
+                    if(clinical is not null)
+                    {
+                        content.Item().Text($"Physician finding: {clinical.DrFinding}. {clinical.Conclusion}");
+                        content.Item().Text("Physician recommendation: "+clinical.Recommendation);
+                    }
+                }
             });
             page.Footer().AlignRight().Text(text =>
             {

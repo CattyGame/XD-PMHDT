@@ -7,6 +7,48 @@ namespace AURA.Analysis.Api.Tests;
 
 public sealed class DoctorAssignmentClientTests
 {
+    [Fact]
+    public async Task Assignment_client_pages_past_500_without_silently_truncating_patients()
+    {
+        var doctor=Guid.NewGuid();var patients=Enumerable.Range(0,501).Select(_=>Guid.NewGuid()).ToArray();var calls=0;
+        var handler=new ServiceReplyHandler { Reply=(request,_,_)=> {
+            calls++;
+            var query=Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query);
+            Assert.Equal("200",query["limit"].ToString());
+            var offset=int.Parse(query["offset"].ToString());
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {
+                Content=System.Net.Http.Json.JsonContent.Create(new {items=patients.Skip(offset).Take(200)
+                    .Select(patient=>new {doctorId=doctor,patientId=patient,status="ACTIVE"}).ToArray()})});
+        }};
+        using var http=new HttpClient(handler) {BaseAddress=new Uri("http://profile.test")};
+        var request=new DefaultHttpContext().Request;request.Headers.Authorization="Bearer fixture-token";
+        var found=await new ProfileDoctorAssignmentClient(new ServiceHttpFactory(http))
+            .GetActivePatientIdsAsync(request,Guid.NewGuid(),doctor,"large-scope",default);
+        Assert.Equal(501,found.Count);Assert.Equal(3,calls);
+        Assert.True(patients.ToHashSet().SetEquals(found));
+    }
+
+    [Fact]
+    public async Task Name_search_is_encoded_and_never_broadens_the_doctor_assignment_scope()
+    {
+        var doctor=Guid.NewGuid();var patient=Guid.NewGuid();Uri? sent=null;
+        var handler=new ServiceReplyHandler { Reply=(request,_,_)=> {
+            sent=request.RequestUri;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {
+                Content=System.Net.Http.Json.JsonContent.Create(new {items=new[] {
+                    new {doctorId=doctor,patientId=patient,status="ACTIVE"},
+                    new {doctorId=Guid.NewGuid(),patientId=Guid.NewGuid(),status="ACTIVE"},
+                    new {doctorId=doctor,patientId=Guid.NewGuid(),status="REVOKED"}
+                }})});
+        }};
+        using var http=new HttpClient(handler) { BaseAddress=new Uri("http://profile.test") };
+        var request=new DefaultHttpContext().Request;request.Headers.Authorization="Bearer fixture-token";
+        var ids=await new ProfileDoctorAssignmentClient(new ServiceHttpFactory(http))
+            .GetActivePatientIdsAsync(request,Guid.NewGuid(),doctor,"name-search",default,"Hoa & An");
+        Assert.Equal(new[] {patient},ids);
+        Assert.Contains("search=Hoa%20%26%20An",sent!.OriginalString);
+    }
+
     [Theory]
     [InlineData(401, 401, false)]
     [InlineData(403, 403, false)]

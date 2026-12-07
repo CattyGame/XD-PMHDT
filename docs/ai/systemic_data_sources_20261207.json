@@ -1,0 +1,136 @@
+{
+  "schema": "AURA_SYSTEMIC_DATA_SOURCE_REVIEW_V1",
+  "review_date": "2026-12-07",
+  "requested_targets": ["coronary_artery_disease", "stroke_history"],
+  "status": "AWAITING_DATA_OWNER_ACCESS",
+  "new_images_received": 0,
+  "new_records_eligible_for_training": 0,
+  "new_records_added_to_training": 0,
+  "messages_sent": 0,
+  "runtime_promoted": false,
+  "sources": [
+    {
+      "id": "RET_AMRITA",
+      "url": "https://ibdc.dbt.gov.in/ibia/study_details_print/OPTHS_1000000049/",
+      "access_status": "EXISTING_RELEASE_ALREADY_USED",
+      "target_match": "EXACT_SOURCE_LABELS_WITH_TIMING_AND_ID_LIMITATIONS",
+      "published_records": 230,
+      "published_images": 500,
+      "existing_positive_records": {"coronary_artery_disease": 49, "stroke_history": 33},
+      "metadata_sha256": "7446900bdce278e4d73e012eea80174866dd8a12b58e2495fd1b14967e26b850",
+      "local_check": "RE_DOWNLOADED_METADATA_BYTE_IDENTICAL_TO_V1",
+      "contact": ["drgopalspillai@aims.amrita.edu", "merindm@aims.amrita.edu"],
+      "next_action": "ASK_FOR_EXPANDED_RELEASE_AND_PATIENT_MAPPING",
+      "new_records_received": 0
+    },
+    {
+      "id": "TONGREN_CAD_2026",
+      "url": "https://doi.org/10.1136/bmjopen-2025-106135",
+      "access_status": "REQUEST_AND_AGREEMENT_REQUIRED",
+      "target_match": "CAD_CAG_STENOSIS_GE_50_PERCENT",
+      "published_records": 417,
+      "published_positive_records": 227,
+      "published_negative_records": 190,
+      "contact": ["cxgbbtty@126.com"],
+      "next_action": "REQUEST_RAW_FUNDUS_WITH_PATIENT_LINKAGE_AND_CAD_DEFINITION",
+      "new_records_received": 0
+    },
+    {
+      "id": "DEEPRETSTROKE_2025",
+      "url": "https://doi.org/10.1038/s41551-025-01413-9",
+      "access_status": "COMMITTEE_APPROVAL_AND_TRANSFER_AGREEMENT_REQUIRED",
+      "target_match": "BASELINE_HISTORY_SUBSET_REQUIRES_CONFIRMATION_NOT_SBI_OR_INCIDENT_EVENT",
+      "contact": ["wongtienyin@tsinghua.edu.cn"],
+      "next_action": "ENQUIRE_ABOUT_PRIOR_STROKE_LABELS_AND_CONTROLS_AT_IMAGE_TIME",
+      "new_records_received": 0
+    },
+    {
+      "id": "STANFORD_SYSTEMIC_2022",
+      "url": "https://doi.org/10.3390/diagnostics12071714",
+      "access_status": "REQUEST_REQUIRED_FOR_CLINICAL_MODEL1_DATA",
+      "target_match": "CARDIAC_DISEASE_NOT_AUTOMATICALLY_CAD_STROKE_FIELD_NEEDS_CONFIRMATION",
+      "published_records": 760,
+      "published_images": 1277,
+      "next_action": "CONTACT_CORRESPONDING_AUTHOR_VIA_ARTICLE_AND_REQUEST_DICTIONARY",
+      "new_records_received": 0
+    },
+    {
+      "id": "STROKE_DATA_BVIT_2026",
+      "url": "https://arxiv.org/html/2608.14722v1",
+      "access_status": "PUBLIC_RAW_DOWNLOAD_AND_TERMS_NOT_VERIFIED",
+      "target_match": "STROKE_TIMING_REQUIRES_REVIEW_TIA_IS_SEPARATE",
+      "published_records": 220,
+      "published_images": 802,
+      "published_groups": {"stroke": 73, "tia": 26, "control": 121},
+      "next_action": "ENQUIRE_WITH_AUTHORS_ABOUT_ACCESS_AND_RELATIVE_EVENT_TIMING",
+      "new_records_received": 0
+    },
+    {
+      "id": "VIENNA_CAD_2026",
+      "url": "https://doi.org/10.1007/s40123-026-01444-8",
+      "access_status": "NOT_PUBLIC_INSTITUTIONAL_DATA_PROTECTION",
+      "target_match": "CAD_GENSINI_GT_10_VS_LT_3_REQUIRES_HARMONISATION",
+      "published_records": 632,
+      "contact": ["Stefan.Sacu@meduniwien.ac.at"],
+      "next_action": "ENQUIRE_ABOUT_COLLABORATION_NO_ACCESS_GUARANTEE",
+      "new_records_received": 0
+    },
+    {
+      "id": "JACC_CAD_2025",
+      "url": "https://doi.org/10.1016/j.jacadv.2025.102341",
+      "access_status": "PUBLIC_RAW_DOWNLOAD_AND_TERMS_NOT_VERIFIED",
+      "target_match": "CAD_DEFINITION_AND_SCHEMA_REQUIRE_REVIEW",
+      "published_records": 383,
+      "published_positive_records": 218,
+      "published_negative_records": 165,
+      "contact": ["wangjunhong@jsph.org.cn"],
+      "next_action": "ENQUIRE_ABOUT_DATA_ACCESS",
+      "new_records_received": 0
+    },
+    {
+      "id": "UK_BIOBANK",
+      "url": "https://www.ukbiobank.ac.uk/about-us/how-we-work/access-to-uk-biobank-data/",
+      "access_status": "RESEARCH_APPLICATION_AND_ORGANISATION_AGREEMENT_REQUIRED",
+      "target_match": "LINKED_HISTORY_AND_EVENT_DEFINITIONS_REQUIRED",
+      "next_action": "ASSESS_INSTITUTIONAL_ELIGIBILITY_AND_APPROVED_COMPUTE_ENVIRONMENT",
+      "new_records_received": 0
+    },
+    {
+      "id": "MBRSET_1_0",
+      "url": "https://physionet.org/content/mbrset/1.0/",
+      "access_status": "CREDENTIALLED_TRAINING_AND_DUA_REQUIRED",
+      "target_match": "NOT_DIRECT_CAD_OR_STROKE_HISTORY_LABELS",
+      "published_records": 1291,
+      "published_images": 5164,
+      "related_labels": ["systemic_hypertension", "acute_myocardial_infarction", "vascular_disease"],
+      "next_action": "DO_NOT_REMAP_AMI_OR_VASCULAR_DISEASE_TO_CAD_OR_STROKE",
+      "new_records_received": 0
+    },
+    {
+      "id": "CHINA_FUNDUS_CIMT",
+      "url": "https://doi.org/10.1038/s41597-025-04930-z",
+      "access_status": "PUBLICATION_REVIEWED_RAW_DATA_NOT_DOWNLOADED",
+      "target_match": "CIMT_NOT_CAD_OR_STROKE_DIAGNOSIS",
+      "published_records": 2903,
+      "next_action": "EXCLUDE_FROM_DIRECT_CAD_STROKE_LABEL_POOL",
+      "new_records_received": 0
+    },
+    {
+      "id": "RAO_MENDELEY",
+      "url": "https://data.mendeley.com/datasets/5428684j44/1",
+      "access_status": "PUBLIC_RELEASE_NOT_DOWNLOADED",
+      "target_match": "RETINAL_ARTERY_OCCLUSION_NOT_CEREBRAL_STROKE_HISTORY",
+      "next_action": "EXCLUDE_FROM_STROKE_HISTORY_LABEL_POOL",
+      "new_records_received": 0
+    },
+    {
+      "id": "OCULAR_MENDELEY_Z227D626VM",
+      "url": "https://data.mendeley.com/datasets/z227d626vm/1",
+      "access_status": "PUBLIC_RELEASE_NOT_DOWNLOADED",
+      "target_match": "OCULAR_DR_AMD_GLAUCOMA_NOT_CAD_OR_STROKE",
+      "published_original_images": 1222,
+      "next_action": "EXCLUDE_FROM_DIRECT_CAD_STROKE_LABEL_POOL",
+      "new_records_received": 0
+    }
+  ]
+}

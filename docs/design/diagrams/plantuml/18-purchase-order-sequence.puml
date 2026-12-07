@@ -1,0 +1,21 @@
+@startuml
+title 18 · Chọn gói dịch vụ và tạo đơn hàng — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người mua / Web" as u
+participant "Billing API" as b
+participant "Profile Authority" as p
+participant "Billing DB" as d
+u -> b : GET /api/v1/billing/packages
+b --> u : Active package + priceVersionId
+u -> b : POST /api/v1/billing/orders; UUID Idempotency-Key
+b -> p : Resolve authoritative tenant/owner
+b -> d : Read active price version và idempotency fingerprint trước khi insert order
+alt [CÓ] Giá/key còn hợp lệ?
+b -> d : Price/name/credit/environment snapshot bất biến
+b --> u : New/replayed order; Web tới /billing/pay/{orderId}
+else [KHÔNG] Giá/key còn hợp lệ?
+b --> u : ERR_PRICE_VERSION_CHANGED hoặc ERR_IDEMPOTENCY_CONFLICT
+end
+@enduml

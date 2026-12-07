@@ -34,6 +34,7 @@ public sealed record AnalysisResultDetail(
 {
     public Guid ResultId { get; init; }
     public JsonElement? Research { get; init; }
+    public AiDecisionSupport? DecisionSupport => RiskAvailable ? null : ClinicalDecisionSupport.Create(Research, IsMock, ConfigVersion);
 }
 
 public sealed record AnalysisErrorDetail(string Code, string Message, string? CorrelationId, bool Retryable);
@@ -53,7 +54,10 @@ public sealed record AnalysisDetailResponse(
     AnalysisResultDetail? Result,
     AnalysisErrorDetail? Error,
     Guid? ExistingAnalysisId = null,
-    int ReviewVersion = 0);
+    int ReviewVersion = 0)
+{
+    public DoctorReviewDto? LatestReview { get; init; }
+}
 
 public interface IAnalysisQueryRepository
 {

@@ -105,7 +105,7 @@ public sealed class Scrum402AnalyticsPerformanceTests(ITestOutputHelper output)
             output.WriteLine("Query p95: clinic-summary={0:N2} ms; patient-trends={1:N2} ms.", querySummaryP95, queryTrendsP95);
             output.WriteLine("Query p95: patient-history-cursor={0:N2} ms (page size 3).", queryHistoryP95);
             output.WriteLine("Service p95 (local Profile authority fixture): clinic-summary={0:N2} ms; patient-trends={1:N2} ms.", serviceSummaryP95, serviceTrendsP95);
-            output.WriteLine("UI timing: not applicable; no frontend caller for these Analytics routes is present in this checkout.");
+            output.WriteLine("Scope: repository/service latency only; browser rendering and remote Profile/Billing latency are measured separately.");
 
             Assert.InRange(querySummaryP95, 0, 3_000);
             Assert.InRange(queryTrendsP95, 0, 3_000);
@@ -233,8 +233,10 @@ public sealed class Scrum402AnalyticsPerformanceTests(ITestOutputHelper output)
         const string sql = """
             WITH scoped AS (
                 SELECT i.processing_status,(review.version IS NOT NULL) AS has_review,
-                       COALESCE(review.corrected_risk_level,reviewed_result.risk_assessment->>'riskLevel',
-                           reviewed_result.risk_assessment->>'risk_level') AS reviewed_risk,
+                       COALESCE(review.corrected_risk_level,
+                           CASE WHEN review.is_approved THEN COALESCE(
+                               reviewed_result.risk_assessment->>'riskLevel',
+                               reviewed_result.risk_assessment->>'risk_level') END) AS reviewed_risk,
                        CASE lower(COALESCE(result.metrics #>> '{research,avr,measurement_available}',''))
                            WHEN 'true' THEN true WHEN 'false' THEN false ELSE NULL END AS avr_available
                 FROM analysis.images i
@@ -244,7 +246,7 @@ public sealed class Scrum402AnalyticsPerformanceTests(ITestOutputHelper output)
                     WHERE x.tenant_id=i.tenant_id AND x.image_id=i.id ORDER BY x.version DESC LIMIT 1
                 ) result ON true
                 LEFT JOIN LATERAL (
-                    SELECT d.corrected_risk_level,d.analysis_result_id,d.version,d.doctor_id
+                    SELECT d.corrected_risk_level,d.analysis_result_id,d.version,d.doctor_id,d.is_approved
                     FROM analysis.doctor_reviews d WHERE d.tenant_id=i.tenant_id AND d.image_id=i.id
                     ORDER BY d.version DESC LIMIT 1
                 ) review ON true

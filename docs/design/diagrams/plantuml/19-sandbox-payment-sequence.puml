@@ -1,0 +1,22 @@
+@startuml
+title 19 · Thanh toán Sandbox và cộng credit một lần — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người mua / Web" as u
+participant "Billing API" as b
+participant "Redis Lock" as r
+participant "Billing DB" as d
+participant "Payment Outbox" as q
+u -> b : POST /api/v1/billing/sandbox/pay; TEST order
+b -> b : Cùng callback processor như /billing/payments/callback
+b -> r : Redis lock + DB row lock
+alt [CÓ] SUCCESS hợp lệ?
+b -> d : Order COMPLETED + payment SUCCESS + CREDIT ledger + wallet
+b -->> q : Payment obligation trong cùng commit
+b --> u : Replay đơn COMPLETED không cộng credit lần hai
+else [KHÔNG] SUCCESS hợp lệ?
+b -> d : PENDING giữ nguyên; FAILED/mismatch có thể CANCELLED
+b --> u : Sandbox trả HTTP 200 kèm domain outcome; callback trực tiếp trả 409 khi contention
+end
+@enduml

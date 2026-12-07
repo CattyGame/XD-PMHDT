@@ -1,0 +1,25 @@
+@startuml
+title 12 · Worker: claim, gọi AI và commit kết quả — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "RabbitMQ" as q
+participant "Analysis Worker" as w
+participant "Profile API" as p
+participant "AI Core" as a
+participant "DB + Private Blob" as d
+q -->> w : analysis.job.run; tenant/analysis/attempt binding
+w -> d : Live lease + fencing token; terminal job không chạy lại
+w -> p : ANALYSIS_READ trước tải original
+alt [CÓ] Lần kiểm quyền đầu cho phép?
+w -> d : Private object đã được tiếp nhận
+w -> a : POST /api/v1/analyze; service JWT; patient_id=null
+a --> w : Validate version/hash/geometry/null; reject mock
+w -> p : ANALYSIS_READ ngay trước commit
+w -> d : Chỉ khi hai lần quyền đều cho phép và fence còn sống: result + outbox; denial lần hai -> REJECTED, transient -> retry
+w --> q : Sau transaction; cache update best effort
+else [KHÔNG] Lần kiểm quyền đầu cho phép?
+w -> d : Authoritative denial: terminal failure/outbox
+w --> q : Không tiếp tục AI cho quyền đã bị thu hồi
+end
+@enduml

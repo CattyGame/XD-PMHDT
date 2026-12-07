@@ -1,0 +1,26 @@
+@startuml
+title N04 · Tuần tự gửi ảnh camera qua NiFi — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người vận hành / Camera" as c
+participant "Apache NiFi" as n
+participant "Identity API" as i
+participant "Gateway / Analysis API" as a
+participant "Reporting DB" as d
+c -> n : POST /ingest/camera: metadata + image_base64 + device signature
+n --> c : ListenHTTP xác nhận NiFi nhận request; chưa phải Analysis acceptance hay kết quả AI
+n -> n : Metadata, FUNDUS, decode JPEG/PNG, SHA-256, verify HMAC; prepare multipart
+n -> i : POST /internal/v1/identity/service-tokens; audience aura-profile, scope profile:camera
+i --> n : Service token cho nifi-camera; không phải Firebase user token
+n -> a : POST /api/v1/analyses/camera; key=request_id; device/tenant/hash headers
+a --> n : 202 receipt sau kiểm delegation + durable admission, hoặc HTTP lỗi
+n -> n : Chỉ với 202: kiểm request/device/hash/version/count/IDs/sourceAcceptedAt
+alt [CÓ] HTTP 202 và receipt khớp?
+n -> d : Record-Camera-Receipt-Safe-v2: validate contract và prepared CALL reporting.record_camera_receipt
+d --> n : Kết quả SQL/commit hoặc lỗi JDBC; writer phân loại ở NiFi
+n -> n : COMMITTED nếu chắc chắn; transient chưa commit -> retry Reporting; unknown -> HOLD
+else [KHÔNG] HTTP 202 và receipt khớp?
+n -> n : Lỗi retryable -> sender retry giữ key, tối đa 10; lỗi còn lại/hết lượt -> Quarantine
+end
+@enduml

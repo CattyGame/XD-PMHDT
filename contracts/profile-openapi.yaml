@@ -990,6 +990,17 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: search
+        in: query
+        description: Tìm một phần tên bệnh nhân, không phân biệt hoa thường, chỉ trong phạm vi phân công được phép.
+        schema: { type: string, maxLength: 200 }
+      - name: limit
+        in: query
+        description: Phân trang tùy chọn; client worklist dùng 200, không cắt danh sách của client cũ khi bỏ trống.
+        schema: { type: integer, minimum: 1, maximum: 200 }
+      - name: offset
+        in: query
+        schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
       - name: status
         in: query
         required: false

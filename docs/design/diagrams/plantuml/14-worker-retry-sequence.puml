@@ -1,0 +1,20 @@
+@startuml
+title 14 · Lỗi AI, retry và trạng thái kết thúc — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Analysis Worker" as w
+participant "AI Core" as a
+participant "Analysis DB" as d
+participant "RabbitMQ" as q
+w -> a : HTTP deadline; 429 Retry-After trong cùng call
+a --> w : 422 hoặc timeout/network/503/5xx
+alt [CÓ] Transient còn lượt?
+w -> d : Current attempt RETRY_READY; next QUEUED + delayed outbox
+w --> q : ACK delivery hiện tại sau durable retry
+d -->> q : Outbox publisher phát analysis.job.run trễ, không chặn ACK delivery hiện tại
+else [KHÔNG] Transient còn lượt?
+w -> d : 422 -> LOW_QUALITY; hết transient hoặc lỗi khác -> FAILED
+d -->> q : Outbox analysis.failed để release/notification
+end
+@enduml

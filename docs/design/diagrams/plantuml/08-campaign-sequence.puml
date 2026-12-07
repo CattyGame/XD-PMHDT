@@ -1,0 +1,21 @@
+@startuml
+title 08 · Quản lý chiến dịch và gắn batch — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Clinic Admin / Web" as u
+participant "Analysis API" as a
+participant "Profile API" as p
+participant "Analysis DB" as d
+u -> a : POST /api/v1/campaigns?clinicContextId=...
+a -> p : CAMPAIGN_MANAGE; không SYSTEM_ADMIN bypass
+alt [CÓ] Có CAMPAIGN_MANAGE?
+a -> d : Validate name/date/target; insert campaign
+a --> u : 201
+u -> a : POST /api/v1/campaigns/{campaignId}/batches
+a -> d : Sau POST link: khóa campaign và batch; same tenant; CLOSED ->409, missing/cross-tenant ->404
+u -> a : GET /api/v1/campaigns/{campaignId}/summary; status update qua PATCH
+else [KHÔNG] Có CAMPAIGN_MANAGE?
+a --> u : 403 không có CAMPAIGN_MANAGE; dependency 503
+end
+@enduml

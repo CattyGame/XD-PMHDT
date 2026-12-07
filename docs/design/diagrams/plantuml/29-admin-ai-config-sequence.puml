@@ -1,0 +1,23 @@
+@startuml
+title 29 · Cập nhật cấu hình AI có version và smoke — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "System Admin" as u
+participant "Analysis API / Journal" as a
+participant "AI Runtime Registry" as r
+participant "DB / Runtime State" as d
+u -> a : GET /api/v1/admin/ai/config
+u -> a : PUT /api/v1/admin/ai/config; expectedVersion,manifest,hash,reason
+a -> d : Lưu command intent/key trước call
+a -> r : PUT /internal/v1/ai/config; ai:config service JWT
+alt [CÓ] Candidate smoke đạt?
+r -> d : Đúng manifest/hash/version; pin in-flight snapshot
+r --> a : Command receipt đối soát khi lost ACK
+a -> d : Reconcile journal và audit theo receipt
+a --> u : 200
+else [KHÔNG] Candidate smoke đạt?
+r --> a : Unknown manifest 404; stale 409; smoke fail 503
+a --> u : Giữ active config; không nhận arbitrary weights
+end
+@enduml

@@ -5,6 +5,15 @@ namespace AURA.Analysis.Api.Upload;
 
 public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource) : IAnalysisQueryRepository, IDoctorWorklistRepository, IPatientHistoryRepository, IAnalysisBulkQueryRepository, IPersonalAnalysisHistoryRepository
 {
+    private const string LatestReviewSql = """
+        SELECT jsonb_build_object('reviewId',d.id,'analysisId',d.image_id,'version',d.version,
+          'isApproved',d.is_approved,'correctedRiskLevel',d.corrected_risk_level,'doctorNotes',d.doctor_notes,
+          'doctorId',d.doctor_id,'createdAt',d.created_at,'reason',d.reason,'aiResultVersion',ar.version,
+          'icdrLevel',d.icdr_level,'clinicalReview',d.clinical_review)
+        FROM analysis.doctor_reviews d
+        WHERE d.tenant_id=i.tenant_id AND d.image_id=i.id AND d.analysis_result_id=ar.id AND d.version<=i.row_version
+        ORDER BY d.version DESC LIMIT 1
+        """;
     public async Task<IReadOnlyList<PersonalHistoryRow>> ListAsync(Guid actorId, Guid? tenantId, DateTime? afterCreatedAt,
         Guid? afterAnalysisId, int limit, CancellationToken ct)
     {
@@ -47,7 +56,8 @@ public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource)
                    i.row_version,
                    COALESCE((SELECT jsonb_agg(jsonb_build_object('fileId',n.file_id,'type',n.type))
                      FROM analysis.annotation_refs n WHERE n.tenant_id=i.tenant_id AND n.image_id=i.id
-                       AND n.analysis_result_id=ar.id),'[]'::jsonb)::text
+                       AND n.analysis_result_id=ar.id),'[]'::jsonb)::text,
+                   (LATEST_REVIEW_SQL)::text
             FROM scope s
             JOIN analysis.images i ON i.id=s.analysis_id AND i.tenant_id=s.tenant_id
             JOIN analysis.analysis_requests r ON r.tenant_id=i.tenant_id AND r.id=i.analysis_request_id
@@ -58,7 +68,7 @@ public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource)
               x.config_version,x.threshold_version,x.processing_time_ms,x.limitations FROM analysis.analysis_results x
               WHERE x.tenant_id=i.tenant_id AND x.image_id=i.id ORDER BY x.version DESC LIMIT 1) ar ON true
             ORDER BY i.created_at,i.id;
-            """);
+            """.Replace("LATEST_REVIEW_SQL", LatestReviewSql, StringComparison.Ordinal));
         command.Parameters.AddWithValue(identities.Select(x => x.AnalysisId).ToArray());
         command.Parameters.AddWithValue(identities.Select(x => x.TenantId).ToArray());
         command.Parameters.AddWithValue(identities.Select(x => x.PatientId).ToArray());
@@ -87,7 +97,8 @@ public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource)
                 var message=code switch{"ERR_DUPLICATE_REQUEST"=>"Ảnh trùng đã được bỏ qua.","ERR_IMAGE_LOW_QUALITY"=>"Chất lượng ảnh chưa đạt yêu cầu.","ERR_TIMEOUT"=>"Quá thời gian xử lý.","ERR_NETWORK"=>"Dịch vụ xử lý tạm thời không khả dụng.",_=>"Không thể hoàn tất phân tích ảnh."};
                 error=new(code,message,correlationId,retryable);
             }
-            rows.Add(new(analysisId,batchId,patientId,processing,review,created,updated,owner,requester,new(fileId,"original"),job,result,error,existing,rowVersion));
+            rows.Add(new(analysisId,batchId,patientId,processing,review,created,updated,owner,requester,new(fileId,"original"),job,result,error,existing,rowVersion)
+            { LatestReview = reader.IsDBNull(29) ? null : JsonSerializer.Deserialize<DoctorReviewDto>(reader.GetString(29), UploadJson.Options) });
         }
         if(rows.Count!=identities.Count) throw UploadFailure.Dependency("Analysis worklist projection");
         return rows;
@@ -176,7 +187,8 @@ public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource)
                    j.id AS job_id, j.status AS job_status, j.attempt_no, j.retryable, j.error_code,
                    ar.id AS result_id, ar.version, ar.risk_assessment::text, ar.metrics::text, ar.warnings::text,
                    ar.is_mock, ar.model_version, ar.config_version, ar.threshold_version,
-                   ar.processing_time_ms, ar.limitations, i.row_version
+                   ar.processing_time_ms, ar.limitations, i.row_version,
+                   (LATEST_REVIEW_SQL)::text
             FROM analysis.images i
             JOIN analysis.analysis_requests r ON r.tenant_id = i.tenant_id AND r.id = i.analysis_request_id
             LEFT JOIN LATERAL (
@@ -194,7 +206,7 @@ public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource)
                 ORDER BY x.version DESC LIMIT 1
             ) ar ON true
             WHERE i.id = $1 AND i.tenant_id = $2;
-            """);
+            """.Replace("LATEST_REVIEW_SQL", LatestReviewSql, StringComparison.Ordinal));
         command.Parameters.AddWithValue(identity.AnalysisId);
         command.Parameters.AddWithValue(identity.TenantId);
 
@@ -213,6 +225,7 @@ public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource)
         var fileId = reader.GetGuid(9);
         var existingAnalysisId = reader.IsDBNull(10) ? (Guid?)null : reader.GetGuid(10);
         var reviewVersion = reader.GetInt32(27);
+        var latestReview = reader.IsDBNull(28) ? null : JsonSerializer.Deserialize<DoctorReviewDto>(reader.GetString(28), UploadJson.Options);
 
         AnalysisJobDetail? job = null;
         bool jobRetryable = false;
@@ -285,6 +298,6 @@ public sealed class PostgresAnalysisQueryRepository(NpgsqlDataSource dataSource)
             analysisId, batchId, patientId, processingStatus, reviewStatus,
             createdAt, updatedAt, ownerId, requesterId,
             new AnalysisImageRef(fileId, "original"),
-            job, result, error, existingAnalysisId, reviewVersion);
+            job, result, error, existingAnalysisId, reviewVersion) { LatestReview = latestReview };
     }
 }

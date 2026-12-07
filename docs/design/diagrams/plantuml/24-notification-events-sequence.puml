@@ -1,0 +1,22 @@
+@startuml
+title 24 · Từ sự kiện đến inbox và giao FCM — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "RabbitMQ" as q
+participant "Notification Worker" as n
+participant "Analysis / Billing" as a
+participant "Notification DB" as d
+participant "FCM Provider" as f
+q -->> n : analysis.completed/failed, batch.completed, billing.payment.success
+n -> a : Notification-context resolver; không tin recipient trong payload
+alt [CÓ] Authority hợp lệ?
+a --> n : Đúng tenant/state/IDs; active recipients
+n -> d : Unique account/event; transaction bền vững
+n --> q : Sau durable ingest
+n -> f : Current device; template trung tính; lease token
+f --> n : Success hoặc transient/terminal failure
+else [KHÔNG] Authority hợp lệ?
+n --> q : Dependency/storage retry; malformed/denied dead-letter
+end
+@enduml

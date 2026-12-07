@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AURA Doctor Review API
-  version: 1.0.0
+  version: 1.1.0
   description: API cho worklist, đọc kết quả AI và lưu review bác sĩ thành revision bất biến.
 servers:
   - url: http://127.0.0.1:5000
@@ -14,6 +14,17 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ClinicContextId'
         - $ref: '#/components/parameters/CorrelationId'
+        - name: search
+          in: query
+          description: Tìm tên bệnh nhân trong phạm vi phân công; lọc trước khi phân trang. Không cấp thêm quyền truy cập.
+          schema: { type: string, maxLength: 200 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Cursor ràng buộc bác sĩ, clinic và chuỗi tìm kiếm; reset khi đổi bộ lọc.
+          schema: { type: string, maxLength: 512 }
       responses:
         '200':
           description: Các ca bệnh đang chờ review; kết quả AI gốc và ảnh được giữ nguyên.
@@ -21,13 +32,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
-                    maxItems: 200
+                    maxItems: 100
                     items:
                       $ref: '#/components/schemas/DoctorAnalysis'
+                  nextCursor: { type: [string, 'null'], maxLength: 512 }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
@@ -83,6 +95,13 @@ paths:
       x-roles: [DOCTOR]
       x-resource-scope: ASSIGNED
 components:
+  responses:
+    Error:
+      description: Request rejected or a dependency is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   securitySchemes:
     bearerAuth:
       type: http
@@ -106,60 +125,155 @@ components:
   schemas:
     DoctorAnalysis:
       type: object
-      required: [analysisId, batchId, patientId, processingStatus, reviewStatus, reviewVersion, image]
+      required:
+      - analysisId
+      - batchId
+      - patientId
+      - processingStatus
+      - reviewStatus
+      - reviewVersion
+      - image
       properties:
-        analysisId: { type: string, format: uuid }
-        batchId: { type: string, format: uuid }
-        patientId: { type: string, format: uuid }
-        processingStatus: { type: string }
-        reviewStatus: { type: string, enum: [NOT_REQUIRED, PENDING, IN_REVIEW, REVIEWED, CORRECTION_REQUIRED] }
-        reviewVersion: { type: integer, minimum: 0 }
+        analysisId:
+          type: string
+          format: uuid
+        batchId:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+        processingStatus:
+          type: string
+        reviewStatus:
+          type: string
+          enum:
+          - NOT_REQUIRED
+          - PENDING
+          - IN_REVIEW
+          - REVIEWED
+          - CORRECTION_REQUIRED
+        reviewVersion:
+          type: integer
+          minimum: 0
         image:
           type: object
-          required: [fileId, kind]
+          required:
+          - fileId
+          - kind
           properties:
-            fileId: { type: string, format: uuid }
-            kind: { const: original }
+            fileId:
+              type: string
+              format: uuid
+            kind:
+              const: original
         result:
           type: object
           description: Kết quả AI bất biến, annotations và các chỉ số mạch máu.
           additionalProperties: true
+          properties:
+            decisionSupport:
+              $ref: './clinical-decision-support.schema.json#/$defs/DecisionSupport'
+        latestReview:
+          $ref: '#/components/schemas/Review'
     ReviewRequest:
       oneOf:
-        - type: object
-          required: [isApproved, baseVersion]
-          properties:
-            isApproved: { const: true }
-            baseVersion: { type: integer, minimum: 0 }
-            doctorNotes: { type: string, maxLength: 2000 }
-            icdrLevel:
-              $ref: './analysis-openapi-0.9.yaml#/components/schemas/DoctorReview/properties/icdrLevel'
-          additionalProperties: false
-        - type: object
-          required: [isApproved, baseVersion, correctedRiskLevel, reason]
-          properties:
-            isApproved: { const: false }
-            baseVersion: { type: integer, minimum: 0 }
-            correctedRiskLevel: { type: string, enum: [LOW, MODERATE, HIGH] }
-            reason: { type: string, minLength: 1, maxLength: 1000, pattern: '\S' }
-            doctorNotes: { type: string, maxLength: 2000 }
-          additionalProperties: false
+      - type: object
+        required:
+        - isApproved
+        - baseVersion
+        properties:
+          isApproved:
+            const: true
+          baseVersion:
+            type: integer
+            minimum: 0
+          doctorNotes:
+            type: string
+            maxLength: 2000
+          icdrLevel:
+            $ref: ./analysis-openapi-0.9.yaml#/components/schemas/DoctorReview/properties/icdrLevel
+          clinicalReview:
+            $ref: ./clinical-decision-support.schema.json#/$defs/ClinicalReview
+        additionalProperties: false
+      - type: object
+        required:
+        - isApproved
+        - baseVersion
+        - reason
+        properties:
+          isApproved:
+            const: false
+          baseVersion:
+            type: integer
+            minimum: 0
+          correctedRiskLevel:
+            type: string
+            enum:
+            - LOW
+            - MODERATE
+            - HIGH
+          reason:
+            type: string
+            minLength: 1
+            maxLength: 1000
+            pattern: \S
+          doctorNotes:
+            type: string
+            maxLength: 2000
+          clinicalReview:
+            $ref: ./clinical-decision-support.schema.json#/$defs/ClinicalReview
+        additionalProperties: false
+        anyOf:
+        - required:
+          - correctedRiskLevel
+        - required:
+          - clinicalReview
     Review:
       type: object
-      required: [reviewId, analysisId, version, isApproved, doctorId, createdAt, aiResultVersion]
+      required:
+      - reviewId
+      - analysisId
+      - version
+      - isApproved
+      - doctorId
+      - createdAt
+      - aiResultVersion
       properties:
-        reviewId: { type: string, format: uuid }
-        analysisId: { type: string, format: uuid }
-        version: { type: integer, minimum: 1 }
-        isApproved: { type: boolean }
-        correctedRiskLevel: { type: string, enum: [LOW, MODERATE, HIGH] }
-        doctorNotes: { type: string }
-        doctorId: { type: string, format: uuid }
-        createdAt: { type: string, format: date-time }
-        reason: { type: string }
-        aiResultVersion: { type: integer, minimum: 1 }
+        reviewId:
+          type: string
+          format: uuid
+        analysisId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        isApproved:
+          type: boolean
+        correctedRiskLevel:
+          type: string
+          enum:
+          - LOW
+          - MODERATE
+          - HIGH
+        doctorNotes:
+          type: string
+        doctorId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        aiResultVersion:
+          type: integer
+          minimum: 1
         icdrLevel:
-          $ref: './analysis-openapi-0.9.yaml#/components/schemas/DoctorReview/properties/icdrLevel'
+          $ref: ./analysis-openapi-0.9.yaml#/components/schemas/DoctorReview/properties/icdrLevel
+        clinicalReview:
+          $ref: ./clinical-decision-support.schema.json#/$defs/ClinicalReview
     Error:
       type: object
       required: [error]

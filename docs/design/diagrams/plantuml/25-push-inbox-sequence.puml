@@ -1,0 +1,21 @@
+@startuml
+title 25 · Bật push, nhận nền và mở thông báo an toàn — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người dùng / Web" as u
+participant "Browser / SW" as b
+participant "Notification API" as n
+participant "FCM" as f
+u -> b : Hành động người dùng gọi permission API
+b --> u : granted/denied/default
+alt [CÓ] Permission granted?
+b -> f : Firebase token cho service worker
+u -> n : POST /api/v1/notifications/devices; current account
+f -->> b : Foreground toast; background SDK/SW display
+b -> u : Allowlist same-origin target; ProtectedRoute yêu cầu login
+u -> n : GET /api/v1/notifications/inbox; POST .../{id}/read
+else [KHÔNG] Permission granted?
+u -> u : Hiển thị lý do; không giả định có token
+end
+@enduml
