@@ -91,3 +91,5 @@ Không đảo score hoặc đổi ngưỡng theo test để làm đẹp kết qu
 Đã chạy chương trình trên một ảnh holdout chỉ để kiểm tra chức năng/parity: điểm hai head khả dụng khớp feature cache với sai số tuyệt đối 0; hai head yếu trả score/ngưỡng null như thiết kế. CLI của gói trả kết quả trùng module suy luận. Một lần cold gồm load thư viện/model mất 9,52 giây, peak working set của tiến trình khoảng 494 MiB. Đây không là chứng nhận độ trễ/RAM cho toàn pipeline AURA.
 
 Model SHA-256: `867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d`. Artifact local: `model-artifacts/systemic-findings-v1/`, gói `model-artifacts/AURA_SYSTEMIC_FINDINGS_V1_20261207.zip`, sidecar `.sha256`. Không chứa ảnh nguồn trong gói.
+
+Lượt tìm dữ liệu bổ sung CAD/stroke ngày 07/12/2026: [nguồn, quyền truy cập và hồ sơ xin dữ liệu](systemic_data_acquisition_20261207.md). Chưa nhận ca mới để train; model V1 và kết quả trên không thay đổi.
