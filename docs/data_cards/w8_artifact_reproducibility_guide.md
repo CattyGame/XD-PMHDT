@@ -1,11 +1,11 @@
 # Artifact Registry & Hướng dẫn Tái lập Đúng Giấy phép — Module M4 (`W8-M4-01` / `SCRUM-423`)
 
-**Cập nhật:** 04/12/2026 (đồng bộ với runtime serving hiện hành `ResNet34 APTOS A` / `REST 1.4.0` / `FairInferenceSlot`).
+**Cập nhật:** 07/12/2026 (nối evidence Iowa40; giữ runtime `ResNet34 APTOS A` / `REST 1.4.0` / `FairInferenceSlot`).
 **Truy vết RTM:** `NFR-16` (Cập nhật model/config không downtime & rollback), `NFR-21` (REST contract AI `1.4.0` + bảo toàn đọc `1.3.0`), `NFR-23` (Truy vết phiên bản model/config/threshold/hash trên từng báo cáo).
 **Test ID thiết kế:** `TC-W8-M4-01` (`src/ai-core/tests/test_w8_m4_sprint8.py`).
-**Registry phục vụ hiện hành (04/12/2026):** [`docs/benchmarks/w8_current_serving_registry_v1.1.json`](../benchmarks/w8_current_serving_registry_v1.1.json).
+**Registry phục vụ hiện hành (07/12/2026):** [`docs/benchmarks/w8_current_serving_registry_v1.2.json`](../benchmarks/w8_current_serving_registry_v1.2.json). Registry [v1.1](../benchmarks/w8_current_serving_registry_v1.1.json) giữ nguyên theo ngày 04/12.
 **Registry snapshot lịch sử (24/11/2026 — bất biến, HRF224/REST 1.3):** [`docs/benchmarks/w8_artifact_registry_v1.0.json`](../benchmarks/w8_artifact_registry_v1.0.json).
-**Trạng thái lâm sàng:** `clinicalValidation = false`, `icdrGradingSupported = false`, gate khoa học `SCRUM-373` giữ mở độc lập (`OPEN_NOT_PASSED`).
+**Trạng thái lâm sàng:** `clinicalValidation = false`, `icdrGradingSupported = false`. Gate Iowa hiện hành `PASS_RESEARCH_WITH_LIMITATIONS`: chủ dự án chấp nhận hồi cứu phạm vi nghiên cứu 35/40, bias +0,01359013; giữ 5 ca unavailable và ca sai số lớn. `OPEN_NOT_PASSED` chỉ còn là trạng thái các snapshot cũ. Xem [biên bản SCRUM-373](../ai/SCRUM373_COMPLETION_20261207.md).
 
 ---
 
@@ -84,10 +84,21 @@ python src/ai-core/scripts/verify_w8_v2_acceptance.py --verify
 python src/ai-core/scripts/verify_w8_defense_script.py --verify
 python -m pytest src/ai-core/tests/test_w8_m4_sprint8.py src/ai-core/tests/test_resnet34_a_rollout.py -q
 
-# Bước 7 (Chỉ khi người đánh giá có quyền sở hữu ngoài bộ dữ liệu Iowa40):
+# Bước 7A: Kiểm receipt Iowa đã khóa (không chạy inference/dữ liệu ngoài)
+python src/ai-core/scripts/verify_iowa_gate.py
+
+# Bước 7B: Chỉ người đánh giá có quyền sử dụng Iowa40 mới chạy lượt đo mới.
+# Thư mục phải chứa GT/GT.txt và org/image1.jpg ... image40.jpg.
 $env:PYTHONPATH = "src/ai-core"
-python src/ai-core/scripts/benchmark_expert_references.py --dataset iowa --root <iowa40_dir> --output <iowa40_eval.json>
+$iowaRoot = 'D:\AURA-PRIVATE\Iowa40'
+$descriptor = 'model-artifacts/avr-rrwnet-rite/runtime.json'
+python src/ai-core/scripts/benchmark_expert_references.py `
+  --dataset inspire-avr --root $iowaRoot --model $descriptor `
+  --sha256 a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa `
+  --output '.review-evidence/iowa40-new/report.json'
 ```
+
+Mỗi lượt đo dùng output mới; không ghi đè baseline đã nghiệm thu. Để kiểm lại toàn bộ bằng chứng riêng tư của lượt 07/12 (ZIP/ảnh/GT/full report/model) bằng `--require-private-evidence`, dùng lệnh và cấu trúc thư mục trong [biên bản SCRUM-373](../ai/SCRUM373_COMPLETION_20261207.md). Việc xác minh receipt không đồng nghĩa vừa chạy lại inference.
 
 ---
 
@@ -95,6 +106,6 @@ python src/ai-core/scripts/benchmark_expert_references.py --dataset iowa --root 
 
 - **Kiểm metadata (`--verify`):** xác minh schema, khóa SHA-256 config/manifest/notices/historical baseline và Git hygiene (`gitHygieneClean=True`). Nếu thiếu binary ngoài Git trên máy docs/CI, kết quả báo tường minh `servingReady=False`, `servingReadinessStatus=NOT_TESTED_MISSING_SERVING_BINARIES` — **không ký `clean-machine readiness`**.
 - **Kiểm sẵn sàng serving (`--profile current --require-serving-binaries`):** bắt buộc đủ cả 5 artifact ngoài Git (`dr-resnet34-aptos-a-v2/model.pt`, `model.safetensors`, `lunetv2_odc.onnx`, `runtime.json`, `WEIGHTS_LICENSE_CC_BY_NC_4.0.txt`) đúng từng byte SHA-256 và chọn đúng `dr_profile=aptos_a` (mọi cấu hình `hrf` hoặc `mock` đều bị từ chối fail-closed).
-- **Đóng gói Repro Pack sạch:** `python src/ai-core/scripts/manage_w8_artifact_registry.py --bundle-repro-pack <out.zip>` chỉ đóng gói cấu hình/manifest/license/docs, từ chối fail-closed mọi file Iowa, credential hay ảnh/weights nhị phân.
-- **Bàn giao M1:** dùng `docs/benchmarks/w8_current_serving_registry_v1.1.json`, kiểm đủ 5 binary bằng `--profile current --require-serving-binaries` trước khi khóa candidate.
+- **Đóng gói Repro Pack sạch:** `python src/ai-core/scripts/manage_w8_artifact_registry.py --bundle-repro-pack <out.zip>` chỉ đóng gói cấu hình/manifest/license/docs. Chỉ cho phép đúng receipt thống kê Iowa đã khóa hash; tiếp tục chặn ảnh/reference Iowa gốc, credential và weights nhị phân.
+- **Bàn giao M1:** dùng `docs/benchmarks/w8_current_serving_registry_v1.2.json`, kiểm đủ 5 binary bằng `--profile current --require-serving-binaries` trước khi khóa candidate.
 - **Bàn giao M6:** đối chiếu rõ verifier nào chỉ kiểm metadata/invariant (`--verify`) và verifier nào kiểm artifact thực trên máy triển khai (`--require-serving-binaries`).

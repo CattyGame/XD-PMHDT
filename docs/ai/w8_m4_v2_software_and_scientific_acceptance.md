@@ -1,9 +1,11 @@
 # Biên bản Nghiệm thu Phần mềm AI V2 & Báo cáo Khoa học Trung thực (`W8-M4-02` / `SCRUM-424`)
 
+**Bổ sung Iowa40 ngày 07/12/2026:** đã chạy đủ inventory40, đo được35/40 (87,5%); bias so trung bình hai observer **+0,01359013**, đạt điều kiện `|bias| <= 0.02` trên35 cặp; MAE0,06818635. Chủ dự án đã chấp nhận hồi cứu phạm vi nghiên cứu 35/40, giữ 5 ca unavailable và ca sai số lớn. Gate hiện hành là **`PASS_RESEARCH_WITH_LIMITATIONS`** trong [registry v1.2](../benchmarks/w8_current_serving_registry_v1.2.json). Xem [biên bản hoàn tất SCRUM-373](SCRUM373_COMPLETION_20261207.md), [baseline](IOWA40_BASELINE_20261207.md) và [JSON tổng hợp](../benchmarks/iowa40_baseline_20261207.json). `clinicalValidation=false`; không tự đóng Jira. Các phần ghi ngày 04–05/12 và dòng Iowa `NOT_TESTED` bên dưới là snapshot trước lượt đo mới, không phải kết quả hiện hành.
+
 **Cập nhật:** 05/12/2026 (đối soát AUD-07/AUD-13 với runtime serving `ResNet34 APTOS A` / `REST 1.4.0` / `FairInferenceSlot`, bảo toàn nguyên vẹn snapshot lịch sử ngày 21–24/11/2026).
 **Owner:** Đào Duy Quân (Module M4 — AI Core)
 **Truy vết RTM:** `FR-3`, `FR-4`, `NFR-15`, `NFR-22`, `NFR-23` · **Test ID:** `TC-W8-M4-02`
-**Dữ liệu đối chiếu máy đọc được:** [`docs/benchmarks/w8_v2_acceptance_summary.json`](../benchmarks/w8_v2_acceptance_summary.json) · **Registry phục vụ hiện hành:** [`docs/benchmarks/w8_current_serving_registry_v1.1.json`](../benchmarks/w8_current_serving_registry_v1.1.json)
+**Dữ liệu đối chiếu máy đọc được (lịch sử):** [`docs/benchmarks/w8_v2_acceptance_summary.json`](../benchmarks/w8_v2_acceptance_summary.json) · **Registry phục vụ hiện hành:** [`docs/benchmarks/w8_current_serving_registry_v1.2.json`](../benchmarks/w8_current_serving_registry_v1.2.json) · **Registry ngày 04/12 bất biến:** [`v1.1`](../benchmarks/w8_current_serving_registry_v1.1.json)
 
 ---
 
@@ -55,7 +57,9 @@ Consumers chọn đúng nhãn và khung hiển thị **dựa trên metadata `gra
 
 ---
 
-## PHẦN II — Báo cáo Kiểm định Khoa học Độc lập & Trung thực (Scientific Validation)
+## PHẦN II — Snapshot khoa học trước ngày 07/12/2026 (bảo toàn lịch sử)
+
+Phần này giữ số liệu và gate của đợt cũ; trạng thái Iowa mới xem bổ sung đầu tài liệu. Chưa xác lập độc lập dữ liệu huấn luyện OD nên không tuyên bố ngoại kiểm độc lập hoàn toàn từ kết quả mới.
 
 **Trạng thái khoa học tổng quát:** `RESEARCH_ONLY_PARTIAL_GATE_OPEN` (`clinicalValidation = false`, `icdrGradingSupported = false`).
 

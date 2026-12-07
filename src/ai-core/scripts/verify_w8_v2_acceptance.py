@@ -236,7 +236,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         for err in errors:
             print(f"FAIL: {err}", file=sys.stderr)
         return 1
-    print("PASS: W8-M4-02 V2 software handoff and honest scientific validation verified (SCRUM-373=OPEN_NOT_PASSED).")
+    print("PASS: W8-M4-02 historical V2 software handoff and scientific snapshot verified (historical SCRUM-373=OPEN_NOT_PASSED; use current registry for the latest gate).")
     return 0
 
 
