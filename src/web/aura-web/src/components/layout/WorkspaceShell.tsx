@@ -216,7 +216,7 @@ function WorkspaceShellBody({
     requestAnimationFrame(() => toggle.current?.focus())
   }
 
-  const resolvedTone = tone ?? inferTone(context, pathname)
+  const resolvedTone = tone !== 'admin' && context.roles.includes('DOCTOR') ? 'doctor' : tone ?? inferTone(context, pathname)
   const navGroups = buildNavigation(context, hasClinicAccess)
   const primaryRole = context.roles.map((r) => ROLE_LABELS[r]).join(' · ')
   const workspaceSubtitle =

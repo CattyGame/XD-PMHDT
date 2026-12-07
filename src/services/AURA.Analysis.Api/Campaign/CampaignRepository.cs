@@ -76,7 +76,7 @@ public sealed class CampaignRepository(NpgsqlDataSource dataSource) : ICampaignR
                    target_patient_count, status, start_date, end_date, created_at, updated_at
             FROM analysis.campaigns
             WHERE tenant_id = $1
-            """ + (string.IsNullOrWhiteSpace(status) ? "" : " AND status = $2 ") + """
+            """ + (string.IsNullOrWhiteSpace(status) ? " " : " AND status = $2 ") + """
             ORDER BY created_at DESC;
             """;
 

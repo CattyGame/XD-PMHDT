@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Link, matchPath, Navigate, useLocation } from 'react-router-dom'
 import {
   GoogleAuthProvider,
   signInWithEmailAndPassword,
@@ -77,6 +77,10 @@ export default function LoginPage() {
       !returnTo.includes('\\')
         ? returnTo
         : '/'
+    const adminDestination = matchPath('/admin/*', new URL(destination, window.location.origin).pathname)
+    if (adminDestination && !state.context.roles.includes('SYSTEM_ADMIN')) {
+      return <Navigate to="/" replace />
+    }
     return <Navigate to={destination} replace />
   }
 

@@ -8,6 +8,42 @@ namespace AURA.Analysis.Api.Tests;
 public sealed class CampaignConcurrencyTests
 {
     [PostgresFact]
+    public async Task Listing_campaigns_handles_empty_status_and_keeps_tenant_and_status_filters()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("AURA_SCRUM345_TEST_CONNECTION_STRING")!;
+        await using var admin = NpgsqlDataSource.Create(connectionString);
+        await using var runtime = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(connectionString)
+            { Options = "-c role=aura_analysis_app" }.ConnectionString);
+        var repository = new CampaignRepository(runtime);
+        var tenant = Guid.NewGuid();
+        var otherTenant = Guid.NewGuid();
+        try
+        {
+            var request = new CreateCampaignRequest("List fixture", null, "test", null, 1,
+                DateTime.UtcNow, DateTime.UtcNow.AddDays(1));
+            var first = await repository.CreateCampaignAsync(tenant, request, CancellationToken.None);
+            var second = await repository.CreateCampaignAsync(tenant, request, CancellationToken.None);
+            var other = await repository.CreateCampaignAsync(otherTenant, request, CancellationToken.None);
+            foreach (var status in new string?[] { null, "", "   ", " planned " })
+            {
+                var rows = await repository.GetCampaignsAsync(tenant, status, CancellationToken.None);
+                Assert.Equal(2, rows.Count);
+                Assert.Contains(rows, x => x.Id == first.Id);
+                Assert.Contains(rows, x => x.Id == second.Id);
+                Assert.DoesNotContain(rows, x => x.Id == other.Id);
+            }
+            Assert.Empty(await repository.GetCampaignsAsync(tenant, "CLOSED", CancellationToken.None));
+            Assert.Single(await repository.GetCampaignsAsync(otherTenant, null, CancellationToken.None));
+        }
+        finally
+        {
+            await using var cleanup = admin.CreateCommand("DELETE FROM analysis.campaigns WHERE tenant_id = ANY($1)");
+            cleanup.Parameters.AddWithValue(new[] { tenant, otherTenant });
+            await cleanup.ExecuteNonQueryAsync();
+        }
+    }
+
+    [PostgresFact]
     public async Task Close_waits_for_inflight_link_then_rejects_new_links()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));

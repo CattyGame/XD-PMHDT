@@ -61,6 +61,7 @@ function app(path = '/login', strict = false) {
     <Route path="/login" element={<LoginPage />} />
     <Route path="/" element={<ProtectedRoute><Content /></ProtectedRoute>} />
     <Route path="/upload" element={<ProtectedRoute><Content /></ProtectedRoute>} />
+    <Route path="/admin/:section" element={<ProtectedRoute><p>Khu vực quản trị</p></ProtectedRoute>} />
   </Routes></MemoryRouter></BackendSessionProvider>
   return render(strict ? <StrictMode>{tree}</StrictMode> : tree)
 }
@@ -89,6 +90,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('M5 session-aware login and protected routes', () => {
+  it.each([
+    { roles: ['DOCTOR'] as BackendContext['roles'], destination: 'Nội dung được bảo vệ' },
+    { roles: ['SYSTEM_ADMIN'] as BackendContext['roles'], destination: 'Khu vực quản trị' },
+  ])('checks role before returning to an admin page after login', async ({ roles, destination }) => {
+    mocks.load.mockResolvedValue({ ...contextA, roles })
+    app('/admin/clinics?status=PENDING')
+    await screen.findByRole('button', { name: 'Đăng nhập bằng Email' })
+    await emit(userA)
+    expect(await screen.findByText(destination)).toBeTruthy()
+  })
+
   it('creates an email account and waits for the existing backend linking flow before navigating', async () => {
     const linking = deferred<BackendContext>()
     mocks.load.mockReturnValue(linking.promise)
