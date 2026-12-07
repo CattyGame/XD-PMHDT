@@ -2,6 +2,8 @@
 
 **Ngày:** 07/12/2026. **Nhánh triển khai:** `feat/ai-clinical-decision-support`.
 
+**Cập nhật tích hợp 07/12:** CDS đã được hợp nhất vào nhánh `fix/project-completion-20261207` cùng các phần sửa hệ thống. Iowa/SCRUM-373 đã được chủ dự án chấp nhận ở phạm vi nghiên cứu 35/40, gate `PASS_RESEARCH_WITH_LIMITATIONS`, không phải kiểm định lâm sàng. RET V2 vẫn chờ kết quả. Xem [báo cáo hoàn thiện và bằng chứng hiện hành](../testing/PROJECT_COMPLETION_WORKLOG_20261207.md) để phân biệt phần mềm đã kiểm, NFR chưa đạt và các đầu vào còn thiếu; không dùng snapshot dưới đây để ghi toàn bộ FR-3 là Done.
+
 ## 1. Kết luận phạm vi
 
 Đề tài SP26SE025 yêu cầu ứng dụng hỗ trợ quyết định lâm sàng: nhận định AI, mức nguy cơ, cảnh báo/khuyến nghị và bác sĩ xác nhận/chỉnh sửa. Bộ model hiện hành chưa bao phủ toàn bộ mục tiêu dự báo bệnh hệ thống. Triển khai phần mềm có thể bổ sung nhận định sàng lọc DR có căn cứ, nhưng không biến AVR thành model dự báo tăng huyết áp/đột quỵ hoặc biến điểm DR chưa hiệu chuẩn thành xác suất bệnh.

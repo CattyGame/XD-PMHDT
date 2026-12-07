@@ -6,16 +6,16 @@ skinparam shadowing false
 |Doctor|
 start
 |Doctor|
-:Mở worklist và kết quả AI;
+:Mở kết quả và nhận định DR;
 |Profile|
 :Kiểm DOCTOR_REVIEW hiện hành;
 |Doctor|
-:Gửi duyệt hoặc correction;
-if (BaseVersion còn khớp?) then (CÓ)
+:Xác nhận hoặc chỉnh nhận định;
+if (Các phiên bản còn khớp?) then (CÓ)
 |Analysis DB|
-:Khóa version, lưu review + audit;
+:Khóa phiên bản và lưu review;
 |Web|
-:Đọc lại review và version mới;
+:Kết luận bác sĩ tách khỏi AI;
 else (KHÔNG)
 :409, tải lại trước khi gửi;
 endif

@@ -31,6 +31,7 @@
 
 - Kinds: SEGMENTATION, VESSEL_TYPE, CALIBER, QUALITY, OTHER.
 - Thu feedback không chạy retraining và không tự chuyển đầu ra máy thành nhãn bác sĩ/ground truth.
+- Research export chỉ có summary ẩn danh, chặn raw mask khi chưa có nguồn chấp thuận. Feedback/comment và review TEST/SYNTHETIC không là bộ nhãn train; cần curator duyệt quyền dùng, nhãn và split rồi mới train/evaluate/rollout.
 
 ## Truy vết mã nguồn
 

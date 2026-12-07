@@ -191,7 +191,7 @@ def plantuml(flow,kind):
     return '\n'.join(lines+['@enduml',''])
 
 
-def page(flow,kind,svg):
+def page(flow,kind,svg,revision,date):
     title=flow['title']+' — '+kind.title()
     # Based on Diagram Design's minimal-light template; Vietnamese labels use Geist.
     return f'''<!DOCTYPE html>
@@ -199,7 +199,7 @@ def page(flow,kind,svg):
 <title>{esc(title)}</title><link href="{esc(FONTS)}" rel="stylesheet">
 <style>*,*::before,*::after{{box-sizing:border-box}}body{{margin:0;padding:32px;background:{PAPER};color:{INK};font-family:{FONT}}}.frame{{max-width:1440px;min-width:0;margin:auto}}.diagram-container{{width:100%;overflow-x:auto}}svg{{width:100%;min-width:1280px;display:block}}.eyebrow{{font:12px {MONO};color:{MUTED};letter-spacing:.12em}}h1{{font:36px 'Instrument Serif',Georgia,serif;font-weight:400;margin:12px 0 24px}}p,li{{line-height:1.6}}footer{{margin-top:24px;color:{MUTED};font-size:14px}}@media print{{body{{padding:0}}.diagram-container{{overflow-x:visible}}svg{{min-width:0}}}}</style>
 </head><body><main class="frame"><p class="eyebrow">AURA · {flow['id']} · UML {kind.upper()} · DIAGRAM DESIGN</p><h1>{esc(title)}</h1>
-<div class="diagram-container">{svg}</div><footer>Phạm vi: {esc(flow['scope'])}. Baseline 3a0e195 · 06/12/2026. Nhãn thông điệp viết tắt; xem thuyết minh nguồn và ngoại lệ trong bộ tài liệu đi kèm. AI nghiên cứu, thanh toán Sandbox.</footer></main></body></html>'''
+<div class="diagram-container">{svg}</div><footer>Phạm vi: {esc(flow['scope'])}. Baseline {esc(revision[:7])} · {esc(date)}. Nhãn thông điệp viết tắt; xem thuyết minh nguồn và ngoại lệ trong bộ tài liệu đi kèm. AI nghiên cứu, thanh toán Sandbox.</footer></main></body></html>'''
 
 
 def validate(catalog):
@@ -230,12 +230,12 @@ def build():
     for folder in ('html','svg','plantuml','workflows'):
         (DOCS/folder).mkdir(exist_ok=True)
     book=['# AURA — Bộ sơ đồ Activity và Sequence','',
-          '**Ngày:** 06/12/2026 · **Baseline:** `3a0e195` · **36 luồng / 72 hình**.','',
+          f"**Ngày:** {catalog['date']} · **Baseline:** `{catalog['source_revision']}` · **{len(catalog['workflows'])} luồng / {len(catalog['workflows'])*2} hình**.",'',
           'Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng thông điệp đầy đủ và truy vết source. Xem [danh mục](README.md), [phủ yêu cầu](COVERAGE.md) và [kết quả kiểm](VERIFICATION.md).','']
     for f in catalog['workflows']:
         stem=f["id"]+'-'+f['slug']
         for kind,render in [('activity',activity),('sequence',sequence)]:
-            (DOCS/'html'/f'{stem}-{kind}.html').write_text(page(f,kind,render(f)),encoding='utf-8',newline='\n')
+            (DOCS/'html'/f'{stem}-{kind}.html').write_text(page(f,kind,render(f),catalog['source_revision'],catalog['date']),encoding='utf-8',newline='\n')
             (DOCS/'plantuml'/f'{stem}-{kind}.puml').write_text(plantuml(f,kind),encoding='utf-8',newline='\n')
         content=[f"# {f['id']}. {f['title']}",'',f"**Nhóm:** {f['group']} · **Phạm vi source:** `{f['scope']}` · **SRS:** "+', '.join('FR-'+str(x) for x in f['requirements']),'',
                  '## Activity','',f'![Activity — {f["title"]}](../svg/{stem}-activity.svg)','',f'[Mở HTML](../html/{stem}-activity.html) · [PlantUML](../plantuml/{stem}-activity.puml)','',
@@ -254,7 +254,7 @@ def build():
         section='\n'.join(content[:-3]).replace('](../svg/','](svg/').replace('](../html/','](html/').replace('](../plantuml/','](plantuml/').replace('](../../../../','](../../../')
         book.extend([section,'','---',''])
     (DOCS/'AURA_ACTIVITY_SEQUENCE.md').write_text('\n'.join(book),encoding='utf-8',newline='\n')
-    index=['# AURA — Activity và Sequence theo implementation','',f"**Baseline:** `{catalog['source_revision']}` · **Ngày đối chiếu:** 06/12/2026 · **Số luồng:** {len(catalog['workflows'])} · **Số sơ đồ:** {len(catalog['workflows'])*2}.",'',
+    index=['# AURA — Activity và Sequence theo implementation','',f"**Baseline:** `{catalog['source_revision']}` · **Ngày đối chiếu:** {catalog['date']} · **Số luồng:** {len(catalog['workflows'])} · **Số sơ đồ:** {len(catalog['workflows'])*2}.",'',
            'Bộ tài liệu dùng cho báo cáo môn học. Mỗi chức năng có Activity, Sequence, bảng thông điệp đầy đủ, ngoại lệ và đường dẫn mã nguồn. Sơ đồ mô tả source; không tự nâng trạng thái nghiệm thu SRS/RTM thành PASS.','',
            '[Mở thư viện HTML](index.html) · [Tài liệu ghép đầy đủ](AURA_ACTIVITY_SEQUENCE.md) · [Bảng phủ 39 yêu cầu](COVERAGE.md) · [Cách dựng và kiểm tra](MAINTENANCE.md) · [Nguồn công cụ và giấy phép](THIRD_PARTY_NOTICES.md)','',
            '## Cách đọc','',
@@ -276,7 +276,7 @@ def build():
               '- OCT inference, DICOM/FHIR export, training tự động và tự liên kết clinic patient-account không được mô tả là đã hoàn thiện.',
               '- Không sửa/xóa các sơ đồ Sprint cũ; SAD và README liên kết tới bộ hiện hành này.', '']
     (DOCS/'README.md').write_text('\n'.join(index),encoding='utf-8',newline='\n')
-    gallery=f'''<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AURA · Thư viện UML</title><link href="{esc(FONTS)}" rel="stylesheet"><style>*{{box-sizing:border-box}}body{{margin:0;padding:40px;background:{PAPER};color:{INK};font-family:{FONT}}}main{{max-width:1200px;margin:auto}}h1{{font:48px 'Instrument Serif',Georgia,serif}}h2{{font-size:20px;font-weight:600}}.eyebrow{{font:12px {MONO};color:{MUTED}}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}}article{{padding:24px;border:1px solid #bfc0c0;border-radius:6px}}a{{color:{LINK}}}.muted{{color:{MUTED};font-size:14px}}p{{line-height:1.6}}</style></head><body><main><p class="eyebrow">AURA · UML · 06/12/2026</p><h1>Từ chức năng đến hệ thống</h1><p>{len(catalog['workflows'])} luồng · {len(catalog['workflows'])*2} sơ đồ Activity/Sequence · baseline 3a0e195. Hình chi tiết mở ở kích thước đọc được; màn hình nhỏ cuộn trong từng sơ đồ.</p><p><a href="README.md">Danh mục Markdown</a> · <a href="COVERAGE.md">Đối chiếu SRS</a> · <a href="MAINTENANCE.md">Dựng lại và kiểm tra</a></p><div class="grid">{''.join(cards)}</div></main></body></html>'''
+    gallery=f'''<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AURA · Thư viện UML</title><link href="{esc(FONTS)}" rel="stylesheet"><style>*{{box-sizing:border-box}}body{{margin:0;padding:40px;background:{PAPER};color:{INK};font-family:{FONT}}}main{{max-width:1200px;margin:auto}}h1{{font:48px 'Instrument Serif',Georgia,serif}}h2{{font-size:20px;font-weight:600}}.eyebrow{{font:12px {MONO};color:{MUTED}}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}}article{{padding:24px;border:1px solid #bfc0c0;border-radius:6px}}a{{color:{LINK}}}.muted{{color:{MUTED};font-size:14px}}p{{line-height:1.6}}</style></head><body><main><p class="eyebrow">AURA · UML · {esc(catalog["date"])}</p><h1>Từ chức năng đến hệ thống</h1><p>{len(catalog['workflows'])} luồng · {len(catalog['workflows'])*2} sơ đồ Activity/Sequence · baseline {esc(catalog["source_revision"][:7])}. Hình chi tiết mở ở kích thước đọc được; màn hình nhỏ cuộn trong từng sơ đồ.</p><p><a href="README.md">Danh mục Markdown</a> · <a href="COVERAGE.md">Đối chiếu SRS</a> · <a href="MAINTENANCE.md">Dựng lại và kiểm tra</a></p><div class="grid">{''.join(cards)}</div></main></body></html>'''
     (DOCS/'index.html').write_text(gallery,encoding='utf-8',newline='\n')
     requirements=[]
     for line in (ROOT/'docs/requirements/srs_v0.2.md').read_text(encoding='utf-8').splitlines():
@@ -284,7 +284,7 @@ def build():
         if match:
             requirements.append((int(match[1]),match[2],match[3]))
     coverage=['# Phủ yêu cầu chức năng FR-1–FR-39','',
-              'Đối chiếu SRS v0.2 với baseline source 3a0e195. Cột SRS giữ nguyên trạng thái gốc theo tài liệu, không phải đánh giá Done mới. Hình `00` chỉ tổng quan; bảng dưới chỉ tính các hình chi tiết.','',
+              f"Đối chiếu SRS v0.2 với baseline source {catalog['source_revision'][:7]}. Cột SRS giữ nguyên trạng thái gốc theo tài liệu, không phải đánh giá Done mới. Hình `00` chỉ tổng quan; bảng dưới chỉ tính các hình chi tiết.",'',
               '| Yêu cầu | Nội dung SRS | Sơ đồ chi tiết | Trạng thái SRS được bảo toàn |','|---|---|---|---|']
     for number,desc,status in requirements:
         matches=[f for f in catalog['workflows'][1:] if number in f['requirements']]

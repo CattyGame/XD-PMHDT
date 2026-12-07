@@ -1,6 +1,6 @@
 # AURA — Bộ sơ đồ Activity và Sequence
 
-**Ngày:** 06/12/2026 · **Baseline:** `3a0e195` · **36 luồng / 72 hình**.
+**Ngày:** 2026-12-07 · **Baseline:** `b37d390d4bc87b0de088f32598f3ddce04007a91` · **36 luồng / 72 hình**.
 
 Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng thông điệp đầy đủ và truy vết source. Xem [danh mục](README.md), [phủ yêu cầu](COVERAGE.md) và [kết quả kiểm](VERIFICATION.md).
 
@@ -41,6 +41,7 @@ Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng 
 - Đây là sơ đồ tổng quan có nhóm lifeline; các hình tiếp theo tách dịch vụ và giao dịch. Không phải một transaction xuyên mọi microservice.
 - Billing và Notification tiêu thụ terminal event độc lập; trả kết quả không chờ người nhận FCM.
 - Phạm vi demo FUNDUS, thanh toán Sandbox và AI nghiên cứu. Sơ đồ không chứng nhận độ chính xác lâm sàng.
+- Bản hiện hành có CDS DR tại Analysis API sau kết quả AI; bác sĩ xác nhận/chỉnh sửa bằng revision riêng. Không suy nguy cơ bệnh hệ thống từ NO_DR hoặc AVR thiếu.
 
 ## Truy vết mã nguồn
 
@@ -305,8 +306,9 @@ Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng 
 
 ## Ràng buộc và ngoại lệ
 
-- Bác sĩ chỉ xem/sửa theo assignment được cấp. Clinic suspended cho đọc nhưng không mutation theo action policy.
+- Bác sĩ chỉ đọc bệnh nhân được phân công; quản lý/sửa registry thuộc clinic admin hoặc staff theo policy. Clinic suspended chỉ cho đọc, không mutation.
 - Chưa có endpoint production tự liên kết clinic patient với tài khoản cá nhân; không vẽ chức năng liên kết tự động.
+- Danh bạ có limit/offset và nút trang trước/tiếp; đổi clinic hoặc tìm kiếm reset trang. Thu hồi quyền phải xóa cả danh sách và chi tiết đang mở.
 
 ## Truy vết mã nguồn
 
@@ -627,6 +629,7 @@ Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng 
 - Luồng đầy đủ cần AURA_INTEGRATED_RESEARCH_ENABLED=true, như cấu hình demo; plain Frangi không chạy toàn bộ nhánh.
 - AVR không đủ sáu động mạch và sáu tĩnh mạch: measurement_available=false; AVR/CRAE/CRVE=null; vẫn chạy DR và có thể COMPLETED.
 - NO_DR không đồng nghĩa mắt khỏe/nguy cơ thấp. Không phân độ ICDR 5 mức bằng ResNet34 A.
+- AI Core trả bằng chứng DR/AVR; ClinicalDecisionSupport tại Analysis API mới dựng nhận định DR nghiên cứu theo hash/model/geometry. clinicalRiskAvailable=false; RET V2 chưa được promote.
 
 ## Truy vết mã nguồn
 
@@ -745,15 +748,16 @@ Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng 
 
 ## Thông điệp và nhánh
 
-**Điều kiện Sequence:** BaseVersion còn khớp?
+**Điều kiện Sequence:** Các phiên bản còn khớp?
 
 | Nhánh | Bên gửi → bên nhận | Thông điệp đầy đủ |
 |---|---|---|
 | Trước điều kiện | Doctor / Web → Analysis API | GET /api/v1/doctor/worklist; clinicContextId |
 | Trước điều kiện | Analysis API → Profile API | DOCTOR role + current assignment |
-| Trước điều kiện | Doctor / Web → Analysis API | POST /api/v1/doctor/analyses/{analysisId}/reviews; BaseVersion |
+| Trước điều kiện | Analysis API → Doctor / Web | Kết quả AI bất biến + nhận định DR có pin hash/model/geometry; clinicalRiskAvailable=false; score chưa hiệu chuẩn không là nguy cơ bệnh hệ thống |
+| Trước điều kiện | Doctor / Web → Analysis API | POST /api/v1/doctor/analyses/{analysisId}/reviews; baseVersion + clinicalReview(aiResultVersion, cdsVersion, drFinding, conclusion, recommendation) |
 | Trước điều kiện | Analysis API → Profile API | Sau POST review: resolve lại DOCTOR_REVIEW, không tái dùng worklist grant |
-| Trước điều kiện | Analysis API → Analysis DB | COMPLETED + latest result; compare BaseVersion |
+| Trước điều kiện | Analysis API → Analysis DB | COMPLETED + latest result; khóa baseVersion, aiResultVersion và cdsVersion; mismatch trả409 |
 | CÓ | Analysis API → Analysis DB | Immutable review gắn AI result; image review_status REVIEWED |
 | CÓ | Analysis API → Doctor / Web | Kết quả review không ghi đè AI result |
 | KHÔNG | Analysis API → Doctor / Web | 409 ERR_CONCURRENT_REVIEW; không last-write-wins |
@@ -761,14 +765,16 @@ Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng 
 ## Ràng buộc và ngoại lệ
 
 - Approve và correction đều ghi image.review_status=REVIEWED; PDF/report projection mới diễn giải correction thành CORRECTION_REQUIRED.
-- Correction yêu cầu reason và LOW/MODERATE/HIGH; approve có thể có doctor ICDR. AI không tự tạo ICDR.
+- Nhánh DR nghiên cứu nhận clinicalReview; correction cần reason. correctedRiskLevel chỉ dùng khi thực sự có clinical risk. Bác sĩ có thể bổ sung ICDR; AI không tự phân độ hoặc sinh nhãn bác sĩ.
 - Repository review không phát analysis.reviewed outbox event; sơ đồ không thêm event này.
+- Worklist tìm tên qua Profile trong phạm vi phân công trước phân trang; cursor gắn doctor/clinic/hash query. Backend recheck từng ca và không dùng consent worklist cũ để lưu review.
 
 ## Truy vết mã nguồn
 
 - [src/services/AURA.Analysis.Api/Upload/DoctorReviewService.cs:56](../../../src/services/AURA.Analysis.Api/Upload/DoctorReviewService.cs#L56)
 - [src/services/AURA.Analysis.Api/Upload/PostgresDoctorReviewRepository.cs:81](../../../src/services/AURA.Analysis.Api/Upload/PostgresDoctorReviewRepository.cs#L81)
 - [src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs:95](../../../src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs#L95)
+- [src/services/AURA.Analysis.Api/Upload/ClinicalDecisionSupport.cs:26](../../../src/services/AURA.Analysis.Api/Upload/ClinicalDecisionSupport.cs#L26)
 
 ---
 
@@ -1427,6 +1433,7 @@ Bản ghép để đọc và đưa vào báo cáo. Mỗi hình có tên, bảng 
 
 - Kinds: SEGMENTATION, VESSEL_TYPE, CALIBER, QUALITY, OTHER.
 - Thu feedback không chạy retraining và không tự chuyển đầu ra máy thành nhãn bác sĩ/ground truth.
+- Research export chỉ có summary ẩn danh, chặn raw mask khi chưa có nguồn chấp thuận. Feedback/comment và review TEST/SYNTHETIC không là bộ nhãn train; cần curator duyệt quyền dùng, nhãn và split rồi mới train/evaluate/rollout.
 
 ## Truy vết mã nguồn
 

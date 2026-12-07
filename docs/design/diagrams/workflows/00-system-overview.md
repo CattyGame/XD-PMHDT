@@ -35,6 +35,7 @@
 - Đây là sơ đồ tổng quan có nhóm lifeline; các hình tiếp theo tách dịch vụ và giao dịch. Không phải một transaction xuyên mọi microservice.
 - Billing và Notification tiêu thụ terminal event độc lập; trả kết quả không chờ người nhận FCM.
 - Phạm vi demo FUNDUS, thanh toán Sandbox và AI nghiên cứu. Sơ đồ không chứng nhận độ chính xác lâm sàng.
+- Bản hiện hành có CDS DR tại Analysis API sau kết quả AI; bác sĩ xác nhận/chỉnh sửa bằng revision riêng. Không suy nguy cơ bệnh hệ thống từ NO_DR hoặc AVR thiếu.
 
 ## Truy vết mã nguồn
 

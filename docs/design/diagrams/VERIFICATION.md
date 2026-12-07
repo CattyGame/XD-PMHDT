@@ -1,5 +1,7 @@
 # Kiểm tra bộ sơ đồ AURA — 06/12/2026
 
+**Đối soát bổ sung 07/12/2026:** catalog hiện trỏ baseline `b37d390` trên nhánh `fix/project-completion-20261207`, đã hợp nhất CDS/camera và sửa phân trang/tìm tên. Đồng bộ ngày/baseline trong 72 HTML, thư viện và thuyết minh; sửa luồng 16 để có CDS và ràng buộc phiên bản khi bác sĩ xác nhận/chỉnh sửa. Hai hình thay đổi này được xuất bằng exporter upstream, kiểm bounding box và xem PNG đầy đủ. Catalog/source line/FR coverage được chạy lại. Các bằng chứng 72 hình bên dưới thuộc lần kiểm 06/12; không tuyên bố đã xem lại toàn bộ 72 ảnh ngày 07/12. Manifest được tái tính sau chuẩn hóa LF.
+
 **Phạm vi:** 36 luồng, 36 Activity và 36 Sequence; baseline ứng dụng `3a0e195d6e38b87bf47bb4c3c67715236976ea98`. Không thay đổi source/runtime ứng dụng để vẽ sơ đồ.
 
 | Phép kiểm | Kết quả |

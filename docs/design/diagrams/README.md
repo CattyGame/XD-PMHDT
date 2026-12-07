@@ -1,6 +1,6 @@
 # AURA — Activity và Sequence theo implementation
 
-**Baseline:** `3a0e195d6e38b87bf47bb4c3c67715236976ea98` · **Ngày đối chiếu:** 06/12/2026 · **Số luồng:** 36 · **Số sơ đồ:** 72.
+**Baseline:** `b37d390d4bc87b0de088f32598f3ddce04007a91` · **Ngày đối chiếu:** 2026-12-07 · **Số luồng:** 36 · **Số sơ đồ:** 72.
 
 Bộ tài liệu dùng cho báo cáo môn học. Mỗi chức năng có Activity, Sequence, bảng thông điệp đầy đủ, ngoại lệ và đường dẫn mã nguồn. Sơ đồ mô tả source; không tự nâng trạng thái nghiệm thu SRS/RTM thành PASS.
 

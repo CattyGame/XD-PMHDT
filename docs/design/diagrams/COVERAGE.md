@@ -1,6 +1,6 @@
 # Phủ yêu cầu chức năng FR-1–FR-39
 
-Đối chiếu SRS v0.2 với baseline source 3a0e195. Cột SRS giữ nguyên trạng thái gốc theo tài liệu, không phải đánh giá Done mới. Hình `00` chỉ tổng quan; bảng dưới chỉ tính các hình chi tiết.
+Đối chiếu SRS v0.2 với baseline source b37d390. Cột SRS giữ nguyên trạng thái gốc theo tài liệu, không phải đánh giá Done mới. Hình `00` chỉ tổng quan; bảng dưới chỉ tính các hình chi tiết.
 
 | Yêu cầu | Nội dung SRS | Sơ đồ chi tiết | Trạng thái SRS được bảo toàn |
 |---|---|---|---|

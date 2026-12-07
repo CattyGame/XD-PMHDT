@@ -9,13 +9,14 @@ participant "Profile API" as p
 participant "Analysis DB" as d
 u -> a : GET /api/v1/doctor/worklist; clinicContextId
 a -> p : DOCTOR role + current assignment
-u -> a : POST /api/v1/doctor/analyses/{analysisId}/reviews; BaseVersion
+a --> u : Kết quả AI bất biến + nhận định DR có pin hash/model/geometry; clinicalRiskAvailable=false; score chưa hiệu chuẩn không là nguy cơ bệnh hệ thống
+u -> a : POST /api/v1/doctor/analyses/{analysisId}/reviews; baseVersion + clinicalReview(aiResultVersion, cdsVersion, drFinding, conclusion, recommendation)
 a -> p : Sau POST review: resolve lại DOCTOR_REVIEW, không tái dùng worklist grant
-a -> d : COMPLETED + latest result; compare BaseVersion
-alt [CÓ] BaseVersion còn khớp?
+a -> d : COMPLETED + latest result; khóa baseVersion, aiResultVersion và cdsVersion; mismatch trả409
+alt [CÓ] Các phiên bản còn khớp?
 a -> d : Immutable review gắn AI result; image review_status REVIEWED
 a --> u : Kết quả review không ghi đè AI result
-else [KHÔNG] BaseVersion còn khớp?
+else [KHÔNG] Các phiên bản còn khớp?
 a --> u : 409 ERR_CONCURRENT_REVIEW; không last-write-wins
 end
 @enduml

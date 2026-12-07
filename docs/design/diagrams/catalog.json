@@ -1,7 +1,7 @@
 {
   "schema": "AURA_DIAGRAM_CATALOG_V1",
-  "date": "2026-12-06",
-  "source_revision": "3a0e195d6e38b87bf47bb4c3c67715236976ea98",
+  "date": "2026-12-07",
+  "source_revision": "b37d390d4bc87b0de088f32598f3ddce04007a91",
   "plugin": {
     "name": "diagram-design",
     "version": "2.6.193",
@@ -196,7 +196,8 @@
       "notes": [
         "Đây là sơ đồ tổng quan có nhóm lifeline; các hình tiếp theo tách dịch vụ và giao dịch. Không phải một transaction xuyên mọi microservice.",
         "Billing và Notification tiêu thụ terminal event độc lập; trả kết quả không chờ người nhận FCM.",
-        "Phạm vi demo FUNDUS, thanh toán Sandbox và AI nghiên cứu. Sơ đồ không chứng nhận độ chính xác lâm sàng."
+        "Phạm vi demo FUNDUS, thanh toán Sandbox và AI nghiên cứu. Sơ đồ không chứng nhận độ chính xác lâm sàng.",
+        "Bản hiện hành có CDS DR tại Analysis API sau kết quả AI; bác sĩ xác nhận/chỉnh sửa bằng revision riêng. Không suy nguy cơ bệnh hệ thống từ NO_DR hoặc AVR thiếu."
       ],
       "gate_after": 1
     },
@@ -1019,8 +1020,9 @@
         }
       ],
       "notes": [
-        "Bác sĩ chỉ xem/sửa theo assignment được cấp. Clinic suspended cho đọc nhưng không mutation theo action policy.",
-        "Chưa có endpoint production tự liên kết clinic patient với tài khoản cá nhân; không vẽ chức năng liên kết tự động."
+        "Bác sĩ chỉ đọc bệnh nhân được phân công; quản lý/sửa registry thuộc clinic admin hoặc staff theo policy. Clinic suspended chỉ cho đọc, không mutation.",
+        "Chưa có endpoint production tự liên kết clinic patient với tài khoản cá nhân; không vẽ chức năng liên kết tự động.",
+        "Danh bạ có limit/offset và nút trang trước/tiếp; đổi clinic hoặc tìm kiếm reset trang. Thu hồi quyền phải xóa cả danh sách và chi tiết đang mở."
       ],
       "gate_after": 1
     },
@@ -2033,7 +2035,8 @@
         "Toàn bộ hình này có tiền điều kiện AURA_INTEGRATED_RESEARCH_ENABLED=true. Nhánh plain Frangi của endpoint là cấu hình khác, không được đồng nhất với luồng này.",
         "Luồng đầy đủ cần AURA_INTEGRATED_RESEARCH_ENABLED=true, như cấu hình demo; plain Frangi không chạy toàn bộ nhánh.",
         "AVR không đủ sáu động mạch và sáu tĩnh mạch: measurement_available=false; AVR/CRAE/CRVE=null; vẫn chạy DR và có thể COMPLETED.",
-        "NO_DR không đồng nghĩa mắt khỏe/nguy cơ thấp. Không phân độ ICDR 5 mức bằng ResNet34 A."
+        "NO_DR không đồng nghĩa mắt khỏe/nguy cơ thấp. Không phân độ ICDR 5 mức bằng ResNet34 A.",
+        "AI Core trả bằng chứng DR/AVR; ClinicalDecisionSupport tại Analysis API mới dựng nhận định DR nghiên cứu theo hash/model/geometry. clinicalRiskAvailable=false; RET V2 chưa được promote."
       ],
       "gate_after": 1
     },
@@ -2349,7 +2352,7 @@
       "actions": [
         {
           "owner": "Doctor",
-          "text": "Mở worklist và kết quả AI"
+          "text": "Mở kết quả và nhận định DR"
         },
         {
           "owner": "Profile",
@@ -2357,18 +2360,18 @@
         },
         {
           "owner": "Doctor",
-          "text": "Gửi duyệt hoặc correction"
+          "text": "Xác nhận hoặc chỉnh nhận định"
         },
         {
           "owner": "Analysis DB",
-          "text": "Khóa version, lưu review + audit"
+          "text": "Khóa phiên bản và lưu review"
         },
         {
           "owner": "Web",
-          "text": "Đọc lại review và version mới"
+          "text": "Kết luận bác sĩ tách khỏi AI"
         }
       ],
-      "gate": "BaseVersion còn khớp?",
+      "gate": "Các phiên bản còn khớp?",
       "rejected": "409, tải lại trước khi gửi",
       "sequence": {
         "before": [
@@ -2387,10 +2390,17 @@
             "kind": "call"
           },
           {
+            "from": "a",
+            "to": "u",
+            "label": "AI + CDS DR",
+            "detail": "Kết quả AI bất biến + nhận định DR có pin hash/model/geometry; clinicalRiskAvailable=false; score chưa hiệu chuẩn không là nguy cơ bệnh hệ thống",
+            "kind": "return"
+          },
+          {
             "from": "u",
             "to": "a",
             "label": "GỬI REVIEW",
-            "detail": "POST /api/v1/doctor/analyses/{analysisId}/reviews; BaseVersion",
+            "detail": "POST /api/v1/doctor/analyses/{analysisId}/reviews; baseVersion + clinicalReview(aiResultVersion, cdsVersion, drFinding, conclusion, recommendation)",
             "kind": "call"
           },
           {
@@ -2404,7 +2414,7 @@
             "from": "a",
             "to": "d",
             "label": "KHÓA VERSION",
-            "detail": "COMPLETED + latest result; compare BaseVersion",
+            "detail": "COMPLETED + latest result; khóa baseVersion, aiResultVersion và cdsVersion; mismatch trả409",
             "kind": "call"
           }
         ],
@@ -2446,12 +2456,17 @@
         {
           "path": "src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs",
           "line": 95
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/ClinicalDecisionSupport.cs",
+          "line": 26
         }
       ],
       "notes": [
         "Approve và correction đều ghi image.review_status=REVIEWED; PDF/report projection mới diễn giải correction thành CORRECTION_REQUIRED.",
-        "Correction yêu cầu reason và LOW/MODERATE/HIGH; approve có thể có doctor ICDR. AI không tự tạo ICDR.",
-        "Repository review không phát analysis.reviewed outbox event; sơ đồ không thêm event này."
+        "Nhánh DR nghiên cứu nhận clinicalReview; correction cần reason. correctedRiskLevel chỉ dùng khi thực sự có clinical risk. Bác sĩ có thể bổ sung ICDR; AI không tự phân độ hoặc sinh nhãn bác sĩ.",
+        "Repository review không phát analysis.reviewed outbox event; sơ đồ không thêm event này.",
+        "Worklist tìm tên qua Profile trong phạm vi phân công trước phân trang; cursor gắn doctor/clinic/hash query. Backend recheck từng ca và không dùng consent worklist cũ để lưu review."
       ],
       "gate_after": 2
     },
@@ -4471,7 +4486,8 @@
       ],
       "notes": [
         "Kinds: SEGMENTATION, VESSEL_TYPE, CALIBER, QUALITY, OTHER.",
-        "Thu feedback không chạy retraining và không tự chuyển đầu ra máy thành nhãn bác sĩ/ground truth."
+        "Thu feedback không chạy retraining và không tự chuyển đầu ra máy thành nhãn bác sĩ/ground truth.",
+        "Research export chỉ có summary ẩn danh, chặn raw mask khi chưa có nguồn chấp thuận. Feedback/comment và review TEST/SYNTHETIC không là bộ nhãn train; cần curator duyệt quyền dùng, nhãn và split rồi mới train/evaluate/rollout."
       ],
       "gate_after": 2
     },
@@ -4999,5 +5015,11 @@
       ],
       "gate_after": 2
     }
-  ]
+  ],
+  "export_update": {
+    "date": "2026-12-07",
+    "installed_skill_version": "2.6.194",
+    "export_script_sha256": "acce2b7ac714c0346470e6abb0332867cd68f102c46a5c20242974c9ae6f61eb",
+    "original_style_pin_preserved": true
+  }
 }

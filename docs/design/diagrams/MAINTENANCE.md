@@ -66,3 +66,5 @@ Không gửi sơ đồ hoặc mã nguồn lên PlantUML server công cộng đ�
 Các hình chỉ mô tả một quyết định chính và những action đã nhóm. Không sử dụng hình làm đặc tả đầy đủ thay cho API contract/source hoặc test case.
 
 Các file nguồn/hình vector dùng UTF-8 và LF để hash ổn định trên Windows/Linux. Khi thay nội dung, tính lại `FILE_MANIFEST.json` sau bước chuẩn hóa, không lấy hash CRLF của file trước khi Git chuẩn hóa làm hash bản bàn giao.
+
+Ngày và revision hiển thị lấy từ `catalog.json`; không ghi cứng trong renderer. Baseline hiện hành là mã nguồn đã đối chiếu, không phải bằng chứng mọi gate đã đạt. Lần cập nhật 07/12 bổ sung CDS/review, phân trang registry, tìm tên và ranh giới feedback; giữ nguyên lịch sử kiểm hình ngày 06/12 trong `VERIFICATION.md`.

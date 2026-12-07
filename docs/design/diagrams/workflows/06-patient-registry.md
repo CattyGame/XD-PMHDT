@@ -31,8 +31,9 @@
 
 ## Ràng buộc và ngoại lệ
 
-- Bác sĩ chỉ xem/sửa theo assignment được cấp. Clinic suspended cho đọc nhưng không mutation theo action policy.
+- Bác sĩ chỉ đọc bệnh nhân được phân công; quản lý/sửa registry thuộc clinic admin hoặc staff theo policy. Clinic suspended chỉ cho đọc, không mutation.
 - Chưa có endpoint production tự liên kết clinic patient với tài khoản cá nhân; không vẽ chức năng liên kết tự động.
+- Danh bạ có limit/offset và nút trang trước/tiếp; đổi clinic hoặc tìm kiếm reset trang. Thu hồi quyền phải xóa cả danh sách và chi tiết đang mở.
 
 ## Truy vết mã nguồn
 

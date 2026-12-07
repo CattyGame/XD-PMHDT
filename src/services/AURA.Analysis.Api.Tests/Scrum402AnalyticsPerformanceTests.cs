@@ -105,7 +105,7 @@ public sealed class Scrum402AnalyticsPerformanceTests(ITestOutputHelper output)
             output.WriteLine("Query p95: clinic-summary={0:N2} ms; patient-trends={1:N2} ms.", querySummaryP95, queryTrendsP95);
             output.WriteLine("Query p95: patient-history-cursor={0:N2} ms (page size 3).", queryHistoryP95);
             output.WriteLine("Service p95 (local Profile authority fixture): clinic-summary={0:N2} ms; patient-trends={1:N2} ms.", serviceSummaryP95, serviceTrendsP95);
-            output.WriteLine("UI timing: not applicable; no frontend caller for these Analytics routes is present in this checkout.");
+            output.WriteLine("Scope: repository/service latency only; browser rendering and remote Profile/Billing latency are measured separately.");
 
             Assert.InRange(querySummaryP95, 0, 3_000);
             Assert.InRange(queryTrendsP95, 0, 3_000);

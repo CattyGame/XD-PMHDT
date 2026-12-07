@@ -35,6 +35,7 @@
 - Luồng đầy đủ cần AURA_INTEGRATED_RESEARCH_ENABLED=true, như cấu hình demo; plain Frangi không chạy toàn bộ nhánh.
 - AVR không đủ sáu động mạch và sáu tĩnh mạch: measurement_available=false; AVR/CRAE/CRVE=null; vẫn chạy DR và có thể COMPLETED.
 - NO_DR không đồng nghĩa mắt khỏe/nguy cơ thấp. Không phân độ ICDR 5 mức bằng ResNet34 A.
+- AI Core trả bằng chứng DR/AVR; ClinicalDecisionSupport tại Analysis API mới dựng nhận định DR nghiên cứu theo hash/model/geometry. clinicalRiskAvailable=false; RET V2 chưa được promote.
 
 ## Truy vết mã nguồn
 
