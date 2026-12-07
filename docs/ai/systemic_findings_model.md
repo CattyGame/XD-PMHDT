@@ -93,3 +93,5 @@ Không đảo score hoặc đổi ngưỡng theo test để làm đẹp kết qu
 Model SHA-256: `867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d`. Artifact local: `model-artifacts/systemic-findings-v1/`, gói `model-artifacts/AURA_SYSTEMIC_FINDINGS_V1_20261207.zip`, sidecar `.sha256`. Không chứa ảnh nguồn trong gói.
 
 Lượt tìm dữ liệu bổ sung CAD/stroke ngày 07/12/2026: [nguồn, quyền truy cập và hồ sơ xin dữ liệu](systemic_data_acquisition_20261207.md). Chưa nhận ca mới để train; model V1 và kết quả trên không thay đổi.
+
+Đã chuẩn bị [gói/notebook RET-Amrita V2 cho Kaggle](ret_amrita_kaggle_guide.md) để thử fine-tune cả ba nhãn RET và đối chiếu V1. Đây là gói sẵn sàng chạy, chưa phải kết quả huấn luyện V2 hoặc quyết định thay model.
