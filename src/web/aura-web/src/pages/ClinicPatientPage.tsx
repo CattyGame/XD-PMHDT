@@ -27,6 +27,7 @@ const emptyRegistration: RegisterClinicPatientInput = {
   healthInsuranceNumber: '',
   medicalHistory: { hasDiabetes: false, hasHypertension: false, notes: '' },
 }
+const pageSize = 100
 
 function ClinicPatientContent({ context }: { context: BackendContext }) {
   const navigate = useNavigate()
@@ -39,6 +40,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   const [patients, setPatients] = useState<readonly ClinicPatient[]>([])
   const [totalCount, setTotalCount] = useState<number>(0)
   const [search, setSearch] = useState<string>('')
+  const [offset, setOffset] = useState(0)
   const [selectedPatient, setSelectedPatient] = useState<ClinicPatient | null>(null)
 
   const [loading, setLoading] = useState(true)
@@ -64,6 +66,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
     scope.current = new AbortController()
     detailRequest.current?.abort()
     setSelectedClinicId(nextClinicId)
+    setOffset(0)
     setPatients([])
     setTotalCount(0)
     setSelectedPatient(null)
@@ -120,8 +123,10 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   useEffect(() => {
     if (!selectedClinicId) return
     const controller = new AbortController()
+    setLoading(true)
+    setPatients([])
 
-    getClinicPatients(context, selectedClinicId, { search, limit: 100 }, controller.signal)
+    getClinicPatients(context, selectedClinicId, { search, limit: pageSize, offset }, controller.signal)
       .then((res) => {
         if (!controller.signal.aborted) {
           setPatients(res.items)
@@ -133,6 +138,11 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
         if (!controller.signal.aborted) {
           setPatients([])
           setTotalCount(0)
+          if (err instanceof AnalysisResultError && [401, 403, 404].includes(err.status)) {
+            detailRequest.current?.abort()
+            setSelectedPatient(null)
+            setRegistrationClinicId(null)
+          }
           setError(
             err instanceof AnalysisResultError && err.status === 403
               ? 'Bạn không có quyền xem danh sách bệnh nhân tại phòng khám này.'
@@ -145,7 +155,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       })
 
     return () => controller.abort()
-  }, [context, selectedClinicId, search, reloadTrigger])
+  }, [context, selectedClinicId, search, offset, reloadTrigger])
 
   // 3. View Patient Detail
   const handleSelectPatient = async (patient: ClinicPatient) => {
@@ -198,6 +208,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
       setSuccessMsg(`Đã tiếp nhận hồ sơ bệnh nhân "${newPatient.fullName}" thành công!`)
       setRegistrationClinicId(null)
       setFormData(emptyRegistration)
+      setOffset(0)
       setReloadTrigger((v) => v + 1)
       setSelectedPatient(newPatient)
     } catch (err) {
@@ -274,7 +285,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
               type="search"
               placeholder="Tìm kiếm bệnh nhân theo tên..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setOffset(0) }}
               aria-label="Tìm kiếm bệnh nhân"
             />
           </div>
@@ -363,7 +374,16 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
               </table>
             </div>
             <div className="patient-table-footer">
-              Tổng số hồ sơ: <strong>{totalCount}</strong> bệnh nhân thuộc phòng khám.
+              <span role="status">Tổng số hồ sơ: <strong>{totalCount}</strong> bệnh nhân thuộc phòng khám.
+                {' '}Trang {Math.floor(offset / pageSize) + 1} / {Math.max(1, Math.ceil(totalCount / pageSize))}.
+              </span>
+              <nav aria-label="Phân trang bệnh nhân" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button type="button" className="aura-btn aura-btn-secondary" disabled={loading || offset === 0}
+                  onClick={() => setOffset(previous => Math.max(0, previous - pageSize))}>Trang trước</button>
+                <button type="button" className="aura-btn aura-btn-secondary"
+                  disabled={loading || offset + pageSize >= totalCount}
+                  onClick={() => setOffset(previous => previous + pageSize)}>Trang tiếp</button>
+              </nav>
             </div>
           </section>
         )}

@@ -1332,8 +1332,12 @@ public partial class ProfileRepository
     }
 
     public async Task<(bool Success, IReadOnlyList<DoctorAssignmentDto>? Items, string? ErrorCode, string? ErrorMessage)> GetDoctorAssignmentsAsync(
-        Guid clinicId, Guid actorAccountId, IReadOnlyList<string> actorRoles, Guid? doctorIdFilter, Guid? patientIdFilter, string? statusFilter, CancellationToken cancellationToken = default)
+        Guid clinicId, Guid actorAccountId, IReadOnlyList<string> actorRoles, Guid? doctorIdFilter, Guid? patientIdFilter, string? statusFilter, CancellationToken cancellationToken = default, string? search = null, int? limit = null, int offset = 0)
     {
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        if (search?.Length > 200) return (false, null, "ERR_VALIDATION", "Tên tìm kiếm tối đa 200 ký tự.");
+        if (limit is < 1 or > 200 || offset is < 0 or > 10000)
+            return (false, null, "ERR_VALIDATION", "Phân trang không hợp lệ.");
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
 
         // 1. Kiểm tra Clinic tồn tại
@@ -1371,13 +1375,21 @@ public partial class ProfileRepository
               AND ($2::uuid IS NULL OR a.doctor_account_id = $2)
               AND ($3::uuid IS NULL OR a.patient_id = $3)
               AND ($4::text IS NULL OR a.status = $4)
-            ORDER BY a.assigned_at DESC;";
+              AND ($5::text IS NULL OR EXISTS (
+                  SELECT 1 FROM profile.patients patient
+                  WHERE patient.patient_id = a.patient_id AND patient.owner_principal_id = a.clinic_id
+                    AND strpos(lower(COALESCE(patient.full_name, '')), lower($5)) > 0))
+            ORDER BY a.assigned_at DESC, a.assignment_id
+            LIMIT $6::int OFFSET $7;";
 
         await using var cmd = new NpgsqlCommand(sql, connection);
         cmd.Parameters.AddWithValue(clinicId);
         cmd.Parameters.AddWithValue((object?)effectiveDoctorId ?? DBNull.Value);
         cmd.Parameters.AddWithValue((object?)patientIdFilter ?? DBNull.Value);
         cmd.Parameters.AddWithValue((object?)queryStatus ?? DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)search ?? DBNull.Value);
+        cmd.Parameters.AddWithValue((object?)limit ?? DBNull.Value);
+        cmd.Parameters.AddWithValue(offset);
 
         var list = new List<DoctorAssignmentDto>();
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);

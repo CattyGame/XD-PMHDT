@@ -818,16 +818,20 @@ components:
           type: boolean
           default: false
         risk_assessment:
-          allOf:
+          anyOf:
             - $ref: '#/components/schemas/RiskAssessment'
-          nullable: true
+            - type: object
+              nullable: true
+              enum: [null]
           default: null
         research:
           $ref: '#/components/schemas/ResearchResults'
         segmentation:
-          allOf:
+          anyOf:
             - $ref: '#/components/schemas/SegmentationResult'
-          nullable: true
+            - type: object
+              nullable: true
+              enum: [null]
 
     ErrorResponse:
       type: object

@@ -42,6 +42,19 @@ try {
     try { & (Join-Path $PSScriptRoot 'Invoke-AuraScheduledBackup.ps1') -SettingsFile $settingsFile -ValidateOnly | Out-Null }
     catch { $rejected=$true }
     if (-not $rejected) { throw 'Plaintext settings password accepted' }
+    $azure = $valid.Clone(); $azure.StorageProvider='AzureBlob'; $azure.Remove('AssetRoot')
+    $azure.StorageContainers='aura-originals,aura-annotations,aura-reports'
+    $azure | ConvertTo-Json | Set-Content -LiteralPath $settingsFile
+    $previousStorage = $env:AURA_STORAGE_CONNECTION_STRING
+    $rejected = $false
+    try { & (Join-Path $PSScriptRoot 'Invoke-AuraScheduledBackup.ps1') -SettingsFile $settingsFile -ValidateOnly | Out-Null }
+    catch { $rejected=$true }
+    if (-not $rejected) { throw 'Azure schedule accepted missing protected storage credentials' }
+    $private = Import-Clixml -LiteralPath $secretFile
+    $private.StorageConnectionString = ConvertTo-SecureString 'synthetic-storage-only' -AsPlainText -Force
+    $private | Export-Clixml -LiteralPath $secretFile
+    & (Join-Path $PSScriptRoot 'Invoke-AuraScheduledBackup.ps1') -SettingsFile $settingsFile -ValidateOnly | Out-Null
+    if ($env:AURA_STORAGE_CONNECTION_STRING -cne $previousStorage) { throw 'Storage environment leaked after validation' }
     Write-Output 'PASS: daily scheduler registration, private secret validation, quoting, least privilege, overlap, WhatIf and plaintext rejection (no OS task created)'
 }
 finally {

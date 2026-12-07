@@ -14,6 +14,17 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ClinicContextId'
         - $ref: '#/components/parameters/CorrelationId'
+        - name: search
+          in: query
+          description: Tìm tên bệnh nhân trong phạm vi phân công; lọc trước khi phân trang. Không cấp thêm quyền truy cập.
+          schema: { type: string, maxLength: 200 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Cursor ràng buộc bác sĩ, clinic và chuỗi tìm kiếm; reset khi đổi bộ lọc.
+          schema: { type: string, maxLength: 512 }
       responses:
         '200':
           description: Các ca bệnh đang chờ review; kết quả AI gốc và ảnh được giữ nguyên.
@@ -21,13 +32,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
-                    maxItems: 200
+                    maxItems: 100
                     items:
                       $ref: '#/components/schemas/DoctorAnalysis'
+                  nextCursor: { type: [string, 'null'], maxLength: 512 }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }

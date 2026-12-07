@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     for name in ("analysis-openapi-0.9.yaml", "billing-openapi.yaml", "profile-openapi.yaml", "identity-openapi.yaml",
-                 "ai-openapi-1.3.yaml", "ai_service_openapi.yaml", "ai_service_openapi.json",
+                 "ai-openapi-1.3.yaml", "ai-openapi-1.4.yaml", "ai_service_openapi.yaml", "ai_service_openapi.json",
                  "notification-openapi.yaml", "internal-analysis-openapi.yaml"):
         document, base = read_from_filename(str(ROOT / "contracts" / name))
         validate(document, base_uri=base)
@@ -65,7 +65,7 @@ def main():
     historical = Draft202012Validator(json.loads((ROOT / "infra/sprint3/contracts/notification-context.schema.json").read_text(encoding="utf-8")))
     if historical.is_valid(sample):
         raise ValueError("Historical Sprint3 context unexpectedly changed")
-    print("PASS ADR005: nine OpenAPI contracts; event0.8 canonical, event0.7 historical compatibility and current clinic notification context, with negative controls.")
+    print("PASS ADR005: ten OpenAPI contracts; event0.8 canonical, event0.7 historical compatibility and current clinic notification context, with negative controls.")
 
 
 if __name__ == "__main__":

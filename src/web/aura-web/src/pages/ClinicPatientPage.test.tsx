@@ -83,6 +83,61 @@ describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
   )
   const renderPage = (context: BackendContext = doctorContext) => render(page(context))
 
+  it('pages beyond 100 patients and resets the offset when search or clinic changes', async () => {
+    const queries: URL[] = []
+    fetchMock.mockImplementation(async (url) => {
+      const request = new URL(String(url), 'http://localhost')
+      if (request.pathname === '/api/v1/clinics') return json({ items: [
+        { clinicId: clinicAlphaId, clinicName: 'Alpha', role: 'DOCTOR', status: 'ACTIVE' },
+        { clinicId: clinicBetaId, clinicName: 'Beta', role: 'DOCTOR', status: 'ACTIVE' },
+      ] })
+      if (request.pathname.endsWith('/patients')) {
+        queries.push(request)
+        const offset = Number(request.searchParams.get('offset'))
+        const searched = request.searchParams.has('search')
+        const firstPage = Array.from({ length: searched ? 1 : 100 }, (_, index) => ({
+          patientId: `11111111-1111-4111-8111-${300000000001 + index}`,
+          fullName: index === 0 ? 'Bệnh nhân đầu trang' : `Bệnh nhân ${index + 1}`,
+        }))
+        return json({ clinicId: request.pathname.split('/')[4], totalCount: searched ? 1 : 101,
+          items: offset ? [{ patientId: '11111111-1111-4111-8111-300000000101', fullName: 'Bệnh nhân thứ 101' }] : firstPage })
+      }
+      return json({})
+    })
+    renderPage()
+    await screen.findByText('Bệnh nhân đầu trang')
+    fireEvent.click(screen.getByRole('button', { name: 'Trang tiếp' }))
+    await screen.findByText('Bệnh nhân thứ 101')
+    expect(queries.at(-1)?.searchParams.get('offset')).toBe('100')
+    expect((screen.getByRole('button', { name: 'Trang tiếp' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm kiếm bệnh nhân' }), { target: { value: 'Tên' } })
+    await waitFor(() => expect(queries.at(-1)?.searchParams.get('search')).toBe('Tên'))
+    expect(queries.at(-1)?.searchParams.get('offset')).toBe('0')
+    fireEvent.change(screen.getByRole('combobox', { name: /Phòng khám/ }), { target: { value: clinicBetaId } })
+    await waitFor(() => expect(queries.at(-1)?.pathname).toContain(clinicBetaId))
+    expect(queries.at(-1)?.searchParams.get('offset')).toBe('0')
+  })
+
+  it('clears the open patient detail when paging discovers revoked access', async () => {
+    const patient={patientId:patientAlphaId,fullName:'Hồ sơ đang mở'}
+    fetchMock.mockImplementation(async (url) => {
+      const request=new URL(String(url),'http://localhost')
+      if(request.pathname==='/api/v1/clinics') return json({items:[
+        {clinicId:clinicAlphaId,clinicName:'Alpha',role:'DOCTOR',status:'ACTIVE'},
+      ]})
+      if(request.pathname.endsWith('/patients')) return request.searchParams.get('offset')==='100'
+        ? json({error:{code:'ERR_FORBIDDEN',message:'Revoked',retryable:false}},403)
+        : json({clinicId:clinicAlphaId,totalCount:101,items:[patient]})
+      return json(patient)
+    })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button',{name:'Chi tiết'}))
+    await screen.findByRole('heading',{name:'Hồ Sơ Bệnh Án: Hồ sơ đang mở'})
+    fireEvent.click(screen.getByRole('button',{name:'Trang tiếp'}))
+    await waitFor(()=>expect(screen.queryByRole('heading',{name:'Hồ Sơ Bệnh Án: Hồ sơ đang mở'})).toBeNull())
+    expect(screen.queryByRole('button',{name:'Chi tiết'})).toBeNull()
+  })
+
   it('keeps the registration draft through a same-scope clinic refresh and clears it on clinic change', async () => {
     const clinics = [
       { clinicId: clinicAlphaId, clinicName: 'Alpha', role: 'CLINIC_ADMIN', status: 'ACTIVE' },

@@ -111,10 +111,23 @@ describe('SCRUM-354: Doctor workspace', () => {
     expect(screen.queryByRole('button', { name: 'Mở chi tiết' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Tải tất cả để lọc' }))
     expect(await screen.findByRole('button', { name: 'Mở chi tiết' })).toBeTruthy()
-    expect(mocks.worklist).toHaveBeenLastCalledWith(mocks.context, clinicId, expect.any(AbortSignal), 'page2')
+    expect(mocks.worklist).toHaveBeenLastCalledWith(mocks.context, clinicId, expect.any(AbortSignal), 'page2', '')
     expect(screen.queryByRole('button', { name: 'Tải thêm ca' })).toBeNull()
     fireEvent.change(screen.getByLabelText('Tìm mã bệnh nhân hoặc ca'), { target: { value: '' } })
     expect(screen.getAllByRole('button', { name: 'Mở chi tiết' })).toHaveLength(21)
+  })
+
+  it('searches names on the server and keeps the same query through continuation', async () => {
+    mocks.worklist.mockResolvedValueOnce({ items: [data], nextCursor: null })
+      .mockResolvedValueOnce({ items: [data], nextCursor: 'name-page-2' })
+      .mockResolvedValueOnce({ items: [], nextCursor: null })
+    start()
+    await screen.findByRole('button', { name: 'Mở chi tiết' })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm tên bệnh nhân' }), { target: { value: 'Nguyễn Hoa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Tìm theo tên' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải thêm ca' }))
+    await waitFor(() => expect(mocks.worklist).toHaveBeenLastCalledWith(
+      mocks.context, clinicId, expect.any(AbortSignal), 'name-page-2', 'Nguyễn Hoa'))
   })
 
   it('clears already loaded PHI when continuation loses authority', async () => {

@@ -93,6 +93,15 @@ describe('SCRUM-354: Doctor Review API', () => {
     await expect(getDoctorWorklist(context, clinicId)).rejects.toMatchObject({ code: 'ERR_INVALID_RESPONSE' })
   })
 
+  it('encodes a name query and rejects oversized search before fetching', async () => {
+    fetchMock.mockResolvedValueOnce(json({ items: [], nextCursor: null }))
+    await getDoctorWorklist(context, clinicId, undefined, undefined, ' Hoa & An ')
+    expect(String(fetchMock.mock.calls[0][0])).toContain('&search=Hoa+%26+An')
+    await expect(getDoctorWorklist(context, clinicId, undefined, undefined, 'a'.repeat(201)))
+      .rejects.toMatchObject({ code: 'ERR_VALIDATION' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('GET chi tiết không chấp nhận analysisId khác ca đã yêu cầu', async () => {
     fetchMock.mockResolvedValueOnce(json({ ...item, analysisId: patientId }))
     await expect(getDoctorAnalysis(context, clinicId, analysisId))

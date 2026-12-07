@@ -185,10 +185,12 @@ function clinicPath(clinicContextId: string): string {
 }
 export type DoctorWorklistPage = { items: DoctorAnalysis[]; nextCursor: string | null }
 export async function getDoctorWorklist(context: BackendContext, clinicId: string, signal?: AbortSignal,
-  cursor?: string): Promise<DoctorWorklistPage> {
+  cursor?: string, search?: string): Promise<DoctorWorklistPage> {
   if (cursor !== undefined && (!cursor || cursor.length > 4096)) throw new DoctorApiError(400, 'ERR_VALIDATION')
+  if (search && search.trim().length > 200) throw new DoctorApiError(400, 'ERR_VALIDATION')
   const response = await request('/api/v1/doctor/worklist' + clinicPath(clinicId) +
-    (cursor ? '&' + new URLSearchParams({ cursor }) : ''), 'GET', context, undefined, signal)
+    (cursor ? '&' + new URLSearchParams({ cursor }) : '') +
+    (search?.trim() ? '&' + new URLSearchParams({ search: search.trim() }) : ''), 'GET', context, undefined, signal)
   if (response.status !== 200 || !record(response.data) || !Array.isArray(response.data.items) ||
     response.data.items.length > 200 || (response.data.nextCursor !== null &&
       (typeof response.data.nextCursor !== 'string' || !response.data.nextCursor || response.data.nextCursor.length > 4096))) invalid()

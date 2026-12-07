@@ -67,6 +67,8 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const seenCursors = useRef(new Set<string>())
   const [idFilter, setIdFilter] = useState('')
+  const [patientName, setPatientName] = useState('')
+  const appliedPatientName = useRef('')
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState('')
   const [dateFilter, setDateFilter] = useState('')
@@ -138,7 +140,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   }
 
   const loadWorklistForClinic = useCallback(
-    async (targetClinic: string) => {
+    async (targetClinic: string, search = '') => {
       const selectedClinic = targetClinic.trim()
       if (!isGuid(selectedClinic)) {
         setListError('Nhập clinicContextId (UUID) hợp lệ của cơ sở được phân quyền.')
@@ -162,8 +164,10 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
       seenCursors.current.clear()
       const controller = new AbortController()
       listAbort.current = controller
+      appliedPatientName.current = search.trim()
+      setPatientName(search.trim())
       try {
-        const list = await getDoctorWorklist(context, selectedClinic, controller.signal)
+        const list = await getDoctorWorklist(context, selectedClinic, controller.signal, undefined, search.trim())
         if (controller.signal.aborted) return
         setClinicId(selectedClinic)
         setWorklist(list.items)
@@ -207,7 +211,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
 
   async function loadWorklist() {
     userInteracted.current = true
-    await loadWorklistForClinic(clinicInput)
+    await loadWorklistForClinic(clinicInput, patientName)
   }
 
   async function loadMore(all = false) {
@@ -218,7 +222,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
     try {
       do {
         if (seenCursors.current.has(cursor)) throw new DoctorApiError(0, 'ERR_INVALID_RESPONSE')
-        const page = await getDoctorWorklist(context, clinicId, controller.signal, cursor)
+        const page = await getDoctorWorklist(context, clinicId, controller.signal, cursor, appliedPatientName.current)
         if (controller.signal.aborted) return
         if (page.nextCursor && (page.nextCursor === cursor || seenCursors.current.has(page.nextCursor))) throw new DoctorApiError(0, 'ERR_INVALID_RESPONSE')
         seenCursors.current.add(cursor)
@@ -537,6 +541,14 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
             </span>
           </div>
           <div className={styles.filters}>
+            <form onSubmit={event => { event.preventDefault(); void loadWorklist() }}>
+              <label>Tên bệnh nhân<input aria-label="Tìm tên bệnh nhân" value={patientName} maxLength={200}
+                onChange={event => setPatientName(event.target.value)} /></label>
+              <button type="submit" className={styles.secondary} disabled={listLoading || !isGuid(clinicInput)}>
+                Tìm theo tên
+              </button>
+              <p className={styles.hint}>Lọc trên máy chủ trong các ca được phân công. Để trống tên và tìm lại để xem tất cả.</p>
+            </form>
             <label>Mã bệnh nhân hoặc ca<input aria-label="Tìm mã bệnh nhân hoặc ca" value={idFilter} onChange={event => setIdFilter(event.target.value)} /></label>
             <label>
               Ngày tạo ca

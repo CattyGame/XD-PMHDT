@@ -1199,24 +1199,36 @@
             "default": false
           },
           "risk_assessment": {
-            "allOf": [
+            "default": null,
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/RiskAssessment"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
               }
-            ],
-            "nullable": true,
-            "default": null
+            ]
           },
           "research": {
             "$ref": "#/components/schemas/ResearchResults"
           },
           "segmentation": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/SegmentationResult"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
               }
-            ],
-            "nullable": true
+            ]
           }
         }
       },
