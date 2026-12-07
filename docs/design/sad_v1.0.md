@@ -12,6 +12,8 @@
 
 ## 1. Logical view — ranh giới và sở hữu dữ liệu
 
+**Bổ sung ngày 06/12/2026:** [Bộ Activity/Sequence](diagrams/README.md) đối chiếu source `3a0e195`, gồm luồng tổng thể và từng chức năng, có source references và nhánh lỗi. [Bảng phủ chức năng](diagrams/COVERAGE.md) giữ nguyên trạng thái SRS lịch sử, không tự nâng gate nghiệm thu.
+
 ```mermaid
 flowchart LR
     Web["aura-web / React 19"] --> Gateway["api-gateway / YARP"]

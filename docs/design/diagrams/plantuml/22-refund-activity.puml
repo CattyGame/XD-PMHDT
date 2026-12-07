@@ -1,0 +1,23 @@
+@startuml
+title 22 · Hoàn credit có bằng chứng và chống lặp — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Caller|
+start
+|Caller|
+:Chọn reservation và lý do;
+|Billing|
+:Kiểm scope hoặc SYSTEM_ADMIN;
+|Billing|
+:Kiểm bằng chứng cho từng item;
+if (Refund được phép?) then (CÓ)
+|Billing DB|
+:Khóa theo thứ tự, append ledger;
+|Caller|
+:Nhận kết quả từng reservation;
+else (KHÔNG)
+:Chặn trước ghi nếu thiếu bằng chứng;
+endif
+stop
+@enduml

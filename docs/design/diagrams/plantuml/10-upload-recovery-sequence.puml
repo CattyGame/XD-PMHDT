@@ -1,0 +1,22 @@
+@startuml
+title 10 · Khôi phục tải ảnh và kết quả chưa rõ — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Web / Reconciler" as u
+participant "Analysis API / Journal" as a
+participant "Billing API" as b
+participant "Private Blob" as s
+u -> a : GET /api/v1/analysis-upload-batches/{batchId}
+a --> u : DECLARED/STAGED/UNKNOWN/ACCEPTED/REJECTED
+u -> a : Lease và journal phase; cùng deterministic key
+a -> b : Replay reservation với key và generation gốc
+b --> a : Reservation đã được xác minh
+alt [CÓ] Đã rõ kết quả?
+a -> b : Chỉ sau quyết định abort hợp lệ
+a -> s : Xóa đúng attempt blob sau release chắc chắn
+a --> u : Giữ accepted receipt hoặc aborted outcome
+else [KHÔNG] Đã rõ kết quả?
+a --> u : Dependency chưa rõ; không release/delete chỉ do timeout
+end
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+title 26 · Dashboard, thống kê và xu hướng theo quyền — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Chọn scope và thời gian;
+|Analytics|
+:Kiểm role, clinic và patient IDs;
+if (Scope được cấp?) then (CÓ)
+|Analysis DB|
+:Tổng hợp đúng denominator;
+|Analytics|
+:Ghép tài chính theo quyền;
+|Web|
+:Hiển thị coverage và provenance;
+else (KHÔNG)
+:403/503, không đọc rộng hơn;
+endif
+stop
+@enduml

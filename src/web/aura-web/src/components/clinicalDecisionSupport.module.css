@@ -1,0 +1,8 @@
+.card { min-width: 0; overflow-wrap: anywhere; }
+.card h3 { margin: 18px 0 8px; font-size: 1rem; }
+.card p, .card li { line-height: 1.6; }
+.card li + li { margin-top: 8px; }
+.columns, .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.details dt { color: var(--color-muted); font-size: 0.85rem; }
+.details dd { margin: 4px 0 0; font-weight: 600; }
+.prose { white-space: pre-wrap; }

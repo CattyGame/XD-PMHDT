@@ -1,0 +1,23 @@
+@startuml
+title 19 · Thanh toán Sandbox và cộng credit một lần — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Kiểm owner, gửi Sandbox pay;
+|Billing|
+:Verify callback HMAC;
+|Billing|
+:Lock order và kiểm amount;
+if (SUCCESS hợp lệ?) then (CÓ)
+|Billing DB|
+:COMPLETED, cộng ví và ledger;
+|Web|
+:Nhận receipt, replay không cộng lại;
+else (KHÔNG)
+:PENDING hoặc CANCELLED, không cộng;
+endif
+stop
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+title 09 · Tải nhiều ảnh: manifest, item và finalize — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người dùng / Web" as u
+participant "Analysis API" as a
+participant "Profile / Billing" as p
+participant "DB + Private Blob" as d
+u -> a : POST /api/v1/analysis-upload-batches
+a -> p : ANALYSIS_CREATE từng patient; finite staging quota
+a -> d : Lưu parent batch + DECLARED items
+u -> a : PUT .../{batchId}/items/{itemId}; key=itemId
+alt [CÓ] Item sẵn sàng?
+a -> d : Validate bytes/SHA; private staging blob
+u -> a : POST .../{batchId}/finalize
+a -> p : Durable acceptance từng ảnh mới; duplicate không reserve
+a -> d : Journal + ảnh/job/outbox; parent admission hoàn tất
+a --> u : GET /api/v1/batches/{batchId}
+else [KHÔNG] Item sẵn sàng?
+a --> u : DECLARED chưa đủ; UNKNOWN phải reconcile, không finalize giả
+end
+@enduml

@@ -1,5 +1,7 @@
 # AURA — Sơ đồ Tuần tự Tương tác (Sequence Diagrams): Identity & Profile Services
 
+> **Tài liệu lịch sử Sprint 2.** Bộ sơ đồ theo source ngày 06/12/2026 nằm tại [Activity/Sequence hiện hành](../design/diagrams/README.md), đặc biệt các luồng 01–07. Giữ tài liệu này để truy vết thay đổi; không dùng thay cho luồng invitation, session và authority hiện tại.
+
 - **Mã đề tài**: SP26SE025 — Hệ thống sàng lọc sức khỏe mạch máu võng mạc (AURA)
 - **Sprint**: Sprint 2
 - **Task Jira**: SCRUM-316 (W2-M6-03: Kiểm thử và tài liệu Identity/Profile)

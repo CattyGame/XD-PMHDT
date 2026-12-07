@@ -1,0 +1,23 @@
+@startuml
+title 15 · Xem kết quả, lịch sử và ảnh chú thích — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Chọn kết quả hoặc lịch sử;
+|Analysis|
+:Xác thực và resolve authority;
+if (Còn quyền trên case?) then (CÓ)
+|Analysis DB|
+:Query đúng tenant và patient;
+|Analysis|
+:Kiểm FILE_READ khi tải ảnh;
+|Web|
+:Hiển thị kết quả theo provenance;
+else (KHÔNG)
+:404/403, che dữ liệu tài nguyên;
+endif
+stop
+@enduml

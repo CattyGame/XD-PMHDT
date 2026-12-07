@@ -1,0 +1,21 @@
+@startuml
+title 02 · Khôi phục phiên, retry và đăng xuất — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người dùng / Web" as u
+participant "Firebase Auth" as f
+participant "Session Store" as s
+participant "Notification API" as n
+f -> s : onAuthStateChanged; context không lưu dài hạn
+s --> u : Chỉ công bố sau backend validation
+u -> s : Hủy generation/AbortController hiện tại
+s -> n : Best-effort unregister; xóa FCM token cục bộ
+s -> f : Firebase signOut; không có endpoint logout backend
+alt [CÓ] Sign-out thành công?
+f --> s : Danh tính Firebase đã kết thúc
+s --> u : Xóa previews/context; protected route trở về login
+else [KHÔNG] Sign-out thành công?
+s --> u : ERR_SIGN_OUT_FAILED; session error, cho người dùng thử lại
+end
+@enduml

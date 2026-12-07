@@ -1,0 +1,22 @@
+@startuml
+title 17 · Tạo PDF/CSV/ZIP và tải snapshot bảo vệ — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Người dùng / Web" as u
+participant "Analysis API" as a
+participant "Profile API" as p
+participant "DB + Private Blob" as s
+u -> a : POST /api/v1/analyses/{analysisId}/reports hoặc /batches/{id}/reports
+a -> p : Analysis/batch authority hiện hành
+a -> s : Result/review versions; original/overlay SHA
+alt [CÓ] Nguồn/version hợp lệ?
+a -> s : Render PDF/CSV/ZIP; private bytes + metadata expiry 15 phút
+a --> u : Protected API URL; không public SAS
+u -> a : GET /api/v1/reports/{reportId}/content
+a -> p : Requester/clinic/expiry và authority hiện hành
+a --> u : Audit thành công rồi stream bytes
+else [KHÔNG] Nguồn/version hợp lệ?
+a --> u : Nguồn đã đổi/chưa terminal/không có result; nêu lỗi
+end
+@enduml

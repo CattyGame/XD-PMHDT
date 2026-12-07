@@ -1,5 +1,7 @@
 # Sổ tay Vận hành Camera Ingestion Pipeline v1.2 — AURA
 
+> **Tài liệu theo thời điểm Sprint 4–5.** [Bộ sơ đồ NiFi đối chiếu source ngày 06/12/2026](diagrams/README.md) mô tả sender script `Send-Camera-To-Gateway`, chữ ký device, receipt validation và Reporting retry/HOLD hiện hành. Flow v2 hiện không có processor `Deduplicate-By-Hash` hay `InvokeHTTP-PostToGateway` như phần mô tả cũ bên dưới; các kết quả nghiệm thu lịch sử không được coi là bằng chứng deployment hiện tại.
+
 - **Mã công việc Jira**: [SCRUM-350 (W4-M1-05)](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-350)
 - **Thành viên phụ trách**: Nguyễn Trương Hậu (M1 — Kiến trúc sư trưởng & Hạ tầng)
 - **Phiên bản tài liệu**: 1.2.0 (Sprint 4–5 Tích hợp)

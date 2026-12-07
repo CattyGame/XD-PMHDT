@@ -1,0 +1,18 @@
+@startuml
+title 30 · Quản trị gói dịch vụ và phiên bản giá — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "System Admin" as u
+participant "Billing API" as b
+participant "Billing DB" as d
+u -> b : GET /api/v1/admin/billing/packages
+u -> b : POST .../{id}/price-versions; UUID key + reason + version
+b -> d : Advisory lock; replay fingerprint và version
+alt [CÓ] Version/key khớp?
+b -> d : Retire prior ACTIVE; insert ACTIVE + publication + audit
+b --> u : 201 mới / 200 replay
+else [KHÔNG] Version/key khớp?
+b --> u : 409; không thay đổi giá tùy tiện
+end
+@enduml

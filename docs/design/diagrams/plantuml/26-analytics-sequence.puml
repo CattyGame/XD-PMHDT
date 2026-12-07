@@ -1,0 +1,20 @@
+@startuml
+title 26 · Dashboard, thống kê và xu hướng theo quyền — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Doctor / Clinic / Admin" as u
+participant "Analysis Analytics" as a
+participant "Profile Authority" as p
+participant "Analysis DB" as d
+participant "Billing API" as b
+u -> a : Clinic/admin/doctor summary hoặc patient trends
+a -> p : Resolve ANALYTICS authority; finite patient IDs
+alt [CÓ] Scope được cấp?
+a -> d : Filter tenant/patient/window; missing AVR và quality riêng
+a -> b : Owner summary theo quyền; chỉ scope phù hợp
+a --> u : Counts/coverage/trends + source versions
+else [KHÔNG] Scope được cấp?
+a --> u : 403; thiếu authority/dependency 503, không global fallback
+end
+@enduml

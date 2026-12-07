@@ -1,0 +1,21 @@
+@startuml
+title 07 · Phân công, thu hồi và chuyển bác sĩ — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Clinic Admin" as a
+participant "Profile API" as p
+participant "Identity / Analysis" as i
+participant "Profile DB" as d
+a -> p : POST /api/v1/clinics/{clinicId}/assignments
+p -> i : Identity: ACTIVE + DOCTOR; Analysis: optional analysis binding
+p -> d : Profile DB: active clinic, DOCTOR membership và patient đúng tenant
+alt [CÓ] Binding hợp lệ?
+p -> d : analysisId null = toàn patient; có ID = riêng case
+p --> a : 200 hoặc 409 nếu đã ACTIVE
+a -> p : DELETE .../assignments/{assignmentId} hoặc POST .../transfer
+p -> d : Thu hồi; transfer revoke + create trong transaction
+else [KHÔNG] Binding hợp lệ?
+p --> a : Bác sĩ/patient/case không hợp lệ; không mở quyền
+end
+@enduml

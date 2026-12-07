@@ -1,0 +1,23 @@
+@startuml
+title 17 · Tạo PDF/CSV/ZIP và tải snapshot bảo vệ — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Yêu cầu báo cáo case hoặc batch;
+|Analysis|
+:Kiểm quyền và terminal state;
+|Analysis|
+:Pin result/review/source hashes;
+if (Nguồn/version hợp lệ?) then (CÓ)
+|Private Blob|
+:Lưu report và snapshot metadata;
+|Web|
+:Tải nội dung qua API bảo vệ;
+else (KHÔNG)
+:409 hoặc lỗi, không trộn snapshot;
+endif
+stop
+@enduml

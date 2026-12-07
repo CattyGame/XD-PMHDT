@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackendContext } from './backendContext'
+import { positiveDecisionSupport, clinicalReview, screeningResearch } from '../testFixtures/clinicalDecisionSupport'
 import {
   DoctorApiError, getDoctorAnalysis, getDoctorFileAccess, getDoctorWorklist,
   parseDoctorAnalysis, submitDoctorFeedback, submitDoctorReview,
@@ -34,6 +35,45 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('SCRUM-354: Doctor Review API', () => {
+  it('parses doctor decision support and a saved conclusion bound to current versions', () => {
+    const latestReview = { reviewId: fileId, analysisId, version: 2, isApproved: false, aiResultVersion: 2, clinicalReview }
+    const value = { ...item, latestReview, result: { ...item.result,
+      version: 2, riskAvailable: false, riskLevel: null, research: screeningResearch, decisionSupport: positiveDecisionSupport } }
+    expect(parseDoctorAnalysis(value)).toHaveProperty('result.decisionSupport.screeningStatus', 'POSITIVE')
+    expect(parseDoctorAnalysis(value)).toHaveProperty('latestReview.clinicalReview.drFinding', 'UNDETERMINED')
+    expect(() => parseDoctorAnalysis({ ...value, latestReview: { ...latestReview, version: 1 } })).toThrow(DoctorApiError)
+    expect(() => parseDoctorAnalysis({ ...value, result: { ...value.result, decisionSupport: {
+      ...positiveDecisionSupport, scope: 'UNKNOWN' } } })).toThrow(DoctorApiError)
+  })
+
+  it('rejects doctor screening suggestions that do not match stored DR evidence', () => {
+    for (const dr of [undefined, { ...screeningResearch.dr, probability_dr: 0.7 },
+      { ...screeningResearch.dr, model_version: 'different-model' },
+      { ...screeningResearch.dr, checkpoint_sha256: 'b'.repeat(64) }]) {
+      expect(() => parseDoctorAnalysis({ ...item, result: { ...item.result,
+        version: 2, riskAvailable: false, riskLevel: null, decisionSupport: positiveDecisionSupport,
+        ...(dr ? { research: { ...screeningResearch, dr } } : {}) } })).toThrow(DoctorApiError)
+    }
+  })
+
+  it('sends structured correction without a fabricated risk level and retains the saved conclusion', async () => {
+    const payload = { isApproved: false as const, baseVersion: 2, reason: 'Đã đối chiếu ảnh.', clinicalReview }
+    fetchMock.mockResolvedValueOnce(json({ reviewId: fileId, analysisId, version: 3,
+      isApproved: false, aiResultVersion: 2, clinicalReview }, 201))
+    const saved = await submitDoctorReview(context, clinicId, analysisId, payload)
+    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual(payload)
+    expect(saved.clinicalReview?.recommendation).toBe('Đối chiếu khám và ảnh trước khi kết luận.')
+  })
+
+  it('keeps stale structured review conflicts and rejects malformed evidence versions before sending', async () => {
+    const payload = { isApproved: false as const, baseVersion: 2, reason: 'Đã đối chiếu ảnh.', clinicalReview }
+    await expect(submitDoctorReview(context, clinicId, analysisId, { ...payload,
+      clinicalReview: { ...clinicalReview, aiResultVersion: 0 } })).rejects.toMatchObject({ code: 'ERR_INVALID_REVIEW' })
+    expect(fetchMock).not.toHaveBeenCalled()
+    fetchMock.mockResolvedValueOnce(json({ error: { code: 'ERR_REVIEW_VERSION_CONFLICT' } }, 409))
+    await expect(submitDoctorReview(context, clinicId, analysisId, payload)).rejects.toMatchObject({ status: 409 })
+  })
+
   it('GET worklist dùng Bearer và clinicContextId, chỉ hiển thị dữ liệu thực', async () => {
     fetchMock.mockResolvedValueOnce(json({ items: [item], nextCursor: 'page_2' }))
     const list = await getDoctorWorklist(context, clinicId)

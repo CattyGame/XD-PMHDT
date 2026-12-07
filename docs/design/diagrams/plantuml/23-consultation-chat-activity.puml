@@ -1,0 +1,23 @@
+@startuml
+title 23 · Chat: gửi REST, nhận SignalR và chống lặp — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Mở consultation theo analysis;
+|Profile|
+:Kiểm participants và assignment;
+if (Còn quyền gửi?) then (CÓ)
+|Web|
+:Gửi message với clientMessageId;
+|Notification DB|
+:Persist + outbox trước broadcast;
+|Web nhận|
+:Nhận event, đọc history/read cursor;
+else (KHÔNG)
+:403/404, ngừng chat nếu revoke;
+endif
+stop
+@enduml

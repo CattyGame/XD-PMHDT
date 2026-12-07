@@ -1,0 +1,23 @@
+@startuml
+title 32 · Xuất campaign và thống kê nghiên cứu — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Chọn campaign hoặc research scope;
+|Profile|
+:Cấp finite patient scope/purpose;
+|Analysis|
+:Recheck scope và nguồn/version;
+if (Scope/consent hợp lệ?) then (CÓ)
+|Export|
+:Render CSV/PDF, pseudonym hóa;
+|Web|
+:Tải snapshot qua API bảo vệ;
+else (KHÔNG)
+:403/409, không xuất mask thiếu quyền;
+endif
+stop
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+title 05 · Mời và chấp nhận thành viên phòng khám — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Admin|
+start
+|Admin|
+:Tạo lời mời theo email và role;
+|Profile DB|
+:Lưu INVITED và hash token;
+|Người nhận|
+:Đăng nhập, gửi token chấp nhận;
+|Profile|
+:Kiểm email, hạn và clinic;
+if (Token/email hợp lệ?) then (CÓ)
+|Profile DB|
+:ACTIVE, consume token, audit;
+else (KHÔNG)
+:400/403/410, không kích hoạt;
+endif
+stop
+@enduml

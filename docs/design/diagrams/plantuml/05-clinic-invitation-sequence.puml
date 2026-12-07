@@ -1,0 +1,21 @@
+@startuml
+title 05 · Mời và chấp nhận thành viên phòng khám — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Clinic Admin / Web" as a
+participant "Profile API" as p
+participant "Người nhận / Web" as u
+participant "Profile DB" as d
+a -> p : POST /api/v1/clinics/{clinicId}/memberships/invite
+p -> d : Hash token 32 bytes; hết hạn sau 72h
+p --> a : 201; token bàn giao cho người nhận
+u -> p : POST /api/v1/clinics/invitations/{membershipId}/accept
+p -> d : Verified email; đúng account/email; hash và expiry
+alt [CÓ] Token/email hợp lệ?
+p -> d : Consume token + membership ACTIVE + audit
+p --> u : 200
+else [KHÔNG] Token/email hợp lệ?
+p --> u : Email chưa verified/mismatch 403; expiry 410; token sai 400
+end
+@enduml

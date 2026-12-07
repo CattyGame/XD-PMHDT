@@ -1,0 +1,23 @@
+@startuml
+title 27 · Danh sách cảnh báo và xác nhận xử lý — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Yêu cầu cảnh báo theo clinic;
+|Profile|
+:Resolve scope và assignment;
+if (Cảnh báo trong scope?) then (CÓ)
+|AlertService|
+:Lọc candidate trong phạm vi;
+|Web|
+:Chọn ACKNOWLEDGED hoặc CLOSED;
+|Repository|
+:Lưu trạng thái có kiểm quyền;
+else (KHÔNG)
+:403/404, không lộ patient khác;
+endif
+stop
+@enduml

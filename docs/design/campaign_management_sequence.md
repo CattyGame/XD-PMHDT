@@ -1,5 +1,7 @@
 # THIẾT KẾ NGHIỆP VỤ & PHÂN QUYỀN ĐA KHÁCH THUÊ PHÂN HỆ CHIẾN DỊCH TẦM SOÁT (SCREENING CAMPAIGN)
 
+> **Thiết kế Sprint 5 theo thời điểm.** Xem [Activity/Sequence campaign theo source hiện hành](diagrams/workflows/08-campaign.md) và [xuất báo cáo có snapshot](diagrams/workflows/32-research-export.md), đối chiếu ngày 06/12/2026. Trạng thái, quyền và các giới hạn trong bản hiện hành không được suy ra từ sơ đồ lịch sử bên dưới.
+
 > **Mã task**: `W5-M6-03` · **Jira**: `SCRUM-379`
 > **Người thực hiện**: M6 (Security, Auth, Identity & QA Lead)
 > **Sprint**: Sprint 5 (02/11/2026 – 08/11/2026) · **Dự án**: AURA (`SP26SE025`)

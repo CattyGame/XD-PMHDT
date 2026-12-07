@@ -1,0 +1,23 @@
+@startuml
+title 08 · Quản lý chiến dịch và gắn batch — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Chọn clinic và tạo chiến dịch;
+|Profile|
+:Kiểm CAMPAIGN_MANAGE;
+if (Có CAMPAIGN_MANAGE?) then (CÓ)
+|Analysis DB|
+:Lưu campaign PLANNED;
+|Web|
+:Gắn batch và cập nhật status;
+|Analysis|
+:Tổng hợp kết quả chiến dịch;
+else (KHÔNG)
+:403 hoặc dependency 503;
+endif
+stop
+@enduml

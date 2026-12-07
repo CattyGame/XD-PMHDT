@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnalysisDetail } from '../api/analysisResult'
 import type { BackendContext } from '../api/backendContext'
 import { BackendSessionContext } from '../auth/backendSession'
+import { positiveDecisionSupport, clinicalReview } from '../testFixtures/clinicalDecisionSupport'
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), access: vi.fn(), content: vi.fn() }))
 vi.mock('../api/analysisResult', async (actual) => ({
@@ -46,6 +47,57 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function settle() { await act(async () => { await Promise.resolve(); await Promise.resolve() }) }
 
 describe('Kết quả AVR chưa khả dụng', () => {
+  it('shows server screening and the physician conclusion in separate accessible regions', async () => {
+    mocks.get.mockResolvedValue({ ...completed, reviewVersion: 1, result: { ...completed.result!, version: 2, decisionSupport: positiveDecisionSupport },
+      latestReview: { reviewId: analysisId, analysisId, version: 1, isApproved: false, clinicalReview } })
+    show(); await settle()
+    const support = screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' })
+    expect(support.textContent).toContain('Sàng lọc DR dương tính')
+    expect(support.textContent).toContain('61.0%')
+    expect(support.textContent).toContain('chưa được hiệu chỉnh')
+    expect(support.textContent).toContain('Ưu tiên bác sĩ xem xét')
+    expect(support.textContent).toContain('aura-cds-dr-v1')
+    expect(support.textContent).toContain(positiveDecisionSupport.drCheckpointSha256)
+    expect(support.textContent).toContain(positiveDecisionSupport.recommendations[0].message)
+    expect(support.textContent).not.toContain('Cần đánh giá thêm.')
+    const conclusion = screen.getByRole('region', { name: 'Kết luận bác sĩ đã lưu' })
+    expect(conclusion.textContent).toContain('Cần đánh giá thêm.')
+    expect(conclusion.textContent).toContain('Đối chiếu khám và ảnh trước khi kết luận.')
+  })
+
+  it('shows unavailable screening without a negative finding or a guessed score', async () => {
+    mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!, decisionSupport: {
+      ...positiveDecisionSupport, screeningStatus: 'UNAVAILABLE', reviewPriority: 'REVIEW_REQUIRED',
+      probabilityDr: null, decisionThreshold: null, drModelVersion: null, drCheckpointSha256: null,
+      summary: 'Chưa có bằng chứng sàng lọc đã xác minh.',
+      findings: [{ code: 'DR_UNAVAILABLE', message: 'Chưa xác minh bằng chứng DR.' }],
+    } } })
+    show(); await settle()
+    const support = screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' })
+    expect(support.textContent).toContain('Chưa có kết quả sàng lọc DR khả dụng')
+    expect(support.textContent).not.toContain('âm tính')
+    expect(support.textContent).not.toContain('0.0%')
+  })
+
+  it('labels negative DR screening without treating it as low clinical risk', async () => {
+    mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!, decisionSupport: {
+      ...positiveDecisionSupport, screeningStatus: 'NEGATIVE', reviewPriority: 'REVIEW_REQUIRED', probabilityDr: 0.2,
+      summary: 'Mô hình không ghi nhận dấu hiệu DR ở ngưỡng sàng lọc.',
+      findings: [{ code: 'DR_NEGATIVE', message: 'Mô hình không ghi nhận dấu hiệu DR.' }],
+    } } })
+    show(); await settle()
+    const support = screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' })
+    expect(support.textContent).toContain('Sàng lọc DR âm tính')
+    expect(support.textContent).toContain('20.0%')
+    expect(support.textContent).toContain('Chưa có đánh giá')
+    expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()
+  })
+
+  it('does not create a clinical suggestion when an older server omits decision support', async () => {
+    show(); await settle()
+    expect(screen.queryByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' })).toBeNull()
+  })
+
   it('finishes without AVR, explains why and never displays zero or low risk', async () => {
     show(); await settle()
     const avr = screen.getByRole('region', { name: 'Tỷ số động/tĩnh mạch (AVR)' })

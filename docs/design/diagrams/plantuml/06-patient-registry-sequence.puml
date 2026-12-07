@@ -1,0 +1,21 @@
+@startuml
+title 06 · Danh bạ và hồ sơ bệnh nhân phòng khám — Sequence
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+participant "Nhân viên / Bác sĩ" as u
+participant "Profile API" as p
+participant "Identity API" as i
+participant "Profile DB" as d
+u -> p : GET /api/v1/clinics/{clinicId}/patients
+p -> i : Xác thực account ACTIVE
+p -> d : Clinic, membership và assignment hiện hành
+alt [CÓ] Được xem/sửa?
+p --> u : Chỉ bệnh nhân được phép; STAFF che medicalHistory
+u -> p : POST collection hoặc PATCH .../{patientId}
+p -> d : Tạo patientId CLINIC_MANAGED; linked_account_id NULL
+p --> u : 201 tạo / 200 cập nhật
+else [KHÔNG] Được xem/sửa?
+p --> u : 403 hoặc 404; không trả dữ liệu ngoài phạm vi
+end
+@enduml

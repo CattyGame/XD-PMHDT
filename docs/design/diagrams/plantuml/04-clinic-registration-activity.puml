@@ -1,0 +1,23 @@
+@startuml
+title 04 · Đăng ký và xét duyệt phòng khám — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Gửi thông tin phòng khám;
+|Profile|
+:Tạo tenant và clinic PENDING;
+|Admin|
+:Xem hồ sơ và chọn trạng thái;
+if (Admin có quyền?) then (CÓ)
+|Profile DB|
+:Đổi status/version, ghi audit;
+|Web|
+:Xem trạng thái được cập nhật;
+else (KHÔNG)
+:403, giữ nguyên trạng thái clinic;
+endif
+stop
+@enduml

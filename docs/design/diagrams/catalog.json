@@ -1,0 +1,5003 @@
+{
+  "schema": "AURA_DIAGRAM_CATALOG_V1",
+  "date": "2026-12-06",
+  "source_revision": "3a0e195d6e38b87bf47bb4c3c67715236976ea98",
+  "plugin": {
+    "name": "diagram-design",
+    "version": "2.6.193",
+    "repository": "https://github.com/cathrynlavery/diagram-design",
+    "commit": "d493a68c765801dc4dd656f023d30534df41f51a",
+    "style": "default-light",
+    "approved_by_user": true
+  },
+  "workflows": [
+    {
+      "id": "00",
+      "slug": "system-overview",
+      "title": "Toàn hệ thống: từ ảnh đến báo cáo",
+      "group": "Tổng thể",
+      "requirements": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người dùng / Web"
+        },
+        {
+          "id": "s",
+          "name": "Gateway / API + Outbox"
+        },
+        {
+          "id": "q",
+          "name": "RabbitMQ"
+        },
+        {
+          "id": "w",
+          "name": "Worker + AI Core"
+        },
+        {
+          "id": "d",
+          "name": "Dữ liệu riêng tư"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Đăng nhập và chọn bệnh nhân"
+        },
+        {
+          "owner": "APIs",
+          "text": "Kiểm quyền, input và credit"
+        },
+        {
+          "owner": "Worker / AI",
+          "text": "Phân tích ảnh đã tiếp nhận"
+        },
+        {
+          "owner": "APIs",
+          "text": "Lưu kết quả, đối soát credit"
+        },
+        {
+          "owner": "Web / Doctor",
+          "text": "Xem, đánh giá và xuất báo cáo"
+        }
+      ],
+      "gate": "Đủ quyền và credit?",
+      "rejected": "Từ chối tiếp nhận, nêu lý do",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "s",
+            "label": "XÁC THỰC",
+            "detail": "Firebase ID token; Identity bootstrap và Profile",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "s",
+            "label": "GỬI ẢNH",
+            "detail": "Manifest/item/finalize; clinicContextId và Idempotency-Key",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "s",
+            "to": "d",
+            "label": "COMMIT",
+            "detail": "Blob riêng tư, journal, reservation, job và outbox",
+            "kind": "call"
+          },
+          {
+            "from": "s",
+            "to": "q",
+            "label": "PHÁT EVENT",
+            "detail": "Publisher confirm; analysis.job.run",
+            "kind": "async"
+          },
+          {
+            "from": "q",
+            "to": "w",
+            "label": "GIAO JOB",
+            "detail": "Giao at-least-once",
+            "kind": "async"
+          },
+          {
+            "from": "w",
+            "to": "d",
+            "label": "LƯU KẾT QUẢ",
+            "detail": "Fenced transaction: result, annotation và outbox",
+            "kind": "call"
+          },
+          {
+            "from": "s",
+            "to": "q",
+            "label": "HOÀN TẤT",
+            "detail": "Outbox Publisher phát analysis.completed/failed đã được Worker ghi trong DB; Billing/Notification xử lý riêng",
+            "kind": "async"
+          },
+          {
+            "from": "u",
+            "to": "s",
+            "label": "XEM / PDF",
+            "detail": "Đọc lại quyền hiện hành và snapshot trước khi stream",
+            "kind": "call"
+          }
+        ],
+        "failure": [
+          {
+            "from": "s",
+            "to": "u",
+            "label": "TỪ CHỐI",
+            "detail": "401/403/402/400 hoặc lỗi dependency; không ACK ảnh chưa bền vững",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/Aura.Worker.Analysis/Processing/JobProcessor.cs",
+          "line": 62
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/DurableUploadService.cs",
+          "line": 17
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs",
+          "line": 63
+        },
+        {
+          "path": "README.md",
+          "line": 38
+        }
+      ],
+      "notes": [
+        "Đây là sơ đồ tổng quan có nhóm lifeline; các hình tiếp theo tách dịch vụ và giao dịch. Không phải một transaction xuyên mọi microservice.",
+        "Billing và Notification tiêu thụ terminal event độc lập; trả kết quả không chờ người nhận FCM.",
+        "Phạm vi demo FUNDUS, thanh toán Sandbox và AI nghiên cứu. Sơ đồ không chứng nhận độ chính xác lâm sàng."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "01",
+      "slug": "auth-bootstrap",
+      "title": "Đăng ký, đăng nhập và cấp phiên backend",
+      "group": "Tài khoản",
+      "requirements": [
+        1,
+        13
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người dùng / Web"
+        },
+        {
+          "id": "f",
+          "name": "Firebase Auth"
+        },
+        {
+          "id": "i",
+          "name": "Identity / Gateway"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Đăng ký hoặc đăng nhập"
+        },
+        {
+          "owner": "Firebase",
+          "text": "Cấp ID token cho tài khoản"
+        },
+        {
+          "owner": "Identity",
+          "text": "Bootstrap account ACTIVE"
+        },
+        {
+          "owner": "Profile",
+          "text": "Provision hồ sơ và PERSONAL"
+        },
+        {
+          "owner": "Web",
+          "text": "Nạp context và vào ứng dụng"
+        }
+      ],
+      "gate": "Profile đã READY?",
+      "rejected": "Giữ lỗi chờ provision, cho thử lại",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "f",
+            "label": "ĐĂNG NHẬP",
+            "detail": "Email/password, đăng ký email hoặc Google popup",
+            "kind": "call"
+          },
+          {
+            "from": "f",
+            "to": "u",
+            "label": "ID TOKEN",
+            "detail": "Firebase ID token",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "i",
+            "label": "BOOTSTRAP",
+            "detail": "POST /api/v1/identity/bootstrap",
+            "kind": "call"
+          },
+          {
+            "from": "i",
+            "to": "p",
+            "label": "PROVISION",
+            "detail": "POST /internal/v1/profile/provision; service JWT",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "i",
+            "label": "READY",
+            "detail": "Provision idempotent; PERSONAL tenant/patient",
+            "kind": "return"
+          },
+          {
+            "from": "i",
+            "to": "u",
+            "label": "ACCOUNT",
+            "detail": "ACTIVE account và provisioning READY",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "p",
+            "label": "HỒ SƠ",
+            "detail": "GET /api/v1/profiles/me",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "CONTEXT",
+            "detail": "Context hợp lệ; session ready",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "p",
+            "to": "i",
+            "label": "CHƯA SẴN SÀNG",
+            "detail": "Provision lỗi hoặc dependency chưa sẵn sàng",
+            "kind": "return"
+          },
+          {
+            "from": "i",
+            "to": "u",
+            "label": "PENDING",
+            "detail": "HTTP 200 có provisioning PENDING; Web chưa vào app",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/web/aura-web/src/api/backendContext.ts",
+          "line": 60
+        },
+        {
+          "path": "src/services/AURA.Identity.Api/Program.cs",
+          "line": 121
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+          "line": 16
+        }
+      ],
+      "notes": [
+        "Gateway và Identity xác minh Firebase token, bao gồm thu hồi token; UID không phải internal accountId.",
+        "Bootstrap mới mặc định PATIENT. Profile chưa READY không được xem là đăng nhập backend thành công.",
+        "Bootstrap không tự kích hoạt membership INVITED."
+      ],
+      "gate_after": 3
+    },
+    {
+      "id": "02",
+      "slug": "session-logout",
+      "title": "Khôi phục phiên, retry và đăng xuất",
+      "group": "Tài khoản",
+      "requirements": [
+        1,
+        9,
+        37
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người dùng / Web"
+        },
+        {
+          "id": "f",
+          "name": "Firebase Auth"
+        },
+        {
+          "id": "s",
+          "name": "Session Store"
+        },
+        {
+          "id": "n",
+          "name": "Notification API"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Firebase",
+          "text": "Khôi phục danh tính phiên"
+        },
+        {
+          "owner": "Session Store",
+          "text": "Nạp lại context backend"
+        },
+        {
+          "owner": "Web",
+          "text": "Hủy request và cache cục bộ"
+        },
+        {
+          "owner": "Notification",
+          "text": "Gỡ thiết bị push nếu có"
+        },
+        {
+          "owner": "Firebase",
+          "text": "Sign out và về anonymous"
+        }
+      ],
+      "gate": "Người dùng đăng xuất?",
+      "rejected": "Giữ phiên hiện tại",
+      "sequence": {
+        "before": [
+          {
+            "from": "f",
+            "to": "s",
+            "label": "AUTH CHANGED",
+            "detail": "onAuthStateChanged; context không lưu dài hạn",
+            "kind": "call"
+          },
+          {
+            "from": "s",
+            "to": "u",
+            "label": "PHIÊN READY",
+            "detail": "Chỉ công bố sau backend validation",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "s",
+            "label": "ĐĂNG XUẤT",
+            "detail": "Hủy generation/AbortController hiện tại",
+            "kind": "call"
+          },
+          {
+            "from": "s",
+            "to": "n",
+            "label": "GỠ THIẾT BỊ",
+            "detail": "Best-effort unregister; xóa FCM token cục bộ",
+            "kind": "call"
+          },
+          {
+            "from": "s",
+            "to": "f",
+            "label": "SIGN OUT",
+            "detail": "Firebase signOut; không có endpoint logout backend",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "f",
+            "to": "s",
+            "label": "ANONYMOUS",
+            "detail": "Danh tính Firebase đã kết thúc",
+            "kind": "return"
+          },
+          {
+            "from": "s",
+            "to": "u",
+            "label": "VỀ LOGIN",
+            "detail": "Xóa previews/context; protected route trở về login",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "s",
+            "to": "u",
+            "label": "SIGN OUT FAIL",
+            "detail": "ERR_SIGN_OUT_FAILED; session error, cho người dùng thử lại",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/web/aura-web/src/auth/backendSessionStore.ts",
+          "line": 15
+        },
+        {
+          "path": "src/web/aura-web/src/auth/backendSessionStore.ts",
+          "line": 127
+        }
+      ],
+      "notes": [
+        "Shared Session Store cleanup là best effort; một số component cũ có trình tự riêng. Sơ đồ mô tả store dùng chung hiện hành.",
+        "Kết quả nạp context cũ bị loại bằng generation/UID check; không đưa context tài khoản trước sang tài khoản mới."
+      ],
+      "gate_after": 1,
+      "sequence_gate": "Sign-out thành công?"
+    },
+    {
+      "id": "03",
+      "slug": "profile-update",
+      "title": "Xem và cập nhật hồ sơ cá nhân",
+      "group": "Tài khoản",
+      "requirements": [
+        8
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người dùng / Web"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "i",
+          "name": "Identity API"
+        },
+        {
+          "id": "d",
+          "name": "Profile DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Đọc hồ sơ và ETag"
+        },
+        {
+          "owner": "Web",
+          "text": "Sửa thông tin được phép"
+        },
+        {
+          "owner": "Profile",
+          "text": "Xác thực và kiểm If-Match"
+        },
+        {
+          "owner": "Profile DB",
+          "text": "Cập nhật đúng profileVersion"
+        },
+        {
+          "owner": "Web",
+          "text": "Nhận hồ sơ và ETag mới"
+        }
+      ],
+      "gate": "Version còn khớp?",
+      "rejected": "409, tải lại trước khi sửa tiếp",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "p",
+            "label": "ĐỌC HỒ SƠ",
+            "detail": "GET /api/v1/profiles/me",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "i",
+            "label": "XÁC MINH",
+            "detail": "Current active account context",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "ETAG",
+            "detail": "Profile + ETag profileVersion",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "p",
+            "label": "CẬP NHẬT",
+            "detail": "PATCH /api/v1/profiles/me; If-Match",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "d",
+            "label": "UPDATE",
+            "detail": "Conditional update theo account và expected version",
+            "kind": "call"
+          },
+          {
+            "from": "d",
+            "to": "p",
+            "label": "VERSION MỚI",
+            "detail": "Commit cập nhật hồ sơ PERSONAL",
+            "kind": "return"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "HỒ SƠ MỚI",
+            "detail": "200 + ETag mới",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "p",
+            "to": "u",
+            "label": "XUNG ĐỘT",
+            "detail": "409; không ghi đè chỉnh sửa đồng thời",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+          "line": 75
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileRepository.cs",
+          "line": 195
+        }
+      ],
+      "notes": [
+        "Validate displayName, phone, DOB, gender và độ dài medicalHistory; payload sai trả 400.",
+        "PERSONAL patientId trong profiles/me khác CLINIC_MANAGED patientId do phòng khám tạo."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "04",
+      "slug": "clinic-registration",
+      "title": "Đăng ký và xét duyệt phòng khám",
+      "group": "Phòng khám",
+      "requirements": [
+        22,
+        38
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người đăng ký / Web"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "a",
+          "name": "System Admin"
+        },
+        {
+          "id": "d",
+          "name": "Profile DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Gửi thông tin phòng khám"
+        },
+        {
+          "owner": "Profile",
+          "text": "Tạo tenant và clinic PENDING"
+        },
+        {
+          "owner": "Admin",
+          "text": "Xem hồ sơ và chọn trạng thái"
+        },
+        {
+          "owner": "Profile DB",
+          "text": "Đổi status/version, ghi audit"
+        },
+        {
+          "owner": "Web",
+          "text": "Xem trạng thái được cập nhật"
+        }
+      ],
+      "gate": "Admin có quyền?",
+      "rejected": "403, giữ nguyên trạng thái clinic",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "p",
+            "label": "ĐĂNG KÝ",
+            "detail": "POST /api/v1/clinics",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "TẠO PENDING",
+            "detail": "CLINIC tenant; creator membership CLINIC_ADMIN ACTIVE",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "ĐÃ TIẾP NHẬN",
+            "detail": "201; clinic còn PENDING",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "XÉT DUYỆT",
+            "detail": "PATCH /api/v1/admin/clinics/{clinicId}/status",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "d",
+            "label": "STATUS + AUDIT",
+            "detail": "Khóa hàng; reason và optional expectedVersion",
+            "kind": "call"
+          },
+          {
+            "from": "d",
+            "to": "p",
+            "label": "COMMIT",
+            "detail": "Trạng thái mới + version",
+            "kind": "return"
+          },
+          {
+            "from": "p",
+            "to": "a",
+            "label": "THÀNH CÔNG",
+            "detail": "200; decision inbox được xử lý độc lập",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "p",
+            "to": "a",
+            "label": "TỪ CHỐI",
+            "detail": "403; không có SYSTEM_ADMIN hiện hành",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+          "line": 308
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileRepository.cs",
+          "line": 454
+        },
+        {
+          "path": "src/services/AURA.Notification.Api/AdminDecisionNotificationWorker.cs",
+          "line": 9
+        }
+      ],
+      "notes": [
+        "Source cho phép PENDING/ACTIVE/SUSPENDED/REJECTED; chưa áp một đồ thị chuyển trạng thái chặt hơn.",
+        "Tạo clinic không thay global role của người đăng ký. Admin-decision đi vào inbox qua polling, không phải FCM trực tiếp."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "05",
+      "slug": "clinic-invitation",
+      "title": "Mời và chấp nhận thành viên phòng khám",
+      "group": "Phòng khám",
+      "requirements": [
+        23
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "a",
+          "name": "Clinic Admin / Web"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "u",
+          "name": "Người nhận / Web"
+        },
+        {
+          "id": "d",
+          "name": "Profile DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Admin",
+          "text": "Tạo lời mời theo email và role"
+        },
+        {
+          "owner": "Profile DB",
+          "text": "Lưu INVITED và hash token"
+        },
+        {
+          "owner": "Người nhận",
+          "text": "Đăng nhập, gửi token chấp nhận"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm email, hạn và clinic"
+        },
+        {
+          "owner": "Profile DB",
+          "text": "ACTIVE, consume token, audit"
+        }
+      ],
+      "gate": "Token/email hợp lệ?",
+      "rejected": "400/403/410, không kích hoạt",
+      "sequence": {
+        "before": [
+          {
+            "from": "a",
+            "to": "p",
+            "label": "MỜI",
+            "detail": "POST /api/v1/clinics/{clinicId}/memberships/invite",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "INVITED",
+            "detail": "Hash token 32 bytes; hết hạn sau 72h",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "a",
+            "label": "LỜI MỜI",
+            "detail": "201; token bàn giao cho người nhận",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "p",
+            "label": "CHẤP NHẬN",
+            "detail": "POST /api/v1/clinics/invitations/{membershipId}/accept",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "KIỂM VÀ KHÓA",
+            "detail": "Verified email; đúng account/email; hash và expiry",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "d",
+            "label": "ACTIVE",
+            "detail": "Consume token + membership ACTIVE + audit",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "THÀNH VIÊN",
+            "detail": "200",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "p",
+            "to": "u",
+            "label": "KHÔNG HỢP LỆ",
+            "detail": "Email chưa verified/mismatch 403; expiry 410; token sai 400",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+          "line": 460
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfilePublicMembershipEndpoints.cs",
+          "line": 25
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileRepository.cs",
+          "line": 1808
+        }
+      ],
+      "notes": [
+        "Luồng này dùng explicit accept; bootstrap không tự accept.",
+        "Route POST .../memberships bằng accountId là đường cấp ACTIVE trực tiếp khác. DELETE membership thu hồi ACTIVE và chặn xóa sole admin; không phải hủy token INVITED."
+      ],
+      "gate_after": 3
+    },
+    {
+      "id": "06",
+      "slug": "patient-registry",
+      "title": "Danh bạ và hồ sơ bệnh nhân phòng khám",
+      "group": "Phòng khám",
+      "requirements": [
+        13,
+        18,
+        23
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Nhân viên / Bác sĩ"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "i",
+          "name": "Identity API"
+        },
+        {
+          "id": "d",
+          "name": "Profile DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Chọn clinic và tìm bệnh nhân"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm membership và assignment"
+        },
+        {
+          "owner": "Web",
+          "text": "Tạo hoặc sửa hồ sơ cho phép"
+        },
+        {
+          "owner": "Profile DB",
+          "text": "Lưu CLINIC_MANAGED patient"
+        },
+        {
+          "owner": "Web",
+          "text": "Hiển thị dữ liệu đúng phạm vi"
+        }
+      ],
+      "gate": "Được xem/sửa?",
+      "rejected": "403/404, không lộ hồ sơ",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "p",
+            "label": "DANH BẠ",
+            "detail": "GET /api/v1/clinics/{clinicId}/patients",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "i",
+            "label": "CONTEXT",
+            "detail": "Xác thực account ACTIVE",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "PHẠM VI",
+            "detail": "Clinic, membership và assignment hiện hành",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "u",
+            "label": "HỒ SƠ",
+            "detail": "Chỉ bệnh nhân được phép; STAFF che medicalHistory",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "p",
+            "label": "TẠO / SỬA",
+            "detail": "POST collection hoặc PATCH .../{patientId}",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "LƯU HỒ SƠ",
+            "detail": "Tạo patientId CLINIC_MANAGED; linked_account_id NULL",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "KẾT QUẢ",
+            "detail": "201 tạo / 200 cập nhật",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "p",
+            "to": "u",
+            "label": "KHÔNG CÓ QUYỀN",
+            "detail": "403 hoặc 404; không trả dữ liệu ngoài phạm vi",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Profile.Api/ProfilePatientEndpoints.cs",
+          "line": 12
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileRepository.cs",
+          "line": 1541
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileRepository.Security.cs",
+          "line": 772
+        }
+      ],
+      "notes": [
+        "Bác sĩ chỉ xem/sửa theo assignment được cấp. Clinic suspended cho đọc nhưng không mutation theo action policy.",
+        "Chưa có endpoint production tự liên kết clinic patient với tài khoản cá nhân; không vẽ chức năng liên kết tự động."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "07",
+      "slug": "doctor-assignment",
+      "title": "Phân công, thu hồi và chuyển bác sĩ",
+      "group": "Phòng khám",
+      "requirements": [
+        13,
+        18,
+        23
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "a",
+          "name": "Clinic Admin"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "i",
+          "name": "Identity / Analysis"
+        },
+        {
+          "id": "d",
+          "name": "Profile DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Admin",
+          "text": "Chọn bệnh nhân và bác sĩ"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm clinic, doctor capability"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm patient và optional case"
+        },
+        {
+          "owner": "Profile DB",
+          "text": "Lưu assignment hoặc transfer"
+        },
+        {
+          "owner": "Web",
+          "text": "Áp quyền theo assignment mới"
+        }
+      ],
+      "gate": "Binding hợp lệ?",
+      "rejected": "400/403/409, không phân công sai",
+      "sequence": {
+        "before": [
+          {
+            "from": "a",
+            "to": "p",
+            "label": "PHÂN CÔNG",
+            "detail": "POST /api/v1/clinics/{clinicId}/assignments",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "i",
+            "label": "XÁC MINH",
+            "detail": "Identity: ACTIVE + DOCTOR; Analysis: optional analysis binding",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "KIỂM PATIENT",
+            "detail": "Profile DB: active clinic, DOCTOR membership và patient đúng tenant",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "d",
+            "label": "ASSIGNMENT",
+            "detail": "analysisId null = toàn patient; có ID = riêng case",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "a",
+            "label": "ĐÃ PHÂN CÔNG",
+            "detail": "200 hoặc 409 nếu đã ACTIVE",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "THU HỒI",
+            "detail": "DELETE .../assignments/{assignmentId} hoặc POST .../transfer",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "REVOKE",
+            "detail": "Thu hồi; transfer revoke + create trong transaction",
+            "kind": "call"
+          }
+        ],
+        "failure": [
+          {
+            "from": "p",
+            "to": "a",
+            "label": "BINDING SAI",
+            "detail": "Bác sĩ/patient/case không hợp lệ; không mở quyền",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+          "line": 691
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileRepository.cs",
+          "line": 1160
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/ProfileRepository.cs",
+          "line": 1475
+        }
+      ],
+      "notes": [
+        "Case-specific assignment không cấp longitudinal history toàn bệnh nhân.",
+        "Batch assignment xử lý từng bệnh nhân, không all-or-nothing cho cả batch. Transfer riêng có transaction."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "08",
+      "slug": "campaign",
+      "title": "Quản lý chiến dịch và gắn batch",
+      "group": "Phòng khám",
+      "requirements": [
+        24,
+        25,
+        26
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Clinic Admin / Web"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "d",
+          "name": "Analysis DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Chọn clinic và tạo chiến dịch"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm CAMPAIGN_MANAGE"
+        },
+        {
+          "owner": "Analysis DB",
+          "text": "Lưu campaign PLANNED"
+        },
+        {
+          "owner": "Web",
+          "text": "Gắn batch và cập nhật status"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Tổng hợp kết quả chiến dịch"
+        }
+      ],
+      "gate": "Có CAMPAIGN_MANAGE?",
+      "rejected": "403 hoặc dependency 503",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "TẠO CAMPAIGN",
+            "detail": "POST /api/v1/campaigns?clinicContextId=...",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "KIỂM QUYỀN",
+            "detail": "CAMPAIGN_MANAGE; không SYSTEM_ADMIN bypass",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "d",
+            "label": "PLANNED",
+            "detail": "Validate name/date/target; insert campaign",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "ĐÃ TẠO",
+            "detail": "201",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "GẮN BATCH",
+            "detail": "POST /api/v1/campaigns/{campaignId}/batches",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "KHÓA VÀ GẮN",
+            "detail": "Sau POST link: khóa campaign và batch; same tenant; CLOSED ->409, missing/cross-tenant ->404",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "SUMMARY",
+            "detail": "GET /api/v1/campaigns/{campaignId}/summary; status update qua PATCH",
+            "kind": "call"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "TỪ CHỐI",
+            "detail": "403 không có CAMPAIGN_MANAGE; dependency 503",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/CampaignEndpoints.cs",
+          "line": 13
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Campaign/CampaignRepository.cs",
+          "line": 143
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Campaign/CampaignRepository.cs",
+          "line": 182
+        }
+      ],
+      "notes": [
+        "Các status PLANNED/IN_PROGRESS/COMPLETED/CLOSED được chấp nhận; source chưa áp transition graph chặt hơn.",
+        "Xuất báo cáo campaign có snapshot riêng trong hình xuất dữ liệu; summary không thay doctor review."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "09",
+      "slug": "bulk-upload",
+      "title": "Tải nhiều ảnh: manifest, item và finalize",
+      "group": "Phân tích",
+      "requirements": [
+        2,
+        24
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người dùng / Web"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API"
+        },
+        {
+          "id": "p",
+          "name": "Profile / Billing"
+        },
+        {
+          "id": "d",
+          "name": "DB + Private Blob"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Khai báo manifest các ảnh"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Kiểm quyền và quota staging"
+        },
+        {
+          "owner": "Web",
+          "text": "PUT từng item bằng itemId"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Finalize qua durable admission"
+        },
+        {
+          "owner": "Web",
+          "text": "Theo dõi batch đã tiếp nhận"
+        }
+      ],
+      "gate": "Item sẵn sàng?",
+      "rejected": "Giữ DECLARED/UNKNOWN, đối soát",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "MANIFEST",
+            "detail": "POST /api/v1/analysis-upload-batches",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "KIỂM QUYỀN",
+            "detail": "ANALYSIS_CREATE từng patient; finite staging quota",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "INVENTORY",
+            "detail": "Lưu parent batch + DECLARED items",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "PUT ITEM",
+            "detail": "PUT .../{batchId}/items/{itemId}; key=itemId",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "d",
+            "label": "STAGED",
+            "detail": "Validate bytes/SHA; private staging blob",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "FINALIZE",
+            "detail": "POST .../{batchId}/finalize",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "RESERVE",
+            "detail": "Durable acceptance từng ảnh mới; duplicate không reserve",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "ACCEPTED",
+            "detail": "Journal + ảnh/job/outbox; parent admission hoàn tất",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "202 / STATUS",
+            "detail": "GET /api/v1/batches/{batchId}",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "CHƯA HOÀN TẤT",
+            "detail": "DECLARED chưa đủ; UNKNOWN phải reconcile, không finalize giả",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs",
+          "line": 59
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/ItemUploadService.cs",
+          "line": 50
+        },
+        {
+          "path": "src/web/aura-web/src/api/itemUpload.ts",
+          "line": 1
+        }
+      ],
+      "notes": [
+        "Multipart legacy POST /analyses chỉ nhận 1 ảnh; multi-image dùng protocol này.",
+        "Web tự thử serial một lượt khi còn lỗi contention 409 REQUEST_IN_PROGRESS; giữ nguyên key và skip STAGED.",
+        "Cùng patient/modality/eye/SHA có thể thành DUPLICATE và không trừ credit mới."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "10",
+      "slug": "upload-recovery",
+      "title": "Khôi phục tải ảnh và kết quả chưa rõ",
+      "group": "Phân tích",
+      "requirements": [
+        2,
+        24
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Web / Reconciler"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API / Journal"
+        },
+        {
+          "id": "b",
+          "name": "Billing API"
+        },
+        {
+          "id": "s",
+          "name": "Private Blob"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Đọc inventory server sau F5"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Đọc intent và receipt bền vững"
+        },
+        {
+          "owner": "Reconciler",
+          "text": "Đối soát cùng key và generation"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Bù trừ nếu có bằng chứng chắc"
+        },
+        {
+          "owner": "Web",
+          "text": "Cập nhật trạng thái xác minh"
+        }
+      ],
+      "gate": "Đã rõ kết quả?",
+      "rejected": "Giữ UNKNOWN/HOLD, chưa xóa ảnh",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "ĐỌC INVENTORY",
+            "detail": "GET /api/v1/analysis-upload-batches/{batchId}",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "TRẠNG THÁI",
+            "detail": "DECLARED/STAGED/UNKNOWN/ACCEPTED/REJECTED",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "ĐỐI SOÁT",
+            "detail": "Lease và journal phase; cùng deterministic key",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "b",
+            "label": "RESOLVE HOLD",
+            "detail": "Replay reservation với key và generation gốc",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "a",
+            "label": "RECEIPT",
+            "detail": "Reservation đã được xác minh",
+            "kind": "return"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "b",
+            "label": "RELEASE",
+            "detail": "Chỉ sau quyết định abort hợp lệ",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "s",
+            "label": "DỌN ĐÚNG ẢNH",
+            "detail": "Xóa đúng attempt blob sau release chắc chắn",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "RECONCILED",
+            "detail": "Giữ accepted receipt hoặc aborted outcome",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "UNKNOWN / HOLD",
+            "detail": "Dependency chưa rõ; không release/delete chỉ do timeout",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/UploadRecovery.cs",
+          "line": 25
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/UploadRecoveryReconciler.cs",
+          "line": 3
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/ItemUploadService.cs",
+          "line": 268
+        }
+      ],
+      "notes": [
+        "Recovery không tự tiếp nhận upload đã quá tuổi; acceptance cần caller authority hiện hành và bytes gốc.",
+        "Timeout/lost COMMIT acknowledgment không phải bằng chứng đủ để hoàn credit hay xóa originals.",
+        "Replay reserve trước decision để biết outcome; chỉ bù trừ khi journal và lease xác nhận đủ bằng chứng."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "11",
+      "slug": "outbox",
+      "title": "Outbox và giao nhận công việc bền vững",
+      "group": "Phân tích",
+      "requirements": [
+        2,
+        24
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "o",
+          "name": "Outbox Publisher"
+        },
+        {
+          "id": "d",
+          "name": "PostgreSQL"
+        },
+        {
+          "id": "q",
+          "name": "RabbitMQ"
+        },
+        {
+          "id": "w",
+          "name": "Job Consumer"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Publisher",
+          "text": "Claim row đến hạn bằng lease"
+        },
+        {
+          "owner": "Publisher",
+          "text": "Kiểm payload và generation"
+        },
+        {
+          "owner": "RabbitMQ",
+          "text": "Nhận publish và xác nhận"
+        },
+        {
+          "owner": "PostgreSQL",
+          "text": "Đánh published_at có fencing"
+        },
+        {
+          "owner": "Consumer",
+          "text": "Nhận event với ID ổn định"
+        }
+      ],
+      "gate": "Broker xác nhận?",
+      "rejected": "Backoff hoặc NEEDS_ATTENTION",
+      "sequence": {
+        "before": [
+          {
+            "from": "o",
+            "to": "d",
+            "label": "CLAIM",
+            "detail": "FOR UPDATE SKIP LOCKED; claim_generation",
+            "kind": "call"
+          },
+          {
+            "from": "d",
+            "to": "o",
+            "label": "LEASE",
+            "detail": "Row và ownership còn hiệu lực",
+            "kind": "return"
+          },
+          {
+            "from": "o",
+            "to": "q",
+            "label": "PUBLISH",
+            "detail": "Persistent message; mandatory route",
+            "kind": "async"
+          }
+        ],
+        "success": [
+          {
+            "from": "q",
+            "to": "o",
+            "label": "CONFIRM",
+            "detail": "Ack và không returned",
+            "kind": "return"
+          },
+          {
+            "from": "o",
+            "to": "d",
+            "label": "ĐÁNH DẤU",
+            "detail": "published_at chỉ với live generation",
+            "kind": "call"
+          },
+          {
+            "from": "q",
+            "to": "w",
+            "label": "GIAO EVENT",
+            "detail": "Có thể lặp cùng event ID",
+            "kind": "async"
+          },
+          {
+            "from": "w",
+            "to": "q",
+            "label": "ACK",
+            "detail": "Sau xử lý/durable ingest phù hợp consumer",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "o",
+            "to": "d",
+            "label": "BACKOFF",
+            "detail": "Nack/return/timeout; quá lượt NEEDS_ATTENTION",
+            "kind": "call"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Outbox/OutboxSql.cs",
+          "line": 5
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Outbox/OutboxPublisher.cs",
+          "line": 24
+        },
+        {
+          "path": "src/services/Aura.Worker.Analysis/Messaging/JobRunConsumer.cs",
+          "line": 94
+        }
+      ],
+      "notes": [
+        "At-least-once, không tuyên bố exactly-once. Crash sau publish trước DB acknowledgment có thể phát lại.",
+        "Broker unavailable không tiêu hết retry cho row chưa đụng; consumer phải tự chống lặp."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "12",
+      "slug": "worker",
+      "title": "Worker: claim, gọi AI và commit kết quả",
+      "group": "Phân tích",
+      "requirements": [
+        2,
+        3,
+        4,
+        24
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "q",
+          "name": "RabbitMQ"
+        },
+        {
+          "id": "w",
+          "name": "Analysis Worker"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "a",
+          "name": "AI Core"
+        },
+        {
+          "id": "d",
+          "name": "DB + Private Blob"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Worker",
+          "text": "Nhận job, claim lease/fence"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm quyền đọc ảnh hiện hành"
+        },
+        {
+          "owner": "Worker",
+          "text": "Tải original và gọi AI thật"
+        },
+        {
+          "owner": "Worker",
+          "text": "Validate output, kiểm quyền lại"
+        },
+        {
+          "owner": "DB / Worker",
+          "text": "Commit có điều kiện, rồi ACK"
+        }
+      ],
+      "gate": "Lần kiểm quyền đầu cho phép?",
+      "rejected": "Bị từ chối: REJECTED và event lỗi",
+      "sequence": {
+        "before": [
+          {
+            "from": "q",
+            "to": "w",
+            "label": "JOB RUN",
+            "detail": "analysis.job.run; tenant/analysis/attempt binding",
+            "kind": "async"
+          },
+          {
+            "from": "w",
+            "to": "d",
+            "label": "CLAIM",
+            "detail": "Live lease + fencing token; terminal job không chạy lại",
+            "kind": "call"
+          },
+          {
+            "from": "w",
+            "to": "p",
+            "label": "KIỂM QUYỀN",
+            "detail": "ANALYSIS_READ trước tải original",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "w",
+            "to": "d",
+            "label": "TẢI ORIGINAL",
+            "detail": "Private object đã được tiếp nhận",
+            "kind": "call"
+          },
+          {
+            "from": "w",
+            "to": "a",
+            "label": "ANALYZE",
+            "detail": "POST /api/v1/analyze; service JWT; patient_id=null",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "w",
+            "label": "OUTPUT",
+            "detail": "Validate version/hash/geometry/null; reject mock",
+            "kind": "return"
+          },
+          {
+            "from": "w",
+            "to": "p",
+            "label": "KIỂM LẠI",
+            "detail": "ANALYSIS_READ ngay trước commit",
+            "kind": "call"
+          },
+          {
+            "from": "w",
+            "to": "d",
+            "label": "COMMIT CÓ ĐK",
+            "detail": "Chỉ khi hai lần quyền đều cho phép và fence còn sống: result + outbox; denial lần hai -> REJECTED, transient -> retry",
+            "kind": "call"
+          },
+          {
+            "from": "w",
+            "to": "q",
+            "label": "ACK",
+            "detail": "Sau transaction; cache update best effort",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "w",
+            "to": "d",
+            "label": "REJECTED",
+            "detail": "Authoritative denial: terminal failure/outbox",
+            "kind": "call"
+          },
+          {
+            "from": "w",
+            "to": "q",
+            "label": "ACK",
+            "detail": "Không tiếp tục AI cho quyền đã bị thu hồi",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/Aura.Worker.Analysis/Processing/JobProcessor.cs",
+          "line": 62
+        },
+        {
+          "path": "src/services/Aura.Worker.Analysis/Data/Repositories/JobRepository.cs",
+          "line": 26
+        },
+        {
+          "path": "src/services/Aura.Worker.Analysis/Data/Repositories/AnalysisRepository.cs",
+          "line": 59
+        }
+      ],
+      "notes": [
+        "Fencing token ngăn worker cũ commit sau lease hết hạn; Profile được kiểm hai lần.",
+        "Không có general-purpose analysis inbox trong luồng này; persisted job identity và terminal checks chống chạy lại.",
+        "Mock output bị giữ để điều tra, không commit kết quả giả.",
+        "Nhánh chính trong hình là lần kiểm quyền đầu. Lần kiểm thứ hai vẫn có thể từ chối hoặc dependency lỗi; COMMIT CÓ ĐK không được thực hiện khi đó."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "13",
+      "slug": "ai-inference",
+      "title": "AI tích hợp đã bật: mạch, AVR và DR",
+      "group": "AI",
+      "requirements": [
+        3,
+        4,
+        5
+      ],
+      "scope": "IMPLEMENTED_CONFIGURED_PROFILE",
+      "actors": [
+        {
+          "id": "w",
+          "name": "Analysis Worker"
+        },
+        {
+          "id": "a",
+          "name": "FastAPI / Runtime"
+        },
+        {
+          "id": "v",
+          "name": "Frangi + AVR"
+        },
+        {
+          "id": "r",
+          "name": "ResNet34 A"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "AI Core",
+          "text": "Xác thực, decode ảnh FUNDUS"
+        },
+        {
+          "owner": "AI Core",
+          "text": "Kiểm chất lượng và model hash"
+        },
+        {
+          "owner": "Frangi / RRWNet",
+          "text": "Mask, OD, cây mạch và caliper"
+        },
+        {
+          "owner": "ResNet34 A",
+          "text": "DR nhị phân và Grad-CAM384"
+        },
+        {
+          "owner": "AI Core",
+          "text": "Ghép output và hạn chế rõ ràng"
+        }
+      ],
+      "gate": "Ảnh đủ chất lượng?",
+      "rejected": "422 LOW_QUALITY_IMAGE, dừng AI",
+      "sequence": {
+        "before": [
+          {
+            "from": "w",
+            "to": "a",
+            "label": "ANALYZE",
+            "detail": "POST /api/v1/analyze; admission + pinned config",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "a",
+            "label": "QUALITY GATE",
+            "detail": "Decode RGB; chất lượng ảnh; đúng modality",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "v",
+            "label": "MASK / AVR",
+            "detail": "Frangi trước; RRWNet RITE + LU-Net nếu integrated enabled",
+            "kind": "call"
+          },
+          {
+            "from": "v",
+            "to": "a",
+            "label": "MEASUREMENTS",
+            "detail": "AVR đo được hoặc null + unavailable_reason",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "r",
+            "label": "DR + GRADCAM",
+            "detail": "FOV pad384; verified A checkpoint",
+            "kind": "call"
+          },
+          {
+            "from": "r",
+            "to": "a",
+            "label": "DR OUTPUT",
+            "detail": "DR/NO_DR + xác suất nghiên cứu; Grad-CAM384",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "w",
+            "label": "WARNING",
+            "detail": "Research payload; risk_available=false",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "w",
+            "label": "LOW QUALITY",
+            "detail": "HTTP 422; worker ghi LOW_QUALITY",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/ai-core/app/main.py",
+          "line": 530
+        },
+        {
+          "path": "src/ai-core/app/services/integrated_inference.py",
+          "line": 23
+        },
+        {
+          "path": "src/ai-core/app/services/avr_service.py",
+          "line": 299
+        },
+        {
+          "path": "src/ai-core/app/services/dr_aptos_service.py",
+          "line": 13
+        }
+      ],
+      "notes": [
+        "Toàn bộ hình này có tiền điều kiện AURA_INTEGRATED_RESEARCH_ENABLED=true. Nhánh plain Frangi của endpoint là cấu hình khác, không được đồng nhất với luồng này.",
+        "Luồng đầy đủ cần AURA_INTEGRATED_RESEARCH_ENABLED=true, như cấu hình demo; plain Frangi không chạy toàn bộ nhánh.",
+        "AVR không đủ sáu động mạch và sáu tĩnh mạch: measurement_available=false; AVR/CRAE/CRVE=null; vẫn chạy DR và có thể COMPLETED.",
+        "NO_DR không đồng nghĩa mắt khỏe/nguy cơ thấp. Không phân độ ICDR 5 mức bằng ResNet34 A."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "14",
+      "slug": "worker-retry",
+      "title": "Lỗi AI, retry và trạng thái kết thúc",
+      "group": "Phân tích",
+      "requirements": [
+        2,
+        3,
+        24
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "w",
+          "name": "Analysis Worker"
+        },
+        {
+          "id": "a",
+          "name": "AI Core"
+        },
+        {
+          "id": "d",
+          "name": "Analysis DB"
+        },
+        {
+          "id": "q",
+          "name": "RabbitMQ"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Worker",
+          "text": "Gọi AI trong deadline giới hạn"
+        },
+        {
+          "owner": "Worker",
+          "text": "Phân loại HTTP và lỗi mạng"
+        },
+        {
+          "owner": "Analysis DB",
+          "text": "Ghi RETRY_READY và next job"
+        },
+        {
+          "owner": "Outbox",
+          "text": "Phát job trễ theo backoff"
+        },
+        {
+          "owner": "Worker",
+          "text": "Xử lý attempt tiếp theo"
+        }
+      ],
+      "gate": "Transient còn lượt?",
+      "rejected": "Ghi LOW_QUALITY hoặc FAILED",
+      "sequence": {
+        "before": [
+          {
+            "from": "w",
+            "to": "a",
+            "label": "GỌI AI",
+            "detail": "HTTP deadline; 429 Retry-After trong cùng call",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "w",
+            "label": "LỖI",
+            "detail": "422 hoặc timeout/network/503/5xx",
+            "kind": "return"
+          }
+        ],
+        "success": [
+          {
+            "from": "w",
+            "to": "d",
+            "label": "RETRY_READY",
+            "detail": "Current attempt RETRY_READY; next QUEUED + delayed outbox",
+            "kind": "call"
+          },
+          {
+            "from": "w",
+            "to": "q",
+            "label": "ACK ATTEMPT",
+            "detail": "ACK delivery hiện tại sau durable retry",
+            "kind": "return"
+          },
+          {
+            "from": "d",
+            "to": "q",
+            "label": "JOB TRỄ",
+            "detail": "Outbox publisher phát analysis.job.run trễ, không chặn ACK delivery hiện tại",
+            "kind": "async"
+          }
+        ],
+        "failure": [
+          {
+            "from": "w",
+            "to": "d",
+            "label": "TERMINAL",
+            "detail": "422 -> LOW_QUALITY; hết transient hoặc lỗi khác -> FAILED",
+            "kind": "call"
+          },
+          {
+            "from": "d",
+            "to": "q",
+            "label": "FAILED EVENT",
+            "detail": "Outbox analysis.failed để release/notification",
+            "kind": "async"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/Aura.Worker.Analysis/Services/AiHttpClient.cs",
+          "line": 45
+        },
+        {
+          "path": "src/services/Aura.Worker.Analysis/Processing/JobProcessor.cs",
+          "line": 205
+        },
+        {
+          "path": "src/services/Aura.Worker.Analysis/Messaging/JobRunConsumer.cs",
+          "line": 127
+        }
+      ],
+      "notes": [
+        "HTTP 429 không tự tạo inference attempt mới; client retry trong deadline hiện tại.",
+        "Hiện worker map mọi AI 422 thành LOW_QUALITY, kể cả một số schema/mode error; đây là hành vi source cần biết.",
+        "AVR_UNAVAILABLE là output hợp lệ, không đi vào nhánh retry này."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "15",
+      "slug": "history-results",
+      "title": "Xem kết quả, lịch sử và ảnh chú thích",
+      "group": "Kết quả",
+      "requirements": [
+        3,
+        4,
+        6,
+        13,
+        14,
+        17,
+        18
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Patient / Doctor / Web"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "d",
+          "name": "DB + Private Blob"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Chọn kết quả hoặc lịch sử"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Xác thực và resolve authority"
+        },
+        {
+          "owner": "Analysis DB",
+          "text": "Query đúng tenant và patient"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Kiểm FILE_READ khi tải ảnh"
+        },
+        {
+          "owner": "Web",
+          "text": "Hiển thị kết quả theo provenance"
+        }
+      ],
+      "gate": "Còn quyền trên case?",
+      "rejected": "404/403, che dữ liệu tài nguyên",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "XEM CASE",
+            "detail": "GET /api/v1/analyses/{analysisId}",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "ANALYSIS READ",
+            "detail": "Quyền hiện hành và owner/tenant binding",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "d",
+            "label": "ĐỌC RESULT",
+            "detail": "Result/review version và metadata",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "KẾT QUẢ",
+            "detail": "Processing/review status; AVR null không thành 0",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "LỊCH SỬ",
+            "detail": "GET /api/v1/analyses/patients/{patientId}/history",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "TẢI ẢNH",
+            "detail": "GET /analyses/{id}/files/{fileId}/access rồi /content",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "FILE READ",
+            "detail": "Kiểm lại quyền trước stream và audit",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "PRIVATE STREAM",
+            "detail": "Không trả SAS/public object key",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "KHÔNG TRUY CẬP",
+            "detail": "403/404; không lộ bản ghi ngoài phạm vi",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/AnalysisQueryService.cs",
+          "line": 82
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/PatientHistoryService.cs",
+          "line": 18
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/FileAccessService.cs",
+          "line": 61
+        }
+      ],
+      "notes": [
+        "History toàn patient cần patient-wide assignment; case-only assignment không cấp quyền lịch sử toàn bộ.",
+        "Cursor beforeId + limit, đọc limit+1 để xác định trang tiếp; UI cần giữ model/config của từng kết quả.",
+        "Artifact GRAD_CAM theo FOV384, không kéo geometry crop224 lịch sử thành full-native."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "16",
+      "slug": "doctor-review",
+      "title": "Bác sĩ đánh giá kết quả với version binding",
+      "group": "Kết quả",
+      "requirements": [
+        14,
+        15,
+        16
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Doctor / Web"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "d",
+          "name": "Analysis DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Doctor",
+          "text": "Mở worklist và kết quả AI"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm DOCTOR_REVIEW hiện hành"
+        },
+        {
+          "owner": "Doctor",
+          "text": "Gửi duyệt hoặc correction"
+        },
+        {
+          "owner": "Analysis DB",
+          "text": "Khóa version, lưu review + audit"
+        },
+        {
+          "owner": "Web",
+          "text": "Đọc lại review và version mới"
+        }
+      ],
+      "gate": "BaseVersion còn khớp?",
+      "rejected": "409, tải lại trước khi gửi",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "WORKLIST",
+            "detail": "GET /api/v1/doctor/worklist; clinicContextId",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "QUYỀN REVIEW",
+            "detail": "DOCTOR role + current assignment",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "GỬI REVIEW",
+            "detail": "POST /api/v1/doctor/analyses/{analysisId}/reviews; BaseVersion",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "RECHECK REVIEW",
+            "detail": "Sau POST review: resolve lại DOCTOR_REVIEW, không tái dùng worklist grant",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "KHÓA VERSION",
+            "detail": "COMPLETED + latest result; compare BaseVersion",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "d",
+            "label": "REVIEW + AUDIT",
+            "detail": "Immutable review gắn AI result; image review_status REVIEWED",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "VERSION MỚI",
+            "detail": "Kết quả review không ghi đè AI result",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "STALE VERSION",
+            "detail": "409 ERR_CONCURRENT_REVIEW; không last-write-wins",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/DoctorReviewService.cs",
+          "line": 56
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/PostgresDoctorReviewRepository.cs",
+          "line": 81
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs",
+          "line": 95
+        }
+      ],
+      "notes": [
+        "Approve và correction đều ghi image.review_status=REVIEWED; PDF/report projection mới diễn giải correction thành CORRECTION_REQUIRED.",
+        "Correction yêu cầu reason và LOW/MODERATE/HIGH; approve có thể có doctor ICDR. AI không tự tạo ICDR.",
+        "Repository review không phát analysis.reviewed outbox event; sơ đồ không thêm event này."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "17",
+      "slug": "report-snapshot",
+      "title": "Tạo PDF/CSV/ZIP và tải snapshot bảo vệ",
+      "group": "Kết quả",
+      "requirements": [
+        7,
+        26
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người dùng / Web"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API"
+        },
+        {
+          "id": "p",
+          "name": "Profile API"
+        },
+        {
+          "id": "s",
+          "name": "DB + Private Blob"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Yêu cầu báo cáo case hoặc batch"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Kiểm quyền và terminal state"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Pin result/review/source hashes"
+        },
+        {
+          "owner": "Private Blob",
+          "text": "Lưu report và snapshot metadata"
+        },
+        {
+          "owner": "Web",
+          "text": "Tải nội dung qua API bảo vệ"
+        }
+      ],
+      "gate": "Nguồn/version hợp lệ?",
+      "rejected": "409 hoặc lỗi, không trộn snapshot",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "TẠO REPORT",
+            "detail": "POST /api/v1/analyses/{analysisId}/reports hoặc /batches/{id}/reports",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "KIỂM QUYỀN",
+            "detail": "Analysis/batch authority hiện hành",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "s",
+            "label": "PIN SNAPSHOT",
+            "detail": "Result/review versions; original/overlay SHA",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "s",
+            "label": "LƯU REPORT",
+            "detail": "Render PDF/CSV/ZIP; private bytes + metadata expiry 15 phút",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "REPORT URL",
+            "detail": "Protected API URL; không public SAS",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "TẢI NỘI DUNG",
+            "detail": "GET /api/v1/reports/{reportId}/content",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "KIỂM LẠI",
+            "detail": "Requester/clinic/expiry và authority hiện hành",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "STREAM",
+            "detail": "Audit thành công rồi stream bytes",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "KHÔNG TẠO",
+            "detail": "Nguồn đã đổi/chưa terminal/không có result; nêu lỗi",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs",
+          "line": 63
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs",
+          "line": 240
+        }
+      ],
+      "notes": [
+        "Report expiry không làm mất AI result gốc; người có quyền có thể tạo snapshot mới.",
+        "Lost DB acknowledgment không được xóa blob có thể đã được tham chiếu.",
+        "DICOM/FHIR chưa triển khai; không gắn nhãn PDF/CSV là định dạng y tế chuẩn đó."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "18",
+      "slug": "purchase-order",
+      "title": "Chọn gói dịch vụ và tạo đơn hàng",
+      "group": "Thanh toán",
+      "requirements": [
+        11,
+        12,
+        28
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người mua / Web"
+        },
+        {
+          "id": "b",
+          "name": "Billing API"
+        },
+        {
+          "id": "p",
+          "name": "Profile Authority"
+        },
+        {
+          "id": "d",
+          "name": "Billing DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Chọn ACCOUNT/CLINIC và gói"
+        },
+        {
+          "owner": "Billing",
+          "text": "Xác minh BILLING_MANAGE"
+        },
+        {
+          "owner": "Billing",
+          "text": "Khóa key và price version"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "Lưu PENDING với price snapshot"
+        },
+        {
+          "owner": "Web",
+          "text": "Mở trang thanh toán đơn hàng"
+        }
+      ],
+      "gate": "Giá/key còn hợp lệ?",
+      "rejected": "409, tải catalog hoặc giữ key retry",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "b",
+            "label": "CATALOG",
+            "detail": "GET /api/v1/billing/packages",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "PRICE VERSION",
+            "detail": "Active package + priceVersionId",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "b",
+            "label": "TẠO ORDER",
+            "detail": "POST /api/v1/billing/orders; UUID Idempotency-Key",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "p",
+            "label": "BILLING MANAGE",
+            "detail": "Resolve authoritative tenant/owner",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "label": "PRICE + REPLAY",
+            "detail": "Read active price version và idempotency fingerprint trước khi insert order",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "b",
+            "to": "d",
+            "label": "PENDING",
+            "detail": "Price/name/credit/environment snapshot bất biến",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "ORDER RECEIPT",
+            "detail": "New/replayed order; Web tới /billing/pay/{orderId}",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "b",
+            "to": "u",
+            "label": "XUNG ĐỘT",
+            "detail": "ERR_PRICE_VERSION_CHANGED hoặc ERR_IDEMPOTENCY_CONFLICT",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Billing.Api/Services/OrderService.cs",
+          "line": 39
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Data/OrderRepository.cs",
+          "line": 141
+        },
+        {
+          "path": "src/web/aura-web/src/pages/billing/BillingPage.tsx",
+          "line": 117
+        }
+      ],
+      "notes": [
+        "Web giữ nguyên intent key nếu POST kết quả chưa rõ; không tự tạo key mới gây đơn trùng.",
+        "Order lưu snapshot giá; admin đổi giá sau đó không sửa đơn đã tạo."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "19",
+      "slug": "sandbox-payment",
+      "title": "Thanh toán Sandbox và cộng credit một lần",
+      "group": "Thanh toán",
+      "requirements": [
+        11,
+        12,
+        28
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người mua / Web"
+        },
+        {
+          "id": "b",
+          "name": "Billing API"
+        },
+        {
+          "id": "r",
+          "name": "Redis Lock"
+        },
+        {
+          "id": "d",
+          "name": "Billing DB"
+        },
+        {
+          "id": "q",
+          "name": "Payment Outbox"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Kiểm owner, gửi Sandbox pay"
+        },
+        {
+          "owner": "Billing",
+          "text": "Verify callback HMAC"
+        },
+        {
+          "owner": "Billing",
+          "text": "Lock order và kiểm amount"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "COMPLETED, cộng ví và ledger"
+        },
+        {
+          "owner": "Web",
+          "text": "Nhận receipt, replay không cộng lại"
+        }
+      ],
+      "gate": "SUCCESS hợp lệ?",
+      "rejected": "PENDING hoặc CANCELLED, không cộng",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "b",
+            "label": "SANDBOX PAY",
+            "detail": "POST /api/v1/billing/sandbox/pay; TEST order",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "b",
+            "label": "VERIFY HMAC",
+            "detail": "Cùng callback processor như /billing/payments/callback",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "r",
+            "label": "LOCK ORDER",
+            "detail": "Redis lock + DB row lock",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "b",
+            "to": "d",
+            "label": "TOP UP",
+            "detail": "Order COMPLETED + payment SUCCESS + CREDIT ledger + wallet",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "q",
+            "label": "OUTBOX",
+            "detail": "Payment obligation trong cùng commit",
+            "kind": "async"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "THÀNH CÔNG",
+            "detail": "Replay đơn COMPLETED không cộng credit lần hai",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "b",
+            "to": "d",
+            "label": "KHÔNG TOP UP",
+            "detail": "PENDING giữ nguyên; FAILED/mismatch có thể CANCELLED",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "TRẠNG THÁI",
+            "detail": "Sandbox trả HTTP 200 kèm domain outcome; callback trực tiếp trả 409 khi contention",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Billing.Api/Program.cs",
+          "line": 434
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Services/OrderService.cs",
+          "line": 89
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Data/OrderRepository.cs",
+          "line": 201
+        }
+      ],
+      "notes": [
+        "Đây là SANDBOX_MOCK trong môi trường TEST; không phải cổng ngân hàng LIVE.",
+        "HMAC ký timestamp nhưng code hiện không kiểm freshness của timestamp; không mô tả anti-replay theo thời gian chưa có.",
+        "Idempotent DB transition ngăn cộng credit hai lần cho order COMPLETED.",
+        "Trước khi mô phỏng Sandbox: current account + BILLING_MANAGE + authoritative tenant matching được kiểm. HMAC không thay purchaser authorization."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "20",
+      "slug": "credit-settlement",
+      "title": "Reserve, capture và release credit phân tích",
+      "group": "Thanh toán",
+      "requirements": [
+        12,
+        27
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "a",
+          "name": "Analysis API"
+        },
+        {
+          "id": "b",
+          "name": "Billing API"
+        },
+        {
+          "id": "p",
+          "name": "Profile Authority"
+        },
+        {
+          "id": "d",
+          "name": "Billing DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Analysis",
+          "text": "Xin reserve cho analysis mới"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm quyền và billing owner"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "Trừ 1 và ghi RESERVED"
+        },
+        {
+          "owner": "Billing",
+          "text": "Đối soát terminal outcome"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "CAPTURED hoặc RELEASED đúng một lần"
+        }
+      ],
+      "gate": "Có credit và đúng generation?",
+      "rejected": "402/409, không tạo reserve sai",
+      "sequence": {
+        "before": [
+          {
+            "from": "a",
+            "to": "b",
+            "label": "RESERVE",
+            "detail": "POST /internal/v1/billing/reservations; UUID key",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "p",
+            "label": "KIỂM OWNER",
+            "detail": "Authoritative ANALYSIS_CREATE, tenant và actor",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "b",
+            "to": "d",
+            "label": "RESERVED",
+            "detail": "Wallet -1; RESERVE ledger -1; generation hợp lệ",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "a",
+            "label": "RESERVATION",
+            "detail": "ReservationId + generation",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "b",
+            "label": "TERMINAL",
+            "detail": "Capture/release có bằng chứng authoritative outcome",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "label": "TRANSITION",
+            "detail": "CAPTURE ledger 0 hoặc RELEASE wallet +1",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "a",
+            "label": "RECEIPT",
+            "detail": "Same key/payload replay an toàn",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "b",
+            "to": "a",
+            "label": "KHÔNG RESERVE",
+            "detail": "402 thiếu credit; 409 generation/key/state conflict",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Billing.Api/Data/CreditReservationRepository.cs",
+          "line": 40
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Data/CreditReservationRepository.cs",
+          "line": 657
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Services/AnalysisSettlementWorker.cs",
+          "line": 163
+        }
+      ],
+      "notes": [
+        "Reserve đã trừ credit; capture không trừ lần nữa. Release chỉ cộng lại reservation đang RESERVED.",
+        "Terminal settlement thực tế qua inbox/Analysis resolver (hình tiếp theo); direct compensation chỉ dùng trong abort có bằng chứng.",
+        "Các route capture/release trực tiếp kiểm service scope, key và binding. Luồng terminal event dùng inbox/resolver để lấy authoritative outcome; không tuyên bố mọi route trực tiếp tự gọi resolver."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "21",
+      "slug": "settlement-inbox",
+      "title": "Inbox đối soát tài chính từ terminal event",
+      "group": "Thanh toán",
+      "requirements": [
+        12,
+        27
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "q",
+          "name": "RabbitMQ"
+        },
+        {
+          "id": "b",
+          "name": "Billing Worker"
+        },
+        {
+          "id": "d",
+          "name": "Billing DB / Inbox"
+        },
+        {
+          "id": "a",
+          "name": "Analysis Resolver"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Billing Worker",
+          "text": "Nhận terminal event"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "Durable ingest rồi broker ACK"
+        },
+        {
+          "owner": "Billing Worker",
+          "text": "Claim lease và resolve authority"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "Transition reserve + complete inbox"
+        },
+        {
+          "owner": "Billing Worker",
+          "text": "Retry/HOLD nếu chưa rõ outcome"
+        }
+      ],
+      "gate": "Outcome đủ bằng chứng?",
+      "rejected": "Retry hoặc HOLD, chưa hoàn tiền",
+      "sequence": {
+        "before": [
+          {
+            "from": "q",
+            "to": "b",
+            "label": "TERMINAL EVENT",
+            "detail": "analysis.completed/failed",
+            "kind": "async"
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "label": "DURABLE INBOX",
+            "detail": "Unique consumer/event; hash payload",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "q",
+            "label": "ACK INGEST",
+            "detail": "ACK sau ingest, chưa chờ settlement",
+            "kind": "return"
+          },
+          {
+            "from": "b",
+            "to": "a",
+            "label": "RESOLVE",
+            "detail": "POST /internal/v1/analysis/settlements/resolve",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "b",
+            "label": "DECISION",
+            "detail": "Bound tenant/analysis/reservation/generation; nonmock",
+            "kind": "return"
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "label": "ONE COMMIT",
+            "detail": "Capture/release + complete inbox cùng transaction",
+            "kind": "call"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "b",
+            "label": "CHƯA RÕ",
+            "detail": "Active/dependency/inconsistent outcome",
+            "kind": "return"
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "label": "RETRY / HOLD",
+            "detail": "Backoff; age chỉ chọn candidate, không tự refund",
+            "kind": "call"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Billing.Api/Services/AnalysisSettlementWorker.cs",
+          "line": 85
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Data/SettlementInboxRepository.cs",
+          "line": 288
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Services/StaleReservationReconciliationService.cs",
+          "line": 39
+        }
+      ],
+      "notes": [
+        "Event chỉ là trigger; quyết định tiền dựa resolver authoritative, không tin payload để debit/refund.",
+        "NO_RESERVATION -> IGNORED; inconsistent/mock -> HOLD; đối soát stale cũng cần terminal evidence."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "22",
+      "slug": "refund",
+      "title": "Hoàn credit có bằng chứng và chống lặp",
+      "group": "Thanh toán",
+      "requirements": [
+        12,
+        27
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Admin / Analysis"
+        },
+        {
+          "id": "b",
+          "name": "Billing API"
+        },
+        {
+          "id": "a",
+          "name": "Analysis Resolver"
+        },
+        {
+          "id": "d",
+          "name": "Billing DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Caller",
+          "text": "Chọn reservation và lý do"
+        },
+        {
+          "owner": "Billing",
+          "text": "Kiểm scope hoặc SYSTEM_ADMIN"
+        },
+        {
+          "owner": "Billing",
+          "text": "Kiểm bằng chứng cho từng item"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "Khóa theo thứ tự, append ledger"
+        },
+        {
+          "owner": "Caller",
+          "text": "Nhận kết quả từng reservation"
+        }
+      ],
+      "gate": "Refund được phép?",
+      "rejected": "Chặn trước ghi nếu thiếu bằng chứng",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "b",
+            "label": "BATCH REFUND",
+            "detail": "POST /api/v1/admin/billing/reservations/batch-refund hoặc internal",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "a",
+            "label": "BẰNG CHỨNG",
+            "detail": "Internal phải resolve exact terminal RELEASE; admin audit alternative",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "b",
+            "to": "d",
+            "label": "LOCK + REPLAY",
+            "detail": "Sorted IDs; derived per-item idempotency key",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "label": "REFUND",
+            "detail": "RESERVED -> RELEASED; CAPTURED append ADJUSTMENT",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "PER ITEM",
+            "detail": "Per-item: RELEASED / REFUNDED / ALREADY_REFUNDED / ALREADY_RELEASED",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "b",
+            "to": "u",
+            "label": "KHÔNG REFUND",
+            "detail": "Internal preflight lỗi -> từ chối toàn batch trước mutation; per-item results sau preflight/repository/admin path",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Billing.Api/Program.cs",
+          "line": 724
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Data/CreditReservationRepository.cs",
+          "line": 285
+        }
+      ],
+      "notes": [
+        "Refund CAPTURED giữ reservation ở CAPTURED và thêm ADJUSTMENT; không đổi state thành RELEASED.",
+        "Mỗi reservation refund full units; không phải hoàn tiền ngân hàng. Một REFUND adjustment ngăn refund lại bằng key mới.",
+        "Internal preflight abort toàn request khi thiếu reservation/scope/evidence hoặc evidence mismatch; không tự bỏ qua item sai rồi vẫn refund các item còn lại ở giai đoạn này."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "23",
+      "slug": "consultation-chat",
+      "title": "Chat: gửi REST, nhận SignalR và chống lặp",
+      "group": "Giao tiếp",
+      "requirements": [
+        10,
+        20
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Patient / Doctor Web"
+        },
+        {
+          "id": "n",
+          "name": "Notification REST / Hub"
+        },
+        {
+          "id": "p",
+          "name": "Profile Authority"
+        },
+        {
+          "id": "d",
+          "name": "Notification DB"
+        },
+        {
+          "id": "r",
+          "name": "Web người nhận"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Mở consultation theo analysis"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm participants và assignment"
+        },
+        {
+          "owner": "Web",
+          "text": "Gửi message với clientMessageId"
+        },
+        {
+          "owner": "Notification DB",
+          "text": "Persist + outbox trước broadcast"
+        },
+        {
+          "owner": "Web nhận",
+          "text": "Nhận event, đọc history/read cursor"
+        }
+      ],
+      "gate": "Còn quyền gửi?",
+      "rejected": "403/404, ngừng chat nếu revoke",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "n",
+            "label": "MỞ CHAT",
+            "detail": "POST /api/v1/consultations; Idempotency-Key",
+            "kind": "call"
+          },
+          {
+            "from": "n",
+            "to": "p",
+            "label": "CONSULT ACCESS",
+            "detail": "CONSULTATION_CREATE/JOIN; exact patient/doctor/assignment",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "n",
+            "label": "GỬI REST",
+            "detail": "POST /api/v1/consultations/{id}/messages; clientMessageId",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "n",
+            "to": "p",
+            "label": "SEND AUTH",
+            "detail": "Kiểm current CONSULTATION_SEND",
+            "kind": "call"
+          },
+          {
+            "from": "n",
+            "to": "d",
+            "label": "PERSIST",
+            "detail": "Replay trước quota; message + outbox trong transaction",
+            "kind": "call"
+          },
+          {
+            "from": "n",
+            "to": "r",
+            "label": "MESSAGE EVENT",
+            "detail": "MessagePersisted sau reauthorize recipient",
+            "kind": "async"
+          },
+          {
+            "from": "n",
+            "to": "u",
+            "label": "RECEIPT",
+            "detail": "Replay cùng ID/text không tạo message mới",
+            "kind": "return"
+          },
+          {
+            "from": "r",
+            "to": "n",
+            "label": "READ CURSOR",
+            "detail": "POST .../{id}/read; cursor chỉ tiến",
+            "kind": "call"
+          }
+        ],
+        "failure": [
+          {
+            "from": "n",
+            "to": "u",
+            "label": "ACCESS REVOKED",
+            "detail": "REST từ chối; hub monitor rời nhóm/ngắt kết nối",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Notification.Api/ConsultationEndpoints.cs",
+          "line": 10
+        },
+        {
+          "path": "src/services/AURA.Notification.Api/ConsultationService.cs",
+          "line": 96
+        },
+        {
+          "path": "src/services/AURA.Notification.Api/ConsultationRepository.cs",
+          "line": 181
+        },
+        {
+          "path": "src/web/aura-web/src/hooks/useConsultationThread.ts",
+          "line": 224
+        }
+      ],
+      "notes": [
+        "Frontend gửi/mark-read qua REST kể cả khi SignalR live; SignalR dùng Join và sự kiện.",
+        "Reconnect rejoin rồi đọc lịch sử, merge messageId; giữ clientMessageId để xử lý lost acknowledgment.",
+        "Monitor quyền/token khoảng 1s; khi revoke UI xóa dữ liệu/draft. Quyền không rõ bị fail closed.",
+        "Consultation yêu cầu patient-account linkage đã tồn tại; không suy ra có luồng tự link clinic patient.",
+        "Notification outbox được tạo cho mọi message mới, không chỉ khi người nhận offline."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "24",
+      "slug": "notification-events",
+      "title": "Từ sự kiện đến inbox và giao FCM",
+      "group": "Giao tiếp",
+      "requirements": [
+        9,
+        29
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "q",
+          "name": "RabbitMQ"
+        },
+        {
+          "id": "n",
+          "name": "Notification Worker"
+        },
+        {
+          "id": "a",
+          "name": "Analysis / Billing"
+        },
+        {
+          "id": "d",
+          "name": "Notification DB"
+        },
+        {
+          "id": "f",
+          "name": "FCM Provider"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Consumer",
+          "text": "Nhận và validate event"
+        },
+        {
+          "owner": "Authority",
+          "text": "Resolve người nhận hiện hành"
+        },
+        {
+          "owner": "Notification DB",
+          "text": "Lưu inbox và delivery jobs"
+        },
+        {
+          "owner": "Delivery Worker",
+          "text": "Claim job, kiểm account/device"
+        },
+        {
+          "owner": "FCM",
+          "text": "Giao push hoặc backoff lỗi"
+        }
+      ],
+      "gate": "Authority hợp lệ?",
+      "rejected": "DLQ hoặc requeue, không phát sai",
+      "sequence": {
+        "before": [
+          {
+            "from": "q",
+            "to": "n",
+            "label": "EVENT",
+            "detail": "analysis.completed/failed, batch.completed, billing.payment.success",
+            "kind": "async"
+          },
+          {
+            "from": "n",
+            "to": "a",
+            "label": "RESOLVE",
+            "detail": "Notification-context resolver; không tin recipient trong payload",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "n",
+            "label": "RECIPIENTS",
+            "detail": "Đúng tenant/state/IDs; active recipients",
+            "kind": "return"
+          },
+          {
+            "from": "n",
+            "to": "d",
+            "label": "INBOX + JOBS",
+            "detail": "Unique account/event; transaction bền vững",
+            "kind": "call"
+          },
+          {
+            "from": "n",
+            "to": "q",
+            "label": "ACK",
+            "detail": "Sau durable ingest",
+            "kind": "return"
+          },
+          {
+            "from": "n",
+            "to": "f",
+            "label": "SEND SAFE PUSH",
+            "detail": "Current device; template trung tính; lease token",
+            "kind": "call"
+          },
+          {
+            "from": "f",
+            "to": "n",
+            "label": "RECEIPT",
+            "detail": "Success hoặc transient/terminal failure",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "n",
+            "to": "q",
+            "label": "REQUEUE / DLQ",
+            "detail": "Dependency/storage retry; malformed/denied dead-letter",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Notification.Api/NotificationEventConsumer.cs",
+          "line": 147
+        },
+        {
+          "path": "src/services/AURA.Notification.Api/NotificationInboxRepository.cs",
+          "line": 62
+        },
+        {
+          "path": "src/services/AURA.Notification.Api/NotificationDeliveryWorker.cs",
+          "line": 35
+        }
+      ],
+      "notes": [
+        "FCM accepted khác device receipt, browser display và application read receipt.",
+        "Job lease chống stale completion; token unregistered được gỡ có điều kiện; transient backoff và dead-letter có giới hạn.",
+        "Nội dung push trung tính, không đưa PHI vào title/body. Admin-decision polling chỉ lưu inbox, không mặc định FCM."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "25",
+      "slug": "push-inbox",
+      "title": "Bật push, nhận nền và mở thông báo an toàn",
+      "group": "Giao tiếp",
+      "requirements": [
+        9,
+        39
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người dùng / Web"
+        },
+        {
+          "id": "b",
+          "name": "Browser / SW"
+        },
+        {
+          "id": "n",
+          "name": "Notification API"
+        },
+        {
+          "id": "f",
+          "name": "FCM"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Người dùng chọn bật thông báo"
+        },
+        {
+          "owner": "Browser",
+          "text": "Xin permission và lấy token"
+        },
+        {
+          "owner": "Notification",
+          "text": "Lưu device gắn current account"
+        },
+        {
+          "owner": "Browser / SW",
+          "text": "Hiển thị foreground hoặc nền"
+        },
+        {
+          "owner": "Web",
+          "text": "Mở route rồi kiểm session/quyền"
+        }
+      ],
+      "gate": "Permission granted?",
+      "rejected": "Không đăng ký, hướng dẫn người dùng",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "b",
+            "label": "BẬT PUSH",
+            "detail": "Hành động người dùng gọi permission API",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "PERMISSION",
+            "detail": "granted/denied/default",
+            "kind": "return"
+          }
+        ],
+        "success": [
+          {
+            "from": "b",
+            "to": "f",
+            "label": "GET TOKEN",
+            "detail": "Firebase token cho service worker",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "n",
+            "label": "ĐĂNG KÝ",
+            "detail": "POST /api/v1/notifications/devices; current account",
+            "kind": "call"
+          },
+          {
+            "from": "f",
+            "to": "b",
+            "label": "FCM",
+            "detail": "Foreground toast; background SDK/SW display",
+            "kind": "async"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "CLICK",
+            "detail": "Allowlist same-origin target; ProtectedRoute yêu cầu login",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "n",
+            "label": "INBOX / READ",
+            "detail": "GET /api/v1/notifications/inbox; POST .../{id}/read",
+            "kind": "call"
+          }
+        ],
+        "failure": [
+          {
+            "from": "u",
+            "to": "u",
+            "label": "KHÔNG BẬT",
+            "detail": "Hiển thị lý do; không giả định có token",
+            "kind": "call"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/web/aura-web/src/components/NotificationSettings.tsx",
+          "line": 209
+        },
+        {
+          "path": "src/web/aura-web/src/firebase/firebaseMessagingWorker.js",
+          "line": 16
+        },
+        {
+          "path": "src/web/aura-web/src/firebase/notificationNavigation.ts",
+          "line": 28
+        },
+        {
+          "path": "src/services/AURA.Notification.Api/Program.cs",
+          "line": 467
+        }
+      ],
+      "notes": [
+        "Click không cấp quyền truy cập. API đích luôn kiểm current resource authority; hết phiên về login.",
+        "Open link và mark-read là hai hành động khác; inbox read_at idempotent.",
+        "Cài đặt hiện quản lý subscription/token thiết bị; chưa có API lưu tùy chọn mọi kênh thông báo."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "26",
+      "slug": "analytics",
+      "title": "Dashboard, thống kê và xu hướng theo quyền",
+      "group": "Quản trị",
+      "requirements": [
+        17,
+        21,
+        25,
+        27,
+        35,
+        36
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Doctor / Clinic / Admin"
+        },
+        {
+          "id": "a",
+          "name": "Analysis Analytics"
+        },
+        {
+          "id": "p",
+          "name": "Profile Authority"
+        },
+        {
+          "id": "d",
+          "name": "Analysis DB"
+        },
+        {
+          "id": "b",
+          "name": "Billing API"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Chọn scope và thời gian"
+        },
+        {
+          "owner": "Analytics",
+          "text": "Kiểm role, clinic và patient IDs"
+        },
+        {
+          "owner": "Analysis DB",
+          "text": "Tổng hợp đúng denominator"
+        },
+        {
+          "owner": "Analytics",
+          "text": "Ghép tài chính theo quyền"
+        },
+        {
+          "owner": "Web",
+          "text": "Hiển thị coverage và provenance"
+        }
+      ],
+      "gate": "Scope được cấp?",
+      "rejected": "403/503, không đọc rộng hơn",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "SUMMARY",
+            "detail": "Clinic/admin/doctor summary hoặc patient trends",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "FINITE SCOPE",
+            "detail": "Resolve ANALYTICS authority; finite patient IDs",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "d",
+            "label": "AGGREGATE",
+            "detail": "Filter tenant/patient/window; missing AVR và quality riêng",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "b",
+            "label": "FINANCE",
+            "detail": "Owner summary theo quyền; chỉ scope phù hợp",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "DASHBOARD",
+            "detail": "Counts/coverage/trends + source versions",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "KHÔNG CÓ QUYỀN",
+            "detail": "403; thiếu authority/dependency 503, không global fallback",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/AnalyticsEndpoints.cs",
+          "line": 12
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Analytics/AnalyticsService.cs",
+          "line": 1
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Analytics/AnalyticsAccessClient.cs",
+          "line": 1
+        }
+      ],
+      "notes": [
+        "Endpoints: /api/v1/analytics/clinics/{clinicId}/summary, /api/v1/admin/analytics/summary, /api/v1/doctors/me/summary và /api/v1/analyses/patients/{patientId}/trends.",
+        "Xu hướng không trộn model/config thiếu provenance; AVR null không tính thành 0 hay LOW.",
+        "Thống kê không chứng minh tỷ lệ chính xác hoặc SLA AI; scientific/latency gates giữ riêng."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "27",
+      "slug": "alerts",
+      "title": "Danh sách cảnh báo và xác nhận xử lý",
+      "group": "Quản trị",
+      "requirements": [
+        5,
+        29
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Clinic / Doctor Web"
+        },
+        {
+          "id": "a",
+          "name": "Analysis AlertService"
+        },
+        {
+          "id": "p",
+          "name": "Profile Authority"
+        },
+        {
+          "id": "d",
+          "name": "Alert Repository"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Yêu cầu cảnh báo theo clinic"
+        },
+        {
+          "owner": "Profile",
+          "text": "Resolve scope và assignment"
+        },
+        {
+          "owner": "AlertService",
+          "text": "Lọc candidate trong phạm vi"
+        },
+        {
+          "owner": "Web",
+          "text": "Chọn ACKNOWLEDGED hoặc CLOSED"
+        },
+        {
+          "owner": "Repository",
+          "text": "Lưu trạng thái có kiểm quyền"
+        }
+      ],
+      "gate": "Cảnh báo trong scope?",
+      "rejected": "403/404, không lộ patient khác",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "LIST ALERTS",
+            "detail": "GET /api/v1/clinics/{clinicId}/alerts",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "RESOLVE SCOPE",
+            "detail": "Clinic/doctor current authorized scope",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "d",
+            "label": "FILTER",
+            "detail": "Query bounded candidates và dữ liệu hợp lệ",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "ALERT PAGE",
+            "detail": "Cursor; không suy missing AVR thành low risk",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "CẬP NHẬT",
+            "detail": "PATCH /api/v1/clinics/{clinicId}/alerts/{alertId}",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "SAVE ACK",
+            "detail": "Kiểm quyền hiện hành; ACKNOWLEDGED/CLOSED",
+            "kind": "call"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "TỪ CHỐI",
+            "detail": "Không được cập nhật/read ngoài scope",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/AlertEndpoints.cs",
+          "line": 11
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Alerts/AlertService.cs",
+          "line": 1
+        }
+      ],
+      "notes": [
+        "Cảnh báo dựa dữ liệu/quy tắc được phép và provenance; không hứa có nguy cơ lâm sàng khi integrated risk_available=false.",
+        "Luồng list/ack không tự chứng minh một hệ thống cảnh báo sức khỏe đa bệnh đã được kiểm định."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "28",
+      "slug": "admin-accounts",
+      "title": "Quản trị tài khoản, vai trò và doctor capability",
+      "group": "Quản trị",
+      "requirements": [
+        31,
+        32
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "System Admin"
+        },
+        {
+          "id": "i",
+          "name": "Identity API"
+        },
+        {
+          "id": "d",
+          "name": "Identity DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Admin",
+          "text": "Tìm account và đọc version"
+        },
+        {
+          "owner": "Identity",
+          "text": "Kiểm SYSTEM_ADMIN hiện hành"
+        },
+        {
+          "owner": "Admin",
+          "text": "Gửi reason và expectedVersion"
+        },
+        {
+          "owner": "Identity DB",
+          "text": "Khóa, kiểm guard, đổi + audit"
+        },
+        {
+          "owner": "Web",
+          "text": "Đọc version và quyền mới"
+        }
+      ],
+      "gate": "Guard/version hợp lệ?",
+      "rejected": "400/403/409, không mất last admin",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "i",
+            "label": "LIST ACCOUNTS",
+            "detail": "GET /api/v1/admin/accounts",
+            "kind": "call"
+          },
+          {
+            "from": "i",
+            "to": "d",
+            "label": "QUERY",
+            "detail": "Filter/cursor trong phạm vi admin",
+            "kind": "call"
+          },
+          {
+            "from": "i",
+            "to": "u",
+            "label": "VERSION",
+            "detail": "Account status/roles/version",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "i",
+            "label": "ĐỔI ACCOUNT",
+            "detail": "PATCH .../status hoặc .../roles; expectedVersion + reason",
+            "kind": "call"
+          },
+          {
+            "from": "i",
+            "to": "d",
+            "label": "LOCK + GUARD",
+            "detail": "Recheck actor; chặn self-disable/self-demote/last admin",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "i",
+            "to": "d",
+            "label": "UPDATE + AUDIT",
+            "detail": "Atomic version/role/status và lifecycle audit",
+            "kind": "call"
+          },
+          {
+            "from": "i",
+            "to": "u",
+            "label": "ĐÃ CẬP NHẬT",
+            "detail": "200; doctor capability dùng PUT riêng",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "i",
+            "to": "u",
+            "label": "KHÔNG CẬP NHẬT",
+            "detail": "400 self/last-admin guard; actor auth 403; stale version 409; DOCTOR capability route riêng",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Identity.Api/Program.cs",
+          "line": 386
+        },
+        {
+          "path": "src/services/AURA.Identity.Api/IdentityRepository.cs",
+          "line": 319
+        },
+        {
+          "path": "src/services/AURA.Identity.Api/IdentityRepository.cs",
+          "line": 541
+        }
+      ],
+      "notes": [
+        "DOCTOR global capability dùng PUT /api/v1/admin/accounts/{accountId}/doctor-capability; không thêm qua general roles patch.",
+        "Disable backend account không gọi Firebase disable API ở các handler này; downstream current authority chặn truy cập."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "29",
+      "slug": "admin-ai-config",
+      "title": "Cập nhật cấu hình AI có version và smoke",
+      "group": "Quản trị",
+      "requirements": [
+        33
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "System Admin"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API / Journal"
+        },
+        {
+          "id": "r",
+          "name": "AI Runtime Registry"
+        },
+        {
+          "id": "d",
+          "name": "DB / Runtime State"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Admin",
+          "text": "Đọc config hiện hành"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Validate body và expectedVersion"
+        },
+        {
+          "owner": "Runtime",
+          "text": "Verify manifest/hash, chạy smoke"
+        },
+        {
+          "owner": "Runtime",
+          "text": "Atomic switch config đã pin"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Commit receipt và audit"
+        }
+      ],
+      "gate": "Candidate smoke đạt?",
+      "rejected": "Giữ active config, trả lỗi",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "GET CONFIG",
+            "detail": "GET /api/v1/admin/ai/config",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "ACTIVATE",
+            "detail": "PUT /api/v1/admin/ai/config; expectedVersion,manifest,hash,reason",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "JOURNAL",
+            "detail": "Lưu command intent/key trước call",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "r",
+            "label": "VERIFY + SMOKE",
+            "detail": "PUT /internal/v1/ai/config; ai:config service JWT",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "r",
+            "to": "d",
+            "label": "ATOMIC SWITCH",
+            "detail": "Đúng manifest/hash/version; pin in-flight snapshot",
+            "kind": "call"
+          },
+          {
+            "from": "r",
+            "to": "a",
+            "label": "RECEIPT",
+            "detail": "Command receipt đối soát khi lost ACK",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "AUDIT COMMIT",
+            "detail": "Reconcile journal và audit theo receipt",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "CONFIG MỚI",
+            "detail": "200",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "r",
+            "to": "a",
+            "label": "FAIL CLOSED",
+            "detail": "Unknown manifest 404; stale 409; smoke fail 503",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "KHÔNG SWITCH",
+            "detail": "Giữ active config; không nhận arbitrary weights",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/AiConfigService.cs",
+          "line": 361
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs",
+          "line": 201
+        },
+        {
+          "path": "src/ai-core/app/services/runtime_registry.py",
+          "line": 475
+        }
+      ],
+      "notes": [
+        "Không có public Analysis admin rollback route được map; rollback nội bộ/service có nhưng không vẽ nút web chưa có.",
+        "Thao tác thay config/artifact đã đăng ký không đồng nghĩa training tự động hoặc promote tùy ý Kaggle."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "30",
+      "slug": "admin-catalog",
+      "title": "Quản trị gói dịch vụ và phiên bản giá",
+      "group": "Quản trị",
+      "requirements": [
+        34,
+        35
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "System Admin"
+        },
+        {
+          "id": "b",
+          "name": "Billing API"
+        },
+        {
+          "id": "d",
+          "name": "Billing DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Admin",
+          "text": "Đọc catalog và latest version"
+        },
+        {
+          "owner": "Billing",
+          "text": "Kiểm SYSTEM_ADMIN và key"
+        },
+        {
+          "owner": "Billing",
+          "text": "Kiểm expectedVersion/reason"
+        },
+        {
+          "owner": "Billing DB",
+          "text": "Publish giá mới, lưu audit"
+        },
+        {
+          "owner": "Web",
+          "text": "Dùng active price version mới"
+        }
+      ],
+      "gate": "Version/key khớp?",
+      "rejected": "409, không sửa snapshot đơn cũ",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "b",
+            "label": "ADMIN CATALOG",
+            "detail": "GET /api/v1/admin/billing/packages",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "b",
+            "label": "PUBLISH PRICE",
+            "detail": "POST .../{id}/price-versions; UUID key + reason + version",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "label": "LOCK CATALOG",
+            "detail": "Advisory lock; replay fingerprint và version",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "b",
+            "to": "d",
+            "label": "NEW VERSION",
+            "detail": "Retire prior ACTIVE; insert ACTIVE + publication + audit",
+            "kind": "call"
+          },
+          {
+            "from": "b",
+            "to": "u",
+            "label": "PUBLISHED",
+            "detail": "201 mới / 200 replay",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "b",
+            "to": "u",
+            "label": "STALE / REPLAY",
+            "detail": "409; không thay đổi giá tùy tiện",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Billing.Api/BillingCatalogEndpoints.cs",
+          "line": 22
+        },
+        {
+          "path": "src/services/AURA.Billing.Api/Data/PackageRepository.cs",
+          "line": 128
+        }
+      ],
+      "notes": [
+        "Retire package qua PATCH .../{id}/status, hiện nhận RETIRED. Existing order giữ immutable price snapshot.",
+        "Admin finance summary là read-only tổng hợp; không suy ra đã có payout hoặc bank refund."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "31",
+      "slug": "doctor-feedback",
+      "title": "Phản hồi bác sĩ gắn đúng kết quả AI",
+      "group": "Nghiên cứu",
+      "requirements": [
+        19
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Doctor / Web"
+        },
+        {
+          "id": "a",
+          "name": "Analysis API"
+        },
+        {
+          "id": "p",
+          "name": "Profile Authority"
+        },
+        {
+          "id": "d",
+          "name": "Analysis DB"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Doctor",
+          "text": "Chọn kind và nhận xét"
+        },
+        {
+          "owner": "Profile",
+          "text": "Kiểm DOCTOR_REVIEW"
+        },
+        {
+          "owner": "Analysis",
+          "text": "So result/model/review version"
+        },
+        {
+          "owner": "Analysis DB",
+          "text": "Lưu feedback và audit"
+        },
+        {
+          "owner": "Web",
+          "text": "Nhận receipt ACCEPTED"
+        }
+      ],
+      "gate": "Snapshot còn khớp?",
+      "rejected": "409, tải lại đúng kết quả",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "FEEDBACK",
+            "detail": "POST /api/v1/analyses/{analysisId}/feedback",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "DOCTOR REVIEW",
+            "detail": "Role + assignment hiện hành",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "d",
+            "label": "CHECK VERSION",
+            "detail": "Result ID/model/review version khớp current result",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "d",
+            "label": "FEEDBACK AUDIT",
+            "detail": "Lưu kind/comment cùng provenance",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "ACCEPTED",
+            "detail": "201 receipt",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "CONFLICT",
+            "detail": "409 ERR_CONFLICT; không gắn phản hồi vào model sai",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/FeedbackEndpoints.cs",
+          "line": 11
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Feedback/FeedbackService.cs",
+          "line": 18
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Feedback/PostgresFeedbackRepository.cs",
+          "line": 8
+        }
+      ],
+      "notes": [
+        "Kinds: SEGMENTATION, VESSEL_TYPE, CALIBER, QUALITY, OTHER.",
+        "Thu feedback không chạy retraining và không tự chuyển đầu ra máy thành nhãn bác sĩ/ground truth."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "32",
+      "slug": "research-export",
+      "title": "Xuất campaign và thống kê nghiên cứu",
+      "group": "Nghiên cứu",
+      "requirements": [
+        7,
+        26,
+        30
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Người được cấp quyền"
+        },
+        {
+          "id": "a",
+          "name": "Analysis Export API"
+        },
+        {
+          "id": "p",
+          "name": "Profile Authority"
+        },
+        {
+          "id": "s",
+          "name": "DB + Private Blob"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Chọn campaign hoặc research scope"
+        },
+        {
+          "owner": "Profile",
+          "text": "Cấp finite patient scope/purpose"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Recheck scope và nguồn/version"
+        },
+        {
+          "owner": "Export",
+          "text": "Render CSV/PDF, pseudonym hóa"
+        },
+        {
+          "owner": "Web",
+          "text": "Tải snapshot qua API bảo vệ"
+        }
+      ],
+      "gate": "Scope/consent hợp lệ?",
+      "rejected": "403/409, không xuất mask thiếu quyền",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "a",
+            "label": "EXPORT",
+            "detail": "POST /api/v1/research/exports hoặc /campaigns/{id}/reports",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "FINITE SCOPE",
+            "detail": "RESEARCH_EXPORT hoặc CAMPAIGN_MANAGE; purpose",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "a",
+            "to": "s",
+            "label": "READ SOURCES",
+            "detail": "Đúng tenant/patient/result/model/config/review",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "s",
+            "label": "STORE SNAPSHOT",
+            "detail": "Pseudonymize; safe CSV/PDF; private bytes + audit",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "202 RECEIPT",
+            "detail": "Export được render trong request; receipt có thể COMPLETED",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "a",
+            "label": "CONTENT",
+            "detail": "GET /api/v1/reports/{reportId}/content",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "p",
+            "label": "REAUTHORIZE",
+            "detail": "Current scope vẫn bao phủ mọi snapshot patient",
+            "kind": "call"
+          },
+          {
+            "from": "a",
+            "to": "u",
+            "label": "STREAM",
+            "detail": "Private report trong hạn",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "a",
+            "to": "u",
+            "label": "TỪ CHỐI",
+            "detail": "includeMasks=true bị cấm; scope đổi/conflict hoặc không có quyền",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/ExportEndpoints.cs",
+          "line": 11
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Exports/ExportService.cs",
+          "line": 51
+        }
+      ],
+      "notes": [
+        "Research export là thống kê tối thiểu, không phải ảnh/mask training dataset hay job retraining.",
+        "Giới hạn <500 authorized patient IDs và <=10000 rows; scope lạ không được tự fallback all-tenant.",
+        "FR-19/30 chỉ được mô tả đúng phần code hiện có; không sửa trạng thái nghiệm thu SRS lịch sử."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "33",
+      "slug": "privacy",
+      "title": "Yêu cầu xuất hoặc xóa dữ liệu cá nhân",
+      "group": "Quyền riêng tư",
+      "requirements": [
+        37
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "Chủ tài khoản"
+        },
+        {
+          "id": "p",
+          "name": "Profile / Orchestrator"
+        },
+        {
+          "id": "o",
+          "name": "Các owner service"
+        },
+        {
+          "id": "d",
+          "name": "Privacy Store"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Web",
+          "text": "Gửi ACCESS_EXPORT hoặc ERASE"
+        },
+        {
+          "owner": "Profile",
+          "text": "Validate identity, kind và reason"
+        },
+        {
+          "owner": "Orchestrator",
+          "text": "Claim lease, gọi từng owner"
+        },
+        {
+          "owner": "Privacy Store",
+          "text": "Lưu progress và retention reasons"
+        },
+        {
+          "owner": "Web",
+          "text": "Đọc COMPLETED/PARTIAL/REJECTED"
+        }
+      ],
+      "gate": "Yêu cầu hợp lệ?",
+      "rejected": "400/403, không chạy xóa ngoài scope",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "p",
+            "label": "PRIVACY",
+            "detail": "POST /api/v1/privacy/requests",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "d",
+            "label": "202 RECEIPT",
+            "detail": "Persist own request + optional idempotency key",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "CLAIM",
+            "detail": "Lease và progress theo owner",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "o",
+            "label": "OWNER COMMAND",
+            "detail": "analysis/billing/notification export hoặc erase theo service scope",
+            "kind": "call"
+          },
+          {
+            "from": "o",
+            "to": "p",
+            "label": "RETENTION",
+            "detail": "Đúng account/service; data hoặc retention reasons",
+            "kind": "return"
+          },
+          {
+            "from": "p",
+            "to": "d",
+            "label": "PROGRESS",
+            "detail": "Persist từng owner; retry không làm lại phần đã hoàn tất",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "STATUS",
+            "detail": "GET /api/v1/privacy/requests/{requestId}",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "p",
+            "to": "u",
+            "label": "REJECTED",
+            "detail": "Payload/identity không hợp lệ; không tạo thao tác sai",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Profile.Api/Privacy/PrivacyEndpoints.cs",
+          "line": 16
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/Privacy/PrivacyOrchestrator.cs",
+          "line": 15
+        }
+      ],
+      "notes": [
+        "ERASE có thể PARTIAL vì retention hoặc owner chưa hoàn tất; không hứa xóa mọi ledger/audit bắt buộc giữ.",
+        "Export được kiểm quyền owner và không phải chứng nhận HIPAA/GDPR."
+      ],
+      "gate_after": 1
+    },
+    {
+      "id": "34",
+      "slug": "audit-templates",
+      "title": "Audit và mẫu thông báo an toàn",
+      "group": "Quản trị",
+      "requirements": [
+        37,
+        39
+      ],
+      "scope": "IMPLEMENTED",
+      "actors": [
+        {
+          "id": "u",
+          "name": "System Admin"
+        },
+        {
+          "id": "p",
+          "name": "Profile Audit API"
+        },
+        {
+          "id": "n",
+          "name": "Notification API"
+        },
+        {
+          "id": "d",
+          "name": "Owned DBs"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Admin",
+          "text": "Chọn audit hoặc template"
+        },
+        {
+          "owner": "API",
+          "text": "Kiểm SYSTEM_ADMIN hiện hành"
+        },
+        {
+          "owner": "Web",
+          "text": "Đọc audit hoặc sửa template"
+        },
+        {
+          "owner": "Owned DB",
+          "text": "Commit version và audit thay đổi"
+        },
+        {
+          "owner": "Delivery",
+          "text": "Dùng template an toàn còn enabled"
+        }
+      ],
+      "gate": "Nội dung/version hợp lệ?",
+      "rejected": "400/409, giữ template an toàn",
+      "sequence": {
+        "before": [
+          {
+            "from": "u",
+            "to": "p",
+            "label": "AUDIT SEARCH",
+            "detail": "GET /api/v1/admin/audit-events",
+            "kind": "call"
+          },
+          {
+            "from": "p",
+            "to": "u",
+            "label": "AUDIT PAGE",
+            "detail": "Role/scope/filter/cursor có quyền",
+            "kind": "return"
+          },
+          {
+            "from": "u",
+            "to": "n",
+            "label": "TEMPLATE LIST",
+            "detail": "GET /api/v1/admin/notification-templates",
+            "kind": "call"
+          },
+          {
+            "from": "u",
+            "to": "n",
+            "label": "EDIT TEMPLATE",
+            "detail": "PUT .../{templateId}; expectedVersion + reason",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "n",
+            "to": "d",
+            "label": "SAFE UPDATE",
+            "detail": "Allowlisted neutral title/body; optimistic version + audit",
+            "kind": "call"
+          },
+          {
+            "from": "n",
+            "to": "u",
+            "label": "UPDATED",
+            "detail": "Template version mới; enabled chi phối push",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "n",
+            "to": "u",
+            "label": "UNSAFE / STALE",
+            "detail": "400 unsafe content; 409 version conflict",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Profile.Api/AuditEndpoints.cs",
+          "line": 54
+        },
+        {
+          "path": "src/services/AURA.Notification.Api/PushTemplates.cs",
+          "line": 83
+        },
+        {
+          "path": "src/common/AURA.Common.Audit/AuditPublisher.cs",
+          "line": 1
+        }
+      ],
+      "notes": [
+        "Audit read/content là quyền riêng; SYSTEM_ADMIN không có wildcard xem mọi ảnh PHI.",
+        "Tắt template chặn push theo template nhưng không xóa inbox đã lưu. Không trộn audit log với dữ liệu chẩn đoán."
+      ],
+      "gate_after": 2
+    },
+    {
+      "id": "35",
+      "slug": "camera",
+      "title": "Camera/NiFi: tiếp nhận ảnh bằng service principal",
+      "group": "Tích hợp",
+      "requirements": [
+        2,
+        24
+      ],
+      "scope": "OPTIONAL_PROFILE",
+      "actors": [
+        {
+          "id": "c",
+          "name": "Camera / NiFi"
+        },
+        {
+          "id": "g",
+          "name": "Gateway / Analysis"
+        },
+        {
+          "id": "p",
+          "name": "Profile Delegation"
+        },
+        {
+          "id": "d",
+          "name": "Journal + Private Blob"
+        }
+      ],
+      "actions": [
+        {
+          "owner": "Camera",
+          "text": "Chuẩn bị một ảnh và metadata"
+        },
+        {
+          "owner": "Gateway",
+          "text": "Kiểm service token camera"
+        },
+        {
+          "owner": "Profile",
+          "text": "Resolve registry/delegation binding"
+        },
+        {
+          "owner": "Analysis",
+          "text": "Durable admission như user upload"
+        },
+        {
+          "owner": "Camera",
+          "text": "Giữ receipt và xử lý replay"
+        }
+      ],
+      "gate": "Delegation hợp lệ?",
+      "rejected": "401/403/400, không nhận ảnh sai clinic",
+      "sequence": {
+        "before": [
+          {
+            "from": "c",
+            "to": "g",
+            "label": "CAMERA UPLOAD",
+            "detail": "POST /api/v1/analyses/camera; x-device-id + service token",
+            "kind": "call"
+          },
+          {
+            "from": "g",
+            "to": "p",
+            "label": "DELEGATION",
+            "detail": "POST /internal/v1/profile/camera-delegation/resolve",
+            "kind": "call"
+          }
+        ],
+        "success": [
+          {
+            "from": "p",
+            "to": "g",
+            "label": "BINDING",
+            "detail": "Service principal/client/device/patient/tenant/clinic",
+            "kind": "return"
+          },
+          {
+            "from": "g",
+            "to": "d",
+            "label": "DURABLE ACCEPT",
+            "detail": "Cùng admission journal/reservation/blob/outbox",
+            "kind": "call"
+          },
+          {
+            "from": "g",
+            "to": "c",
+            "label": "202 RECEIPT",
+            "detail": "Key/correlation ổn định cho replay và receipt",
+            "kind": "return"
+          }
+        ],
+        "failure": [
+          {
+            "from": "g",
+            "to": "c",
+            "label": "TỪ CHỐI",
+            "detail": "Token/delegation/metadata sai; không nhận forged actor/tenant",
+            "kind": "return"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "path": "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs",
+          "line": 311
+        },
+        {
+          "path": "src/services/AURA.Analysis.Api/Upload/CameraDelegationClient.cs",
+          "line": 23
+        },
+        {
+          "path": "src/services/AURA.Profile.Api/CameraDelegationEndpoints.cs",
+          "line": 12
+        }
+      ],
+      "notes": [
+        "API camera có trong source; NiFi/reporting DB là profile tùy chọn, không thuộc 13 service đang demo.",
+        "NiFi HTTP ingress không đồng nghĩa DICOM/OCT inference; endpoint hiện cần một ảnh và patient binding.",
+        "Không tự suy receipt NiFi cũ thành bằng chứng camera hardware đã được nghiệm thu ở môi trường hiện tại."
+      ],
+      "gate_after": 2
+    }
+  ]
+}

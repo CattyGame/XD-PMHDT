@@ -1,0 +1,23 @@
+@startuml
+title 35 · Camera/NiFi: tiếp nhận ảnh bằng service principal — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Camera|
+start
+|Camera|
+:Chuẩn bị một ảnh và metadata;
+|Gateway|
+:Kiểm service token camera;
+|Profile|
+:Resolve registry/delegation binding;
+if (Delegation hợp lệ?) then (CÓ)
+|Analysis|
+:Durable admission như user upload;
+|Camera|
+:Giữ receipt và xử lý replay;
+else (KHÔNG)
+:401/403/400, không nhận ảnh sai clinic;
+endif
+stop
+@enduml

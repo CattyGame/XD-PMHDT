@@ -1,0 +1,23 @@
+@startuml
+title 00 · Toàn hệ thống: từ ảnh đến báo cáo — Activity
+skinparam backgroundColor #f5f5f5
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+|Web|
+start
+|Web|
+:Đăng nhập và chọn bệnh nhân;
+|APIs|
+:Kiểm quyền, input và credit;
+if (Đủ quyền và credit?) then (CÓ)
+|Worker / AI|
+:Phân tích ảnh đã tiếp nhận;
+|APIs|
+:Lưu kết quả, đối soát credit;
+|Web / Doctor|
+:Xem, đánh giá và xuất báo cáo;
+else (KHÔNG)
+:Từ chối tiếp nhận, nêu lý do;
+endif
+stop
+@enduml
