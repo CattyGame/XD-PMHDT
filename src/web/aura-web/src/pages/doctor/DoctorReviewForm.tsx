@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import type { ReviewRequest, RiskLevel } from '../../api/doctorReview'
-import type { DecisionSupport, DrFinding } from '../../api/clinicalDecisionSupport'
+import type { ClinicalReview, DecisionSupport, DrFinding } from '../../api/clinicalDecisionSupport'
+import { SYSTEMIC_MODEL_VERSION, SYSTEMIC_MODEL_SHA256, SYSTEMIC_SUPPORT_VERSION,
+  systemicLabels, systemicStatusLabels, type SystemicLabel, type SystemicReviewDecision } from '../../api/systemicFindings'
 import { drFindingLabels } from '../../components/ClinicalDecisionSupportCard'
 import styles from './doctor.module.css'
 
@@ -17,7 +19,7 @@ const riskNames: Record<RiskLevel, string> = { LOW: 'Thấp', MODERATE: 'Trung b
 
 export default function DoctorReviewForm(props: Props) {
   return props.decisionSupport
-    ? <StructuredDoctorReviewForm key={`${props.baseVersion}:${props.aiResultVersion}:${props.decisionSupport.version}`}
+    ? <StructuredDoctorReviewForm key={`${props.baseVersion}:${props.aiResultVersion}:${props.decisionSupport.version}:${props.decisionSupport.systemic?.modelSha256 ?? ''}`}
         {...props} decisionSupport={props.decisionSupport} />
     : <LegacyDoctorReviewForm {...props} />
 }
@@ -32,6 +34,15 @@ function StructuredDoctorReviewForm({ baseVersion, aiResultVersion, decisionSupp
   const [reason, setReason] = useState('')
   const [sending, setSending] = useState(false)
   const [validation, setValidation] = useState('')
+  const [systemicDraft, setSystemicDraft] = useState<Partial<Record<SystemicLabel, {
+    decision: SystemicReviewDecision | ''; conclusion: string
+  }>>>({})
+  const systemicFindings = support.systemic?.available ? support.systemic.findings : []
+  const systemicCorrection = systemicFindings.some(row => systemicDraft[row.label]?.decision === 'ADJUSTED')
+  function updateSystemic(label: SystemicLabel, change: { decision?: SystemicReviewDecision | ''; conclusion?: string }) {
+    setSystemicDraft(current => ({ ...current,
+      [label]: { decision: '', conclusion: '', ...current[label], ...change } }))
+  }
   const missingVersion = !Number.isSafeInteger(aiResultVersion) || (aiResultVersion ?? 0) < 1
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -43,15 +54,27 @@ function StructuredDoctorReviewForm({ baseVersion, aiResultVersion, decisionSupp
       setValidation('Vui lòng chọn nhận định DR, nhập kết luận lâm sàng và khuyến nghị của bác sĩ (tối đa 2000 ký tự mỗi mục).')
       return
     }
-    if (decision === 'correct' && !reason.trim()) {
-      setValidation('Vui lòng nhập lý do điều chỉnh nhận định DR.')
+    if (systemicFindings.some(row => !systemicDraft[row.label]?.decision ||
+      (systemicDraft[row.label]?.decision === 'ADJUSTED' && (!systemicDraft[row.label]?.conclusion.trim() ||
+        systemicDraft[row.label]!.conclusion.trim().length > 2000)))) {
+      setValidation('Vui lòng chọn cách xử lý cho từng nhận định bệnh hệ thống và nhập nhận định riêng khi điều chỉnh.')
       return
     }
-    const clinicalReview = { drFinding, conclusion: conclusion.trim(), recommendation: recommendation.trim(),
-      aiResultVersion: aiResultVersion!, cdsVersion: support.version }
-    const payload: ReviewRequest = decision === 'approve'
-      ? { isApproved: true, baseVersion, clinicalReview }
-      : { isApproved: false, baseVersion, clinicalReview, reason: reason.trim() }
+    if ((decision === 'correct' || systemicCorrection) && !reason.trim()) {
+      setValidation('Vui lòng nhập lý do điều chỉnh nhận định AI.')
+      return
+    }
+    const clinicalReview: ClinicalReview = { drFinding, conclusion: conclusion.trim(), recommendation: recommendation.trim(),
+      aiResultVersion: aiResultVersion!, cdsVersion: support.version,
+      ...(systemicFindings.length ? { systemicReview: {
+        version: SYSTEMIC_SUPPORT_VERSION, modelVersion: SYSTEMIC_MODEL_VERSION, modelSha256: SYSTEMIC_MODEL_SHA256,
+        findings: systemicFindings.map(row => ({ label: row.label, aiStatus: row.status,
+          decision: systemicDraft[row.label]!.decision as SystemicReviewDecision,
+          ...(systemicDraft[row.label]!.decision === 'ADJUSTED' ? { conclusion: systemicDraft[row.label]!.conclusion.trim() } : {}) })),
+      } } : {}) }
+    const payload: ReviewRequest = decision === 'correct' || systemicCorrection
+      ? { isApproved: false, baseVersion, clinicalReview, reason: reason.trim() }
+      : { isApproved: true, baseVersion, clinicalReview }
     setValidation('')
     setSending(true)
     try { await onSubmit(payload) } finally { setSending(false) }
@@ -78,9 +101,29 @@ function StructuredDoctorReviewForm({ baseVersion, aiResultVersion, decisionSupp
               <option value="DR">Có dấu hiệu DR</option><option value="NO_DR">Không ghi nhận dấu hiệu DR</option>
               <option value="UNDETERMINED">Chưa xác định</option>
             </select></label>
-            <label>Lý do điều chỉnh (bắt buộc)<textarea aria-label="Lý do điều chỉnh" aria-required="true"
-              value={reason} maxLength={1000} rows={3} onChange={event => setReason(event.target.value)} /></label>
           </div>}
+          {systemicFindings.length > 0 && <fieldset>
+            <legend>Đánh giá nhận định bệnh hệ thống</legend>
+            <p>Giữ nhận định AI là giữ đúng trạng thái đã hiển thị, kể cả “chưa đủ bằng chứng”; không tự xác nhận có bệnh.
+              Có thể chọn “Chưa đánh giá” và ghi rõ phần còn thiếu trong kết luận chung.</p>
+            {systemicFindings.map(row => <div key={row.label} className={styles.formFields}>
+              <label>{systemicLabels[row.label]}<select aria-label={`Đánh giá ${systemicLabels[row.label]}`}
+                value={systemicDraft[row.label]?.decision ?? ''} aria-required="true"
+                onChange={event => updateSystemic(row.label, { decision: event.target.value as SystemicReviewDecision | '' })}>
+                <option value="">Chọn cách xử lý</option>
+                <option value="CONFIRMED">Giữ nhận định AI</option>
+                <option value="ADJUSTED">Ghi nhận định riêng của bác sĩ</option>
+                <option value="NOT_ASSESSED">Chưa đánh giá</option>
+              </select></label>
+              <p>Đầu ra AI: {systemicStatusLabels[row.status]}.</p>
+              {systemicDraft[row.label]?.decision === 'ADJUSTED' && <label>Nhận định riêng: {systemicLabels[row.label]}
+                <textarea value={systemicDraft[row.label]?.conclusion ?? ''} maxLength={2000} rows={3} aria-required="true"
+                  onChange={event => updateSystemic(row.label, { conclusion: event.target.value })} /></label>}
+            </div>)}
+          </fieldset>}
+          {(decision === 'correct' || systemicCorrection) && <label>Lý do điều chỉnh (bắt buộc)
+            <textarea aria-label="Lý do điều chỉnh" aria-required="true" value={reason} maxLength={1000} rows={3}
+              onChange={event => setReason(event.target.value)} /></label>}
           <label className={styles.notesLabel}>Kết luận lâm sàng<textarea value={conclusion} maxLength={2000}
             aria-required="true" rows={4} onChange={event => setConclusion(event.target.value)} /></label>
           <label className={styles.notesLabel}>Khuyến nghị của bác sĩ<textarea value={recommendation} maxLength={2000}

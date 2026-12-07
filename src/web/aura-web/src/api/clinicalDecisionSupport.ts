@@ -1,4 +1,5 @@
 import { validBatchId } from './batchProgress'
+import { parseSystemicSupport, validSystemicReview, type SystemicResearch, type SystemicSupport, type SystemicReview } from './systemicFindings'
 
 export type ClinicalMessage = Readonly<{ code: string; message: string }>
 export type DecisionSupport = Readonly<{
@@ -17,6 +18,7 @@ export type DecisionSupport = Readonly<{
   warnings: readonly ClinicalMessage[]
   recommendations: readonly ClinicalMessage[]
   unsupportedConditions: readonly string[]
+  systemic?: SystemicSupport
 }>
 export type DrFinding = 'DR' | 'NO_DR' | 'UNDETERMINED'
 export type ClinicalReview = Readonly<{
@@ -25,6 +27,7 @@ export type ClinicalReview = Readonly<{
   recommendation: string
   aiResultVersion: number
   cdsVersion: 'aura-cds-dr-v1'
+  systemicReview?: SystemicReview | null
 }>
 export type SavedDoctorReview = Readonly<{
   reviewId: string
@@ -50,8 +53,9 @@ function score(value: unknown): value is number {
 }
 
 export function parseDecisionSupport(value: unknown, invalid: () => never,
-  dr?: Readonly<{ probability_dr: number; model_version: string; checkpoint_sha256: string }>): DecisionSupport | undefined {
-  if (value == null) return undefined
+  dr?: Readonly<{ probability_dr: number; model_version: string; checkpoint_sha256: string }>,
+  systemic?: SystemicResearch): DecisionSupport | undefined {
+  if (value == null) { if (systemic) invalid(); return undefined }
   if (!record(value) || value.version !== 'aura-cds-dr-v1' || value.scope !== 'DR_SCREENING_RESEARCH' ||
     !['POSITIVE', 'NEGATIVE', 'UNAVAILABLE'].includes(String(value.screeningStatus)) || !text(value.summary) ||
     value.clinicalRiskAvailable !== false || value.clinicalRiskLevel !== null ||
@@ -76,6 +80,7 @@ export function parseDecisionSupport(value: unknown, invalid: () => never,
   if (!Array.isArray(value.unsupportedConditions) || !value.unsupportedConditions.every(text) ||
     !['HYPERTENSION', 'STROKE', 'CARDIOVASCULAR_RISK', 'ICDR_GRADING', 'OCT']
       .every(condition => (value.unsupportedConditions as unknown[]).includes(condition))) invalid()
+  parseSystemicSupport(value.systemic, invalid, systemic)
   return value as unknown as DecisionSupport
 }
 
@@ -83,7 +88,8 @@ export function validClinicalReview(value: unknown): value is ClinicalReview {
   return record(value) && ['DR', 'NO_DR', 'UNDETERMINED'].includes(String(value.drFinding)) &&
     text(value.conclusion) && value.conclusion.trim().length <= 2000 &&
     text(value.recommendation) && value.recommendation.trim().length <= 2000 &&
-    positiveVersion(value.aiResultVersion) && value.cdsVersion === 'aura-cds-dr-v1'
+    positiveVersion(value.aiResultVersion) && value.cdsVersion === 'aura-cds-dr-v1' &&
+    (value.systemicReview == null || validSystemicReview(value.systemicReview))
 }
 
 export function parseSavedReview(value: unknown, invalid: () => never): SavedDoctorReview {
@@ -94,11 +100,15 @@ export function parseSavedReview(value: unknown, invalid: () => never): SavedDoc
     (value.clinicalReview != null && !validClinicalReview(value.clinicalReview))) invalid()
   if (value.clinicalReview != null && value.aiResultVersion !== undefined &&
     (value.clinicalReview as ClinicalReview).aiResultVersion !== value.aiResultVersion) invalid()
+  const systemic = (value.clinicalReview as ClinicalReview | undefined)?.systemicReview
+  if (systemic && (systemic.findings.some(row => !row.aiStatus) ||
+    (value.isApproved && systemic.findings.some(row => row.decision === 'ADJUSTED')))) invalid()
   return value as unknown as SavedDoctorReview
 }
 
 export function parseLatestReview(value: unknown, current: {
   analysisId: string; reviewVersion: number | undefined; aiResultVersion: number | undefined; cdsVersion: string | undefined
+  systemicModelSha256?: string | null
 }, invalid: () => never): SavedDoctorReview | null {
   if (value == null) return null
   const review = parseSavedReview(value, invalid)
@@ -106,5 +116,7 @@ export function parseLatestReview(value: unknown, current: {
     (review.aiResultVersion !== undefined && review.aiResultVersion !== current.aiResultVersion) ||
     (review.clinicalReview && (review.clinicalReview.aiResultVersion !== current.aiResultVersion ||
       review.clinicalReview.cdsVersion !== current.cdsVersion))) invalid()
+  if (review.clinicalReview?.systemicReview &&
+    review.clinicalReview.systemicReview.modelSha256 !== current.systemicModelSha256) invalid()
   return review
 }

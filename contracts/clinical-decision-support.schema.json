@@ -13,7 +13,8 @@
         "conclusion": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
         "recommendation": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
         "aiResultVersion": {"type": "integer", "minimum": 1},
-        "cdsVersion": {"const": "aura-cds-dr-v1"}
+        "cdsVersion": {"const": "aura-cds-dr-v1"},
+        "systemicReview": {"$ref": "#/$defs/SystemicReview"}
       }
     },
     "DecisionSupport": {
@@ -32,7 +33,8 @@
         "findings": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
         "warnings": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
         "recommendations": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
-        "unsupportedConditions": {"type": "array", "items": {"type": "string"}}
+        "unsupportedConditions": {"type": "array", "items": {"type": "string"}},
+        "systemic": {"$ref": "#/$defs/SystemicSupport"}
       },
       "allOf": [
         {"if": {"properties": {"screeningStatus": {"const": "UNAVAILABLE"}}},
@@ -41,6 +43,164 @@
         {"if": {"properties": {"screeningStatus": {"const": "POSITIVE"}}}, "then": {"properties": {"probabilityDr": {"minimum": 0.5}, "reviewPriority": {"const": "PRIORITY_REVIEW"}}}},
         {"if": {"properties": {"screeningStatus": {"const": "NEGATIVE"}}}, "then": {"properties": {"probabilityDr": {"exclusiveMaximum": 0.5}, "reviewPriority": {"const": "REVIEW_REQUIRED"}}}}
       ]
+    },
+    "SystemicAiFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {"enum": ["odir_h_label", "hypertension", "coronary_artery_disease", "stroke_history"], "title": "Label", "type": "string"},
+        "target": {"minLength": 1, "title": "Target", "type": "string"},
+        "dataset": {"enum": ["ODIR", "RET_AMRITA"], "title": "Dataset", "type": "string"},
+        "status": {"enum": ["REVIEW_SIGNAL", "NO_MODEL_SIGNAL", "INSUFFICIENT_EVIDENCE"], "title": "Status", "type": "string"},
+        "score": {"anyOf": [{"maximum": 1, "minimum": 0, "type": "number"}, {"type": "null"}], "default": null, "title": "Score"},
+        "threshold": {"anyOf": [{"exclusiveMaximum": 1, "exclusiveMinimum": 0, "type": "number"}, {"type": "null"}], "default": null, "title": "Threshold"},
+        "summary": {"minLength": 1, "title": "Summary", "type": "string"}
+      },
+      "required": ["label", "target", "dataset", "status", "score", "threshold", "summary"],
+      "title": "SystemicFinding",
+      "type": "object",
+      "allOf": [
+        {
+          "if": {"properties": {"label": {"const": "odir_h_label"}, "status": {"const": "REVIEW_SIGNAL"}}},
+          "then": {"properties": {"score": {"minimum": 0.5035555166917055}}}
+        },
+        {
+          "if": {"properties": {"label": {"const": "odir_h_label"}, "status": {"const": "NO_MODEL_SIGNAL"}}},
+          "then": {"properties": {"score": {"exclusiveMaximum": 0.5035555166917055}}}
+        },
+        {
+          "if": {"properties": {"label": {"const": "odir_h_label"}}, "required": ["label"]},
+          "then": {
+            "properties": {
+              "dataset": {"const": "ODIR"},
+              "status": {"enum": ["REVIEW_SIGNAL", "NO_MODEL_SIGNAL"]},
+              "score": {"type": "number", "minimum": 0, "maximum": 1},
+              "threshold": {"const": 0.5035555166917055}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"label": {"const": "hypertension"}, "status": {"const": "REVIEW_SIGNAL"}}},
+          "then": {"properties": {"score": {"minimum": 0.3812116183078565}}}
+        },
+        {
+          "if": {"properties": {"label": {"const": "hypertension"}, "status": {"const": "NO_MODEL_SIGNAL"}}},
+          "then": {"properties": {"score": {"exclusiveMaximum": 0.3812116183078565}}}
+        },
+        {
+          "if": {"properties": {"label": {"const": "hypertension"}}, "required": ["label"]},
+          "then": {
+            "properties": {
+              "dataset": {"const": "RET_AMRITA"},
+              "status": {"enum": ["REVIEW_SIGNAL", "NO_MODEL_SIGNAL"]},
+              "score": {"type": "number", "minimum": 0, "maximum": 1},
+              "threshold": {"const": 0.3812116183078565}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"label": {"const": "coronary_artery_disease"}}, "required": ["label"]},
+          "then": {
+            "properties": {"dataset": {"const": "RET_AMRITA"}, "status": {"const": "INSUFFICIENT_EVIDENCE"}, "score": {"type": "null"}, "threshold": {"type": "null"}}
+          }
+        },
+        {
+          "if": {"properties": {"label": {"const": "stroke_history"}}, "required": ["label"]},
+          "then": {
+            "properties": {"dataset": {"const": "RET_AMRITA"}, "status": {"const": "INSUFFICIENT_EVIDENCE"}, "score": {"type": "null"}, "threshold": {"type": "null"}}
+          }
+        }
+      ]
+    },
+    "SystemicSupport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": "aura-cds-systemic-v1"},
+        "available": {"type": "boolean"},
+        "modelVersion": {"type": ["string", "null"]},
+        "modelSha256": {"type": ["string", "null"]},
+        "findings": {"type": "array", "items": {"$ref": "#/$defs/SystemicAiFinding"}},
+        "unavailableReason": {"type": ["string", "null"]},
+        "physicianReviewRequired": {"const": true},
+        "clinicalRiskAvailable": {"const": false},
+        "clinicalRiskLevel": {"type": "null"}
+      },
+      "required": ["version", "available", "modelVersion", "modelSha256", "findings", "physicianReviewRequired", "clinicalRiskAvailable", "clinicalRiskLevel"],
+      "allOf": [
+        {
+          "if": {"properties": {"available": {"const": true}}, "required": ["available"]},
+          "then": {
+            "properties": {
+              "modelVersion": {"const": "aura-systemic-findings-linear-v1"},
+              "modelSha256": {"const": "867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d"},
+              "findings": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {"$ref": "#/$defs/SystemicAiFinding"},
+                "allOf": [
+                  {"contains": {"properties": {"label": {"const": "odir_h_label"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1},
+                  {"contains": {"properties": {"label": {"const": "hypertension"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1},
+                  {"contains": {"properties": {"label": {"const": "coronary_artery_disease"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1},
+                  {"contains": {"properties": {"label": {"const": "stroke_history"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1}
+                ]
+              },
+              "unavailableReason": {"type": "null"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"available": {"const": false}}, "required": ["available"]},
+          "then": {
+            "properties": {
+              "modelVersion": {"type": "null"},
+              "modelSha256": {"type": "null"},
+              "findings": {"maxItems": 0},
+              "unavailableReason": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      ]
+    },
+    "SystemicFindingReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {"enum": ["odir_h_label", "hypertension", "coronary_artery_disease", "stroke_history"]},
+        "decision": {"enum": ["CONFIRMED", "ADJUSTED", "NOT_ASSESSED"]},
+        "conclusion": {"type": ["string", "null"], "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
+        "aiStatus": {"enum": ["REVIEW_SIGNAL", "NO_MODEL_SIGNAL", "INSUFFICIENT_EVIDENCE"]}
+      },
+      "required": ["label", "decision"],
+      "allOf": [
+        {
+          "if": {"properties": {"decision": {"const": "ADJUSTED"}}},
+          "then": {"required": ["conclusion"], "properties": {"conclusion": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"}}},
+          "else": {"properties": {"conclusion": {"type": "null"}}}
+        }
+      ]
+    },
+    "SystemicReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": "aura-cds-systemic-v1"},
+        "modelVersion": {"const": "aura-systemic-findings-linear-v1"},
+        "modelSha256": {"const": "867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d"},
+        "findings": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {"$ref": "#/$defs/SystemicFindingReview"},
+          "allOf": [
+            {"contains": {"properties": {"label": {"const": "odir_h_label"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1},
+            {"contains": {"properties": {"label": {"const": "hypertension"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1},
+            {"contains": {"properties": {"label": {"const": "coronary_artery_disease"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1},
+            {"contains": {"properties": {"label": {"const": "stroke_history"}}, "required": ["label"]}, "minContains": 1, "maxContains": 1}
+          ]
+        }
+      },
+      "required": ["version", "modelVersion", "modelSha256", "findings"]
     }
   }
 }

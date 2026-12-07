@@ -190,6 +190,13 @@ public static class MedicalReportPdfRenderer
                     content.Item().PaddingTop(2).Text("AI SUGGESTION - PHYSICIAN CONFIRMATION REQUIRED").Bold().FontSize(10);
                     content.Item().Text($"DR screening: {support.ScreeningStatus} | Workflow: {support.ReviewPriority} | Rule: {support.Version}");
                     content.Item().Text(support.Summary);
+                    if (support.Systemic is { } systemic)
+                    {
+                        content.Item().Text($"Systemic V1: {(systemic.Available ? systemic.ModelVersion : "UNAVAILABLE")} | Research source-label findings, not personal disease risk.").Bold();
+                        foreach (var finding in systemic.Findings)
+                            content.Item().Text($"{finding.Label}: {finding.Status} | Score: {finding.Score?.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) ?? "WITHHELD"}. {finding.Summary}");
+                        if (systemic.ModelSha256 is not null) content.Item().Text($"Systemic model SHA-256: {systemic.ModelSha256}").FontSize(6);
+                    }
                     content.Item().Text("Clinical disease risk: UNAVAILABLE. Workflow priority is not a clinical risk grade.");
                     foreach (var warning in support.Warnings)
                         content.Item().Text($"Warning [{warning.Code}]: {warning.Message}").FontSize(8);
@@ -202,6 +209,13 @@ public static class MedicalReportPdfRenderer
                     content.Item().Text($"Physician DR finding: {clinical.DrFinding} | AI result: v{clinical.AiResultVersion} | CDS rule: {clinical.CdsVersion}");
                     content.Item().Text("Physician conclusion: " + clinical.Conclusion);
                     content.Item().Text("Physician recommendation: " + clinical.Recommendation);
+                    if (clinical.SystemicReview is { } systemic)
+                    {
+                        content.Item().Text($"Physician systemic review | Model: {systemic.ModelVersion}").Bold();
+                        foreach (var finding in systemic.Findings)
+                            content.Item().Text($"{finding.Label}: AI={finding.AiStatus ?? "NOT_RECORDED"}; physician={finding.Decision}. {finding.Conclusion ?? "No separate clinical conclusion."}");
+                        content.Item().Text("CONFIRMED retains the source AI output, including insufficient evidence; it does not confirm disease.").FontSize(8);
+                    }
                 }
                 content.Item().Text($"Doctor clinical risk: {data.CorrectedRiskLevel ?? (data.DoctorApproved?data.AiRiskLevel:null) ?? (data.ClinicalReview is null?"Not reviewed":"Not assessed; see physician finding above")}");
                 content.Item().Text($"Snapshot SHA-256: {data.SnapshotDigest}").FontSize(6);

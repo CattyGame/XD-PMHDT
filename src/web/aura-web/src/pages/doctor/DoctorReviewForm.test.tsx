@@ -2,8 +2,37 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import DoctorReviewForm from './DoctorReviewForm'
 import { positiveDecisionSupport } from '../../testFixtures/clinicalDecisionSupport'
+import { systemicSupport } from '../../testFixtures/systemicFindings'
+import { systemicLabels } from '../../api/systemicFindings'
 
 afterEach(cleanup)
+
+it('requires explicit per-label handling and saves systemic correction separately from AI', async () => {
+  const submit = vi.fn(async () => {})
+  render(<DoctorReviewForm baseVersion={3} aiRisk={null} aiResultVersion={2}
+    decisionSupport={{ ...positiveDecisionSupport, systemic: systemicSupport }} onSubmit={submit} />)
+  fireEvent.change(screen.getByLabelText('Kết luận lâm sàng'), { target: { value: 'Đối chiếu dữ liệu lâm sàng.' } })
+  fireEvent.change(screen.getByLabelText('Khuyến nghị của bác sĩ'), { target: { value: 'Theo dõi theo đánh giá riêng.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và lưu đánh giá' }))
+  expect(submit).not.toHaveBeenCalled()
+  for (const row of systemicSupport.findings) fireEvent.change(screen.getByLabelText(`Đánh giá ${systemicLabels[row.label]}`),
+    { target: { value: row.label === 'hypertension' ? 'ADJUSTED' : 'NOT_ASSESSED' } })
+  fireEvent.change(screen.getByLabelText(`Nhận định riêng: ${systemicLabels.hypertension}`),
+    { target: { value: 'Nhận định synthetic riêng của bác sĩ.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và lưu đánh giá' }))
+  expect(submit).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Lý do điều chỉnh'), { target: { value: 'Đã đối chiếu hồ sơ TEST.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và lưu đánh giá' }))
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+  const payload = submit.mock.calls[0] as unknown as [{ isApproved: boolean; correctedRiskLevel?: string;
+    clinicalReview: { drFinding: string; systemicReview: { findings: { label: string; decision: string; conclusion?: string }[] } } }]
+  expect(payload[0].isApproved).toBe(false)
+  expect(payload[0].correctedRiskLevel).toBeUndefined()
+  expect(payload[0].clinicalReview.drFinding).toBe('DR')
+  expect(payload[0].clinicalReview.systemicReview.findings.find(row => row.label === 'hypertension')?.conclusion)
+    .toBe('Nhận định synthetic riêng của bác sĩ.')
+  expect(payload[0].clinicalReview.systemicReview.findings.find(row => row.label === 'stroke_history')?.decision).toBe('NOT_ASSESSED')
+})
 
 const onSubmit = vi.fn(async () => {})
 describe('SCRUM-354: DoctorReviewForm', () => {

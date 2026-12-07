@@ -80,6 +80,12 @@ def process_integrated_analysis(request, config):
                    "gradcam_method": dr["explainability"]["method"],
                    "gradcam_geometry": dr["explainability"]["geometry"]},
         }
+        from .systemic_service import systemic_enabled, analyze_systemic
+        if systemic_enabled():
+            payload['research']['systemic'] = analyze_systemic(rgb)
+            if payload['research']['systemic']['status'] == 'UNAVAILABLE':
+                payload['warnings'].append({'code': 'SYSTEMIC_UNAVAILABLE',
+                    'message': 'Chưa có nhận định systemic V1 hợp lệ; bác sĩ đánh giá riêng, không mặc định âm tính.'})
         payload["segmentation"]["av_overlay_base64"] = avr.get("overlay_base64_png")
         payload["segmentation"]["gradcam_base64"] = dr["explainability"]["overlay_base64_png"]
         if not avr["measurement_available"]:
@@ -135,4 +141,7 @@ def verify_integrated_runtime(config, smoke_image_b64: str | None = None) -> Ana
         or not response.segmentation.gradcam_base64
     ):
         raise IntegratedModelUnavailable("Integrated smoke output is incomplete or violates clinical risk boundaries.")
+    from .systemic_service import systemic_enabled
+    if systemic_enabled() and (response.research.systemic is None or response.research.systemic.status != 'AVAILABLE'):
+        raise IntegratedModelUnavailable('Selected systemic V1 failed the configured readiness check.')
     return response

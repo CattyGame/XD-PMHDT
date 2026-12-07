@@ -3,12 +3,14 @@ import { isMockEnabled } from './client'
 import type { BackendContext } from './backendContext'
 import { PROCESSING_STATUSES, validBatchId, type ProcessingStatus } from './batchProgress'
 import { parseDecisionSupport, parseLatestReview, type DecisionSupport, type SavedDoctorReview } from './clinicalDecisionSupport'
+import { parseSystemicResearch, type SystemicResearch } from './systemicFindings'
 
 /** SCRUM-333: GET Analysis REST v0.7. Không dùng HTTP 202 như kết quả AI. */
 export type FileKind = 'original' | 'mask' | 'overlay' | 'heatmap' | 'annotated'
 export type FileRef = Readonly<{ fileId: string; kind: FileKind }>
 export type Warning = Readonly<{ code: string; message: string }>
 export type ResearchResults = Readonly<{
+  systemic?: SystemicResearch
   avr: Readonly<{ measurement_available: boolean; avr: number | null; crae_px: number | null; crve_px: number | null;
     unavailable_reason: string | null; model_version: string; model_sha256: string }>
   dr: Readonly<{ probability_dr: number; model_version: string; checkpoint_sha256: string;
@@ -98,6 +100,7 @@ export function parseResearch(value: unknown): ResearchResults | undefined {
     if (!positive(a.avr) || !positive(a.crae_px) || !positive(a.crve_px) ||
       Math.abs(a.avr - a.crae_px / a.crve_px) > 1e-6 || a.unavailable_reason !== null) invalid()
   } else if (a.avr !== null || a.crae_px !== null || a.crve_px !== null || !string(a.unavailable_reason)) invalid()
+  parseSystemicResearch(value.systemic, invalid)
   return value as unknown as ResearchResults
 }
 function parseResult(value: unknown): AnalysisResult {
@@ -118,7 +121,7 @@ function parseResult(value: unknown): AnalysisResult {
   if (Object.values(value.metrics).some((v) => v !== null &&
     (typeof v !== 'number' || !Number.isFinite(v)))) invalid()
   const research = parseResearch(value.research)
-  const decisionSupport = parseDecisionSupport(value.decisionSupport, invalid, research?.dr)
+  const decisionSupport = parseDecisionSupport(value.decisionSupport, invalid, research?.dr, research?.systemic)
   if (decisionSupport && (value.riskAvailable || (value.isMock && decisionSupport.screeningStatus !== 'UNAVAILABLE'))) invalid()
   if (research && (value.riskAvailable || (value.metrics.avRatio ?? null) !== research.avr.avr)) invalid()
   const warnings: Warning[] = value.warnings.map((entry: unknown) => {
@@ -174,7 +177,8 @@ export function parseAnalysis(value: unknown, requestedId: string): AnalysisDeta
   const result = completed ? parseResult(value.result) : null
   const latestReview = parseLatestReview(value.latestReview, { analysisId: value.analysisId,
     reviewVersion: value.reviewVersion as number | undefined, aiResultVersion: result?.version,
-    cdsVersion: result?.decisionSupport?.version }, invalid)
+    cdsVersion: result?.decisionSupport?.version,
+    systemicModelSha256: result?.decisionSupport?.systemic?.modelSha256 }, invalid)
   return {
     analysisId: value.analysisId,
     batchId: value.batchId,

@@ -1,5 +1,7 @@
 # Chạy RET-Amrita V2 trên Kaggle
 
+Chủ dự án đã chốt systemic V1 làm bản chính sau khi train và đối soát V2 ngày 07/12/2026. V2 giữ làm candidate nghiên cứu; hướng dẫn dưới đây mô tả lượt thử nghiệm, không phải chỉ dẫn đổi model đang phục vụ. Xem [tích hợp V1](systemic_v1_integration.md).
+
 ## Tệp cần dùng
 
 Các tệp nằm trong `model-artifacts/ret-amrita-kaggle-v2/` của worktree này:

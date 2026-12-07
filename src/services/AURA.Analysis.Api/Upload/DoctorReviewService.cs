@@ -11,7 +11,10 @@ using Microsoft.AspNetCore.Http;
 namespace AURA.Analysis.Api.Upload;
 
 public sealed record ClinicalReviewData(string DrFinding, string Conclusion, string Recommendation,
-    int AiResultVersion, string CdsVersion);
+    int AiResultVersion, string CdsVersion)
+{
+    public SystemicReviewData? SystemicReview { get; init; }
+}
 
 public sealed record DoctorReviewRequest(
     bool IsApproved,
@@ -90,7 +93,11 @@ public sealed class DoctorReviewService(
             {
                 DrFinding = clinical.DrFinding.Trim().ToUpperInvariant(),
                 Conclusion = clinical.Conclusion.Trim(),
-                Recommendation = clinical.Recommendation.Trim()
+                Recommendation = clinical.Recommendation.Trim(),
+                SystemicReview = clinical.SystemicReview is { } systemic ? systemic with
+                {
+                    Findings = systemic.Findings.Select(row => row with { Conclusion = row.Conclusion?.Trim() }).ToArray()
+                } : null
             } : null
         }, ct);
     }
@@ -103,6 +110,8 @@ public sealed class DoctorReviewService(
             throw UploadFailure.Validation(new ErrorDetail("doctorNotes", "max_length_2000"));
         if (request.ClinicalReview is { } clinical)
         {
+            if (clinical.SystemicReview is { } systemic)
+                SystemicDecisionSupport.ValidateReview(systemic, request.IsApproved);
             if (clinical.DrFinding?.Trim().ToUpperInvariant() is not ("DR" or "NO_DR" or "UNDETERMINED"))
                 throw UploadFailure.Validation(new ErrorDetail("clinicalReview.drFinding", "must_be_DR_NO_DR_or_UNDETERMINED"));
             if (string.IsNullOrWhiteSpace(clinical.Conclusion) || clinical.Conclusion.Trim().Length > 2000)

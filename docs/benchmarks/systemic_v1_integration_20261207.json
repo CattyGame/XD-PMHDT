@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-07",
+  "scope": "LOCAL_RESEARCH_DEMO_SOFTWARE_INTEGRATION_NOT_CLINICAL_CERTIFICATION",
+  "applicationSourceRevision": "528f089237079a75759e4025a82bc62f35e21cc9",
+  "selectedModel": "aura-systemic-findings-linear-v1",
+  "modelSha256": "867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d",
+  "encoderSha256": "b627a593bcbe140c234610266fe4f8ae95ea42fc881d091c9b6052e6b1d0590f",
+  "images": {
+    "ai-core": {
+      "tag": "aura-systemic/ai-core:528f08923707",
+      "id": "sha256:8e195df0344460637050970ff07190823353aea54e1c3a45028afbad192b29f8"
+    },
+    "analysis-api": {
+      "tag": "aura-systemic/analysis-api:528f08923707",
+      "id": "sha256:1374be5144383125aa4d41489f57b51073852909a56a8ed8627105ac9ac28b77"
+    },
+    "analysis-worker": {
+      "tag": "aura-systemic/analysis-worker:528f08923707",
+      "id": "sha256:393d0a1800765e20ac717ca2074e50715f2d38f89168a227fa280ba5d8dba9fa"
+    },
+    "aura-web": {
+      "tag": "aura-systemic/aura-web:528f08923707",
+      "id": "sha256:eda498b2b4b59cda764e6659d616fd27856a7d819362604c14ea634d8b231bb6"
+    }
+  },
+  "sourceModelsUnchanged": [
+    "ResNet34 APTOS A",
+    "RRWNet RITE",
+    "LU-Net v2"
+  ],
+  "researchHeadsAvailable": [
+    "odir_h_label",
+    "hypertension"
+  ],
+  "insufficientEvidenceHeads": [
+    "coronary_artery_disease",
+    "stroke_history"
+  ],
+  "clinicalRiskAvailable": false,
+  "clinicalValidation": false,
+  "localBaseUrl": "https://localhost:5320",
+  "localTestCases": 2,
+  "liveUiPassed": true,
+  "doctorConfirmationAndAdjustmentPassed": true,
+  "allFourReviewDecisionsRequired": true,
+  "weakHeadScoresNull": true,
+  "aiPayloadUnchanged": true,
+  "reviewAuditVerified": true,
+  "staleVersionRejected": true,
+  "unrelatedAccountDenied": true,
+  "nonDoctorDenied": true,
+  "tlsBypass": false,
+  "pdfAndCsvRuntimeContentVerified": true,
+  "pdfPages": [
+    2,
+    2,
+    1
+  ],
+  "demoProcessingTimeMs": [
+    19211.72,
+    19200.53
+  ],
+  "isPerformanceBenchmark": false,
+  "cleanMachineTested": false,
+  "clinicalApproval": false,
+  "automatedReviewSyntheticOnly": true,
+  "all13ContainersRunning": true,
+  "volumesUnchanged": true,
+  "readOnlyModelMounts": true,
+  "rollbackPrepared": true,
+  "rollbackExecuted": false,
+  "checks": {
+    "ai": {
+      "passed": 406,
+      "skipped": 6
+    },
+    "web": {
+      "passed": 643,
+      "skipped": 5
+    },
+    "analysis": {
+      "passed": 534,
+      "skipped": 46
+    },
+    "postgresFocused": {
+      "passed": 55,
+      "skipped": 0,
+      "isolatedMigrations": 55
+    },
+    "release": {
+      "passed": 74,
+      "subtests": 83
+    },
+    "typeScript": "PASS",
+    "lint": "PASS_WITH_EXISTING_WARNINGS",
+    "cdsContract": "PASS",
+    "analysisContract": "PASS",
+    "worker": {
+      "passed": 63,
+      "skipped": 6
+    }
+  },
+  "evidenceSha256": {
+    "live-verification.json": "6bcddd9a59f8dd3e6fe4effdf1b47797c39b49a9b679fdd59e32c7b69c5a8f50",
+    "deployment.json": "18554e1f31e03d9b4292d7037283e619b44b10ac7cd64a7bfb1fc4602577f46d",
+    "runtime.json": "9da107d0d452ed5a96e5902dfc6c72bc7bc5d570178ed3d20c72d28f77100df0",
+    "report-content-check.json": "89e38ab51389aa64580d29ccc94898d10f7110d2f213ec9ea43fb043a9a37d33",
+    "live-audit.json": "26ef26d47a900b08b89580cc9b48184908a1fc9c618ae249ffb27ab72c813453",
+    "systemic-postgres.trx": "b7dd831ab0378802ce244b8fdd7ec53b556dca7347e5a71e4467a2a9eb9fbb30",
+    "analysis-all.trx": "bd7f8bc2bdf8828c680a616f63fe539fe966a5361212f4c47c6283be70b8e8e5",
+    "ai-final.xml": "6bb3455c312567cef05b3afd7582d452cc1307eab07230861cb9d1d8706a8c73",
+    "worker-all.trx": "911068f949c8b9949d92022f61aacc0a11aef0079a2db7901ae9f9a7654b1f50",
+    "source-provenance.json": "94c26301278151cee412ec426b5a0cfd56b1abc141bdbb6a0b491e9d04ddd743",
+    "post-metadata-verification.json": "31c76c968fafaf1d720df955deb56b04c07c08942cca4836ce77bfce678ae95c"
+  },
+  "limitations": [
+    "Source-label research scores are uncalibrated and not personal disease probability",
+    "Single-image inference can miss bilateral/multiview source information",
+    "CAD/stroke predictions withheld; no validated future-event risk",
+    "Local TEST software checks do not constitute physician clinical approval",
+    "No new independent clinical cohort or clean-recipient installation",
+    "Rollback retains records but previous UI does not expose the systemic extension"
+  ],
+  "applicationSourceTree": "d30da35f4c3c2d9c361db08bb1dedc43d8e55519",
+  "imageAndContainerSourceLabelsVerified": true,
+  "metadataCorrectionKeptFilesystemLayers": true,
+  "postMetadataReadinessAndPersistenceVerified": true
+}

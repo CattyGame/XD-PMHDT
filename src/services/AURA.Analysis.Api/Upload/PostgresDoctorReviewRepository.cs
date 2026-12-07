@@ -52,6 +52,26 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
             throw new UploadFailure(409, "ERR_INVALID_STATE", "Chỉ ca phân tích đã hoàn tất mới được review.");
         if (baseVersion != request.BaseVersion)
             throw new UploadFailure(409, "ERR_CONCURRENT_REVIEW", "Ca bệnh đã được bác sĩ khác cập nhật; hãy tải lại phiên làm việc.");
+        var systemicSupport = SystemicDecisionSupport.Create(research, isMock);
+        if (systemicSupport?.Available == true && request.ClinicalReview?.SystemicReview is null)
+            throw UploadFailure.Validation(new ErrorDetail("clinicalReview.systemicReview", "explicit_systemic_review_required"));
+        if (request.ClinicalReview?.SystemicReview is { } systemicReview)
+        {
+            SystemicDecisionSupport.ValidateReview(systemicReview, request.IsApproved);
+            if (systemicSupport?.Available != true || systemicReview.ModelSha256 != systemicSupport.ModelSha256
+                || systemicReview.ModelVersion != systemicSupport.ModelVersion)
+                throw new UploadFailure(409, "ERR_STALE_CLINICAL_REVIEW", "Không có đầu ra systemic V1 đã xác minh cho đánh giá này.");
+            var sourceStatuses = systemicSupport.Findings.ToDictionary(row => row.Label, row => row.Status);
+            if (systemicReview.Findings.Any(row => row.AiStatus is not null && row.AiStatus != sourceStatuses[row.Label]))
+                throw UploadFailure.Validation(new ErrorDetail("clinicalReview.systemicReview.findings", "must_match_saved_ai_status"));
+            request = request with { ClinicalReview = request.ClinicalReview! with
+            {
+                SystemicReview = systemicReview with
+                {
+                    Findings = systemicReview.Findings.Select(row => row with { AiStatus = sourceStatuses[row.Label] }).ToArray()
+                }
+            }};
+        }
         if (request.ClinicalReview is { } clinical)
         {
             if (clinical.AiResultVersion != aiResultVersion || clinical.CdsVersion != ClinicalDecisionSupport.Version)

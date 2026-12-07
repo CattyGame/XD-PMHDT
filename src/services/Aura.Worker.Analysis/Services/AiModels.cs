@@ -88,6 +88,9 @@ public sealed class AiResearchResults
 {
     [JsonPropertyName("avr")] public AiAvrResearch? Avr { get; set; }
     [JsonPropertyName("dr")] public AiDrResearch? Dr { get; set; }
+    [JsonPropertyName("systemic")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.JsonElement? Systemic { get; set; }
 }
 
 public sealed class AiAvrResearch
