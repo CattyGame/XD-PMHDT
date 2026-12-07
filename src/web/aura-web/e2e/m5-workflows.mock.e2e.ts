@@ -104,6 +104,26 @@ async function fixture(page: Page, roles = ['DOCTOR', 'PATIENT'], research = fal
   return state
 }
 
+test('MOCK: doctor keeps clinic navigation and theme through a campaign outage and notifications', async ({ page }) => {
+  await fixture(page, ['DOCTOR', 'PATIENT'])
+  await page.route(url => url.pathname === '/api/v1/campaigns', route => route.fulfill({
+    status: 503, json: { error: { code: 'ERR_DEPENDENCY' } },
+  }))
+
+  const menu = page.getByRole('navigation', { name: 'Menu chính' })
+  const campaign = menu.getByRole('link', { name: 'Chiến dịch tầm soát' })
+  await campaign.click()
+  await expect(page.getByRole('alert')).toContainText('503')
+  await expect(campaign).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('.ws-shell')).toHaveClass(/ws-tone-doctor/)
+
+  await menu.getByRole('link', { name: 'Thông báo', exact: true }).click()
+  await expect(campaign).toBeVisible()
+  await page.reload()
+  await expect(campaign).toBeVisible()
+  await expect(page.locator('.ws-shell')).toHaveClass(/ws-tone-doctor/)
+})
+
 test('MOCK: personal history keeps cursor, account scope and usable navigation across viewport sizes', async ({ page }, info) => {
   await fixture(page, ['PATIENT'])
   const older = id(92), cursor = 'opaque+/history='

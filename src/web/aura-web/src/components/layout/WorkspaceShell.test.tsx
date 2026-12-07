@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import BackendSessionProvider from '../../auth/BackendSessionProvider'
 import type { BackendContext } from '../../api/backendContext'
-import WorkspaceShell from './WorkspaceShell'
+import WorkspaceShell, { type WorkspaceTone } from './WorkspaceShell'
 
 const auth = vi.hoisted(() => ({ currentUser: { uid: 'clinic-owner', getIdToken: async () => 'fixture-token' } }))
 vi.mock('../../firebase/config', () => ({ getFirebaseAuth: () => auth }))
@@ -25,9 +25,9 @@ const fetchMock = vi.fn()
 const clinicLink = () => within(screen.getByRole('navigation', { name: 'Menu chính' }))
   .queryByRole('link', { name: 'Thành viên phòng khám' })
 
-function view(current = context) {
+function view(current = context, tone?: WorkspaceTone) {
   return <BackendSessionProvider>
-    <MemoryRouter><WorkspaceShell context={current}><p>Workspace content</p></WorkspaceShell></MemoryRouter>
+    <MemoryRouter><WorkspaceShell context={current} tone={tone}><p>Workspace content</p></WorkspaceShell></MemoryRouter>
   </BackendSessionProvider>
 }
 
@@ -45,6 +45,23 @@ it('discovers clinic membership without a page-specific access flag', async () =
   await waitFor(() => expect(clinicLink()?.getAttribute('href')).toBe('/clinics/members'))
   expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/clinics')
   expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer fixture-token')
+})
+
+it.each(['patient', 'clinic'] as const)('keeps the doctor workspace theme on a %s page', async tone => {
+  const doctor = { ...context, roles: ['DOCTOR'] as BackendContext['roles'] }
+  store.getSnapshot.mockReturnValue({ status: 'ready', context: doctor })
+  const { container } = render(view(doctor, tone))
+  await waitFor(() => expect(clinicLink()).not.toBeNull())
+  expect(container.querySelector('.ws-shell')?.classList.contains('ws-tone-doctor')).toBe(true)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+it('preserves an explicitly selected admin workspace for a doctor with both roles', async () => {
+  const adminDoctor = { ...context, roles: ['DOCTOR', 'SYSTEM_ADMIN'] as BackendContext['roles'] }
+  store.getSnapshot.mockReturnValue({ status: 'ready', context: adminDoctor })
+  const { container } = render(view(adminDoctor, 'admin'))
+  await waitFor(() => expect(clinicLink()).not.toBeNull())
+  expect(container.querySelector('.ws-shell')?.classList.contains('ws-tone-admin')).toBe(true)
 })
 
 it.each(['empty', 'forbidden', 'unavailable', 'malformed'] as const)(

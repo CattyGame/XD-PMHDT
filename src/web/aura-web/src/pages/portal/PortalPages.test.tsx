@@ -28,6 +28,7 @@ function open(path: string, roles = context.roles) {
       <Routes>
         <Route path="/admin/:section" element={<AdminPortalPage />} />
         <Route path="/billing/history" element={<OwnerViewsPage />} />
+        <Route path="/clinics/analytics" element={<OwnerViewsPage mode="clinic" />} />
         <Route path="/doctor/activity" element={<OwnerViewsPage mode="doctor" />} />
         <Route path="/403" element={<p>403 fixture</p>} />
       </Routes>
@@ -220,6 +221,46 @@ describe('SCRUM-393 protected portal', () => {
     const unknown = await screen.findByText('Chưa rõ trạng thái đo')
     expect(unknown.nextElementSibling?.textContent).toBe('1')
     expect(request.mock.calls[1][0]).toMatch(new RegExp('^/api/v1/doctors/me/summary\\?.*clinicContextId=' + clinicId))
+  })
+
+  it('uses assignment analytics for doctor memberships and clinic analytics for clinic admins', async () => {
+    const adminClinic = id(9)
+    request.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/clinics') return json({ items: [
+        { clinicId, clinicName: 'Clinic phân công', role: 'DOCTOR', status: 'ACTIVE' },
+        { clinicId: adminClinic, clinicName: 'Clinic quản trị', role: 'CLINIC_ADMIN', status: 'ACTIVE' },
+        { clinicId: id(10), clinicName: 'Clinic nhân viên', role: 'STAFF', status: 'ACTIVE' },
+      ] })
+      return json({ ...range, asOf: time, unit: 'UNIQUE_ANALYSIS', total: 1,
+        processing: { active: 0, completed: 1, failed: 0, lowQuality: 0, rejected: 0, duplicate: 0 },
+        riskSource: 'LATEST_CLINICIAN_REVIEW', reviewRisk: { low: 0, moderate: 0, high: 0, unavailable: 0, unreviewed: 1 },
+        measurementAvailable: 0, measurementUnavailable: 0, measurementUnknown: 1 })
+    })
+    open('/clinics/analytics', ['DOCTOR', 'PATIENT'])
+    await screen.findByRole('option', { name: 'Clinic phân công' })
+    expect(screen.queryByRole('option', { name: 'Clinic nhân viên' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Phòng khám được cấp quyền'), { target: { value: clinicId } })
+    const assigned = await screen.findByRole('region', { name: 'Thống kê ca được phân công' })
+    await within(assigned).findByText('Tổng ca phân tích duy nhất')
+    expect(request.mock.calls[1][0]).toMatch(new RegExp('^/api/v1/doctors/me/summary\\?.*clinicContextId=' + clinicId))
+    expect(request.mock.calls.some(([path]) => path.startsWith('/api/v1/analytics/clinics/' + clinicId))).toBe(false)
+    fireEvent.change(screen.getByLabelText('Phòng khám được cấp quyền'), { target: { value: adminClinic } })
+    const clinic = await screen.findByRole('region', { name: 'Tổng quan phòng khám' })
+    await within(clinic).findByText('Tổng ca phân tích duy nhất')
+    expect(request.mock.calls[2][0]).toMatch(new RegExp('^/api/v1/analytics/clinics/' + adminClinic + '/summary\\?'))
+  })
+
+  it('offers only clinic-admin memberships as clinic wallets', async () => {
+    request.mockImplementation(async (path: string) => path === '/api/v1/clinics' ? json({ items: [
+      { clinicId, clinicName: 'Clinic phân công', role: 'DOCTOR', status: 'ACTIVE' },
+      { clinicId: id(9), clinicName: 'Clinic quản trị', role: 'CLINIC_ADMIN', status: 'ACTIVE' },
+      { clinicId: id(10), clinicName: 'Clinic nhân viên', role: 'STAFF', status: 'ACTIVE' },
+    ] }) : json({ items: [], nextCursor: null, environment: 'TEST' }))
+    open('/billing/history', ['DOCTOR', 'PATIENT'])
+    await screen.findByRole('option', { name: 'Clinic quản trị' })
+    expect(screen.queryByRole('option', { name: 'Clinic phân công' })).toBeNull()
+    expect(screen.queryByRole('option', { name: 'Clinic nhân viên' })).toBeNull()
+    expect(request.mock.calls.some(([path]) => path.includes('ownerType=CLINIC'))).toBe(false)
   })
 })
 
