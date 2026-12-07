@@ -3,11 +3,14 @@ param(
     [string]$ComposeFile = (Join-Path $env:USERPROFILE '.aura/ops/systemic-v1/active.compose.private.json')
 )
 $ErrorActionPreference = 'Stop'
+$docker = (Get-Command docker -ErrorAction SilentlyContinue).Source
+if (-not $docker) { $docker = Join-Path $env:LOCALAPPDATA 'Programs/DockerDesktop/resources/bin/docker.exe' }
+if (-not (Test-Path -LiteralPath $docker -PathType Leaf)) { throw 'Docker CLI is unavailable; start Docker Desktop and check its installation.' }
 if (-not (Test-Path -LiteralPath $ComposeFile -PathType Leaf)) {
     throw 'Missing reviewed deployment. Supply -ComposeFile; do not restart legacy containers with stale AI/worker images.'
 }
 $ComposeFile = (Resolve-Path -LiteralPath $ComposeFile).Path
-$rendered = & docker compose -f $ComposeFile config --format json
+$rendered = & $docker compose -f $ComposeFile config --format json
 if ($LASTEXITCODE -ne 0) { throw 'Deployment configuration could not be resolved.' }
 $config = $rendered | ConvertFrom-Json
 $ai = $config.services.'ai-core'
@@ -23,7 +26,7 @@ if ($ai.environment.AURA_SYSTEMIC_V1_ENABLED -ne 'true' -or
 }
 # A reviewed Compose deployment upgrades AI and consumers together; never start stale named containers.
 $override = @{ services = @{ 'ai-core' = @{ environment = @{ AURA_INTEGRATED_DR_MODEL = 'aptos_a' } } } } | ConvertTo-Json -Depth 6
-$override | & docker compose -p $config.name -f $ComposeFile -f - up -d --no-build --wait --wait-timeout 300
+$override | & $docker compose -p $config.name -f $ComposeFile -f - up -d --no-build --wait --wait-timeout 300
 if ($LASTEXITCODE -ne 0) { throw 'Deployment did not become healthy; inspect Compose logs before retrying.' }
 Write-Host "Deployment started with ResNet34 A, RRWNet RITE and systemic V1. Historical results retain their original evidence."
-& docker compose -p $config.name -f $ComposeFile ps
+& $docker compose -p $config.name -f $ComposeFile ps

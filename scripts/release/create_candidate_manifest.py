@@ -41,6 +41,8 @@ def current_serving_policy() -> tuple[str, dict[str, str]]:
     if not result.get("metadataVerified"):
         raise ValueError("Current serving metadata failed verification: " + "; ".join(result.get("errors", [])))
     data = json.loads(registry.read_bytes())
+    if data.get("servingProfile", {}).get("systemicModelVersion") != "aura-systemic-findings-linear-v1":
+        raise ValueError("The current release must declare the selected systemic V1 profile")
     required = {entry["id"]: entry["sha256Raw"] for entry in data["artifacts"]
                 if entry.get("requiredForCurrentServing") is True and entry.get("trackedInGit") is False}
     if len(required) != 7:

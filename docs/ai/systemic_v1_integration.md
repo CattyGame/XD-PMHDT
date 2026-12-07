@@ -48,8 +48,36 @@ $env:AURA_SYSTEMIC_V1_ARTIFACT_DIR = 'D:/duong-dan/systemic-findings-v1'
 
 Overlay mount đúng hai file chỉ đọc vào `/run/aura-systemic-v1/`; registry hiện hành và công cụ release yêu cầu cả head lẫn encoder. `--model-artifact systemic-v1=<model.json>` và `--model-artifact systemic-encoder=<encoder.pth>` bổ sung vào inventory release hiện có. Không đưa token/secret hoặc model weights vào Git.
 
-Trên máy demo này, cấu hình hoạt động dự kiến tại `%USERPROFILE%/.aura/ops/systemic-v1/active.compose.private.json`; chạy `scripts/dev/Start-AuraDemo.ps1` sau khi đã provision cấu hình. Bộ rollback giữ image IDs và cấu hình trước thay đổi, dùng cùng dữ liệu; các ca có V1 vẫn được giữ trong DB sau rollback nhưng giao diện cũ chưa có chức năng đọc/duyệt phần mở rộng này. Không xóa dữ liệu để rollback.
+Trên máy demo này, cấu hình hoạt động tại `%USERPROFILE%/.aura/ops/systemic-v1/active.compose.private.json`; chạy `scripts/dev/Start-AuraDemo.ps1` để khởi động lại bộ đã provision. Bộ rollback giữ image IDs và cấu hình trước thay đổi, dùng cùng dữ liệu; các ca có V1 vẫn được giữ trong DB sau rollback nhưng giao diện cũ chưa có chức năng đọc/duyệt phần mở rộng này. Không xóa dữ liệu để rollback. Script quay lại bộ cũ: `%USERPROFILE%/.aura/ops/systemic-v1/Rollback-AuraDemo.ps1`. Đã xác minh image/cấu hình rollback còn đủ; chưa thực hiện đổi qua lại trên bộ demo trong lượt này.
+
+Ảnh được xử lý từ lần cập nhật này có V1; không tự thêm nhận định hoặc ghi đè kết quả của ca cũ. Worklist bác sĩ chỉ liệt kê ca **chờ duyệt** theo thiết kế hiện có. Sau khi lưu, ca đã duyệt được đọc từ lịch sử bệnh nhân/trang kết quả được phân quyền.
+
+## Bác sĩ thao tác trên web
+
+1. Đăng nhập tài khoản `DOCTOR` đã được phân công, mở `/doctor/workspace` và chọn phòng khám.
+2. Tìm bệnh nhân, mở ca chờ duyệt. Đọc khối “Nhận định gợi ý bệnh hệ thống — systemic V1”, nguồn nhãn và các cảnh báo.
+3. Chọn cách xử lý cho cả bốn nhãn. Khi chọn ghi nhận định riêng, nhập nội dung và lý do điều chỉnh; kết luận và khuyến nghị chung vẫn do bác sĩ nhập.
+4. Bấm “Xác nhận và lưu đánh giá”. Không chọn giữ nhận định AI để thay thế việc khám lâm sàng; CAD/stroke thiếu bằng chứng vẫn giữ đúng trạng thái đó.
+5. Mở ca từ lịch sử bệnh nhân để xem lại sau tải trang. PDF ca và PDF/CSV batch có nguồn model, trạng thái AI và từng quyết định bác sĩ.
 
 ## Xác minh
 
-Kiểm thử API/worker/web, hợp đồng JSON Schema/OpenAPI, lưu/audit trên PostgreSQL fixture riêng và kiểm thử pipeline AI được lưu tại `.review-evidence/systemic-v1/` của worktree. Kết quả triển khai thực tế và các giới hạn sẽ được bổ sung sau khi chạy bộ demo; không coi mã nguồn build thành công là bằng chứng đã suy luận hoặc bác sĩ đã nghiệm thu.
+Receipt đã lược bỏ dữ liệu tài khoản: [systemic_v1_integration_20261207.json](../benchmarks/systemic_v1_integration_20261207.json). Log/TRX/XML và ảnh kiểm thử nằm tại `.review-evidence/systemic-v1/` của worktree; tệp `.private.*` không được đưa vào Git.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| AI regression | 406 passed, 6 skipped; không tính skipped là đã kiểm |
+| Web regression | 643 passed, 5 skipped; TypeScript đạt, lint không có error, còn cảnh báo có sẵn |
+| Analysis API regression | 534 passed, 46 PostgreSQL/environment tests skipped trong lượt unit |
+| Worker regression | 63 passed, 6 storage/PostgreSQL tests skipped; đường worker thật đã chạy trong hai ca demo |
+| PostgreSQL fixture riêng | Áp 55 migration theo initializer; 55 kiểm thử review/audit/concurrency/report đạt, không bỏ qua |
+| Release/rollback helpers | 74 passed, 83 subtests |
+| Hợp đồng | Ba OpenAPI/CDS specs, schema DR/systemic và regression Analysis đạt; raw/Cds JSON từ ca thật khớp schema |
+| Demo HTTPS | 13 container running/healthy; readiness suy luận đạt; hai hash V1 trong container khớp, hai bind chỉ đọc |
+| Hai ảnh native, tài khoản TEST | Giữ nhận định ở ca 1; chỉnh một nhãn và chọn chưa đánh giá ở ca 2; đọc lại trên web bác sĩ/người xem được cấp quyền đạt; không bypass TLS |
+| Dữ liệu và quyền | AI payload không đổi; hai review có audit khớp JSON; stale 409; người không liên quan và người không có vai trò bác sĩ bị từ chối |
+| Báo cáo thật | Hai PDF ca, mỗi tệp 2 trang và <1,2 MB; PDF batch 1 trang; CSV 26 cột đồng nhất và hai dòng ca, giữ score null/đánh giá bác sĩ |
+
+Bốn serving image của lượt demo có source revision `528f089237079a75759e4025a82bc62f35e21cc9`. Nhãn revision/tree của image và container đã được đồng bộ; việc sửa metadata giữ nguyên các filesystem layer đã qua E2E. Lớp dependency AI/nginx được tái sử dụng từ image cũ đã pin; các đầu vào dependency AI được đối chiếu trước khi chép source. API và worker được build/publish bằng Dockerfile của dự án. Cấu hình Firebase/FCM được giữ nguyên và không xuất ra log.
+
+Hai lượt suy luận mất 19.211,72 ms và 19.200,53 ms; đây là kiểm thử chức năng với hai ảnh, không phải p95/load benchmark hay độ chính xác bệnh. Mọi nội dung bác sĩ trong hai ca đều mang dấu **SYNTHETIC SOFTWARE TEST**, không phải bác sĩ phê duyệt lâm sàng hoặc nhãn huấn luyện mới. Chưa kiểm trên máy/người nhận sạch hoặc cohort lâm sàng độc lập. Không suy ra FR-3 nguy cơ bệnh hệ thống đã được kiểm định từ việc luồng phần mềm hoạt động.

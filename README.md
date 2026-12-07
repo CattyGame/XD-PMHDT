@@ -4,6 +4,8 @@
 
 Bản M1 Sprint 8 được đồng bộ với develop ngày **02/12/2026** trên `fix/m1-sprint8-completion`. DR hiện hành là **ResNet34 APTOS A, FOV384**; RRWNet RITE và LU-Net v2 giữ nguyên. Runtime không phục vụ mock hoặc HRF224. Xem [cấu hình AI](docs/ai/resnet34_a_only.md) và [trạng thái năm task M1](docs/development/m1_sprint8_handoff_status_20261202.md).
 
+Nhánh `feat/m4-systemic-v1-integration` bổ sung **systemic V1** cho nhận định theo nhãn ODIR/RET-Amrita, API/web bác sĩ xác nhận hoặc chỉnh sửa từng nhãn, audit và báo cáo. CAD/tiền sử đột quỵ giữ `INSUFFICIENT_EVIDENCE`; chưa phát nguy cơ bệnh hệ thống đã được kiểm định. Xem [phạm vi và cách triển khai V1](docs/ai/systemic_v1_integration.md).
+
 ## Bắt đầu từ bộ bàn giao hiện tại
 
 1. Đọc [release notes hiện hành và gate còn mở](docs/releases/m1_sprint8_research_candidate_20261202.md). Các [phép thử ngày30/11](docs/releases/m1_sprint8_research_candidate_20261130.md) thuộc candidate HRF224/45 migrations lịch sử.
