@@ -46,7 +46,9 @@
       "RRWNet V4",
       "Kaggle SSL / APTOS A/V experimental branches"
     ],
-    "avrMeasurementProtocol": "zone-b-six-native-edge-graph-v9"
+    "avrMeasurementProtocol": "zone-b-six-native-edge-graph-v9",
+    "systemicModelVersion": "aura-systemic-findings-linear-v1",
+    "systemicScope": "SOURCE_LABEL_RESEARCH_PHYSICIAN_REVIEW_REQUIRED"
   },
   "scientificGateScrum373": {
     "jiraKey": "SCRUM-373",
@@ -252,6 +254,42 @@
       "modelVersion": "rrwnet-rite-license-cc-by-nc-4.0",
       "configVersion": "pinned-license-v1",
       "fetchCommand": "python src/ai-core/scripts/fetch_avr_rrwnet.py --destination model-artifacts/avr-rrwnet-rite"
+    },
+    {
+      "id": "systemic-findings-v1-heads",
+      "category": "model_weights",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "JSON_LINEAR_HEADS",
+      "onnxAvailable": false,
+      "path": "model-artifacts/systemic-findings-v1/model.json",
+      "sha256Raw": "867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d",
+      "trackedInGit": false,
+      "acquisitionMethod": "CONTROLLED_RELEASE_TRANSFER_WITH_SHA256_CHECK",
+      "license": "Non-commercial coursework research; source dataset terms apply; torchvision backbone BSD-3-Clause",
+      "source": "Selected V1; V2 not promoted. Source-specific ODIR/RET-Amrita labels; CAD/stroke outputs withheld.",
+      "datasetSplit": "Record-grouped ODIR and RET-Amrita V1 split; single-view deployment; no clinical certification",
+      "modelVersion": "aura-systemic-findings-linear-v1",
+      "configVersion": "FUNDUS_FULL_FRAME_PAD_224_V1",
+      "failClosedVerification": "Exact head/encoder hashes before inference; source-label evidence guards; UNAVAILABLE on inference failure; weak heads null."
+    },
+    {
+      "id": "systemic-findings-v1-encoder",
+      "category": "model_weights",
+      "servingStatus": "ACTIVE_SERVING",
+      "requiredForCurrentServing": true,
+      "format": "PYTORCH_STATE_DICT_PTH",
+      "onnxAvailable": false,
+      "path": "model-artifacts/systemic-findings-v1/resnet34-imagenet-b627a593.pth",
+      "sha256Raw": "b627a593bcbe140c234610266fe4f8ae95ea42fc881d091c9b6052e6b1d0590f",
+      "trackedInGit": false,
+      "acquisitionMethod": "CONTROLLED_RELEASE_TRANSFER_WITH_SHA256_CHECK",
+      "license": "Non-commercial coursework research; source dataset terms apply; torchvision backbone BSD-3-Clause",
+      "source": "Frozen torchvision ResNet34 ImageNet encoder; full-frame pad224, feature pooling over available views.",
+      "datasetSplit": "Record-grouped ODIR and RET-Amrita V1 split; single-view deployment; no clinical certification",
+      "modelVersion": "aura-systemic-findings-linear-v1",
+      "configVersion": "FUNDUS_FULL_FRAME_PAD_224_V1",
+      "failClosedVerification": "Exact head/encoder hashes before inference; source-label evidence guards; UNAVAILABLE on inference failure; weak heads null."
     }
   ],
   "avrCalibrationContract": {

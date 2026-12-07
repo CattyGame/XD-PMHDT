@@ -7,6 +7,26 @@ namespace AURA.Analysis.Api.Tests;
 public sealed class BatchReportProjectionTests
 {
     [Fact]
+    public void Systemic_CSV_preserves_doctor_decisions_null_scores_and_column_counts()
+    {
+        var id = Guid.NewGuid();
+        var batch = BatchStatusProjection.Create(new(Guid.NewGuid(), DateTime.UtcNow,
+            [new(id,"synthetic.png","COMPLETED","REVIEWED",null,false,null,null)]));
+        var support = ClinicalDecisionSupport.Create(SystemicDecisionSupportTests.Evidence(), false, "legacy");
+        var clinical = new ClinicalReviewData("UNDETERMINED","Synthetic finding","Synthetic follow-up",1,ClinicalDecisionSupport.Version)
+            {SystemicReview=SystemicDecisionSupportTests.Review("NOT_ASSESSED")};
+        var reviews = new Dictionary<Guid,DoctorReportReview?>{[id]=new(Guid.NewGuid(),false,null,null,"Synthetic",null,DateTime.UtcNow){ClinicalReview=clinical}};
+        var csv = Encoding.UTF8.GetString(AnalysisReportService.RenderBatchCsv(batch,DateTimeOffset.UtcNow,reviews,
+            new Dictionary<Guid,AiDecisionSupport>{[id]=support}));
+        using var parser = new Microsoft.VisualBasic.FileIO.TextFieldParser(new StringReader(csv));
+        parser.SetDelimiters(","); parser.HasFieldsEnclosedInQuotes=true;
+        var header = parser.ReadFields()!; var summary = parser.ReadFields()!; var row = parser.ReadFields()!;
+        Assert.Equal(26, header.Length); Assert.Equal(header.Length, summary.Length); Assert.Equal(header.Length, row.Length);
+        Assert.Contains("systemicAiFindings",header);
+        Assert.Contains("INSUFFICIENT_EVIDENCE",row[24]); Assert.Contains("\"score\":null",row[24]);
+        Assert.Contains("NOT_ASSESSED",row[25]); Assert.DoesNotContain("\"LOW\"",row[24]);
+    }
+    [Fact]
     public void Structured_doctor_conclusion_exports_without_inventing_AI_risk()
     {
         var id=Guid.NewGuid();

@@ -9,11 +9,24 @@ services:
       AURA_INTEGRATED_DR_MODEL: "aptos_a"
       AURA_DR_APTOS_CHECKPOINT: /run/aura-dr-aptos/model.pt
       AURA_DR_APTOS_SHA256: "25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494"
+      AURA_SYSTEMIC_V1_ENABLED: "true"
+      AURA_SYSTEMIC_V1_MODEL: /run/aura-systemic-v1/model.json
+      AURA_SYSTEMIC_V1_SHA256: "867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d"
       AURA_BOOTSTRAP_MANIFEST_ID: "11111111-1111-4111-8111-111111110405"
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
     volumes:
+      - type: bind
+        source: "${AURA_SYSTEMIC_V1_ARTIFACT_DIR:?Set the selected systemic V1 artifact directory}/model.json"
+        target: /run/aura-systemic-v1/model.json
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${AURA_SYSTEMIC_V1_ARTIFACT_DIR:?Set the selected systemic V1 artifact directory}/resnet34-imagenet-b627a593.pth"
+        target: /run/aura-systemic-v1/resnet34-imagenet-b627a593.pth
+        read_only: true
+        bind: {create_host_path: false}
       - type: bind
         source: "${AURA_DR_APTOS_CHECKPOINT_FILE:?Set the released APTOS A checkpoint file}"
         target: /run/aura-dr-aptos/model.pt

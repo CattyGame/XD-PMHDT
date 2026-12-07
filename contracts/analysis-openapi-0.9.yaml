@@ -1716,6 +1716,8 @@ components:
       - aiResultVersion
       - cdsVersion
       properties:
+        systemicReview:
+          $ref: "#/components/schemas/SystemicReview"
         drFinding:
           enum:
           - DR
@@ -1757,6 +1759,8 @@ components:
       - recommendations
       - unsupportedConditions
       properties:
+        systemic:
+          $ref: "#/components/schemas/SystemicSupport"
         version:
           enum:
           - aura-cds-dr-v1
@@ -2942,6 +2946,8 @@ components:
     ResearchResults:
       additionalProperties: false
       properties:
+        systemic:
+          $ref: "#/components/schemas/SystemicResearchResult"
         avr:
           $ref: '#/components/schemas/AvrResearchResult'
         dr:
@@ -3071,6 +3077,257 @@ components:
           maxLength: 1000
 
 
+    SystemicAiFinding:
+      additionalProperties: false
+      properties:
+        label:
+          enum:
+          - odir_h_label
+          - hypertension
+          - coronary_artery_disease
+          - stroke_history
+          type: string
+        target:
+          minLength: 1
+          type: string
+        dataset:
+          enum:
+          - ODIR
+          - RET_AMRITA
+          type: string
+        status:
+          enum:
+          - REVIEW_SIGNAL
+          - NO_MODEL_SIGNAL
+          - INSUFFICIENT_EVIDENCE
+          type: string
+        score:
+          maximum: 1
+          minimum: 0
+          type: number
+          nullable: true
+        threshold:
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 1
+        summary:
+          minLength: 1
+          type: string
+      required:
+      - label
+      - target
+      - dataset
+      - status
+      - score
+      - threshold
+      - summary
+      type: object
+    SystemicSupport:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          enum:
+          - aura-cds-systemic-v1
+        available:
+          type: boolean
+        modelVersion:
+          type: string
+          nullable: true
+        modelSha256:
+          type: string
+          nullable: true
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SystemicAiFinding'
+        unavailableReason:
+          type: string
+          nullable: true
+        physicianReviewRequired:
+          enum:
+          - true
+        clinicalRiskAvailable:
+          enum:
+          - false
+        clinicalRiskLevel:
+          type: string
+          nullable: true
+          enum:
+          - null
+      required:
+      - version
+      - available
+      - modelVersion
+      - modelSha256
+      - findings
+      - physicianReviewRequired
+      - clinicalRiskAvailable
+      - clinicalRiskLevel
+    SystemicFindingReview:
+      type: object
+      additionalProperties: false
+      properties:
+        label:
+          enum:
+          - odir_h_label
+          - hypertension
+          - coronary_artery_disease
+          - stroke_history
+        decision:
+          enum:
+          - CONFIRMED
+          - ADJUSTED
+          - NOT_ASSESSED
+        conclusion:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+          nullable: true
+        aiStatus:
+          enum:
+          - REVIEW_SIGNAL
+          - NO_MODEL_SIGNAL
+          - INSUFFICIENT_EVIDENCE
+      required:
+      - label
+      - decision
+    SystemicReview:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          enum:
+          - aura-cds-systemic-v1
+        modelVersion:
+          enum:
+          - aura-systemic-findings-linear-v1
+        modelSha256:
+          enum:
+          - 867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d
+        findings:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/SystemicFindingReview'
+      required:
+      - version
+      - modelVersion
+      - modelSha256
+      - findings
+    SystemicFinding:
+      additionalProperties: false
+      properties:
+        label:
+          enum:
+          - odir_h_label
+          - hypertension
+          - coronary_artery_disease
+          - stroke_history
+          type: string
+        target:
+          minLength: 1
+          type: string
+        dataset:
+          enum:
+          - ODIR
+          - RET_AMRITA
+          type: string
+        status:
+          enum:
+          - REVIEW_SIGNAL
+          - NO_MODEL_SIGNAL
+          - INSUFFICIENT_EVIDENCE
+          type: string
+        score:
+          maximum: 1
+          minimum: 0
+          type: number
+          nullable: true
+        threshold:
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 1
+        summary:
+          minLength: 1
+          type: string
+        score_interpretation:
+          enum:
+          - WITHHELD_INSUFFICIENT_HOLDOUT_EVIDENCE
+          - UNCALIBRATED_SOURCE_LABEL_SCORE_NOT_PERSONAL_DISEASE_PROBABILITY
+          type: string
+      required:
+      - label
+      - target
+      - dataset
+      - status
+      - score
+      - threshold
+      - summary
+      - score_interpretation
+      type: object
+    SystemicResearchResult:
+      additionalProperties: false
+      properties:
+        status:
+          enum:
+          - AVAILABLE
+          - UNAVAILABLE
+          type: string
+        model_version:
+          type: string
+          nullable: true
+        model_sha256:
+          type: string
+          nullable: true
+        findings:
+          items:
+            $ref: '#/components/schemas/SystemicFinding'
+          type: array
+        views_received:
+          type: integer
+          enum:
+          - 1
+        clinical_risk_available:
+          type: boolean
+          enum:
+          - false
+        clinical_risk_level:
+          type: string
+          nullable: true
+          enum:
+          - null
+        physician_review_required:
+          type: boolean
+          enum:
+          - true
+        unavailable_reason:
+          type: string
+          nullable: true
+        limitations:
+          items:
+            type: string
+          type: array
+      required:
+      - status
+      - model_version
+      - model_sha256
+      - findings
+      - views_received
+      - clinical_risk_available
+      - clinical_risk_level
+      - physician_review_required
+      - unavailable_reason
+      - limitations
+      type: object
   responses:
     ValidationError:
       description: Dữ liệu không hợp lệ

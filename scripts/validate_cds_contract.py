@@ -36,6 +36,19 @@ def main():
     strict = json.loads((ROOT / 'contracts/clinical-decision-support.schema.json').read_text(encoding='utf-8'))
     Draft202012Validator.check_schema(strict)
     support = Draft202012Validator({'$ref': '#/$defs/DecisionSupport', '$defs': strict['$defs']})
+    systemic_review = Draft202012Validator({'$ref': '#/$defs/SystemicReview', '$defs': strict['$defs']})
+    systemic = dict(version='aura-cds-systemic-v1', modelVersion='aura-systemic-findings-linear-v1',
+        modelSha256='867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d',
+        findings=[dict(label=label,decision='NOT_ASSESSED') for label in
+            ('odir_h_label','hypertension','coronary_artery_disease','stroke_history')])
+    systemic_review.validate(systemic)
+    review.validate({**correction,'clinicalReview':{**clinical,'systemicReview':systemic}})
+    for mutate in ('duplicate','model','conclusion'):
+        invalid = copy.deepcopy(systemic)
+        if mutate == 'duplicate': invalid['findings'][1] = invalid['findings'][0]
+        elif mutate == 'model': invalid['modelSha256'] = '0' * 64
+        else: invalid['findings'][0]['decision'] = 'ADJUSTED'
+        assert not systemic_review.is_valid(invalid), mutate
     count = 0
     if args.samples:
         for sample in json.loads(args.samples.read_text(encoding='utf-8')):
@@ -48,7 +61,7 @@ def main():
                 invalid.update(clinicalRiskAvailable=True, clinicalRiskLevel='LOW')
                 assert not support.is_valid(invalid)
             count += 1
-    print(f'PASS: three OpenAPI specs, CDS schema, correction guards, runtime DTO samples={count}')
+    print(f'PASS: three OpenAPI specs, DR/systemic CDS schemas, correction guards, runtime DTO samples={count}')
 
 
 if __name__ == '__main__':

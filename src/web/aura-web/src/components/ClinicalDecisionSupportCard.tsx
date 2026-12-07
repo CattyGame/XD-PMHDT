@@ -1,5 +1,7 @@
 import type { ClinicalMessage, DecisionSupport, DrFinding, SavedDoctorReview } from '../api/clinicalDecisionSupport'
 import styles from './clinicalDecisionSupport.module.css'
+import SystemicFindingsCard from './SystemicFindingsCard'
+import { systemicLabels, systemicStatusLabels } from '../api/systemicFindings'
 
 export const drFindingLabels: Record<DrFinding, string> = {
   DR: 'Có dấu hiệu DR', NO_DR: 'Không ghi nhận dấu hiệu DR', UNDETERMINED: 'Chưa xác định',
@@ -37,8 +39,9 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion }: 
       <Messages title="Cảnh báo và giới hạn" entries={support.warnings} />
       <Messages title="Đề nghị bác sĩ xem xét" entries={support.recommendations} />
     </div>
-    <p>Phạm vi chỉ hỗ trợ sàng lọc DR nghiên cứu; không đánh giá tăng huyết áp, đột quỵ, nguy cơ tim mạch,
-      phân độ ICDR hoặc OCT. Kết luận lâm sàng thuộc về bác sĩ.</p>
+    <SystemicFindingsCard support={support.systemic} />
+    <p>Nhận định DR và nhãn bệnh hệ thống là kết quả nghiên cứu. Chưa có đánh giá nguy cơ tim mạch,
+      biến cố đột quỵ tương lai, phân độ ICDR hoặc OCT được kiểm định. Kết luận lâm sàng thuộc về bác sĩ.</p>
     <dl className={styles.details}>
       <div><dt>Phiên bản kết quả AI</dt><dd>{resultVersion ?? 'Chưa có'}</dd></div>
       <div><dt>Phiên bản quy tắc hỗ trợ</dt><dd><code>{support.version}</code></dd></div>
@@ -54,11 +57,23 @@ export function SavedDoctorConclusion({ review }: { review?: SavedDoctorReview |
   const clinical = review.clinicalReview
   return <section className={`aura-card ${styles.card}`} aria-label="Kết luận bác sĩ đã lưu">
     <h2>Kết luận bác sĩ đã lưu</h2>
-    <p>{review.isApproved ? 'Bác sĩ đã xác nhận nhận định AI.' : 'Bác sĩ đã điều chỉnh nhận định AI.'} Phiên bản đánh giá: {review.version}.</p>
+    <p>{clinical?.systemicReview ? 'Bác sĩ đã lưu đánh giá theo từng nhận định.'
+      : review.isApproved ? 'Bác sĩ đã xác nhận nhận định AI.' : 'Bác sĩ đã điều chỉnh nhận định AI.'} Phiên bản đánh giá: {review.version}.</p>
     {clinical ? <>
       <p><strong>Nhận định DR:</strong> {drFindingLabels[clinical.drFinding]}</p>
       <h3>Kết luận lâm sàng</h3><p className={styles.prose}>{clinical.conclusion}</p>
       <h3>Khuyến nghị của bác sĩ</h3><p className={styles.prose}>{clinical.recommendation}</p>
+      {clinical.systemicReview ? <section aria-label="Đánh giá bệnh hệ thống đã lưu">
+        <h3>Đánh giá từng nhận định bệnh hệ thống</h3>
+        {clinical.systemicReview.findings.map(row => <div key={row.label} className={styles.systemicFinding}>
+          <h4>{systemicLabels[row.label]}</h4>
+          <p>Đầu ra AI đã đối chiếu: {row.aiStatus ? systemicStatusLabels[row.aiStatus] : 'Chưa ghi nhận'}.</p>
+          <p>Bác sĩ: {row.decision === 'CONFIRMED' ? 'Giữ nhận định AI, không tự xác nhận có bệnh'
+            : row.decision === 'ADJUSTED' ? 'Đã ghi nhận định riêng' : 'Chưa đánh giá'}.</p>
+          {row.conclusion && <p className={styles.prose}>{row.conclusion}</p>}
+        </div>)}
+        <p>Đối chiếu systemic <code>{clinical.systemicReview.modelVersion}</code> · <code>{clinical.systemicReview.modelSha256}</code>.</p>
+      </section> : <p>Phiên bản bác sĩ này chưa ghi đánh giá từng nhận định bệnh hệ thống.</p>}
       <p>Đối chiếu kết quả AI phiên bản {clinical.aiResultVersion} · quy tắc <code>{clinical.cdsVersion}</code>.</p>
     </> : <p className={styles.prose}>{review.doctorNotes}</p>}
   </section>

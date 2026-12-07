@@ -88,6 +88,12 @@ def validate_model_binding(research, expected):
     if (dr.get('gradcam_geometry')!='FUNDUS_FOV_PAD_384_V1'
             or not isinstance(dr.get('model_version'),str) or not dr['model_version'].startswith('resnet34-aptos-')):
         raise SmokeError('Current APTOS A geometry/provenance required')
+    if 'systemic-v1' in expected:
+        systemic = research.get('systemic', {})
+        if (systemic.get('status') != 'AVAILABLE' or systemic.get('model_sha256') != expected['systemic-v1']
+                or systemic.get('model_version') != 'aura-systemic-findings-linear-v1'
+                or systemic.get('clinical_risk_available') is not False or systemic.get('clinical_risk_level') is not None):
+            raise SmokeError('Selected systemic V1 evidence required')
     return True
 
 

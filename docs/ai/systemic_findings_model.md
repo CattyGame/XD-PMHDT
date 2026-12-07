@@ -1,6 +1,10 @@
 # Model nhận định gợi ý cho bác sĩ
 
-Nhánh: `feat/m4-systemic-findings-model`. Model này độc lập với ResNet34 A phân loại DR và RRWNet đang phục vụ. Không tự cập nhật registry hoặc luồng web.
+Model V1 được chủ dự án chọn làm bản chính ngày 07/12/2026, sau đối soát RET-Amrita V2. Model này độc lập với ResNet34 A phân loại DR và RRWNet RITE. Tích hợp phục vụ ở nhánh `feat/m4-systemic-v1-integration`; xem [luồng API/web và vận hành](systemic_v1_integration.md).
+
+## Bản chính được chốt
+
+Giữ nguyên `aura-systemic-findings-linear-v1`, model SHA-256 `867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d`. Không ghép head V2 vào V1. Hai head CAD và tiền sử đột quỵ vẫn `INSUFFICIENT_EVIDENCE`, score/ngưỡng `null`. Việc chọn V1 làm bản chính là quyết định triển khai nghiên cứu, không phải chứng nhận độ chính xác lâm sàng.
 
 ## Đầu ra
 

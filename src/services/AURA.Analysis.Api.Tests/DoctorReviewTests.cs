@@ -30,6 +30,53 @@ public sealed class DoctorReviewTests
     });
 
     [PostgresFact]
+    public async Task Systemic_review_is_explicit_versioned_audited_and_does_not_modify_AI()
+    {
+        await using var db = NpgsqlDataSource.Create(ConnectionString!);
+        var tenant = Guid.NewGuid(); var patient = Guid.NewGuid(); var image = Guid.NewGuid(); var result = Guid.NewGuid();
+        var metrics = System.Text.Json.Nodes.JsonNode.Parse(VerifiedMetrics())!;
+        metrics["research"]!["systemic"] = System.Text.Json.Nodes.JsonNode.Parse(SystemicDecisionSupportTests.Evidence().GetRawText())!["systemic"]!.DeepClone();
+        await SeedCompletedAnalysis(db, tenant, patient, Guid.NewGuid(), Guid.NewGuid(), image,
+            Guid.NewGuid(), result, metrics.ToJsonString(), false);
+        var repository = new PostgresDoctorReviewRepository(db);
+        await using var ai = db.CreateCommand("SELECT row_to_json(r)::text FROM analysis.analysis_results r WHERE id=$1");
+        ai.Parameters.AddWithValue(result);
+        var before = await ai.ExecuteScalarAsync();
+        var clinical = new ClinicalReviewData("DR", "Synthetic physician finding", "Synthetic follow-up", 1, ClinicalDecisionSupport.Version);
+        var command = new DoctorReviewCommand(image, tenant, patient, Guid.NewGuid(), 0, true, null, null, null, null, "systemic-test") { ClinicalReview = clinical };
+        Assert.Equal(400, (await Assert.ThrowsAsync<UploadFailure>(() => repository.SubmitAsync(command, default))).Status);
+        var review = SystemicDecisionSupportTests.Review();
+        var forged = review with { Findings = review.Findings.Select(r => r with { AiStatus = "NO_MODEL_SIGNAL" }).ToArray() };
+        Assert.Equal(400, (await Assert.ThrowsAsync<UploadFailure>(() => repository.SubmitAsync(command with
+            { ClinicalReview = clinical with { SystemicReview = forged } }, default))).Status);
+        var saved = await repository.SubmitAsync(command with { ClinicalReview = clinical with { SystemicReview = review } }, default);
+        Assert.Equal(1, saved.Version);
+        Assert.Equal("INSUFFICIENT_EVIDENCE", saved.ClinicalReview!.SystemicReview!.Findings.Single(r => r.Label == "stroke_history").AiStatus);
+        var adjusted = review with { Findings = review.Findings.Select(r => r.Label == "hypertension"
+            ? r with { Decision = "ADJUSTED", Conclusion = "Synthetic physician assessment after examination" }
+            : r with { Decision = "NOT_ASSESSED" }).ToArray() };
+        var correction = command with { BaseVersion = 1, IsApproved = false, Reason = "Synthetic physician correction",
+            ClinicalReview = clinical with { SystemicReview = adjusted } };
+        Assert.Equal(409, (await Assert.ThrowsAsync<UploadFailure>(() => repository.SubmitAsync(correction with
+            { ClinicalReview = clinical with { SystemicReview = adjusted with { ModelSha256 = "old" } } }, default))).Status);
+        var revised = await repository.SubmitAsync(correction, default);
+        Assert.Equal(2, revised.Version);
+        Assert.Null(revised.CorrectedRiskLevel);
+        Assert.Equal(409, (await Assert.ThrowsAsync<UploadFailure>(() => repository.SubmitAsync(correction, default))).Status);
+        Assert.Equal(before, await ai.ExecuteScalarAsync());
+        await using var audit = db.CreateCommand("SELECT metadata->'clinicalReview' FROM analysis.audit_logs WHERE requested_target_id=$1");
+        audit.Parameters.AddWithValue(revised.ReviewId.ToString("D"));
+        var audited = JsonSerializer.Deserialize<ClinicalReviewData>((string)(await audit.ExecuteScalarAsync())!, UploadJson.Options)!;
+        Assert.Equal("ADJUSTED", audited.SystemicReview!.Findings.Single(r => r.Label == "hypertension").Decision);
+        var projection = new PostgresAnalysisQueryRepository(db);
+        var identity = (await projection.FindIdentityAsync(image, default))!;
+        var reloaded = (await projection.ReadAsync(identity, null, default))!;
+        Assert.True(reloaded.Result!.DecisionSupport!.Systemic!.Available);
+        Assert.Equal(SystemicDecisionSupport.ModelSha256, reloaded.LatestReview!.ClinicalReview!.SystemicReview!.ModelSha256);
+        Assert.Equal("ADJUSTED", reloaded.LatestReview.ClinicalReview.SystemicReview.Findings.Single(r => r.Label == "hypertension").Decision);
+    }
+
+    [PostgresFact]
     public async Task Analytics_structured_correction_without_clinical_risk_never_reuses_legacy_AI_risk()
     {
         await using var db = NpgsqlDataSource.Create(ConnectionString!);

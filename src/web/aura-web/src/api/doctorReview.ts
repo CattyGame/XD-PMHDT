@@ -86,7 +86,7 @@ function parseResult(value: unknown): DoctorResult | null {
   const riskLevel = level === 'LOW' || level === 'MODERATE' || level === 'HIGH' ? level : null
   if (!Array.isArray(value.annotations)) invalid()
   const research = parseResearch(value.research)
-  const decisionSupport = parseDecisionSupport(value.decisionSupport, invalid, research?.dr)
+  const decisionSupport = parseDecisionSupport(value.decisionSupport, invalid, research?.dr, research?.systemic)
   if (decisionSupport && (value.riskAvailable === true || (value.isMock === true && decisionSupport.screeningStatus !== 'UNAVAILABLE'))) invalid()
   return {
     ...(text(value.resultId) && isGuid(value.resultId) ? { resultId: value.resultId } : {}),
@@ -116,7 +116,8 @@ export function parseDoctorAnalysis(value: unknown): DoctorAnalysis {
   const result = parseResult(value.result)
   const latestReview = parseLatestReview(value.latestReview, { analysisId: value.analysisId,
     reviewVersion: value.reviewVersion as number, aiResultVersion: result?.version,
-    cdsVersion: result?.decisionSupport?.version }, invalid)
+    cdsVersion: result?.decisionSupport?.version,
+    systemicModelSha256: result?.decisionSupport?.systemic?.modelSha256 }, invalid)
   return {
     analysisId: value.analysisId,
     batchId: value.batchId,
@@ -213,7 +214,8 @@ export async function submitDoctorReview(
     throw new DoctorApiError(400, 'ERR_INVALID_REVIEW')
   }
   if ('clinicalReview' in review && review.clinicalReview !== undefined &&
-    (!validClinicalReview(review.clinicalReview) || (!review.isApproved && !text(review.reason)))) {
+    (!validClinicalReview(review.clinicalReview) || (!review.isApproved && !text(review.reason)) ||
+      (review.isApproved && review.clinicalReview.systemicReview?.findings.some(row => row.decision === 'ADJUSTED')))) {
     throw new DoctorApiError(400, 'ERR_INVALID_REVIEW')
   }
   const response = await request('/api/v1/doctor/analyses/' + analysisId + '/reviews' + clinicPath(clinicId), 'POST', context, review)
@@ -224,6 +226,16 @@ export async function submitDoctorReview(
   if ('clinicalReview' in review && review.clinicalReview &&
     (!saved.clinicalReview || saved.clinicalReview.aiResultVersion !== review.clinicalReview.aiResultVersion ||
       saved.clinicalReview.cdsVersion !== review.clinicalReview.cdsVersion)) invalid()
+  const sentSystemic = 'clinicalReview' in review ? review.clinicalReview?.systemicReview : undefined
+  if (sentSystemic) {
+    const actual = saved.clinicalReview?.systemicReview
+    if (!actual || actual.modelSha256 !== sentSystemic.modelSha256 || actual.version !== sentSystemic.version ||
+      sentSystemic.findings.some(row => {
+        const item = actual.findings.find(value => value.label === row.label)
+        return !item || item.decision !== row.decision || (item.conclusion ?? '') !== (row.conclusion?.trim() ?? '') ||
+          (row.aiStatus !== undefined && row.aiStatus !== item.aiStatus)
+      })) invalid()
+  }
   return saved
 }
 export async function getDoctorFileAccess(

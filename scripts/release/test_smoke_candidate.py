@@ -129,6 +129,17 @@ class SmokeTests(unittest.TestCase):
             with self.subTest(change=change),self.assertRaises(smoke.SmokeError):
                 smoke.validate_model_binding(changed,expected)
 
+    def test_systemic_release_requires_available_pinned_research_output(self):
+        expected={'avr-descriptor':'descriptor-hash','dr-resnet34':'dr-hash','systemic-v1':'systemic-hash'}
+        research={'avr':{'model_sha256':'descriptor-hash'},'dr':{'checkpoint_sha256':'dr-hash',
+            'model_version':'resnet34-aptos-unit','gradcam_geometry':'FUNDUS_FOV_PAD_384_V1'},
+            'systemic':{'status':'AVAILABLE','model_sha256':'systemic-hash','model_version':'aura-systemic-findings-linear-v1',
+                        'clinical_risk_available':False,'clinical_risk_level':None}}
+        self.assertTrue(smoke.validate_model_binding(research,expected))
+        for change in ({'status':'UNAVAILABLE'},{'model_sha256':'old'},{'clinical_risk_available':True}):
+            bad=copy.deepcopy(research);bad['systemic'].update(change)
+            with self.subTest(change=change),self.assertRaises(smoke.SmokeError):smoke.validate_model_binding(bad,expected)
+
     def test_per_item_rejection_is_not_a_staged_or_accepted_image(self):
         rejected = {'uploadStatus': 'REJECTED', 'analysisId': None, 'error': {'code': 'ERR_VALIDATION'}}
         self.assertEqual({'uploadStatus': 'REJECTED', 'errorCode': 'ERR_VALIDATION'}, smoke.validate_rejection(rejected))

@@ -3,7 +3,7 @@ info:
   title: AURA AI Core Analysis API
   version: 1.4.0
   description: >-
-    AI Core contract v1.4.0 adds opt-in APTOS DR full-FOV pad384 alongside HRF crop224. Preserves research-only risk boundaries. Includes vectorized Frangi v0.2
+    AI Core contract v1.4.0 adds opt-in APTOS DR full-FOV pad384 and optional pinned systemic V1 source-label findings (research.systemic). CAD/stroke scores remain withheld; physician review is required. Preserves research-only risk boundaries. Includes vectorized Frangi v0.2
     inference (< 1.8s on 999x960 CPU), Vessel Tortuosity Index, Heuristic Risk
     Assessment (LOW/MODERATE/HIGH with mandatory medical disclaimer), and
     end-to-end X-Correlation-Id distributed tracing header propagation across

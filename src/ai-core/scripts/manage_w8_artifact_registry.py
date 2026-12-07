@@ -30,6 +30,8 @@ CURRENT_AVR_RRWNET_SHA256 = "32d93fa770f2f1c52359cc30ae524346043443b972b108974db
 CURRENT_AVR_OD_ONNX_SHA256 = "f72f6c9ea2ade798b80539de77fa610bb6553bb0fd7fcb78d1e841982cae0b5f"
 CURRENT_AVR_DESCRIPTOR_SHA256 = "a0b4a83af4c65ab32aafbaee6eff1eec2964bc6e63c92e536d353b05628b66aa"
 CURRENT_AVR_LICENSE_SHA256 = "517acfe79046fca3d989a5a6f8b55b8c3919bb442609bd9ed0e81af6e25deb3a"
+CURRENT_SYSTEMIC_V1_SHA256 = "867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d"
+CURRENT_SYSTEMIC_ENCODER_SHA256 = "b627a593bcbe140c234610266fe4f8ae95ea42fc881d091c9b6052e6b1d0590f"
 CURRENT_AVR_MEASUREMENT_PROTOCOL = "zone-b-six-native-edge-graph-v9"
 
 _SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
@@ -412,6 +414,13 @@ def verify_current_serving_registry(
         "avr-rrwnet-rite-runtime-descriptor": CURRENT_AVR_DESCRIPTOR_SHA256,
         "avr-rrwnet-rite-weights-license": CURRENT_AVR_LICENSE_SHA256,
     }
+    # Older registries remain verifiable for rollback; the current release policy requires the V1 extension.
+    if data.get("servingProfile", {}).get("systemicModelVersion") is not None:
+        pinned_raw_digests.update({"systemic-findings-v1-heads": CURRENT_SYSTEMIC_V1_SHA256,
+                                  "systemic-findings-v1-encoder": CURRENT_SYSTEMIC_ENCODER_SHA256})
+        if (data["servingProfile"]["systemicModelVersion"] != "aura-systemic-findings-linear-v1"
+                or not {"systemic-findings-v1-heads", "systemic-findings-v1-encoder"}.issubset(by_id)):
+            errors.append("Selected systemic V1 heads and encoder are required current serving artifacts.")
     for art_id, expected_digest in pinned_raw_digests.items():
         entry = by_id.get(art_id)
         if entry is not None and (entry.get("requiredForCurrentServing") is not True or entry.get("trackedInGit") is not False):

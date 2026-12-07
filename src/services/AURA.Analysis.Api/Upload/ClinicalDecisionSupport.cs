@@ -14,7 +14,11 @@ public sealed record AiDecisionSupport(string Version, string Scope, string Scre
     bool ClinicalRiskAvailable,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? ClinicalRiskLevel,
     IReadOnlyList<ClinicalSupportMessage> Findings, IReadOnlyList<ClinicalSupportMessage> Warnings,
-    IReadOnlyList<ClinicalSupportMessage> Recommendations, IReadOnlyList<string> UnsupportedConditions);
+    IReadOnlyList<ClinicalSupportMessage> Recommendations, IReadOnlyList<string> UnsupportedConditions)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SystemicSupport? Systemic { get; init; }
+}
 
 /// <summary>Deterministic interpretation of pinned evidence; never a systemic risk predictor.</summary>
 public static class ClinicalDecisionSupport
@@ -68,7 +72,8 @@ public static class ClinicalDecisionSupport
             verified ? probability : null, verified ? BinaryThreshold : null,
             verified ? Text(dr, "model_version") : null, verified ? SelectedDrHash : null,
             false, null, findings, warnings, recommendations,
-            ["HYPERTENSION", "STROKE", "CARDIOVASCULAR_RISK", "ICDR_GRADING", "OCT"]);
+            ["HYPERTENSION", "STROKE", "CARDIOVASCULAR_RISK", "ICDR_GRADING", "OCT"])
+            { Systemic = SystemicDecisionSupport.Create(research, isMock) };
     }
 
     private static JsonElement Object(JsonElement value, string name) =>

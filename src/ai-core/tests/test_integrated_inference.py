@@ -76,6 +76,44 @@ def test_missing_avr_is_null_with_reason_and_does_not_block_dr(pipeline):
     assert result.research.dr.probability_dr==0.61
 
 
+def test_systemic_failure_preserves_dr_avr_but_fails_configured_readiness(pipeline, monkeypatch):
+    integration, request, _ = pipeline
+    from app.services import systemic_service
+    monkeypatch.setenv('AURA_SYSTEMIC_V1_ENABLED', 'true')
+    monkeypatch.delenv('AURA_SYSTEMIC_V1_MODEL', raising=False)
+    result = integration.process_integrated_analysis(request, FrangiRuntimeConfig())
+    assert result.research.systemic.status == 'UNAVAILABLE'
+    assert result.research.dr.probability_dr == .61 and result.research.avr.avr == .67
+    assert any(w.code == 'SYSTEMIC_UNAVAILABLE' for w in result.warnings)
+    schema = json.loads((Path(__file__).resolve().parents[3] / 'contracts/ai-response-1.4.schema.json').read_text(encoding='utf-8'))
+    jsonschema.Draft202012Validator(schema).validate(result.model_dump(mode='json'))
+    with pytest.raises(integration.IntegratedModelUnavailable, match='systemic V1'):
+        integration.verify_integrated_runtime(FrangiRuntimeConfig())
+
+
+def test_available_systemic_is_bound_to_v1_at_both_wire_boundaries(pipeline, monkeypatch):
+    import copy
+    from app.services import systemic_service
+    from test_systemic_integration import output
+    integration, request, _ = pipeline
+    monkeypatch.setenv('AURA_SYSTEMIC_V1_ENABLED', 'true')
+    raw = output()
+    raw.update(status='AVAILABLE', unavailable_reason=None)
+    monkeypatch.setattr(systemic_service, 'analyze_systemic', lambda rgb: raw)
+    payload = integration.process_integrated_analysis(request, FrangiRuntimeConfig()).model_dump(mode='json')
+    schema = json.loads((Path(__file__).resolve().parents[3] / 'contracts/ai-response-1.4.schema.json').read_text(encoding='utf-8'))
+    validator = jsonschema.Draft202012Validator(schema)
+    validator.validate(payload)
+    for mutate in ('weak_score', 'model', 'duplicate'):
+        bad = copy.deepcopy(payload)
+        systemic = bad['research']['systemic']
+        if mutate == 'weak_score': systemic['findings'][2]['score'] = .9
+        elif mutate == 'model': systemic['model_sha256'] = '0' * 64
+        else: systemic['findings'][1] = systemic['findings'][0]
+        assert not validator.is_valid(bad)
+        with pytest.raises(ValueError): AnalysisResponse.model_validate(bad)
+
+
 @pytest.mark.parametrize("available", [True, False])
 @pytest.mark.parametrize("boundary", ["pydantic", "json_schema"])
 def test_research_cannot_claim_clinical_risk(pipeline, available, boundary):

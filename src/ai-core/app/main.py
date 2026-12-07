@@ -378,6 +378,7 @@ def root():
             "dr_cnn_available": integrated,
             "grad_cam_available": integrated,
             "avr_available": integrated,
+            "systemic_source_label_findings_configured": integrated and os.getenv("AURA_SYSTEMIC_V1_ENABLED", "false").lower() == "true",
             "clinical_validation": "NOT_ESTABLISHED",
         },
     }

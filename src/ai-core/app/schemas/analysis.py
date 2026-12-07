@@ -133,10 +133,72 @@ class DrResearchResult(BaseModel):
     )
 
 
+class SystemicFinding(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: Literal['odir_h_label', 'hypertension', 'coronary_artery_disease', 'stroke_history']
+    target: str = Field(min_length=1)
+    dataset: Literal['ODIR', 'RET_AMRITA']
+    status: Literal['REVIEW_SIGNAL', 'NO_MODEL_SIGNAL', 'INSUFFICIENT_EVIDENCE']
+    score: Optional[float] = Field(None, ge=0, le=1, allow_inf_nan=False)
+    threshold: Optional[float] = Field(None, gt=0, lt=1, allow_inf_nan=False)
+    summary: str = Field(min_length=1)
+    score_interpretation: Literal['WITHHELD_INSUFFICIENT_HOLDOUT_EVIDENCE',
+                                  'UNCALIBRATED_SOURCE_LABEL_SCORE_NOT_PERSONAL_DISEASE_PROBABILITY']
+
+    @model_validator(mode='after')
+    def validate_finding(self):
+        expected_dataset = 'ODIR' if self.label == 'odir_h_label' else 'RET_AMRITA'
+        if self.dataset != expected_dataset:
+            raise ValueError('Source label and dataset differ.')
+        if self.status == 'INSUFFICIENT_EVIDENCE':
+            if (self.label not in ('coronary_artery_disease', 'stroke_history')
+                    or self.score is not None or self.threshold is not None
+                    or self.score_interpretation != 'WITHHELD_INSUFFICIENT_HOLDOUT_EVIDENCE'):
+                raise ValueError('Insufficient evidence must withhold score and threshold.')
+        elif (self.label in ('coronary_artery_disease', 'stroke_history')
+              or self.score is None or self.threshold is None
+              or (self.status == 'REVIEW_SIGNAL') != (self.score >= self.threshold)
+              or self.score_interpretation != 'UNCALIBRATED_SOURCE_LABEL_SCORE_NOT_PERSONAL_DISEASE_PROBABILITY'):
+            raise ValueError('Finding does not match selected V1 evidence or its threshold.')
+        if self.status != 'INSUFFICIENT_EVIDENCE':
+            expected = .5035555166917055 if self.label == 'odir_h_label' else .3812116183078565
+            if abs(self.threshold - expected) > 1e-12:
+                raise ValueError('The selected V1 threshold differs.')
+        return self
+
+
+class SystemicResearchResult(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    status: Literal['AVAILABLE', 'UNAVAILABLE']
+    model_version: Optional[str] = None
+    model_sha256: Optional[str] = None
+    findings: List[SystemicFinding]
+    views_received: Literal[1]
+    clinical_risk_available: Literal[False] = False
+    clinical_risk_level: None = None
+    physician_review_required: Literal[True] = True
+    unavailable_reason: Optional[str] = None
+    limitations: List[str]
+
+    @model_validator(mode='after')
+    def validate_provenance(self):
+        if self.status == 'AVAILABLE':
+            if (self.model_version != 'aura-systemic-findings-linear-v1'
+                    or self.model_sha256 != '867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d'
+                    or self.unavailable_reason is not None
+                    or len(self.findings) != 4
+                    or {v.label for v in self.findings} != {'odir_h_label', 'hypertension', 'coronary_artery_disease', 'stroke_history'}):
+                raise ValueError('Systemic findings require the selected complete V1 provenance.')
+        elif self.model_version is not None or self.model_sha256 is not None or self.findings or not self.unavailable_reason:
+            raise ValueError('Unavailable systemic inference cannot claim verified findings.')
+        return self
+
+
 class ResearchResults(BaseModel):
     model_config = ConfigDict(extra="forbid")
     avr: AvrResearchResult
     dr: DrResearchResult
+    systemic: Optional[SystemicResearchResult] = Field(None, exclude_if=lambda value: value is None)
 
 
 class AnalysisWarning(BaseModel):

@@ -331,9 +331,9 @@ public sealed class AnalysisReportService(
         using var output = new MemoryStream();
         using (var writer = new StreamWriter(output, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), leaveOpen: true))
         {
-            writer.WriteLine("recordType,caseCode,processingStatus,reviewStatus,aiRiskLevel,doctorConclusion,reviewId,reviewVersion,errorCode,totalAccepted,completed,failed,aiAtypicalRate,aiAvailableCount,doctorAtypicalRate,doctorAvailableCount,generatedAtUtc,drScreeningStatus,screeningPriority,cdsVersion,doctorDrFinding,doctorClinicalConclusion,doctorRecommendation");
+            writer.WriteLine("recordType,caseCode,processingStatus,reviewStatus,aiRiskLevel,doctorConclusion,reviewId,reviewVersion,errorCode,totalAccepted,completed,failed,aiAtypicalRate,aiAvailableCount,doctorAtypicalRate,doctorAvailableCount,generatedAtUtc,drScreeningStatus,screeningPriority,cdsVersion,doctorDrFinding,doctorClinicalConclusion,doctorRecommendation,systemicModelVersion,systemicAiFindings,doctorSystemicReview");
             writer.WriteLine(CsvRow("summary", "", report.BatchStatus, "", "", "", "", "", "", report.Summary.Total,
-                report.Summary.Succeeded, report.Summary.Failed, rate,denominator,reviewedRate,reviewedAvailable.Length, generatedAt.ToString("O", CultureInfo.InvariantCulture),"","","","","",""));
+                report.Summary.Succeeded, report.Summary.Failed, rate,denominator,reviewedRate,reviewedAvailable.Length, generatedAt.ToString("O", CultureInfo.InvariantCulture),"","","","","","","","",""));
             var index = 0;
             foreach (var item in report.Items)
             {
@@ -344,7 +344,10 @@ public sealed class AnalysisReportService(
                     item.RiskLevel ?? "UNAVAILABLE",DoctorConclusion(item,review)??(review is null?"NOT_REVIEWED":"UNAVAILABLE"),review?.ReviewId,review?.ReviewVersion,
                     item.Error?.Code ?? "", "", "", "", "", "", "", "", "",
                     support?.ScreeningStatus??"UNAVAILABLE",support?.ReviewPriority??"",support?.Version??"",
-                    review?.ClinicalReview?.DrFinding??"",review?.ClinicalReview?.Conclusion??"",review?.ClinicalReview?.Recommendation??""));
+                    review?.ClinicalReview?.DrFinding??"",review?.ClinicalReview?.Conclusion??"",review?.ClinicalReview?.Recommendation??"",
+                    support?.Systemic?.ModelVersion??"",
+                    support?.Systemic is { } systemic ? JsonSerializer.Serialize(systemic,UploadJson.Options) : "",
+                    review?.ClinicalReview?.SystemicReview is { } systemicReview ? JsonSerializer.Serialize(systemicReview,UploadJson.Options) : ""));
             }
             writer.Flush();
         }
@@ -405,10 +408,19 @@ public sealed class AnalysisReportService(
                     var clinical=reviews.GetValueOrDefault(item.AnalysisId)?.ClinicalReview;
                     if(support is null && clinical is null)continue;
                     content.Item().Text($"CASE-{index+1:D4} - DR screening: {support?.ScreeningStatus??"UNAVAILABLE"}; CDS: {support?.Version??"N/A"}. Clinical disease risk is not inferred.").Bold();
+                    if(support?.Systemic is { } systemic)
+                    {
+                        content.Item().Text($"Systemic V1: {(systemic.Available ? systemic.ModelVersion : "UNAVAILABLE")}; source-label research, not personal disease probability.");
+                        foreach(var row in systemic.Findings)
+                            content.Item().Text($"{row.Target}: {row.Status}; score: {row.Score?.ToString("0.000", CultureInfo.InvariantCulture) ?? "WITHHELD"}.");
+                    }
                     if(clinical is not null)
                     {
                         content.Item().Text($"Physician finding: {clinical.DrFinding}. {clinical.Conclusion}");
                         content.Item().Text("Physician recommendation: "+clinical.Recommendation);
+                        if(clinical.SystemicReview is { } review)
+                            foreach(var row in review.Findings)
+                                content.Item().Text($"Physician systemic review - {row.Label}: {row.Decision}; AI: {row.AiStatus}. {row.Conclusion}");
                     }
                 }
             });

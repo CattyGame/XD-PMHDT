@@ -472,6 +472,9 @@
         },
         "dr": {
           "$ref": "#/$defs/DrResearchResult"
+        },
+        "systemic": {
+          "$ref": "#/$defs/SystemicResearchResult"
         }
       },
       "required": [
@@ -479,6 +482,529 @@
         "dr"
       ],
       "type": "object"
+    },
+    "SystemicFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "enum": [
+            "odir_h_label",
+            "hypertension",
+            "coronary_artery_disease",
+            "stroke_history"
+          ],
+          "title": "Label",
+          "type": "string"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "dataset": {
+          "enum": [
+            "ODIR",
+            "RET_AMRITA"
+          ],
+          "title": "Dataset",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "REVIEW_SIGNAL",
+            "NO_MODEL_SIGNAL",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "score_interpretation": {
+          "enum": [
+            "WITHHELD_INSUFFICIENT_HOLDOUT_EVIDENCE",
+            "UNCALIBRATED_SOURCE_LABEL_SCORE_NOT_PERSONAL_DISEASE_PROBABILITY"
+          ],
+          "title": "Score Interpretation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "target",
+        "dataset",
+        "status",
+        "score",
+        "threshold",
+        "summary",
+        "score_interpretation"
+      ],
+      "title": "SystemicFinding",
+      "type": "object",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "odir_h_label"
+              },
+              "status": {
+                "const": "REVIEW_SIGNAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "score": {
+                "minimum": 0.5035555166917055
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "odir_h_label"
+              },
+              "status": {
+                "const": "NO_MODEL_SIGNAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "score": {
+                "exclusiveMaximum": 0.5035555166917055
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "odir_h_label"
+              }
+            },
+            "required": [
+              "label"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dataset": {
+                "const": "ODIR"
+              },
+              "status": {
+                "enum": [
+                  "REVIEW_SIGNAL",
+                  "NO_MODEL_SIGNAL"
+                ]
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "threshold": {
+                "const": 0.5035555166917055
+              },
+              "score_interpretation": {
+                "const": "UNCALIBRATED_SOURCE_LABEL_SCORE_NOT_PERSONAL_DISEASE_PROBABILITY"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "hypertension"
+              },
+              "status": {
+                "const": "REVIEW_SIGNAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "score": {
+                "minimum": 0.3812116183078565
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "hypertension"
+              },
+              "status": {
+                "const": "NO_MODEL_SIGNAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "score": {
+                "exclusiveMaximum": 0.3812116183078565
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "hypertension"
+              }
+            },
+            "required": [
+              "label"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dataset": {
+                "const": "RET_AMRITA"
+              },
+              "status": {
+                "enum": [
+                  "REVIEW_SIGNAL",
+                  "NO_MODEL_SIGNAL"
+                ]
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "threshold": {
+                "const": 0.3812116183078565
+              },
+              "score_interpretation": {
+                "const": "UNCALIBRATED_SOURCE_LABEL_SCORE_NOT_PERSONAL_DISEASE_PROBABILITY"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "coronary_artery_disease"
+              }
+            },
+            "required": [
+              "label"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dataset": {
+                "const": "RET_AMRITA"
+              },
+              "status": {
+                "const": "INSUFFICIENT_EVIDENCE"
+              },
+              "score": {
+                "type": "null"
+              },
+              "threshold": {
+                "type": "null"
+              },
+              "score_interpretation": {
+                "const": "WITHHELD_INSUFFICIENT_HOLDOUT_EVIDENCE"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "label": {
+                "const": "stroke_history"
+              }
+            },
+            "required": [
+              "label"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dataset": {
+                "const": "RET_AMRITA"
+              },
+              "status": {
+                "const": "INSUFFICIENT_EVIDENCE"
+              },
+              "score": {
+                "type": "null"
+              },
+              "threshold": {
+                "type": "null"
+              },
+              "score_interpretation": {
+                "const": "WITHHELD_INSUFFICIENT_HOLDOUT_EVIDENCE"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SystemicResearchResult": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "AVAILABLE",
+            "UNAVAILABLE"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "model_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Version"
+        },
+        "model_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Sha256"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/SystemicFinding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "views_received": {
+          "const": 1,
+          "title": "Views Received",
+          "type": "integer"
+        },
+        "clinical_risk_available": {
+          "const": false,
+          "default": false,
+          "title": "Clinical Risk Available",
+          "type": "boolean"
+        },
+        "clinical_risk_level": {
+          "default": null,
+          "title": "Clinical Risk Level",
+          "type": "null"
+        },
+        "physician_review_required": {
+          "const": true,
+          "default": true,
+          "title": "Physician Review Required",
+          "type": "boolean"
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unavailable Reason"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "model_version",
+        "model_sha256",
+        "findings",
+        "views_received",
+        "clinical_risk_available",
+        "clinical_risk_level",
+        "physician_review_required",
+        "unavailable_reason",
+        "limitations"
+      ],
+      "title": "SystemicResearchResult",
+      "type": "object",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "AVAILABLE"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "model_version": {
+                "const": "aura-systemic-findings-linear-v1"
+              },
+              "model_sha256": {
+                "const": "867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d"
+              },
+              "unavailable_reason": {
+                "type": "null"
+              },
+              "findings": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "$ref": "#/$defs/SystemicFinding"
+                },
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "label": {
+                          "const": "odir_h_label"
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    },
+                    "minContains": 1,
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "label": {
+                          "const": "hypertension"
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    },
+                    "minContains": 1,
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "label": {
+                          "const": "coronary_artery_disease"
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    },
+                    "minContains": 1,
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "label": {
+                          "const": "stroke_history"
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    },
+                    "minContains": 1,
+                    "maxContains": 1
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "UNAVAILABLE"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "model_version": {
+                "type": "null"
+              },
+              "model_sha256": {
+                "type": "null"
+              },
+              "findings": {
+                "maxItems": 0
+              },
+              "unavailable_reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "not": {
