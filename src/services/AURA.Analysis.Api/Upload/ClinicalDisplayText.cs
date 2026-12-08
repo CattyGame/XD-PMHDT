@@ -60,8 +60,9 @@ internal static class ClinicalDisplayText
     internal static string ProcessingStatus(string value) => value switch
     {
         "COMPLETED" => "Hoàn tất", "FAILED" => "Thất bại", "LOW_QUALITY" => "Ảnh chưa đủ chất lượng",
-        "DUPLICATE" => "Ảnh trùng", "REJECTED" => "Chưa được tiếp nhận", "PROCESSING" => "Đang xử lý",
-        "PARTIAL" => "Hoàn tất một phần", _ => "Đang chờ xử lý"
+        "DUPLICATE" => "Ảnh trùng", "REJECTED" => "Chưa được tiếp nhận", "PROCESSING" or "IN_PROGRESS" => "Đang xử lý",
+        "PARTIAL" or "PARTIAL_FAILED" or "PARTIAL_COMPLETED" => "Hoàn tất một phần",
+        "PENDING" or "QUEUED" or "RETRY_READY" => "Đang chờ xử lý", _ => "Chưa xác định"
     };
 
     internal static string Risk(string? value) => value switch

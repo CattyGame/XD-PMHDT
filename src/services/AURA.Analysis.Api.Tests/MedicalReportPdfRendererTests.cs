@@ -175,6 +175,19 @@ public sealed class MedicalReportPdfRendererTests
         SaveArtifact("cad-review-vietnamese.pdf",pdf);
     }
 
+    [Fact]
+    public void Partial_batch_report_preserves_incomplete_processing_state()
+    {
+        var status = BatchStatusProjection.Create(new(Guid.NewGuid(),DateTime.UtcNow,[
+            new BatchStatusRow(Guid.NewGuid(),"first.png","COMPLETED","PENDING",null,false,null,null),
+            new BatchStatusRow(Guid.NewGuid(),"second.png","FAILED","NOT_REQUIRED",null,false,null,null)
+        ]));
+        Assert.Equal("PARTIAL_FAILED",status.BatchStatus);
+        var pdf = AnalysisReportService.RenderBatchPdf(status,Guid.NewGuid(),DateTimeOffset.UtcNow,new Dictionary<Guid,DoctorReportReview?>());
+        Assert.True(pdf.Length < AnalysisReportService.MaximumBatchExportBytes);
+        SaveArtifact("batch-partial-vietnamese.pdf",pdf);
+    }
+
     private static void SaveArtifact(string name, byte[] bytes)
     {
         if (Environment.GetEnvironmentVariable("AURA_M2_ARTIFACTS") is not {Length:>0} root) return;
