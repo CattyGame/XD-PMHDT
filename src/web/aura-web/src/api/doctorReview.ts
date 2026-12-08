@@ -134,7 +134,7 @@ export function parseDoctorAnalysis(value: unknown): DoctorAnalysis {
 
 async function request(
   path: string, method: 'GET' | 'POST', context: BackendContext,
-  body?: ReviewRequest | FeedbackRequest, signal?: AbortSignal,
+  body?: ReviewRequest | FeedbackRequest | { sameEncounter: boolean }, signal?: AbortSignal,
 ): Promise<{ status: number; data: unknown }> {
   if (isMockEnabled) throw new DoctorApiError(0, 'ERR_MOCK_ENABLED')
   if (!context.roles.includes('DOCTOR')) throw new DoctorApiError(403, 'ERR_FORBIDDEN')
@@ -206,6 +206,33 @@ export async function getDoctorAnalysis(context: BackendContext, clinicId: strin
   const analysis = parseDoctorAnalysis(response.data)
   if (analysis.analysisId.toLowerCase() !== analysisId.toLowerCase()) invalid()
   return analysis
+}
+export type CadV2Support = Readonly<{
+  version: string; status: 'DISABLED' | 'UNAVAILABLE' | 'NO_REVIEW_SIGNAL' | 'REVIEW_SUGGESTED'
+  sameEncounter: boolean; snapshotDigest: string; summary: string; triggerAnalysisId: string | null
+  views: readonly { analysisId: string; fileId: string; fileName: string; resultVersion: number; sha256: string; score: number }[]
+}>
+export type CadV2Review = Readonly<{ sameEncounter: boolean; snapshotDigest: string
+  decision: 'ACKNOWLEDGED' | 'EDITED' | 'NOT_ASSESSED'; conclusion?: string; source?: CadV2Support }>
+export function validCadV2Review(value: unknown): value is CadV2Review {
+  return record(value) && typeof value.sameEncounter === 'boolean' && typeof value.snapshotDigest === 'string' &&
+    /^[a-f0-9]{64}$/.test(value.snapshotDigest) && ['ACKNOWLEDGED', 'EDITED', 'NOT_ASSESSED'].includes(String(value.decision)) &&
+    (value.conclusion == null || typeof value.conclusion === 'string' && value.conclusion.length <= 2000) &&
+    (value.decision !== 'EDITED' || text(value.conclusion))
+}
+export async function getCadV2Support(context: BackendContext, clinicId: string, analysisId: string,
+  sameEncounter: boolean, signal?: AbortSignal): Promise<CadV2Support> {
+  if (!isGuid(analysisId)) invalid()
+  const response = await request('/api/v1/doctor/analyses/' + analysisId + '/cad-v2' + clinicPath(clinicId),
+    'POST', context, { sameEncounter }, signal)
+  const value = response.data
+  if (response.status !== 200 || !record(value) || value.version !== 'ret-cad-v2-band003-v1' ||
+    !['DISABLED', 'UNAVAILABLE', 'NO_REVIEW_SIGNAL', 'REVIEW_SUGGESTED'].includes(String(value.status)) ||
+    value.sameEncounter !== sameEncounter || typeof value.summary !== 'string' || typeof value.snapshotDigest !== 'string' ||
+    !Array.isArray(value.views) || value.views.length > 10 || value.views.some(row => !record(row) ||
+      !isGuid(String(row.analysisId)) || !isGuid(String(row.fileId)) || !text(row.fileName) ||
+      typeof row.score !== 'number' || !Number.isFinite(row.score) || row.score < 0 || row.score > 1)) invalid()
+  return value as unknown as CadV2Support
 }
 export async function submitDoctorReview(
   context: BackendContext, clinicId: string, analysisId: string, review: ReviewRequest,

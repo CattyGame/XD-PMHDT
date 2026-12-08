@@ -86,6 +86,9 @@ public class AiAnalyzeResponse
 
 public sealed class AiResearchResults
 {
+    [JsonPropertyName("cad_v2")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.JsonElement? CadV2 { get; set; }
     [JsonPropertyName("avr")] public AiAvrResearch? Avr { get; set; }
     [JsonPropertyName("dr")] public AiDrResearch? Dr { get; set; }
     [JsonPropertyName("systemic")]

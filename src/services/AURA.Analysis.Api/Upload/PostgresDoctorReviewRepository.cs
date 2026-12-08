@@ -52,6 +52,20 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
             throw new UploadFailure(409, "ERR_INVALID_STATE", "Chỉ ca phân tích đã hoàn tất mới được review.");
         if (baseVersion != request.BaseVersion)
             throw new UploadFailure(409, "ERR_CONCURRENT_REVIEW", "Ca bệnh đã được bác sĩ khác cập nhật; hãy tải lại phiên làm việc.");
+        if (CadV2Review.Enabled && request.ClinicalReview?.CadV2Review is null
+            && research is { } cadRoot && cadRoot.TryGetProperty("cad_v2", out var cadEvidence)
+            && cadEvidence.TryGetProperty("status", out var cadStatus) && cadStatus.GetString() == "AVAILABLE")
+            throw UploadFailure.Validation(new ErrorDetail("clinicalReview.cadV2Review", "explicit_cad_review_required"));
+        if (request.ClinicalReview?.CadV2Review is { } cadReview)
+        {
+            CadV2Review.Validate(cadReview);
+            var source = await CadV2Review.ReadAsync(connection, transaction, request.AnalysisId,
+                request.TenantId, request.PatientId, cadReview.SameEncounter, ct);
+            if (source.Status is "UNAVAILABLE" or "DISABLED" || source.SnapshotDigest != cadReview.SnapshotDigest)
+                throw new UploadFailure(409, "ERR_STALE_CLINICAL_REVIEW", "Gợi ý CAD V2 đã thay đổi; hãy đọc lại các ảnh.");
+            request = request with { ClinicalReview = request.ClinicalReview with {
+                CadV2Review = cadReview with { Source = source, Conclusion = cadReview.Conclusion?.Trim() } } };
+        }
         var systemicSupport = SystemicDecisionSupport.Create(research, isMock);
         if (systemicSupport?.Available == true && request.ClinicalReview?.SystemicReview is null)
             throw UploadFailure.Validation(new ErrorDetail("clinicalReview.systemicReview", "explicit_systemic_review_required"));

@@ -856,6 +856,7 @@ components:
     ResearchResults:
       additionalProperties: false
       properties:
+        cad_v2: {"type": "object", "additionalProperties": false, "required": ["status", "score", "model_sha256", "geometry"], "properties": {"status": {"enum": ["AVAILABLE", "UNAVAILABLE"]}, "score": {"type": ["number", "null"], "minimum": 0, "maximum": 1}, "model_sha256": {"type": ["string", "null"]}, "geometry": {"const": "RET_FULL_FRAME_PAD384_V2"}}, "allOf": [{"if": {"properties": {"status": {"const": "AVAILABLE"}}}, "then": {"properties": {"score": {"type": "number"}, "model_sha256": {"const": "e7939b279403461200d456e36c97fdc2dea8ff464edf40e661c7dbe1797654f5"}}}, "else": {"properties": {"score": {"type": "null"}, "model_sha256": {"type": "null"}}}}]}
         avr:
           $ref: '#/components/schemas/AvrResearchResult'
         dr:

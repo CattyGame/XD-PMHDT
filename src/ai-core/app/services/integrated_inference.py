@@ -86,6 +86,9 @@ def process_integrated_analysis(request, config):
             if payload['research']['systemic']['status'] == 'UNAVAILABLE':
                 payload['warnings'].append({'code': 'SYSTEMIC_UNAVAILABLE',
                     'message': 'Chưa có nhận định systemic V1 hợp lệ; bác sĩ đánh giá riêng, không mặc định âm tính.'})
+        from .cad_review_v2 import cad_v2_enabled, analyze_cad_v2
+        if cad_v2_enabled():
+            payload['research']['cad_v2'] = analyze_cad_v2(request.image_base64)
         payload["segmentation"]["av_overlay_base64"] = avr.get("overlay_base64_png")
         payload["segmentation"]["gradcam_base64"] = dr["explainability"]["overlay_base64_png"]
         if not avr["measurement_available"]:

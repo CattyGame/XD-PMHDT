@@ -418,6 +418,8 @@ public sealed class AnalysisReportService(
                     {
                         content.Item().Text($"Physician finding: {clinical.DrFinding}. {clinical.Conclusion}");
                         content.Item().Text("Physician recommendation: "+clinical.Recommendation);
+                        if (clinical.CadV2Review is { Source: { } cad } cadReview)
+                            content.Item().Text($"CAD V2 research review suggestion: {cad.Status}; rule {cad.Version}; physician: {cadReview.Decision}. {cadReview.Conclusion}");
                         if(clinical.SystemicReview is { } review)
                             foreach(var row in review.Findings)
                                 content.Item().Text($"Physician systemic review - {row.Label}: {row.Decision}; AI: {row.AiStatus}. {row.Conclusion}");
