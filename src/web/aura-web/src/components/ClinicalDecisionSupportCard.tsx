@@ -61,6 +61,15 @@ export function SavedDoctorConclusion({ review }: { review?: SavedDoctorReview |
       : review.isApproved ? 'Bác sĩ đã xác nhận nhận định AI.' : 'Bác sĩ đã điều chỉnh nhận định AI.'} Phiên bản đánh giá: {review.version}.</p>
     {clinical ? <>
       <p><strong>Nhận định DR:</strong> {drFindingLabels[clinical.drFinding]}</p>
+      {clinical.cadV2Review && <section aria-label="Đánh giá CAD V2 đã lưu">
+        <h3>Gợi ý CAD V2 đã đối chiếu</h3>
+        <p>{clinical.cadV2Review.source?.summary}</p>
+        <p>Bác sĩ: {clinical.cadV2Review.decision === 'EDITED' ? 'Đã ghi nhận định riêng'
+          : clinical.cadV2Review.decision === 'ACKNOWLEDGED' ? 'Đã xem gợi ý' : 'Chưa đánh giá CAD'}.</p>
+        {clinical.cadV2Review.conclusion && <p>{clinical.cadV2Review.conclusion}</p>}
+        {clinical.cadV2Review.source?.views.map(view => <p key={view.analysisId}>{view.fileName}
+          {view.analysisId === clinical.cadV2Review?.source?.triggerAnalysisId ? ' · Ảnh kích hoạt gợi ý' : ''}</p>)}
+      </section>}
       <h3>Kết luận lâm sàng</h3><p className={styles.prose}>{clinical.conclusion}</p>
       <h3>Khuyến nghị của bác sĩ</h3><p className={styles.prose}>{clinical.recommendation}</p>
       {clinical.systemicReview ? <section aria-label="Đánh giá bệnh hệ thống đã lưu">

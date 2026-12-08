@@ -9,6 +9,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["drFinding", "conclusion", "recommendation", "aiResultVersion", "cdsVersion"],
       "properties": {
+        "cadV2Review": {"anyOf": [{"$ref": "#/$defs/CadV2Review"}, {"type": "null"}]},
         "drFinding": {"enum": ["DR", "NO_DR", "UNDETERMINED"]},
         "conclusion": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
         "recommendation": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
@@ -201,6 +202,7 @@
         }
       },
       "required": ["version", "modelVersion", "modelSha256", "findings"]
-    }
+    },
+    "CadV2Review": {"type": "object", "additionalProperties": false, "required": ["sameEncounter", "snapshotDigest", "decision"], "properties": {"sameEncounter": {"type": "boolean"}, "snapshotDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "decision": {"enum": ["ACKNOWLEDGED", "EDITED", "NOT_ASSESSED"]}, "conclusion": {"type": ["string", "null"], "maxLength": 2000}, "source": {"type": ["object", "null"], "description": "Server-stamped immutable CAD V2 source snapshot, never trusted from client."}}, "allOf": [{"if": {"properties": {"decision": {"const": "EDITED"}}}, "then": {"required": ["conclusion"], "properties": {"conclusion": {"type": "string", "minLength": 1, "pattern": "\\S"}}}}]}
   }
 }

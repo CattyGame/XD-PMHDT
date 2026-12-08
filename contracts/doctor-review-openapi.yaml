@@ -8,6 +8,24 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/v1/doctor/analyses/{analysisId}/cad-v2:
+    post:
+      summary: Read pinned research CAD V2 review suggestion
+      description: Requires assigned doctor and clinic context. Default is the current single image. sameEncounter=true explicitly attests the finalized upload contains one patient and one clinical encounter. Sort by ordinal filename; apply first >= t OR (first >= t-0.03 AND another >= t). Missing, failed, duplicated or ambiguous sources are unavailable. V1 remains primary.
+      parameters:
+        - {name: analysisId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: clinicContextId, in: query, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {sameEncounter: {type: boolean, default: false}}
+      responses:
+        '200': {description: Versioned CAD review suggestion or explicit unavailable state with server source digest}
+        '403': {description: Doctor is not assigned to this patient}
   /api/v1/doctor/worklist:
     get:
       summary: Danh sách ca COMPLETED chưa review được phân công cho bác sĩ

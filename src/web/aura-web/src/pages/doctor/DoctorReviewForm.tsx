@@ -1,3 +1,6 @@
+import CadV2Panel from './CadV2Panel'
+import type { BackendContext } from '../../api/backendContext'
+import type { CadV2Review } from '../../api/doctorReview'
 import { useState, type FormEvent } from 'react'
 import type { ReviewRequest, RiskLevel } from '../../api/doctorReview'
 import type { ClinicalReview, DecisionSupport, DrFinding } from '../../api/clinicalDecisionSupport'
@@ -7,6 +10,7 @@ import { drFindingLabels } from '../../components/ClinicalDecisionSupportCard'
 import styles from './doctor.module.css'
 
 type Props = {
+  cadContext?: { context: BackendContext; clinicId: string; analysisId: string }
   baseVersion: number
   aiRisk: RiskLevel | null
   aiResultVersion?: number
@@ -24,7 +28,7 @@ export default function DoctorReviewForm(props: Props) {
     : <LegacyDoctorReviewForm {...props} />
 }
 
-function StructuredDoctorReviewForm({ baseVersion, aiResultVersion, decisionSupport: support, disabled, reviewed, onSubmit }:
+function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, decisionSupport: support, disabled, reviewed, onSubmit }:
   Props & { decisionSupport: DecisionSupport }) {
   const modelFinding = support.screeningStatus === 'POSITIVE' ? 'DR' : support.screeningStatus === 'NEGATIVE' ? 'NO_DR' : null
   const [decision, setDecision] = useState<'approve' | 'correct'>(modelFinding ? 'approve' : 'correct')
@@ -34,6 +38,8 @@ function StructuredDoctorReviewForm({ baseVersion, aiResultVersion, decisionSupp
   const [reason, setReason] = useState('')
   const [sending, setSending] = useState(false)
   const [validation, setValidation] = useState('')
+  const [cadRequired, setCadRequired] = useState(false)
+  const [cadReview, setCadReview] = useState<CadV2Review | null>(null)
   const [systemicDraft, setSystemicDraft] = useState<Partial<Record<SystemicLabel, {
     decision: SystemicReviewDecision | ''; conclusion: string
   }>>>({})
@@ -64,8 +70,13 @@ function StructuredDoctorReviewForm({ baseVersion, aiResultVersion, decisionSupp
       setValidation('Vui lòng nhập lý do điều chỉnh nhận định AI.')
       return
     }
+    if (cadRequired && !cadReview) { setValidation('Chọn cách xử lý gợi ý CAD V2 trước khi lưu.'); return }
+    if (cadReview?.decision === 'EDITED' && !cadReview.conclusion?.trim()) {
+      setValidation('Nhập nhận định CAD riêng của bác sĩ trước khi lưu.'); return
+    }
     const clinicalReview: ClinicalReview = { drFinding, conclusion: conclusion.trim(), recommendation: recommendation.trim(),
       aiResultVersion: aiResultVersion!, cdsVersion: support.version,
+      ...(cadReview ? { cadV2Review: cadReview } : {}),
       ...(systemicFindings.length ? { systemicReview: {
         version: SYSTEMIC_SUPPORT_VERSION, modelVersion: SYSTEMIC_MODEL_VERSION, modelSha256: SYSTEMIC_MODEL_SHA256,
         findings: systemicFindings.map(row => ({ label: row.label, aiStatus: row.status,
@@ -102,6 +113,7 @@ function StructuredDoctorReviewForm({ baseVersion, aiResultVersion, decisionSupp
               <option value="UNDETERMINED">Chưa xác định</option>
             </select></label>
           </div>}
+          {cadContext && <CadV2Panel {...cadContext} onRequired={setCadRequired} onChange={setCadReview} />}
           {systemicFindings.length > 0 && <fieldset>
             <legend>Đánh giá nhận định bệnh hệ thống</legend>
             <p>Giữ nhận định AI là giữ đúng trạng thái đã hiển thị, kể cả “chưa đủ bằng chứng”; không tự xác nhận có bệnh.

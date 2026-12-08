@@ -13,6 +13,7 @@ namespace AURA.Analysis.Api.Upload;
 public sealed record ClinicalReviewData(string DrFinding, string Conclusion, string Recommendation,
     int AiResultVersion, string CdsVersion)
 {
+    public CadV2ReviewData? CadV2Review { get; init; }
     public SystemicReviewData? SystemicReview { get; init; }
 }
 
@@ -84,6 +85,15 @@ public sealed class DoctorReviewService(
         if (!decision.Allowed || decision.TenantId != identity.TenantId || decision.OwnerPrincipalId != identity.OwnerId)
             throw new UploadFailure(403, "ERR_FORBIDDEN", "Bác sĩ chưa được phân công cho ca bệnh này.");
 
+        if (request.ClinicalReview?.CadV2Review?.Source is { } source)
+            foreach (var view in source.Views)
+            {
+                var sourceAccess = await access.ResolveAsync(new PatientAccessRequest(doctorId, clinicId,
+                    identity.PatientId, "DOCTOR_REVIEW", view.AnalysisId) { CorrelationId = correlationId }, ct);
+                if (!sourceAccess.Allowed || sourceAccess.TenantId != identity.TenantId
+                    || sourceAccess.OwnerPrincipalId != identity.OwnerId)
+                    throw new UploadFailure(403, "ERR_FORBIDDEN", "Chưa được phân công xem đủ các ảnh trong lượt khám.");
+            }
         return await reviews.SubmitAsync(new DoctorReviewCommand(
             analysisId, identity.TenantId, identity.PatientId, doctorId, request.BaseVersion,
             request.IsApproved, request.CorrectedRiskLevel?.Trim().ToUpperInvariant(),
@@ -110,6 +120,7 @@ public sealed class DoctorReviewService(
             throw UploadFailure.Validation(new ErrorDetail("doctorNotes", "max_length_2000"));
         if (request.ClinicalReview is { } clinical)
         {
+            if (clinical.CadV2Review is { } cad) CadV2Review.Validate(cad);
             if (clinical.SystemicReview is { } systemic)
                 SystemicDecisionSupport.ValidateReview(systemic, request.IsApproved);
             if (clinical.DrFinding?.Trim().ToUpperInvariant() is not ("DR" or "NO_DR" or "UNDETERMINED"))

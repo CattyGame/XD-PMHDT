@@ -800,6 +800,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
             <div className={styles.reviewFormsGrid}>
               <DoctorReviewForm
                 key={detail.analysisId + ':' + detail.reviewVersion}
+                cadContext={{ context, clinicId, analysisId: detail.analysisId }}
                 baseVersion={detail.reviewVersion}
                 aiRisk={detail.result?.riskAvailable ? detail.result.riskLevel : null}
                 aiResultVersion={detail.result?.version}

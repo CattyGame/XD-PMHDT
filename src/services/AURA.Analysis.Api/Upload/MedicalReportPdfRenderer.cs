@@ -209,6 +209,16 @@ public static class MedicalReportPdfRenderer
                     content.Item().Text($"Physician DR finding: {clinical.DrFinding} | AI result: v{clinical.AiResultVersion} | CDS rule: {clinical.CdsVersion}");
                     content.Item().Text("Physician conclusion: " + clinical.Conclusion);
                     content.Item().Text("Physician recommendation: " + clinical.Recommendation);
+                    if (clinical.CadV2Review is { Source: { } cad } review)
+                    {
+                        content.Item().Text("CAD V2 RESEARCH REVIEW SUGGESTION").Bold();
+                        content.Item().Text($"Rule: {cad.Version}; band 0.03; status: {cad.Status}; same encounter attested: {cad.SameEncounter}");
+                        content.Item().Text($"Checkpoint: {CadV2Review.ModelSha256}").FontSize(6);
+                        foreach (var view in cad.Views)
+                            content.Item().Text($"Source image: {view.FileName}; AI v{view.ResultVersion}; trigger: {view.AnalysisId == cad.TriggerAnalysisId}");
+                        content.Item().Text($"Physician CAD review: {review.Decision}. {review.Conclusion}");
+                        content.Item().Text("Research review signal. No personal CAD probability or clinical risk grade. Absence of a signal does not exclude disease.");
+                    }
                     if (clinical.SystemicReview is { } systemic)
                     {
                         content.Item().Text($"Physician systemic review | Model: {systemic.ModelVersion}").Bold();

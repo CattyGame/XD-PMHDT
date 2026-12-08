@@ -194,10 +194,29 @@ class SystemicResearchResult(BaseModel):
         return self
 
 
+class CadV2Evidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal['AVAILABLE', 'UNAVAILABLE']
+    score: Optional[float] = Field(None, ge=0, le=1)
+    model_sha256: Optional[str] = None
+    geometry: Literal['RET_FULL_FRAME_PAD384_V2']
+
+    @model_validator(mode='after')
+    def verified_evidence(self):
+        from ..services.cad_review_v2 import MODEL_SHA256
+        if self.status == 'AVAILABLE':
+            if self.score is None or self.model_sha256 != MODEL_SHA256:
+                raise ValueError('Invalid CAD V2 provenance')
+        elif self.score is not None or self.model_sha256 is not None:
+            raise ValueError('Unavailable CAD V2 cannot expose a score')
+        return self
+
+
 class ResearchResults(BaseModel):
     model_config = ConfigDict(extra="forbid")
     avr: AvrResearchResult
     dr: DrResearchResult
+    cad_v2: Optional[CadV2Evidence] = Field(None, exclude_if=lambda value: value is None)
     systemic: Optional[SystemicResearchResult] = Field(None, exclude_if=lambda value: value is None)
 
 
