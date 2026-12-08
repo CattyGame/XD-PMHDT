@@ -42,7 +42,7 @@ function start() {
 async function openDetail() {
   await screen.findByRole('button', { name: 'Mở chi tiết' })
   fireEvent.click(screen.getByRole('button', { name: 'Mở chi tiết' }))
-  await screen.findByRole('region', { name: 'Kết luận của bác sĩ', exact: true })
+  await screen.findByRole('region', { name: 'Kết luận của bác sĩ' })
 }
 // jsdom has no native dialog lifecycle. Playwright exercises modal focus and Escape.
 const dialogPrototype = HTMLDialogElement.prototype
@@ -206,7 +206,7 @@ it('audit: a late conflict for case A must not lock newly selected case B', asyn
   mocks.save.mockImplementation(() => new Promise((_resolve, no) => { reject = no }))
   start(); await screen.findAllByRole('button', { name: 'Mở chi tiết' })
   fireEvent.click(screen.getAllByRole('button', { name: 'Mở chi tiết' })[0])
-  await screen.findByRole('region', { name: 'Kết luận của bác sĩ', exact: true })
+  await screen.findByRole('region', { name: 'Kết luận của bác sĩ' })
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và lưu đánh giá' }))
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce())
   fireEvent.click(screen.getAllByRole('button', { name: 'Mở chi tiết' })[1])
