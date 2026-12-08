@@ -20,7 +20,7 @@ public sealed class PostgresAlertRepository(NpgsqlDataSource dataSource) : IAler
             SELECT i.tenant_id, b.clinic_id, request.patient_id, i.id, result.id, result.version,
                    CASE WHEN review.analysis_result_id = result.id THEN review.version ELSE NULL END,
                    i.processing_status,
-                   COALESCE(result.risk_assessment->>'riskLevel', result.risk_assessment->>'risk_level'),
+                   NULL::text, -- Unvalidated stored AI grades must not create clinical-risk alerts.
                    CASE WHEN review.analysis_result_id = result.id THEN review.corrected_risk_level ELSE NULL END,
                    COALESCE(review.analysis_result_id = result.id, false) AS has_current_review,
                    CASE lower(COALESCE(result.metrics #>> '{research,avr,measurement_available}', ''))

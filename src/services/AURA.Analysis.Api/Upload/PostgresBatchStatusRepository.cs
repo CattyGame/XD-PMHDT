@@ -37,7 +37,7 @@ public sealed class PostgresBatchStatusRepository(NpgsqlDataSource dataSource) :
                 ORDER BY x.attempt_no DESC LIMIT 1
             ) j ON true
             LEFT JOIN LATERAL (
-                SELECT x.risk_assessment->>'riskLevel' AS risk_level
+                SELECT NULL::text AS risk_level -- No selected model has validated clinical-risk grades.
                 FROM analysis.analysis_results x
                 JOIN analysis.jobs xj ON xj.tenant_id=x.tenant_id AND xj.id=x.job_id AND xj.image_id=x.image_id
                 WHERE x.tenant_id=i.tenant_id AND x.image_id=i.id

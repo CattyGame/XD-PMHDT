@@ -23,6 +23,31 @@ Fields (camelCase JSON):
 
 Available screening requires nonmock result, integrated APTOS-A config suffix, current selected checkpoint SHA `25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494`, matching model version `resnet34-aptos-25e2fb41f73539e9`, `FUNDUS_FOV_PAD_384_V1`, `GRAD_CAM`, finite probability [0,1]. Missing/unverified/legacy/malformed output yields UNAVAILABLE, not NEGATIVE. No AI weight change.
 
+## FR-3 — results available, clinical-risk validation incomplete
+
+The original project proposal requires viewing AI diagnostic results **and risk levels**. Displaying screening signals, morphology or a doctor's confirmation does not satisfy the clinical-risk evidence part. FR-3 remains PARTIAL for the full proposal; the software must explicitly expose the missing evidence.
+
+Additive optional fields on `result.decisionSupport`:
+
+- `clinicalRiskStatus`: `NOT_VALIDATED`. This is an evidence status, not a risk grade or workflow priority.
+- `clinicalRiskReasons`: four server-authored `{code,message}` entries covering DR, hypertension, CAD and stroke. Missing/unverified DR or systemic outputs have explicit unavailable reasons. API, web, PDF and batch CSV use the same messages. Older clients/servers remain compatible when these optional fields are absent.
+
+| Proposal scope | Existing model output | What remains missing |
+|---|---|---|
+| DR / diabetes complications | ResNet34 A binary DR/NO_DR and Grad-CAM | ICDR severity and validated complication-risk probability; DR score is not diabetes diagnosis or personal risk. |
+| Hypertension | Systemic V1 source-label signal; ODIR H is shown separately | Blood-pressure-confirmed target, independent validation and probability calibration; an ODIR H label is not systemic hypertension diagnosis. |
+| Coronary disease / cardiovascular risk | V1 withheld; CAD V2 band 0.03 suggests physician review | Independent CAD validation and a specified, calibrated risk endpoint/time horizon. Extra positive signals do not establish clinical risk. |
+| Stroke | V1 stroke-history head withheld | Reliable outcome labels, independent validation; prior stroke history is not future-stroke risk. |
+| AVR/CRAE/CRVE, density, tortuosity | Numeric morphology when measurable | These measurements alone do not supply disease-risk thresholds; missing measurements remain null. |
+
+`AnalysisResultMapper` now withholds unvalidated legacy risk fields even when stored numeric scores look plausible or `riskAvailable` is true. No selected model has clinical-risk validation; raw JSONB remains unchanged and a `UNVALIDATED_STORED_RISK_WITHHELD` warning identifies affected historical data. Risk fields remain false/null. Batch, campaign/research exports, alerts and statistics no longer bypass this policy through direct JSON extraction. Explicit physician-authored corrected risk remains separate; approval alone cannot turn an old AI grade into a physician grade.
+
+Web exposes a visible “Phạm vi mức nguy cơ lâm sàng” region and avoids duplicate generic warnings. PDF prints the four reasons next to the main AI findings, separate from physician conclusions. CSV adds `clinicalRiskStatus` and JSON `clinicalRiskReasons` at the end (28 columns; the prior 26 column positions are unchanged). No missing/negative result becomes LOW, no numeric score is presented as a calibrated patient probability, and no model/threshold is changed.
+
+New FR-3 explanation fields are excluded **only from the encounter source evidence digest** to keep the preceding source-version digest stable. Report snapshots still include them so exported content is auditable. Existing stored reports remain immutable. A source result/version change still invalidates the encounter source as before.
+
+To finish the remaining evidence portion, define each disease target and time horizon, collect trustworthy labels with patient-independent development/calibration/test splits, validate discrimination and calibration against a locked external test set, specify the accepted clinical thresholds and obtain physician review. Then release a separately versioned validated risk model/policy. These are model/evidence tasks; adding labels or mapping current scores to colors cannot complete them.
+
 ## FR-5 contextual guidance (`aura-fr5-guidance-v1`)
 
 `guidanceVersion` is an additive field on decision support and CAD V2 support. `warnings` and `recommendations` are server-generated `{code,message}` arrays. Web displays these messages directly; newly generated PDFs include them separately from physician conclusions. Historical PDFs remain immutable. Model weights, thresholds, `aura-cds-dr-v1`, CAD V2 source digests, and risk fields are unchanged. A saved doctor CAD source is required for CAD guidance in a PDF; a live unsaved selection is not report evidence.

@@ -52,7 +52,7 @@ public sealed class PostgresExportRepository(NpgsqlDataSource dataSource) : IExp
         if (patientIds.Count == 0) return [];
         await using var cmd = dataSource.CreateCommand("""
             SELECT r.patient_id, result.id, result.model_version, result.config_version, result.threshold_version,
-                   COALESCE(review.version,0),result.risk_assessment->>'riskLevel',
+                   COALESCE(review.version,0),NULL::text, -- AI clinical risk is unvalidated; retain model/source metadata separately.
                    COALESCE(lower(result.metrics #>> '{research,avr,measurement_available}')='true',false),
                    NULLIF(result.metrics #>> '{research,avr,avr}','')::numeric
             FROM analysis.images i

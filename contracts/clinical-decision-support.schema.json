@@ -252,6 +252,8 @@
         "drModelVersion": {"type": ["string", "null"]},
         "drCheckpointSha256": {"type": ["string", "null"]},
         "clinicalRiskAvailable": {"const": false}, "clinicalRiskLevel": {"type": "null"},
+        "clinicalRiskStatus": {"const": "NOT_VALIDATED"},
+        "clinicalRiskReasons": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"$ref": "#/$defs/Message"}},
         "findings": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
         "warnings": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
         "recommendations": {"type": "array", "items": {"$ref": "#/$defs/Message"}},

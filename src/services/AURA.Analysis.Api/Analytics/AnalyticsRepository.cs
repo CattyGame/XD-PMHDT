@@ -62,7 +62,7 @@ public sealed class PostgresAnalyticsRepository(NpgsqlDataSource dataSource) : I
         FROM analysis.images i
         JOIN analysis.analysis_requests r ON r.tenant_id=i.tenant_id AND r.id=i.analysis_request_id
         LEFT JOIN LATERAL (
-            SELECT x.risk_assessment, x.metrics
+            SELECT x.metrics
             FROM analysis.analysis_results x
             WHERE x.tenant_id=i.tenant_id AND x.image_id=i.id
             ORDER BY x.version DESC LIMIT 1
@@ -73,8 +73,6 @@ public sealed class PostgresAnalyticsRepository(NpgsqlDataSource dataSource) : I
             WHERE d.tenant_id=i.tenant_id AND d.image_id=i.id
             ORDER BY d.version DESC LIMIT 1
         ) review ON true
-        LEFT JOIN analysis.analysis_results reviewed_result
-          ON reviewed_result.tenant_id=i.tenant_id AND reviewed_result.id=review.analysis_result_id
         WHERE ($1::uuid IS NULL OR i.tenant_id=$1)
           AND ($2::uuid IS NULL OR r.owner_id=$2)
           AND ($3::uuid IS NULL OR r.patient_id=$3)
@@ -89,10 +87,7 @@ public sealed class PostgresAnalyticsRepository(NpgsqlDataSource dataSource) : I
             WITH scoped AS (
                 SELECT i.processing_status,
                        (review.version IS NOT NULL) AS has_review,
-                       COALESCE(review.corrected_risk_level,
-                           CASE WHEN review.is_approved THEN COALESCE(
-                               reviewed_result.risk_assessment->>'riskLevel',
-                               reviewed_result.risk_assessment->>'risk_level') END) AS reviewed_risk,
+                       review.corrected_risk_level AS reviewed_risk,
                        CASE lower(COALESCE(result.metrics #>> '{research,avr,measurement_available}',''))
                            WHEN 'true' THEN true WHEN 'false' THEN false ELSE NULL END AS avr_available
                 {{ScopeSql}}

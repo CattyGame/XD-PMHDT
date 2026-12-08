@@ -135,6 +135,17 @@ public sealed class AnalyticsRepositoryPostgresTests
         AssertRatio(ratios.GetProperty("measurementUnavailableOfUnique"), summary.MeasurementUnavailable, summary.Total);
         AssertRatio(ratios.GetProperty("measurementUnknownOfUnique"), summary.MeasurementUnknown, summary.Total);
 
+        // Approval of a source does not turn its unvalidated legacy LOW into a physician risk grade.
+        await Sql("""
+            INSERT INTO analysis.doctor_reviews(id,tenant_id,image_id,analysis_result_id,doctor_id,version,
+                base_version,is_approved,corrected_risk_level,reason)
+            VALUES($1,$2,$3,$4,$5,1,0,true,NULL,NULL)
+            """,Guid.NewGuid(),tenant,unavailable,unavailableResult,Guid.NewGuid());
+        var approved=await repository.ReadSummaryAsync(new(tenant,clinic,patient),AnalyticsWindow.Create(start,end),default);
+        Assert.Equal(summary.RiskLow,approved.RiskLow);
+        Assert.Equal(summary.RiskModerate,approved.RiskModerate);
+        Assert.Equal(summary.RiskUnavailable+1,approved.RiskUnavailable);
+
         var empty = await new PostgresAnalyticsRepository(db).ReadSummaryAsync(
             new(tenant, clinic, patient), AnalyticsWindow.Create(end.AddDays(1), end.AddDays(2)), default);
         Assert.Equal(0, empty.Total);

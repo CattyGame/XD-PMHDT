@@ -59,7 +59,7 @@ public sealed class BatchIntegrationTests
             Assert.Single(snapshot!.Items);
             Assert.Equal(analysisId, snapshot.Items[0].AnalysisId);
             Assert.Equal("COMPLETED", snapshot.Items[0].ProcessingStatus);
-            Assert.Equal("LOW", snapshot.Items[0].RiskLevel);
+            Assert.Null(snapshot.Items[0].RiskLevel);
         });
     }
 

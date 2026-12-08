@@ -287,7 +287,7 @@ public sealed class CampaignRepository(NpgsqlDataSource dataSource) : ICampaignR
             JOIN analysis.images i ON i.tenant_id = b.tenant_id AND (i.batch_id = b.id OR i.analysis_request_id = b.id)
             JOIN analysis.analysis_requests r ON r.tenant_id = i.tenant_id AND r.id = i.analysis_request_id
             LEFT JOIN LATERAL (
-                SELECT x.risk_assessment->>'riskLevel' AS risk_level
+                SELECT NULL::text AS risk_level -- Unvalidated AI grades are unavailable, not normal cases.
                 FROM analysis.analysis_results x
                 JOIN analysis.jobs xj ON xj.tenant_id = x.tenant_id AND xj.id = x.job_id AND xj.image_id = x.image_id
                 WHERE x.tenant_id = i.tenant_id AND x.image_id = i.id
@@ -348,7 +348,7 @@ public sealed class CampaignRepository(NpgsqlDataSource dataSource) : ICampaignR
             FROM analysis.batches b
             JOIN analysis.images i ON i.tenant_id = b.tenant_id AND (i.batch_id = b.id OR i.analysis_request_id = b.id)
             LEFT JOIN LATERAL (
-                SELECT x.risk_assessment->>'riskLevel' AS risk_level
+                SELECT NULL::text AS risk_level -- Unvalidated AI grades are unavailable, not normal cases.
                 FROM analysis.analysis_results x
                 JOIN analysis.jobs xj ON xj.tenant_id = x.tenant_id AND xj.id = x.job_id AND xj.image_id = x.image_id
                 WHERE x.tenant_id = i.tenant_id AND x.image_id = i.id

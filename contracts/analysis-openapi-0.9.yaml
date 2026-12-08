@@ -1921,6 +1921,15 @@ components:
         clinicalRiskAvailable:
           enum:
           - false
+        clinicalRiskStatus:
+          description: Clinical-risk grades are not validated for the selected models; independent of positive/negative model signals.
+          enum: [NOT_VALIDATED]
+        clinicalRiskReasons:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ClinicalSupportMessage'
         clinicalRiskLevel:
           type: string
           nullable: true

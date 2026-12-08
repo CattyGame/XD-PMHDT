@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Npgsql;
 
@@ -32,7 +33,19 @@ public static class EncounterReview
         var views=input.OrderBy(x=>x.FileName,StringComparer.Ordinal).ToArray();
         var source=new EncounterSupport(Version,sameEncounter,
             views.All(x=>x.ProcessingStatus=="COMPLETED" && x.Result is not null)?"READY":"PARTIAL",views,"");
-        return source with {SnapshotDigest=ReportSnapshotDigest.Compute(JsonSerializer.Serialize(source,UploadJson.Options))};
+        return source with {SnapshotDigest=EvidenceDigest(source)};
+    }
+
+    private static string EvidenceDigest(EncounterSupport source)
+    {
+        var value=JsonSerializer.SerializeToNode(source,UploadJson.Options)!;
+        foreach(var view in value["views"]!.AsArray())
+            if(view?["result"]?["decisionSupport"] is JsonObject support)
+            {
+                // Explanations are derived metadata; preserve the existing model/view evidence digest.
+                support.Remove("clinicalRiskStatus"); support.Remove("clinicalRiskReasons");
+            }
+        return ReportSnapshotDigest.Compute(value.ToJsonString(UploadJson.Options));
     }
 
     public static IEnumerable<Guid> SourceIds(ClinicalReviewData? review)=>
@@ -62,8 +75,7 @@ public static class EncounterReview
 
     public static bool Matches(EncounterSupport current, EncounterSupport submitted) =>
         current.Status!="UNAVAILABLE" && current.SnapshotDigest==submitted.SnapshotDigest
-        && ReportSnapshotDigest.Compute(JsonSerializer.Serialize(current,UploadJson.Options))
-            ==ReportSnapshotDigest.Compute(JsonSerializer.Serialize(submitted,UploadJson.Options));
+        && EvidenceDigest(current)==EvidenceDigest(submitted);
 
     public static void Validate(EncounterReviewData review)
     {
