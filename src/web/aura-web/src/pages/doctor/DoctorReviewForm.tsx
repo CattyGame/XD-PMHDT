@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react'
 import type { ReviewRequest, RiskLevel } from '../../api/doctorReview'
 import type { ClinicalReview, DecisionSupport, DrFinding } from '../../api/clinicalDecisionSupport'
 import { SYSTEMIC_MODEL_VERSION, SYSTEMIC_MODEL_SHA256, SYSTEMIC_SUPPORT_VERSION,
-  systemicLabels, systemicStatusLabels, type SystemicLabel, type SystemicReviewDecision } from '../../api/systemicFindings'
+  systemicLabels, systemicDisplayLabels, systemicStatusLabels, type SystemicLabel, type SystemicReviewDecision } from '../../api/systemicFindings'
 import { drFindingLabels } from '../../components/ClinicalDecisionSupportCard'
 import styles from './doctor.module.css'
 
@@ -98,7 +98,9 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
       {missingVersion && <p className={styles.error}>Chưa có phiên bản kết quả AI hợp lệ. Hãy tải lại chi tiết trước khi đánh giá.</p>}
       <form onSubmit={(event) => void submit(event)} noValidate>
         <fieldset disabled={Boolean(disabled || sending || missingVersion)}>
-          <legend>Đánh giá sàng lọc DR</legend>
+          <legend>Đối chiếu nhận định và lưu kết luận</legend>
+          {cadContext && <CadV2Panel {...cadContext} onRequired={setCadRequired} onChange={setCadReview} />}
+          <h3>Sàng lọc võng mạc đái tháo đường (DR)</h3>
           <label className={styles.option}><input type="radio" name="doctor-decision" checked={decision === 'approve'}
             disabled={!modelFinding} onChange={() => setDecision('approve')} /> Đồng ý với nhận định DR của AI</label>
           <label className={styles.option}><input type="radio" name="doctor-decision" checked={decision === 'correct'}
@@ -113,13 +115,12 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
               <option value="UNDETERMINED">Chưa xác định</option>
             </select></label>
           </div>}
-          {cadContext && <CadV2Panel {...cadContext} onRequired={setCadRequired} onChange={setCadReview} />}
           {systemicFindings.length > 0 && <fieldset>
             <legend>Đánh giá nhận định bệnh hệ thống</legend>
             <p>Giữ nhận định AI là giữ đúng trạng thái đã hiển thị, kể cả “chưa đủ bằng chứng”; không tự xác nhận có bệnh.
               Có thể chọn “Chưa đánh giá” và ghi rõ phần còn thiếu trong kết luận chung.</p>
-            {systemicFindings.map(row => <div key={row.label} className={styles.formFields}>
-              <label>{systemicLabels[row.label]}<select aria-label={`Đánh giá ${systemicLabels[row.label]}`}
+            <div className={styles.systemicReviewGrid}>{systemicFindings.map(row => <div key={row.label} className={styles.formFields}>
+              <label>{systemicDisplayLabels[row.label]}<select aria-label={`Đánh giá ${systemicLabels[row.label]}`}
                 value={systemicDraft[row.label]?.decision ?? ''} aria-required="true"
                 onChange={event => updateSystemic(row.label, { decision: event.target.value as SystemicReviewDecision | '' })}>
                 <option value="">Chọn cách xử lý</option>
@@ -131,7 +132,7 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
               {systemicDraft[row.label]?.decision === 'ADJUSTED' && <label>Nhận định riêng: {systemicLabels[row.label]}
                 <textarea value={systemicDraft[row.label]?.conclusion ?? ''} maxLength={2000} rows={3} aria-required="true"
                   onChange={event => updateSystemic(row.label, { conclusion: event.target.value })} /></label>}
-            </div>)}
+            </div>)}</div>
           </fieldset>}
           {(decision === 'correct' || systemicCorrection) && <label>Lý do điều chỉnh (bắt buộc)
             <textarea aria-label="Lý do điều chỉnh" aria-required="true" value={reason} maxLength={1000} rows={3}

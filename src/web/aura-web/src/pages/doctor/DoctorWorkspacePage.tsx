@@ -716,11 +716,34 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
               </button>
             </div>
 
+            <div className={styles.caseOverview}>
+              <div>{detail.result?.decisionSupport && <ClinicalDecisionSupportCard support={detail.result.decisionSupport}
+                resultVersion={detail.result.version} research={detail.result.research} />}</div>
+              <div className={styles.evidenceColumn}>
+            <InteractiveImageViewer
+              key={detail.analysisId}
+              originalUrl={images.original}
+              layers={images.layers}
+              gradcamGeometry={detail.result?.research?.dr.gradcam_geometry}
+            />
+            {images.loading && <p role="status">Đang xin URL ảnh riêng tư...</p>}
+            {images.error && (
+              <p role="alert" className={styles.error}>
+                {images.error}
+              </p>
+            )}
+            {!images.loading && (images.error || !images.original) && (
+              <button type="button" onClick={() => void loadImages(detail)}>
+                Xin lại quyền xem ảnh
+              </button>
+            )}
+
+              </div>
+            </div>
+            <SavedDoctorConclusion review={detail.latestReview} />
             {detail.result && (
-              <section className={styles.formPanel} aria-label="Nguồn kết quả AI">
-                <div className={styles.sectionTitle}>
-                  <h2>Nguồn kết quả AI</h2>
-                </div>
+              <details className={styles.formPanel}>
+                <summary>Nguồn kết quả AI và phiên bản</summary>
                 <dl className={styles.provenance}>
                   <div>
                     <dt>Phiên bản kết quả</dt>
@@ -762,28 +785,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                     </>
                   )}
                 </dl>
-              </section>
-            )}
-
-            {detail.result?.decisionSupport && <ClinicalDecisionSupportCard support={detail.result.decisionSupport} resultVersion={detail.result.version} />}
-            <SavedDoctorConclusion review={detail.latestReview} />
-
-            <InteractiveImageViewer
-              key={detail.analysisId}
-              originalUrl={images.original}
-              layers={images.layers}
-              gradcamGeometry={detail.result?.research?.dr.gradcam_geometry}
-            />
-            {images.loading && <p role="status">Đang xin URL ảnh riêng tư...</p>}
-            {images.error && (
-              <p role="alert" className={styles.error}>
-                {images.error}
-              </p>
-            )}
-            {!images.loading && (images.error || !images.original) && (
-              <button type="button" onClick={() => void loadImages(detail)}>
-                Xin lại quyền xem ảnh
-              </button>
+              </details>
             )}
 
             {saveError && (
@@ -810,11 +812,12 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                 onSubmit={saveReview}
               />
               {detail.result && (
+                <details className={styles.feedbackDetails}><summary>Gửi phản hồi để cải thiện AI</summary>
                 <DoctorFeedbackForm
                   key={`${detail.analysisId}:${detail.result.resultId}:${detail.reviewVersion}`}
                   disabled={stale || !detail.result.resultId || !detail.result.modelVersion}
                   onSubmit={saveFeedback}
-                />
+                /></details>
               )}
             </div>
           </section>

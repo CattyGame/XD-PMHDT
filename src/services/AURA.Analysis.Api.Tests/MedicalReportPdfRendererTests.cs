@@ -148,6 +148,33 @@ public sealed class MedicalReportPdfRendererTests
         SaveArtifact(geometry == "FUNDUS_FOV_PAD_384_V1" ? "aptos-pad384.pdf" : "hrf-crop224.pdf", pdf);
     }
 
+    [Fact]
+    public void Vietnamese_CAD_summary_keeps_source_images_and_physician_text()
+    {
+        var id = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var source = CadV2Review.Evaluate([
+            new(id, "first-fundus.jpg", Guid.NewGuid(), 1, new string('a',64), .380592),
+            new(other, "second-fundus.jpg", Guid.NewGuid(), 1, new string('b',64), .414232)
+        ], true);
+        Assert.Equal("REVIEW_SUGGESTED", source.Status);
+        var data = new MedicalReportPdfData(Guid.NewGuid(),id,Guid.NewGuid(),Guid.NewGuid(),null,Guid.NewGuid(),
+            DateTime.UtcNow,"REVIEWED","frangi-v0.2",null,true,null,null,null,.3,null,null,
+            "Hồ sơ tổng hợp kiểm thử phần mềm.",$"https://aura.example/analyses/{id}",TestImages.Png(128,128),TestImages.Png(128,128))
+        {
+            DecisionSupport = ClinicalDecisionSupport.Create(SystemicDecisionSupportTests.Evidence(),false,"legacy"),
+            ClinicalReview = new("UNDETERMINED","Kết luận tổng hợp dùng kiểm thử bố cục.","Đối chiếu ảnh và thông tin khám.",1,ClinicalDecisionSupport.Version)
+            {
+                SystemicReview = SystemicDecisionSupportTests.Review("NOT_ASSESSED"),
+                CadV2Review = new(true,source.SnapshotDigest,"EDITED","Nhận xét tổng hợp của bác sĩ trong kiểm thử.") { Source = source }
+            }
+        };
+        var pdf = MedicalReportPdfRenderer.Render(data);
+        Assert.StartsWith("%PDF-",Encoding.ASCII.GetString(pdf,0,8));
+        Assert.True(pdf.Length < MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact("cad-review-vietnamese.pdf",pdf);
+    }
+
     private static void SaveArtifact(string name, byte[] bytes)
     {
         if (Environment.GetEnvironmentVariable("AURA_M2_ARTIFACTS") is not {Length:>0} root) return;

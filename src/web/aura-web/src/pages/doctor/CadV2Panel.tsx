@@ -1,3 +1,4 @@
+import styles from '../../components/clinicalDecisionSupport.module.css'
 import { useEffect, useState } from 'react'
 import type { BackendContext } from '../../api/backendContext'
 import { getCadV2Support, getDoctorFileAccess, type CadV2Support, type CadV2Review } from '../../api/doctorReview'
@@ -49,25 +50,33 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
     } : null)
   }
   if (support?.status === 'DISABLED') return null
-  return <fieldset aria-label="Gợi ý xem lại CAD V2">
-    <legend>Gợi ý xem lại bệnh mạch vành · V2 nghiên cứu</legend>
-    <p>Systemic V1 là mô hình chính. V2 bổ sung tín hiệu để bác sĩ xem lại cùng thông tin khám.</p>
-    <label><input type="checkbox" checked={sameEncounter}
+  return <fieldset className={styles.cadPanel} aria-label="Gợi ý xem lại CAD V2">
+    <legend>Bệnh mạch vành · gợi ý bổ sung CAD V2</legend>
+    <p>AI tìm tín hiệu cần bác sĩ xem lại bệnh mạch vành từ các ảnh trong cùng lượt khám.</p>
+    <label className={styles.encounter}><input type="checkbox" checked={sameEncounter}
       onChange={event => { setSelectedImage(null); setSameEncounter(event.target.checked) }} />
       Tôi xác nhận toàn bộ ảnh trong lượt tải này thuộc cùng bệnh nhân và cùng lượt khám</label>
-    {!sameEncounter && <p>Đang xem riêng ảnh hiện tại. Xác nhận phía trên để xét các ảnh khác trong lượt tải.</p>}
+    {!sameEncounter && <p>Đang xét riêng ảnh hiện tại. Xác nhận phía trên để đối chiếu thêm các ảnh cùng lượt khám.</p>}
     {error && <p role="alert">{error}</p>}
     {!support && !error && <p role="status">Đang đọc gợi ý CAD V2…</p>}
     {support && <>
-      <p role="status">{support.summary}</p>
-      {support.views.map((view, index) => <p key={view.analysisId}>
-        {index === 0 ? 'Ảnh đầu theo tên tệp' : 'Ảnh bổ sung'} · {view.fileName}
-        {view.analysisId === support.triggerAnalysisId && <strong> · Ảnh kích hoạt gợi ý</strong>}
-        {' '}<button type="button" onClick={() => setSelectedImage(view.analysisId)}>Xem ảnh nguồn {index + 1}</button>
-      </p>)}
-      {image && <img src={image} alt="Ảnh đáy mắt nguồn dùng cho gợi ý CAD V2" style={{ maxWidth: '100%', maxHeight: 400 }} />}
-      <p>Điểm nghiên cứu chưa hiệu chuẩn. Bác sĩ đối chiếu ảnh, tiền sử và khám trước khi kết luận.
-        Chưa kích hoạt gợi ý vẫn cần đánh giá riêng.</p>
+      <div className={styles.cadNotice} data-state={support.status} role="status">
+        <strong>{support.status === 'REVIEW_SUGGESTED' ? 'Có tín hiệu cần xem lại bệnh mạch vành'
+          : support.status === 'NO_REVIEW_SIGNAL' ? 'Chưa kích hoạt gợi ý xem lại'
+          : 'Chưa đủ dữ liệu để đưa gợi ý'}</strong>
+        <span>{support.summary}</span>
+      </div>
+      {support.views.length > 0 && <ul className={styles.sourceList} aria-label="Ảnh dùng cho gợi ý CAD">
+        {support.views.map((view, index) => <li key={view.analysisId} data-trigger={view.analysisId === support.triggerAnalysisId}>
+          <div><span>{index === 0 ? 'Ảnh đầu theo tên tệp' : 'Ảnh bổ sung'}</span><code>{view.fileName}</code>
+            {view.analysisId === support.triggerAnalysisId && <strong>Ảnh kích hoạt gợi ý</strong>}</div>
+          <button className="aura-btn aura-btn-secondary" type="button" onClick={() => setSelectedImage(view.analysisId)}>Xem ảnh nguồn {index + 1}</button>
+        </li>)}
+      </ul>}
+      {image && <figure className={styles.sourceImage}>
+        <img src={image} alt="Ảnh đáy mắt nguồn dùng cho gợi ý CAD V2" />
+        <figcaption>{support.views.find(view => view.analysisId === selectedImage)?.fileName}</figcaption>
+      </figure>}
       {support.snapshotDigest && <>
         <label>Xử lý gợi ý CAD V2<select aria-label="Xử lý gợi ý CAD V2" value={decision}
           onChange={event => update(event.target.value as typeof decision, conclusion)}>
@@ -79,6 +88,12 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
         {decision === 'EDITED' && <label>Nhận định CAD của bác sĩ<textarea aria-label="Nhận định CAD của bác sĩ"
           value={conclusion} maxLength={2000} onChange={event => update(decision, event.target.value)} /></label>}
       </>}
+      <details className={styles.sourceDetails}>
+        <summary>Phạm vi gợi ý và cách đối chiếu ảnh</summary>
+        <p>V1 là mô hình systemic chính; V2 bổ sung tín hiệu nghiên cứu CAD. Quy tắc dùng khoảng 0,03
+          tính từ ngưỡng nghiên cứu của ảnh đầu, rồi đối chiếu ảnh bổ sung. Bác sĩ xem ảnh cùng tiền sử và thông tin khám.</p>
+        <p>Điểm chưa hiệu chuẩn. Trạng thái chưa kích hoạt vẫn cần bác sĩ đánh giá lâm sàng riêng.</p>
+      </details>
     </>}
   </fieldset>
 }

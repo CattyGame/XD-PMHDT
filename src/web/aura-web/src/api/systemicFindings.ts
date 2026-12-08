@@ -7,6 +7,12 @@ export const systemicLabels = {
   coronary_artery_disease: 'Bệnh mạch vành — nhãn RET-Amrita',
   stroke_history: 'Tiền sử đột quỵ — nhãn RET-Amrita',
 } as const
+export const systemicDisplayLabels = {
+  odir_h_label: 'Dấu hiệu trên ảnh theo nhãn H',
+  hypertension: 'Tăng huyết áp',
+  coronary_artery_disease: 'Bệnh mạch vành',
+  stroke_history: 'Tiền sử đột quỵ',
+} as const
 export type SystemicLabel = keyof typeof systemicLabels
 export type SystemicStatus = 'REVIEW_SIGNAL' | 'NO_MODEL_SIGNAL' | 'INSUFFICIENT_EVIDENCE'
 export const systemicStatusLabels: Record<SystemicStatus, string> = {

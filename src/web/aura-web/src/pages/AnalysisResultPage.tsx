@@ -391,6 +391,10 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
           </p>
         ))}
 
+      {result?.decisionSupport && <ClinicalDecisionSupportCard support={result.decisionSupport}
+        resultVersion={result.version} research={result.research} />}
+      <SavedDoctorConclusion review={analysis.latestReview} />
+
       {/* Private Retinal Image Workspace */}
       <section className="aura-card" aria-labelledby="analysis-files-heading">
         <div className="aura-card-header">
@@ -430,7 +434,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
           ) : (
             <p className="aura-callout aura-callout-info" role="note">
               <AuraIcon name="info" size={18} />
-              <span>Nguồn kết quả: engine/baseline do backend báo cáo. Không đồng nghĩa đã được chứng nhận lâm sàng.</span>
+              <span>Kết quả được tạo bởi AI của AURA. Bác sĩ đối chiếu ảnh và thông tin khám để kết luận.</span>
             </p>
           )}
 
@@ -441,7 +445,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
               {avRatio !== null ? (
                 <div className="analysis-avr-readout">
                   <span>AVR</span>
-                  <strong>{avRatio}</strong>
+                  <strong>{avRatio.toFixed(3)}</strong>
                 </div>
               ) : (
                 <div className="aura-callout aura-callout-warning" role="note">
@@ -501,12 +505,10 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
             )}
           </div>
 
-          {result.decisionSupport && <ClinicalDecisionSupportCard support={result.decisionSupport} resultVersion={result.version} />}
-          <SavedDoctorConclusion review={analysis.latestReview} />
 
           {result.research && (
             <section className="aura-card" aria-label="Kết quả AI nghiên cứu">
-              <h2>Kết quả AI nghiên cứu</h2>
+              <details><summary>Thông số mô hình và cách tạo lớp giải thích</summary>
               <div className="analysis-research-grid">
                 <div className="analysis-research-block">
                   <h3>Đo mạch võng mạc (AVR)</h3>
@@ -547,7 +549,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                     Kết quả này không phân độ ICDR và không thay thế kết luận lâm sàng.
                   </p>
                 </div>
-              </div>
+              </div></details>
             </section>
           )}
 

@@ -407,22 +407,22 @@ public sealed class AnalysisReportService(
                     var item=report.Items[index];var support=decisionSupports?.GetValueOrDefault(item.AnalysisId);
                     var clinical=reviews.GetValueOrDefault(item.AnalysisId)?.ClinicalReview;
                     if(support is null && clinical is null)continue;
-                    content.Item().Text($"CASE-{index+1:D4} - DR screening: {support?.ScreeningStatus??"UNAVAILABLE"}; CDS: {support?.Version??"N/A"}. Clinical disease risk is not inferred.").Bold();
+                    content.Item().Text($"CASE-{index+1:D4} · {ClinicalDisplayText.DrScreening(support?.ScreeningStatus)}").Bold();
                     if(support?.Systemic is { } systemic)
                     {
-                        content.Item().Text($"Systemic V1: {(systemic.Available ? systemic.ModelVersion : "UNAVAILABLE")}; source-label research, not personal disease probability.");
+                        content.Item().Text("Nhận định bệnh hệ thống · V1. Bác sĩ đối chiếu cùng thông tin khám.");
                         foreach(var row in systemic.Findings)
-                            content.Item().Text($"{row.Target}: {row.Status}; score: {row.Score?.ToString("0.000", CultureInfo.InvariantCulture) ?? "WITHHELD"}.");
+                            content.Item().Text($"{ClinicalDisplayText.SystemicLabel(row.Label)} · {ClinicalDisplayText.SystemicStatus(row.Status)}");
                     }
                     if(clinical is not null)
                     {
-                        content.Item().Text($"Physician finding: {clinical.DrFinding}. {clinical.Conclusion}");
-                        content.Item().Text("Physician recommendation: "+clinical.Recommendation);
+                        content.Item().Text($"Bác sĩ · {ClinicalDisplayText.DrFinding(clinical.DrFinding)}. {clinical.Conclusion}");
+                        content.Item().Text("Khuyến nghị của bác sĩ · "+clinical.Recommendation);
                         if (clinical.CadV2Review is { Source: { } cad } cadReview)
-                            content.Item().Text($"CAD V2 research review suggestion: {cad.Status}; rule {cad.Version}; physician: {cadReview.Decision}. {cadReview.Conclusion}");
+                            content.Item().Text($"CAD V2 bổ sung · {ClinicalDisplayText.CadStatus(cad.Status)}. Bác sĩ · {ClinicalDisplayText.PhysicianDecision(cadReview.Decision)}. {cadReview.Conclusion}");
                         if(clinical.SystemicReview is { } review)
                             foreach(var row in review.Findings)
-                                content.Item().Text($"Physician systemic review - {row.Label}: {row.Decision}; AI: {row.AiStatus}. {row.Conclusion}");
+                                content.Item().Text($"{ClinicalDisplayText.SystemicLabel(row.Label)} · AI {ClinicalDisplayText.SystemicStatus(row.AiStatus)}. Bác sĩ {ClinicalDisplayText.PhysicianDecision(row.Decision)}. {row.Conclusion}");
                     }
                 }
             });

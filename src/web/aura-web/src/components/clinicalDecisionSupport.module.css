@@ -1,15 +1,50 @@
 .card { min-width: 0; overflow-wrap: anywhere; }
-.card h3 { margin: 18px 0 8px; font-size: 1rem; }
+.heading { margin-bottom: 20px; }
+.heading h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.heading p { margin: 0; color: var(--color-muted); }
+.card h3 { margin: 0 0 10px; font-size: 1rem; }
 .card p, .card li { line-height: 1.6; }
 .card li + li { margin-top: 8px; }
+.summaryGrid, .systemicGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.finding { min-width: 0; border: 1px solid var(--color-border, #d7e2e6); border-radius: 12px; padding: 16px; background: var(--color-surface-alt, #f5f9fa); }
+.finding strong { display: block; font-size: 1.05rem; line-height: 1.5; }
+.finding p { margin: 10px 0 0; font-size: .9rem; }
+.finding[data-state="POSITIVE"], .systemicFinding[data-state="REVIEW_SIGNAL"] { border-color: #ddba79; background: #fff9ef; }
+.systemic { margin-top: 24px; }
+.systemic > h3 { margin-bottom: 14px; }
+.systemicFinding { min-width: 0; border: 1px solid var(--color-border, #d7e2e6); border-radius: 12px; padding: 14px; background: var(--color-surface, #fff); }
+.systemicFinding h4 { margin: 0 0 10px; font-size: .95rem; }
+.systemicFinding p { font-size: .86rem; margin: 8px 0; }
+.verdict { font-weight: 650; }
 .columns, .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
-.details dt { color: var(--color-muted); font-size: 0.85rem; }
+.details dt { color: var(--color-muted); font-size: .82rem; }
 .details dd { margin: 4px 0 0; font-weight: 600; }
 .prose { white-space: pre-wrap; }
-.systemicFinding {
-  border: 1px solid var(--border-color, #d7e2e6);
-  border-radius: 10px;
-  margin-block: 12px;
-  padding: 14px;
-  overflow-wrap: anywhere;
-}
+.nextStep { background: #edf7f6; border-left: 3px solid #0c5875; border-radius: 0 10px 10px 0; padding: 14px 16px; margin-top: 22px; }
+.nextStep p { margin: 6px 0 0; }
+.scope { font-size: .86rem; color: var(--color-muted); margin: 16px 0 0; }
+.technical { border-top: 1px solid var(--color-border, #d7e2e6); margin-top: 20px; padding-top: 16px; }
+.technical summary, .sourceDetails summary { cursor: pointer; color: #0c5875; font-size: .88rem; font-weight: 600; }
+.sourceDetails { margin-top: 12px; }
+.sourceDetails p, .sourceDetails dt, .sourceDetails dd { font-size: .8rem; }
+.technical summary:focus-visible, .sourceDetails summary:focus-visible { outline: 2px solid #0c5875; outline-offset: 4px; }
+.physician { border-top: 3px solid #0c5875; }
+.cadSaved { border-top: 1px solid var(--color-border, #d7e2e6); margin-top: 20px; padding-top: 20px; }
+.cadPanel { min-inline-size: 0; border: 1px solid var(--color-border, #d7e2e6) !important; border-radius: 14px; padding: 20px !important; margin: 0 0 24px !important; background: var(--color-surface, #fff); }
+.cadPanel > legend { padding-inline: 8px; }
+.cadPanel label { display: block; }
+.cadPanel .encounter { display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; padding: 14px; background: var(--color-surface-alt, #f5f9fa); border-radius: 10px; }
+.encounter input { margin-top: 4px; flex: 0 0 auto; }
+.cadNotice { padding: 16px; background: #f1f6f8; border-radius: 10px; margin: 16px 0; }
+.cadNotice[data-state="REVIEW_SUGGESTED"] { background: #fff6e5; border-left: 3px solid #b57614; }
+.cadNotice strong { display: block; margin-bottom: 6px; }
+.sourceList { list-style: none; padding: 0; display: grid; gap: 10px; margin: 14px 0; }
+.sourceList li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px; border: 1px solid var(--color-border, #d7e2e6); border-radius: 10px; min-width: 0; }
+.sourceList li[data-trigger="true"] { background: #fff9ef; border-color: #ddba79; }
+.sourceList code { display: block; margin-top: 4px; overflow-wrap: anywhere; font-size: .82rem; }
+.sourceList strong { display: block; color: #82550e; font-size: .85rem; margin-top: 5px; }
+.sourceList button { flex-shrink: 0; }
+.sourceImage { margin: 16px 0; padding: 12px; background: #10262e; border-radius: 12px; text-align: center; }
+.sourceImage img { display: block; max-width: 100%; max-height: 440px; margin: auto; }
+.sourceImage figcaption { color: #e7eff1; margin-top: 10px; font-size: .82rem; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .summaryGrid, .systemicGrid { grid-template-columns: 1fr; } .sourceList li { align-items: flex-start; flex-direction: column; } .cadPanel { padding: 14px !important; } }
