@@ -112,7 +112,7 @@ public static class MedicalReportPdfRenderer
             });
             page.Content().PaddingVertical(14).Column(content =>
             {
-                content.Spacing(10);
+                content.Spacing(data.ClinicalReview?.EncounterReview is null ? 10 : 6);
                 content.Item().Table(table =>
                 {
                     table.ColumnsDefinition(columns => { columns.RelativeColumn(1); columns.RelativeColumn(3); });
