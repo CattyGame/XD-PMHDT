@@ -48,6 +48,18 @@ New FR-3 explanation fields are excluded **only from the encounter source eviden
 
 To finish the remaining evidence portion, define each disease target and time horizon, collect trustworthy labels with patient-independent development/calibration/test splits, validate discrimination and calibration against a locked external test set, specify the accepted clinical thresholds and obtain physician review. Then release a separately versioned validated risk model/policy. These are model/evidence tasks; adding labels or mapping current scores to colors cannot complete them.
 
+### Nghiệm thu FR-3 trên máy local — 08/12/2026
+
+- Source triển khai: `b5cb0ce6329751bbbb6098414bfe988bba867c41`, nhánh `fix/fr3-risk-evidence`, demo `https://localhost:5320`. Chỉ thay image Analysis API và web; image AI, worker, cấu hình, ngưỡng, model mounts và các dịch vụ khác giữ nguyên. Bản API/web FR-5 trước đó được giữ để rollback tại `%USERPROFILE%\.aura\ops\fr3-evidence-20261208\Rollback-AuraDemo.ps1`.
+- 570 kiểm thử Analysis API qua, 46 test tích hợp không bật trong lượt unit. Đã chạy riêng 8 kiểm thử PostgreSQL liên quan sau 55 migration trong container tạm: tất cả qua, container đã gỡ, DB demo không bị sửa bởi fixture. Kiểm tra cả 20 lượt đọc batch đồng thời, cảnh báo/phân quyền, export và trường hợp bác sĩ phê duyệt nguồn `LOW` cũ nhưng không ghi mức nguy cơ riêng.
+- 57 kiểm thử web qua; TypeScript, build web, ba OpenAPI spec, kiểm tra route và 13 phản hồi .NET tuần tự hóa đều qua.
+- Hồi quy trên các **ca ảnh thật đã có**: DR dương và âm, tín hiệu huyết áp có/chưa có, cùng RET211 với gợi ý CAD từ hai ảnh và AVR thiếu. Không huấn luyện, thay trọng số hay suy luận lại để tạo kết quả đẹp hơn. Các kết quả AI, phiên bản nguồn và đánh giá bác sĩ đã lưu giữ nguyên; digest lượt khám và CAD trước thay đổi vẫn khớp.
+- Trên cổng chính: vùng giải thích FR-3 ở màn hình kết quả và workspace bác sĩ hiển thị đúng bốn thông điệp API. Desktop và mobile 390px qua, không lỗi JavaScript. Đổi lựa chọn ảnh CAD không tạo mức nguy cơ; bản nháp bác sĩ không tự lưu.
+- Ba PDF thực tải qua web đều chứa đầy đủ lý do FR-3, nhận định/khuyến nghị hiện hành và kết luận bác sĩ riêng; mỗi tệp 4 trang, khoảng 229–232 KB, đã render và xem đủ 12 trang. Hai CSV tải thực đều có 28 cột, `aiRiskLevel=UNAVAILABLE`, `clinicalRiskStatus=NOT_VALIDATED` và đúng bốn lý do từ API.
+- Receipt tại `.review-evidence/fr3/`: `tests/analysis-final.trx`, `tests/postgres.trx`, `postgres-check.json`, `candidate-live-verification.json`, `live-verification.json`, `doctor-live-verification.json`, `pdf-check.json`, `csv-check.json`, `build.json`, `deployment.json`. Các tệp `*.private.*` và session TEST không được chia sẻ.
+
+**Phần vẫn thiếu để hoàn thành toàn FR-3:** phân độ/đích biến chứng DR phù hợp, bằng chứng tăng huyết áp được xác minh, kiểm định CAD độc lập, dữ liệu biến cố đột quỵ tương lai và hiệu chuẩn/xác lập ngưỡng nguy cơ được chấp thuận. Lượt này nghiệm thu phần mềm hiển thị và ranh giới bằng chứng, không nghiệm thu độ chính xác bệnh hoặc nguy cơ lâm sàng. Chưa kiểm định lâm sàng hay chạy kiểm tải dài hạn; không merge vào develop trong lượt triển khai này.
+
 ## FR-5 contextual guidance (`aura-fr5-guidance-v1`)
 
 `guidanceVersion` is an additive field on decision support and CAD V2 support. `warnings` and `recommendations` are server-generated `{code,message}` arrays. Web displays these messages directly; newly generated PDFs include them separately from physician conclusions. Historical PDFs remain immutable. Model weights, thresholds, `aura-cds-dr-v1`, CAD V2 source digests, and risk fields are unchanged. A saved doctor CAD source is required for CAD guidance in a PDF; a live unsaved selection is not report evidence.
