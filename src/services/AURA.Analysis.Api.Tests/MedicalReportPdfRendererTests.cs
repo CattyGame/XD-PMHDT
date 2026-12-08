@@ -10,6 +10,30 @@ public sealed class MedicalReportPdfRendererTests
 {
     public MedicalReportPdfRendererTests() => QuestPDF.Settings.License = LicenseType.Community;
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FR5_guidance_renders_separately_from_the_saved_physician_decision(bool positive)
+    {
+        var id = Guid.NewGuid();
+        var support = ClinicalDecisionSupport.Create(ContextualGuidanceTests.Evidence(positive ? .8 : .1,
+            positive, positive ? null : "INSUFFICIENT_SIX_VESSEL_SETS"), false,
+            "s45-frangi-1.3.0-integrated-research-aptos-a-v1");
+        var cad = CadV2Review.Evaluate([new(id, "Synthetic.jpg", Guid.NewGuid(), 1, new string('a',64), positive ? .5 : .1)], false);
+        var data = new MedicalReportPdfData(Guid.NewGuid(), id, Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(),
+            DateTime.UtcNow, "CORRECTION_REQUIRED", "frangi-v0.2", null, false, null, null, "Synthetic",
+            .03, 1.1, positive ? .7 : null, "Synthetic software test, not clinical approval.",
+            $"https://aura.example/api/v1/analyses/{id}", TestImages.Png(128,128), TestImages.Png(128,128))
+        {
+            DecisionSupport = support,
+            ClinicalReview = new("UNDETERMINED", "Kết luận riêng của bác sĩ kiểm thử.", "Khuyến nghị riêng đã lưu.", 1, ClinicalDecisionSupport.Version)
+            { CadV2Review = new(false, cad.SnapshotDigest, "EDITED", "Nhận định CAD do bác sĩ nhập.") { Source = cad } }
+        };
+        var pdf = MedicalReportPdfRenderer.Render(data);
+        Assert.True(pdf.Length < MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact(positive ? "fr5-positive.pdf" : "fr5-negative-missing-avr.pdf", pdf);
+    }
+
     [Fact]
     public void CDS_and_structured_physician_text_render_as_separate_versioned_sections()
     {
@@ -146,6 +170,69 @@ public sealed class MedicalReportPdfRendererTests
         Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdf, 0, 8));
         Assert.True(pdf.Length < MedicalReportPdfRenderer.MaximumPdfBytes);
         SaveArtifact(geometry == "FUNDUS_FOV_PAD_384_V1" ? "aptos-pad384.pdf" : "hrf-crop224.pdf", pdf);
+    }
+
+    [Fact]
+    public void Vietnamese_CAD_summary_keeps_source_images_and_physician_text()
+    {
+        var id = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var source = CadV2Review.Evaluate([
+            new(id, "first-fundus.jpg", Guid.NewGuid(), 1, new string('a',64), .380592),
+            new(other, "second-fundus.jpg", Guid.NewGuid(), 1, new string('b',64), .414232)
+        ], true);
+        Assert.Equal("REVIEW_SUGGESTED", source.Status);
+        var data = new MedicalReportPdfData(Guid.NewGuid(),id,Guid.NewGuid(),Guid.NewGuid(),null,Guid.NewGuid(),
+            DateTime.UtcNow,"REVIEWED","frangi-v0.2",null,true,null,null,null,.3,null,null,
+            "Hồ sơ tổng hợp kiểm thử phần mềm.",$"https://aura.example/analyses/{id}",TestImages.Png(128,128),TestImages.Png(128,128))
+        {
+            DecisionSupport = ClinicalDecisionSupport.Create(SystemicDecisionSupportTests.Evidence(),false,"legacy"),
+            ClinicalReview = new("UNDETERMINED","Kết luận tổng hợp dùng kiểm thử bố cục.","Đối chiếu ảnh và thông tin khám.",1,ClinicalDecisionSupport.Version)
+            {
+                SystemicReview = SystemicDecisionSupportTests.Review("NOT_ASSESSED"),
+                CadV2Review = new(true,source.SnapshotDigest,"EDITED","Nhận xét tổng hợp của bác sĩ trong kiểm thử.") { Source = source }
+            }
+        };
+        var pdf = MedicalReportPdfRenderer.Render(data);
+        Assert.StartsWith("%PDF-",Encoding.ASCII.GetString(pdf,0,8));
+        Assert.True(pdf.Length < MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact("cad-review-vietnamese.pdf",pdf);
+    }
+
+    [Fact]
+    public void Partial_batch_report_preserves_incomplete_processing_state()
+    {
+        var status = BatchStatusProjection.Create(new(Guid.NewGuid(),DateTime.UtcNow,[
+            new BatchStatusRow(Guid.NewGuid(),"first.png","COMPLETED","PENDING",null,false,null,null),
+            new BatchStatusRow(Guid.NewGuid(),"second.png","FAILED","NOT_REQUIRED",null,false,null,null)
+        ]));
+        Assert.Equal("PARTIAL_FAILED",status.BatchStatus);
+        var pdf = AnalysisReportService.RenderBatchPdf(status,Guid.NewGuid(),DateTimeOffset.UtcNow,new Dictionary<Guid,DoctorReportReview?>());
+        Assert.True(pdf.Length < AnalysisReportService.MaximumBatchExportBytes);
+        SaveArtifact("batch-partial-vietnamese.pdf",pdf);
+    }
+
+    [Fact]
+    public void Encounter_sources_and_physician_context_keep_partial_measurements()
+    {
+        var id=Guid.NewGuid();
+        var result=AnalysisResultMapper.Map(1,"null","{\"vesselDensity\":0.037194,\"tortuosityIndex\":1.0866}","[]",false,
+            "frangi-v0.2","s45-frangi-1.3.0-integrated-research-aptos-a-v1","threshold",20,"Research",[]);
+        var source=EncounterReview.Create([
+            new(id,"left-source.jpg","left",Guid.NewGuid(),new string('a',64),"COMPLETED",result),
+            new(Guid.NewGuid(),"right-source.jpg","right",Guid.NewGuid(),new string('b',64),"LOW_QUALITY",null),
+            new(Guid.NewGuid(),"third-source.jpg","right",Guid.NewGuid(),new string('c',64),"COMPLETED",
+                AnalysisResultMapper.Map(1,"null","{\"research\":"+SystemicDecisionSupportTests.Evidence().GetRawText()+"}","[]",false,
+                    "frangi-v0.2","s45-frangi-1.3.0-integrated-research-aptos-a-v1","threshold",20,"research",[]))
+        ],true);
+        var data=new MedicalReportPdfData(Guid.NewGuid(),id,Guid.NewGuid(),Guid.NewGuid(),null,Guid.NewGuid(),
+            DateTime.UtcNow,"REVIEWED","frangi-v0.2",null,true,null,null,null,.037194,1.0866,null,
+            "Synthetic software test only.",$"https://aura.example/analyses/{id}",TestImages.Png(128,128),TestImages.Png(128,128))
+        {ClinicalReview=new("UNDETERMINED","Synthetic physician conclusion.","Synthetic follow-up.",1,ClinicalDecisionSupport.Version)
+            {EncounterReview=new(source.SnapshotDigest,source),ClinicalContext=new("SYNTHETIC HISTORY CONTEXT","SYNTHETIC EXAM CONTEXT","SYNTHETIC ADDITIONAL CONTEXT")}};
+        var pdf=MedicalReportPdfRenderer.Render(data);
+        Assert.True(pdf.Length<MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact("encounter-context.pdf",pdf);
     }
 
     private static void SaveArtifact(string name, byte[] bytes)

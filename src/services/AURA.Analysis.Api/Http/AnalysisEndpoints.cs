@@ -159,6 +159,21 @@ public static class AnalysisEndpoints
                 user.AccountId,clinic,ResourceId(analysisId),c.RequestAborted,Correlation(c),"DOCTOR_REVIEW");
             return Results.Json(response,UploadJson.Options);
         }));
+        app.MapPost("/api/v1/doctor/analyses/{analysisId}/encounter-summary",(HttpContext c,string analysisId,CadV2Request request)=>Handle(c,async()=>
+        {
+            c.Response.Headers.CacheControl="no-store";
+            var user=await User(c);AnalysisUserPolicy.RequireDoctor(user);
+            var clinic=Clinic(c) ?? throw UploadFailure.Validation(new ErrorDetail("clinicContextId","required"));
+            var id=ResourceId(analysisId);var queries=c.RequestServices.GetRequiredService<AnalysisQueryService>();
+            var detail=await queries.GetAsync(user.AccountId,clinic,id,c.RequestAborted,Correlation(c),"DOCTOR_REVIEW");
+            var identity=await c.RequestServices.GetRequiredService<IAnalysisQueryRepository>().FindIdentityAsync(id,c.RequestAborted)
+                ?? throw new UploadFailure(404,"ERR_NOT_FOUND","Không tìm thấy ca.");
+            await using var connection=await c.RequestServices.GetRequiredService<Npgsql.NpgsqlDataSource>().OpenConnectionAsync(c.RequestAborted);
+            var response=await EncounterReview.ReadAsync(connection,null,id,identity.TenantId,detail.PatientId,request.SameEncounter,c.RequestAborted);
+            foreach(var view in response.Views)
+                await queries.GetAsync(user.AccountId,clinic,view.AnalysisId,c.RequestAborted,Correlation(c),"DOCTOR_REVIEW");
+            return Results.Json(response,UploadJson.Options);
+        }));
         app.MapPost("/api/v1/doctor/analyses/{analysisId}/cad-v2",(HttpContext c,string analysisId,CadV2Request request)=>Handle(c,async()=>
         {
             c.Response.Headers.CacheControl="no-store";

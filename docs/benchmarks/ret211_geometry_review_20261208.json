@@ -1,0 +1,165 @@
+{
+  "schema": "AURA_RET211_GEOMETRY_REVIEW_V1",
+  "date": "2026-12-08",
+  "requested_target_achieved": false,
+  "decision": "RETAIN_CURRENT_SERVING; NO_QUALIFIED_RET211_AVR",
+  "models_unchanged": true,
+  "serving_changed": false,
+  "relaxed_six_vessel_requirement": false,
+  "clinical_validation": false,
+  "ret211": [
+    {
+      "file": "opth_452_211_L_FUNDUS.jpg",
+      "image_sha256": "a4fd3d73cae4e2c7bcf92c58b8c328e149f3c4a22d9b0716a6e91f6f4290c57b",
+      "baseline": {
+        "arteries": 3,
+        "veins": 0
+      },
+      "unstable_branches": 14,
+      "experiments": {
+        "recenter": {
+          "arteries": 3,
+          "veins": 0,
+          "avr": null,
+          "measurement_available": false
+        },
+        "tta4": {
+          "arteries": 2,
+          "veins": 1,
+          "avr": null,
+          "measurement_available": false
+        },
+        "guided_frangi": {
+          "arteries": 3,
+          "veins": 0,
+          "avr": null,
+          "measurement_available": false
+        }
+      },
+      "final_avr": null,
+      "final_crae_px": null,
+      "final_crve_px": null
+    },
+    {
+      "file": "opth_453_211_L_FUNDUS.jpg",
+      "image_sha256": "436f1321e858bffa6a75e8bbe552d75ebd98ebd86b393f134b81576c8b62d09a",
+      "baseline": {
+        "arteries": 2,
+        "veins": 2
+      },
+      "unstable_branches": 14,
+      "experiments": {
+        "recenter": {
+          "arteries": 2,
+          "veins": 3,
+          "avr": null,
+          "measurement_available": false
+        },
+        "tta4": {
+          "arteries": 4,
+          "veins": 3,
+          "avr": null,
+          "measurement_available": false
+        },
+        "guided_frangi": {
+          "arteries": 2,
+          "veins": 2,
+          "avr": null,
+          "measurement_available": false
+        }
+      },
+      "final_avr": null,
+      "final_crae_px": null,
+      "final_crve_px": null
+    }
+  ],
+  "iowa40_comparison": {
+    "baseline": {
+      "total": 40,
+      "measured": 35,
+      "unavailable": 5,
+      "coverage": 0.875,
+      "agreement": {
+        "pairs": 35,
+        "mae": 0.06818634749770006,
+        "bias": 0.01359012586736644,
+        "rmse": 0.12289386073190521,
+        "median_absolute_error": 0.04642001720810174,
+        "difference_sd": 0.1239232841385883,
+        "limits_of_agreement_95": [
+          -0.22929951104426663,
+          0.25647976277899953
+        ]
+      },
+      "bias_gate_pass": true,
+      "missing": [
+        "image3",
+        "image10",
+        "image11",
+        "image15",
+        "image35"
+      ]
+    },
+    "recenter": {
+      "total": 40,
+      "measured": 35,
+      "unavailable": 5,
+      "coverage": 0.875,
+      "agreement": {
+        "pairs": 35,
+        "mae": 0.07439161298082123,
+        "bias": 0.006805787217070921,
+        "rmse": 0.13666278108811664,
+        "median_absolute_error": 0.04303721488595447,
+        "difference_sd": 0.13848591931272777,
+        "limits_of_agreement_95": [
+          -0.2646266146358755,
+          0.27823818907001735
+        ]
+      },
+      "bias_gate_pass": true,
+      "missing": [
+        "image10",
+        "image11",
+        "image15",
+        "image32",
+        "image35"
+      ]
+    },
+    "paired_same_cases": {
+      "baseline": {
+        "pairs": 34,
+        "mae": 0.0687476022239411,
+        "bias": 0.012545609369185914,
+        "rmse": 0.12440332451793039,
+        "median_absolute_error": 0.04452775788001284,
+        "difference_sd": 0.12563041327963062,
+        "limits_of_agreement_95": [
+          -0.2336900006588901,
+          0.2587812193972619
+        ]
+      },
+      "recenter": {
+        "pairs": 34,
+        "mae": 0.07088342770741382,
+        "bias": 0.012702131319828095,
+        "rmse": 0.13462114769130193,
+        "median_absolute_error": 0.042914423458494,
+        "difference_sd": 0.13603601517694694,
+        "limits_of_agreement_95": [
+          -0.25392845842698786,
+          0.2793327210666441
+        ]
+      }
+    }
+  },
+  "iowa_source_revalidated": true,
+  "accepted_original_receipt_unchanged_sha256": "e891cc9e68e94793b70951cb931ee47098cf83d2ecb03f39c4a0a184ec635a45",
+  "same_outputs_in_source_revalidation_cases": 40,
+  "gate_result": "PASS_RESEARCH_WITH_LIMITATIONS",
+  "runtime_source_revision": "84caaf73e17796c52c025a5b6fc3f37b8e3770e0",
+  "validation": {
+    "tests_passed": 107,
+    "private_iowa_evidence_verified": true
+  }
+}

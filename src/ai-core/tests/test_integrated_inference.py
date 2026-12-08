@@ -144,6 +144,8 @@ def test_integrated_profile_does_not_inherit_heuristic_risk(pipeline,monkeypatch
     original=FrangiRuntimeConfig(risk_available=True)
     integration.process_integrated_analysis(request,original)
     assert observed[0].risk_available is False
+    assert observed[0].measure_tortuosity is True
+    assert original.measure_tortuosity is False
     assert observed[0].config_version.endswith("-integrated-research-aptos-a-v1")
     assert original.risk_available is True
 

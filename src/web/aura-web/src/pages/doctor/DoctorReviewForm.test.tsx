@@ -117,3 +117,17 @@ describe('SCRUM-354: DoctorReviewForm', () => {
     expect(screen.queryByRole('button', { name: 'Xác nhận và lưu đánh giá' })).toBeNull()
   })
 })
+
+it('keeps physician-entered history separate from the unchanged AI finding', async () => {
+  const save = vi.fn(async (_review: import('../../api/doctorReview').ReviewRequest) => {})
+  render(<DoctorReviewForm baseVersion={0} aiRisk={null} aiResultVersion={1}
+    decisionSupport={positiveDecisionSupport} onSubmit={save} />)
+  fireEvent.change(screen.getByLabelText('Tiền sử do bác sĩ ghi nhận'), {target:{value:'  SYNTHETIC history only  '}})
+  fireEvent.change(screen.getByLabelText('Khám lâm sàng do bác sĩ ghi nhận'), {target:{value:'SYNTHETIC examination'}})
+  fireEvent.change(screen.getByLabelText('Kết luận lâm sàng'), {target:{value:'SYNTHETIC conclusion'}})
+  fireEvent.change(screen.getByLabelText('Khuyến nghị của bác sĩ'), {target:{value:'SYNTHETIC follow-up'}})
+  fireEvent.click(screen.getByRole('button',{name:'Xác nhận và lưu đánh giá'}))
+  await waitFor(()=>expect(save).toHaveBeenCalled())
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({clinicalReview:expect.objectContaining({
+    clinicalContext:{history:'SYNTHETIC history only',examFindings:'SYNTHETIC examination'},drFinding:'DR'})}))
+})

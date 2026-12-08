@@ -1,15 +1,18 @@
 import CadV2Panel from './CadV2Panel'
+import EncounterReviewPanel from './EncounterReviewPanel'
+import {validClinicalContext,type EncounterReview} from '../../api/encounterReview'
 import type { BackendContext } from '../../api/backendContext'
-import type { CadV2Review } from '../../api/doctorReview'
+import type { CadV2Review, CadV2Support } from '../../api/doctorReview'
 import { useState, type FormEvent } from 'react'
 import type { ReviewRequest, RiskLevel } from '../../api/doctorReview'
 import type { ClinicalReview, DecisionSupport, DrFinding } from '../../api/clinicalDecisionSupport'
 import { SYSTEMIC_MODEL_VERSION, SYSTEMIC_MODEL_SHA256, SYSTEMIC_SUPPORT_VERSION,
-  systemicLabels, systemicStatusLabels, type SystemicLabel, type SystemicReviewDecision } from '../../api/systemicFindings'
+  systemicLabels, systemicDisplayLabels, systemicStatusLabels, type SystemicLabel, type SystemicReviewDecision } from '../../api/systemicFindings'
 import { drFindingLabels } from '../../components/ClinicalDecisionSupportCard'
 import styles from './doctor.module.css'
 
 type Props = {
+  onCadPreview?: (support: CadV2Support | null) => void
   cadContext?: { context: BackendContext; clinicId: string; analysisId: string }
   baseVersion: number
   aiRisk: RiskLevel | null
@@ -28,7 +31,7 @@ export default function DoctorReviewForm(props: Props) {
     : <LegacyDoctorReviewForm {...props} />
 }
 
-function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, decisionSupport: support, disabled, reviewed, onSubmit }:
+function StructuredDoctorReviewForm({ onCadPreview, cadContext, baseVersion, aiResultVersion, decisionSupport: support, disabled, reviewed, onSubmit }:
   Props & { decisionSupport: DecisionSupport }) {
   const modelFinding = support.screeningStatus === 'POSITIVE' ? 'DR' : support.screeningStatus === 'NEGATIVE' ? 'NO_DR' : null
   const [decision, setDecision] = useState<'approve' | 'correct'>(modelFinding ? 'approve' : 'correct')
@@ -38,6 +41,11 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
   const [reason, setReason] = useState('')
   const [sending, setSending] = useState(false)
   const [validation, setValidation] = useState('')
+  const [encounterRequired,setEncounterRequired]=useState(false)
+  const [encounterScope,setEncounterScope]=useState(false)
+  const [encounterReview,setEncounterReview]=useState<EncounterReview|null>(null)
+  const [cadSupport,setCadSupport]=useState<CadV2Support|null>(null)
+  const [clinicalContext,setClinicalContext]=useState({history:'',examFindings:'',additionalInformation:''})
   const [cadRequired, setCadRequired] = useState(false)
   const [cadReview, setCadReview] = useState<CadV2Review | null>(null)
   const [systemicDraft, setSystemicDraft] = useState<Partial<Record<SystemicLabel, {
@@ -70,12 +78,17 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
       setValidation('Vui lòng nhập lý do điều chỉnh nhận định AI.')
       return
     }
+    if(!validClinicalContext(clinicalContext)){setValidation('Thông tin bác sĩ tối đa 2000 ký tự mỗi mục, không có ký tự điều khiển.');return}
+    if(encounterRequired && !encounterReview){setValidation('Chưa có snapshot nguồn ảnh hợp lệ; tải lại tổng hợp lượt khám trước khi lưu.');return}
     if (cadRequired && !cadReview) { setValidation('Chọn cách xử lý gợi ý CAD V2 trước khi lưu.'); return }
     if (cadReview?.decision === 'EDITED' && !cadReview.conclusion?.trim()) {
       setValidation('Nhập nhận định CAD riêng của bác sĩ trước khi lưu.'); return
     }
     const clinicalReview: ClinicalReview = { drFinding, conclusion: conclusion.trim(), recommendation: recommendation.trim(),
       aiResultVersion: aiResultVersion!, cdsVersion: support.version,
+      ...(encounterReview ? {encounterReview} : {}),
+      ...(Object.values(clinicalContext).some(value=>value.trim()) ? {clinicalContext:Object.fromEntries(
+        Object.entries(clinicalContext).filter(([,value])=>value.trim()).map(([key,value])=>[key,value.trim()]))} : {}),
       ...(cadReview ? { cadV2Review: cadReview } : {}),
       ...(systemicFindings.length ? { systemicReview: {
         version: SYSTEMIC_SUPPORT_VERSION, modelVersion: SYSTEMIC_MODEL_VERSION, modelSha256: SYSTEMIC_MODEL_SHA256,
@@ -93,12 +106,26 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
 
   return <section className={styles.formPanel} aria-labelledby="doctor-review-heading">
     <div className={styles.sectionTitle}><h2 id="doctor-review-heading">Kết luận của bác sĩ</h2>
-      <small>Phiên bản đánh giá: {baseVersion} · kết quả AI: {aiResultVersion ?? 'Chưa có'} · {support.version}</small></div>
+      <small>Phiên bản đánh giá: {baseVersion} · kết quả AI: {aiResultVersion ?? 'Chưa có'}</small></div>
     {reviewed ? <p role="status" className={styles.success}>Ca chụp đã được đánh giá. Không gửi ghi đè kết luận cũ.</p> : <>
       {missingVersion && <p className={styles.error}>Chưa có phiên bản kết quả AI hợp lệ. Hãy tải lại chi tiết trước khi đánh giá.</p>}
       <form onSubmit={(event) => void submit(event)} noValidate>
         <fieldset disabled={Boolean(disabled || sending || missingVersion)}>
-          <legend>Đánh giá sàng lọc DR</legend>
+          <legend>Đối chiếu nhận định và lưu kết luận</legend>
+          {cadContext && <EncounterReviewPanel {...cadContext} cadSupport={cadSupport} onChange={setEncounterReview}
+            onRequired={setEncounterRequired} onScope={setEncounterScope}/>}
+          {cadContext && <CadV2Panel {...cadContext} encounterConfirmed={encounterScope}
+            onSupport={value=>{setCadSupport(value);onCadPreview?.(value)}} onRequired={setCadRequired} onChange={setCadReview} />}
+          <fieldset><legend>Thông tin do bác sĩ bổ sung</legend>
+            <p>Thông tin nhập từ hồ sơ hoặc khám lâm sàng; được lưu riêng với đầu ra AI. Bỏ trống nếu chưa có thông tin.</p>
+            <label>Tiền sử do bác sĩ ghi nhận<textarea rows={2} maxLength={2000} value={clinicalContext.history}
+              onChange={e=>setClinicalContext({...clinicalContext,history:e.target.value})}/></label>
+            <label>Khám lâm sàng do bác sĩ ghi nhận<textarea rows={2} maxLength={2000} value={clinicalContext.examFindings}
+              onChange={e=>setClinicalContext({...clinicalContext,examFindings:e.target.value})}/></label>
+            <label>Thông tin bổ sung của bác sĩ<textarea rows={2} maxLength={2000} value={clinicalContext.additionalInformation}
+              onChange={e=>setClinicalContext({...clinicalContext,additionalInformation:e.target.value})}/></label>
+          </fieldset>
+          <h3>Sàng lọc võng mạc đái tháo đường (DR)</h3>
           <label className={styles.option}><input type="radio" name="doctor-decision" checked={decision === 'approve'}
             disabled={!modelFinding} onChange={() => setDecision('approve')} /> Đồng ý với nhận định DR của AI</label>
           <label className={styles.option}><input type="radio" name="doctor-decision" checked={decision === 'correct'}
@@ -113,13 +140,12 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
               <option value="UNDETERMINED">Chưa xác định</option>
             </select></label>
           </div>}
-          {cadContext && <CadV2Panel {...cadContext} onRequired={setCadRequired} onChange={setCadReview} />}
           {systemicFindings.length > 0 && <fieldset>
             <legend>Đánh giá nhận định bệnh hệ thống</legend>
             <p>Giữ nhận định AI là giữ đúng trạng thái đã hiển thị, kể cả “chưa đủ bằng chứng”; không tự xác nhận có bệnh.
               Có thể chọn “Chưa đánh giá” và ghi rõ phần còn thiếu trong kết luận chung.</p>
-            {systemicFindings.map(row => <div key={row.label} className={styles.formFields}>
-              <label>{systemicLabels[row.label]}<select aria-label={`Đánh giá ${systemicLabels[row.label]}`}
+            <div className={styles.systemicReviewGrid}>{systemicFindings.map(row => <div key={row.label} className={styles.formFields}>
+              <label>{systemicDisplayLabels[row.label]}<select aria-label={`Đánh giá ${systemicLabels[row.label]}`}
                 value={systemicDraft[row.label]?.decision ?? ''} aria-required="true"
                 onChange={event => updateSystemic(row.label, { decision: event.target.value as SystemicReviewDecision | '' })}>
                 <option value="">Chọn cách xử lý</option>
@@ -131,7 +157,7 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
               {systemicDraft[row.label]?.decision === 'ADJUSTED' && <label>Nhận định riêng: {systemicLabels[row.label]}
                 <textarea value={systemicDraft[row.label]?.conclusion ?? ''} maxLength={2000} rows={3} aria-required="true"
                   onChange={event => updateSystemic(row.label, { conclusion: event.target.value })} /></label>}
-            </div>)}
+            </div>)}</div>
           </fieldset>}
           {(decision === 'correct' || systemicCorrection) && <label>Lý do điều chỉnh (bắt buộc)
             <textarea aria-label="Lý do điều chỉnh" aria-required="true" value={reason} maxLength={1000} rows={3}

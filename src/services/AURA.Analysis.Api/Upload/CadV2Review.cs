@@ -7,7 +7,12 @@ namespace AURA.Analysis.Api.Upload;
 public sealed record CadV2Request(bool SameEncounter = false);
 public sealed record CadV2View(Guid AnalysisId, string FileName, Guid FileId, int ResultVersion, string Sha256, double Score);
 public sealed record CadV2Support(string Version, string Status, bool SameEncounter,
-    IReadOnlyList<CadV2View> Views, Guid? TriggerAnalysisId, string Summary, string SnapshotDigest);
+    IReadOnlyList<CadV2View> Views, Guid? TriggerAnalysisId, string Summary, string SnapshotDigest)
+{
+    public string GuidanceVersion => ClinicalDecisionSupport.GuidanceVersion;
+    public IReadOnlyList<ClinicalSupportMessage> Warnings => ClinicalDecisionSupport.CadWarnings(Status);
+    public IReadOnlyList<ClinicalSupportMessage> Recommendations => ClinicalDecisionSupport.CadRecommendations(Status);
+}
 public sealed record CadV2ReviewData(bool SameEncounter, string SnapshotDigest, string Decision, string? Conclusion = null)
 {
     public CadV2Support? Source { get; init; }
@@ -39,7 +44,9 @@ public static class CadV2Review
         var result = new CadV2Support(Version, trigger is null ? "NO_REVIEW_SIGNAL" : "REVIEW_SUGGESTED",
             sameEncounter, views, trigger?.AnalysisId, summary, "");
         var digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-            new { ModelSha256, Threshold, Band, result }, UploadJson.Options))).ToLowerInvariant();
+            // Guidance is versioned separately; immutable model/view evidence keeps its existing digest.
+            new { ModelSha256, Threshold, Band, result = new { result.Version, result.Status, result.SameEncounter,
+                result.Views, result.TriggerAnalysisId, result.Summary, result.SnapshotDigest } }, UploadJson.Options))).ToLowerInvariant();
         return result with { SnapshotDigest = digest };
     }
 
@@ -106,7 +113,12 @@ public static class CadV2Review
 
     public static void Validate(CadV2ReviewData review)
     {
-        if (review.Source?.Views is null || review.Source.Views.Count is < 1 or > 10
+        var unavailable=review.Source is {Status:"UNAVAILABLE" or "DISABLED",Views.Count:0,SnapshotDigest:""}
+            && review.Decision=="NOT_ASSESSED" && review.SnapshotDigest=="";
+        if(unavailable && review.Source!.Version==Version && review.Source.SameEncounter==review.SameEncounter
+            && review.Conclusion is null)return;
+        if (review.Source?.Version!=Version || review.Source.SameEncounter!=review.SameEncounter
+            || review.Source?.Views is null || review.Source.Views.Count is < 1 or > 10
             || review.Source.SnapshotDigest != review.SnapshotDigest
             || review.SnapshotDigest is not { Length: 64 } || review.SnapshotDigest.Any(c => !char.IsAsciiHexDigit(c))
             || review.Decision is not ("ACKNOWLEDGED" or "EDITED" or "NOT_ASSESSED")

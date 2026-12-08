@@ -15,6 +15,7 @@ import {
   isGuid,
   submitDoctorFeedback,
   submitDoctorReview,
+  type CadV2Support,
   type DoctorAnalysis,
   type FeedbackType,
   type ReviewRequest,
@@ -74,6 +75,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   const [dateFilter, setDateFilter] = useState('')
   const [riskFilter, setRiskFilter] = useState('ALL')
   const [statusFilter, setStatusFilter] = useState('ALL')
+  const [cadPreview, setCadPreview] = useState<{ analysisId: string; resultVersion?: number; support: CadV2Support | null } | null>(null)
   const [detail, setDetail] = useState<DoctorAnalysis | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
@@ -682,8 +684,8 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                   Chi tiết ca chụp
                 </h2>
                 <div className={styles.detailMetaRow}>
-                  <span>Analysis ID: <code>{detail.analysisId}</code></span>
-                  <span>Patient ID: <code>{detail.patientId}</code></span>
+                  <span>Mã ca · <code>{detail.analysisId}</code></span>
+                  <span>Mã người bệnh · <code>{detail.patientId}</code></span>
                   <span>
                     Trạng thái: <strong>{reviewLabels[detail.reviewStatus]}</strong>
                   </span>
@@ -716,11 +718,36 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
               </button>
             </div>
 
+            <div className={styles.caseOverview}>
+              <div>{detail.result?.decisionSupport && <ClinicalDecisionSupportCard support={detail.result.decisionSupport}
+                resultVersion={detail.result.version} research={detail.result.research} metrics={detail.result.metrics}
+                cadSupport={cadPreview?.analysisId === detail.analysisId && cadPreview.resultVersion === detail.result.version
+                  ? cadPreview.support : detail.latestReview?.clinicalReview?.cadV2Review?.source} />}</div>
+              <div className={styles.evidenceColumn}>
+            <InteractiveImageViewer
+              key={detail.analysisId}
+              originalUrl={images.original}
+              layers={images.layers}
+              gradcamGeometry={detail.result?.research?.dr.gradcam_geometry}
+            />
+            {images.loading && <p role="status">Đang xin URL ảnh riêng tư...</p>}
+            {images.error && (
+              <p role="alert" className={styles.error}>
+                {images.error}
+              </p>
+            )}
+            {!images.loading && (images.error || !images.original) && (
+              <button type="button" onClick={() => void loadImages(detail)}>
+                Xin lại quyền xem ảnh
+              </button>
+            )}
+
+              </div>
+            </div>
+            <SavedDoctorConclusion review={detail.latestReview} />
             {detail.result && (
-              <section className={styles.formPanel} aria-label="Nguồn kết quả AI">
-                <div className={styles.sectionTitle}>
-                  <h2>Nguồn kết quả AI</h2>
-                </div>
+              <details className={styles.formPanel}>
+                <summary>Nguồn kết quả AI và phiên bản</summary>
                 <dl className={styles.provenance}>
                   <div>
                     <dt>Phiên bản kết quả</dt>
@@ -762,28 +789,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                     </>
                   )}
                 </dl>
-              </section>
-            )}
-
-            {detail.result?.decisionSupport && <ClinicalDecisionSupportCard support={detail.result.decisionSupport} resultVersion={detail.result.version} />}
-            <SavedDoctorConclusion review={detail.latestReview} />
-
-            <InteractiveImageViewer
-              key={detail.analysisId}
-              originalUrl={images.original}
-              layers={images.layers}
-              gradcamGeometry={detail.result?.research?.dr.gradcam_geometry}
-            />
-            {images.loading && <p role="status">Đang xin URL ảnh riêng tư...</p>}
-            {images.error && (
-              <p role="alert" className={styles.error}>
-                {images.error}
-              </p>
-            )}
-            {!images.loading && (images.error || !images.original) && (
-              <button type="button" onClick={() => void loadImages(detail)}>
-                Xin lại quyền xem ảnh
-              </button>
+              </details>
             )}
 
             {saveError && (
@@ -801,6 +807,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
               <DoctorReviewForm
                 key={detail.analysisId + ':' + detail.reviewVersion}
                 cadContext={{ context, clinicId, analysisId: detail.analysisId }}
+                onCadPreview={support => setCadPreview({ analysisId: detail.analysisId, resultVersion: detail.result?.version, support })}
                 baseVersion={detail.reviewVersion}
                 aiRisk={detail.result?.riskAvailable ? detail.result.riskLevel : null}
                 aiResultVersion={detail.result?.version}
@@ -810,11 +817,12 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                 onSubmit={saveReview}
               />
               {detail.result && (
+                <details className={styles.feedbackDetails}><summary>Gửi phản hồi để cải thiện AI</summary>
                 <DoctorFeedbackForm
                   key={`${detail.analysisId}:${detail.result.resultId}:${detail.reviewVersion}`}
                   disabled={stale || !detail.result.resultId || !detail.result.modelVersion}
                   onSubmit={saveFeedback}
-                />
+                /></details>
               )}
             </div>
           </section>

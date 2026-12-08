@@ -1,10 +1,12 @@
 import { validCadV2Review, type CadV2Review } from './doctorReview'
+import { validClinicalContext, validEncounterReview, type ClinicalContext, type EncounterReview } from './encounterReview'
 import { validBatchId } from './batchProgress'
 import { parseSystemicSupport, validSystemicReview, type SystemicResearch, type SystemicSupport, type SystemicReview } from './systemicFindings'
 
 export type ClinicalMessage = Readonly<{ code: string; message: string }>
 export type DecisionSupport = Readonly<{
   version: 'aura-cds-dr-v1'
+  guidanceVersion?: 'aura-fr5-guidance-v1'
   scope: 'DR_SCREENING_RESEARCH'
   screeningStatus: 'POSITIVE' | 'NEGATIVE' | 'UNAVAILABLE'
   reviewPriority: 'PRIORITY_REVIEW' | 'REVIEW_REQUIRED'
@@ -28,6 +30,8 @@ export type ClinicalReview = Readonly<{
   recommendation: string
   aiResultVersion: number
   cdsVersion: 'aura-cds-dr-v1'
+  encounterReview?: EncounterReview | null
+  clinicalContext?: ClinicalContext | null
   cadV2Review?: CadV2Review | null
   systemicReview?: SystemicReview | null
 }>
@@ -54,11 +58,17 @@ function score(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
 }
 
+export function validAutomatedGuidance(value: Record<string, unknown>): boolean {
+  if (value.guidanceVersion === undefined) return true
+  return value.guidanceVersion === 'aura-fr5-guidance-v1' && ['warnings', 'recommendations'].every(field =>
+    Array.isArray(value[field]) && value[field].every(entry => record(entry) && text(entry.code) && text(entry.message)))
+}
+
 export function parseDecisionSupport(value: unknown, invalid: () => never,
   dr?: Readonly<{ probability_dr: number; model_version: string; checkpoint_sha256: string }>,
   systemic?: SystemicResearch): DecisionSupport | undefined {
   if (value == null) { if (systemic) invalid(); return undefined }
-  if (!record(value) || value.version !== 'aura-cds-dr-v1' || value.scope !== 'DR_SCREENING_RESEARCH' ||
+  if (!record(value) || !validAutomatedGuidance(value) || value.version !== 'aura-cds-dr-v1' || value.scope !== 'DR_SCREENING_RESEARCH' ||
     !['POSITIVE', 'NEGATIVE', 'UNAVAILABLE'].includes(String(value.screeningStatus)) || !text(value.summary) ||
     value.clinicalRiskAvailable !== false || value.clinicalRiskLevel !== null ||
     (value.probabilityDr !== null && !score(value.probabilityDr)) ||
@@ -91,6 +101,8 @@ export function validClinicalReview(value: unknown): value is ClinicalReview {
     text(value.conclusion) && value.conclusion.trim().length <= 2000 &&
     text(value.recommendation) && value.recommendation.trim().length <= 2000 &&
     positiveVersion(value.aiResultVersion) && value.cdsVersion === 'aura-cds-dr-v1' &&
+    (value.encounterReview == null || validEncounterReview(value.encounterReview)) &&
+    (value.clinicalContext == null || validClinicalContext(value.clinicalContext)) &&
     (value.cadV2Review == null || validCadV2Review(value.cadV2Review)) &&
     (value.systemicReview == null || validSystemicReview(value.systemicReview))
 }

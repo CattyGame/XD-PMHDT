@@ -117,6 +117,7 @@ class FrangiRuntimeConfig:
     config_version: str = "s3-frangi-1.0.0"
     threshold_version: str = "frangi-threshold-0.02-v1"
     risk_available: bool = False
+    measure_tortuosity: bool = False
     modality: str = "FUNDUS"
     color: str = "RGB"
     max_bytes: int = 10_485_760
@@ -157,6 +158,8 @@ class FrangiRuntimeConfig:
             raise FrangiConfigError("Frangi runtime requires engine='frangi'.")
         if self.allow_mock is not False:
             raise FrangiConfigError("Frangi runtime requires allowMock=false.")
+        if not isinstance(self.measure_tortuosity, bool):
+            raise FrangiConfigError("measure_tortuosity must be boolean.")
         if not isinstance(self.risk_available, bool):
             raise FrangiConfigError("Frangi runtime requires boolean riskAvailable.")
         if self.resize or self.crop:
@@ -794,6 +797,8 @@ def process_frangi_analysis(
         )
     else:
         tortuosity_index = None
+        if config.measure_tortuosity:
+            tortuosity_index, _ = compute_vessel_tortuosity_and_branches(vessel_mask, require_valid_segments=True)
         branching_points = None
         risk_assessment = None
         risk_available = False
@@ -801,10 +806,13 @@ def process_frangi_analysis(
         warnings = [
             AnalysisWarning(
                 code="RISK_UNAVAILABLE",
-                message="Frangi provides vessel segmentation only; clinical risk assessment is not available.",
+                message=("Đã phân vùng và tính chỉ số hình thái mạch; chưa có đánh giá nguy cơ lâm sàng."
+                         if config.measure_tortuosity else "Frangi provides vessel segmentation only; clinical risk assessment is not available."),
             )
         ]
         limitations = "Segmentation research baseline; no clinical risk assessment."
+        if config.measure_tortuosity:
+            limitations += " Tortuosity is total skeleton arc length / total chord length for accepted two-endpoint segments, minimum 10 pixels and 3-pixel chord; missing segments remain null."
 
     if config.preprocessing != "baseline":
         limitations += " HRF CLAHE proxy at 1280px longest edge; nearest-neighbor restoration; density uses original full image area."

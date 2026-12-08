@@ -9,6 +9,19 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
+        if(request.ClinicalReview?.EncounterReview is null && request.ClinicalReview?.CadV2Review is {SameEncounter:true})
+            await EncounterReview.ReadAsync(connection,transaction,request.AnalysisId,request.TenantId,request.PatientId,true,ct);
+        if(request.ClinicalReview?.EncounterReview is { } submitted)
+        {
+            EncounterReview.Validate(submitted);
+            var source=await EncounterReview.ReadAsync(connection,transaction,request.AnalysisId,
+                request.TenantId,request.PatientId,true,ct);
+            if(!EncounterReview.Matches(source,submitted.Source))
+                throw new UploadFailure(409,"ERR_STALE_CLINICAL_REVIEW","Nguồn ảnh hoặc phiên bản AI đã thay đổi; hãy tải lại tổng hợp lượt khám.");
+            request=request with {ClinicalReview=request.ClinicalReview with {EncounterReview=new(source.SnapshotDigest,source)}};
+        }
+        if(request.ClinicalReview is { } contextReview)
+            request=request with {ClinicalReview=contextReview with {ClinicalContext=EncounterReview.NormalizeContext(contextReview.ClinicalContext)}};
         int baseVersion;
         int aiResultVersion;
         JsonElement? research;
@@ -61,7 +74,7 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
             CadV2Review.Validate(cadReview);
             var source = await CadV2Review.ReadAsync(connection, transaction, request.AnalysisId,
                 request.TenantId, request.PatientId, cadReview.SameEncounter, ct);
-            if (source.Status is "UNAVAILABLE" or "DISABLED" || source.SnapshotDigest != cadReview.SnapshotDigest
+            if ((source.Status is "UNAVAILABLE" or "DISABLED" && cadReview.Decision!="NOT_ASSESSED") || source.SnapshotDigest != cadReview.SnapshotDigest
                 || JsonSerializer.Serialize(source, UploadJson.Options) != JsonSerializer.Serialize(cadReview.Source, UploadJson.Options))
                 throw new UploadFailure(409, "ERR_STALE_CLINICAL_REVIEW", "Gợi ý CAD V2 đã thay đổi; hãy đọc lại các ảnh.");
             request = request with { ClinicalReview = request.ClinicalReview with {

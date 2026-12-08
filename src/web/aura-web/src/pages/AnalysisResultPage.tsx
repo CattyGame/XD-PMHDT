@@ -391,6 +391,10 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
           </p>
         ))}
 
+      {result?.decisionSupport && <ClinicalDecisionSupportCard support={result.decisionSupport}
+        resultVersion={result.version} research={result.research} metrics={result.metrics} cadSupport={analysis.latestReview?.clinicalReview?.cadV2Review?.source} />}
+      <SavedDoctorConclusion review={analysis.latestReview} />
+
       {/* Private Retinal Image Workspace */}
       <section className="aura-card" aria-labelledby="analysis-files-heading">
         <div className="aura-card-header">
@@ -430,7 +434,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
           ) : (
             <p className="aura-callout aura-callout-info" role="note">
               <AuraIcon name="info" size={18} />
-              <span>Nguồn kết quả: engine/baseline do backend báo cáo. Không đồng nghĩa đã được chứng nhận lâm sàng.</span>
+              <span>Kết quả được tạo bởi AI của AURA. Bác sĩ đối chiếu ảnh và thông tin khám để kết luận.</span>
             </p>
           )}
 
@@ -441,7 +445,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
               {avRatio !== null ? (
                 <div className="analysis-avr-readout">
                   <span>AVR</span>
-                  <strong>{avRatio}</strong>
+                  <strong>{avRatio.toFixed(3)}</strong>
                 </div>
               ) : (
                 <div className="aura-callout aura-callout-warning" role="note">
@@ -501,12 +505,10 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
             )}
           </div>
 
-          {result.decisionSupport && <ClinicalDecisionSupportCard support={result.decisionSupport} resultVersion={result.version} />}
-          <SavedDoctorConclusion review={analysis.latestReview} />
 
           {result.research && (
             <section className="aura-card" aria-label="Kết quả AI nghiên cứu">
-              <h2>Kết quả AI nghiên cứu</h2>
+              <details><summary>Thông số mô hình và cách tạo lớp giải thích</summary>
               <div className="analysis-research-grid">
                 <div className="analysis-research-block">
                   <h3>Đo mạch võng mạc (AVR)</h3>
@@ -515,8 +517,8 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                     <code>{result.research.avr.model_sha256}</code>)
                   </p>
                   <p>
-                    CRAE: <strong>{result.research.avr.crae_px ?? 'Chưa đo được'} px</strong> · CRVE:{' '}
-                    <strong>{result.research.avr.crve_px ?? 'Chưa đo được'} px</strong>
+                    CRAE: <strong>{result.research.avr.crae_px !== null ? result.research.avr.crae_px.toFixed(2) + ' px' : 'Chưa đo được'}</strong> · CRVE:{' '}
+                    <strong>{result.research.avr.crve_px !== null ? result.research.avr.crve_px.toFixed(2) + ' px' : 'Chưa đo được'}</strong>
                   </p>
                   {!result.research.avr.measurement_available && (
                     <p className="analysis-muted">Lý do chưa có AVR: {result.research.avr.unavailable_reason}</p>
@@ -530,8 +532,8 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                     <code>{result.research.dr.checkpoint_sha256}</code>)
                   </p>
                   <p>
-                    Điểm DR của mô hình nghiên cứu (chưa hiệu chỉnh):{' '}
-                    <strong>{(result.research.dr.probability_dr * 100).toFixed(1)}%</strong>
+                    Điểm DR nghiên cứu (thang 0–1, chưa hiệu chuẩn) ·{' '}
+                    <strong>{result.research.dr.probability_dr.toFixed(3)}</strong>
                   </p>
                   <p className="analysis-muted">
                     Phương pháp giải thích: {result.research.dr.gradcam_method} ({result.research.dr.gradcam_geometry}) —{' '}
@@ -547,7 +549,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                     Kết quả này không phân độ ICDR và không thay thế kết luận lâm sàng.
                   </p>
                 </div>
-              </div>
+              </div></details>
             </section>
           )}
 

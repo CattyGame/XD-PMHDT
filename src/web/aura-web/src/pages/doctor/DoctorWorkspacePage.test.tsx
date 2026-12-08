@@ -42,7 +42,7 @@ function start() {
 async function openDetail() {
   await screen.findByRole('button', { name: 'Mở chi tiết' })
   fireEvent.click(screen.getByRole('button', { name: 'Mở chi tiết' }))
-  await screen.findByRole('heading', { name: 'Kết luận của bác sĩ' })
+  await screen.findByRole('region', { name: 'Kết luận của bác sĩ' })
 }
 // jsdom has no native dialog lifecycle. Playwright exercises modal focus and Escape.
 const dialogPrototype = HTMLDialogElement.prototype
@@ -96,7 +96,7 @@ describe('SCRUM-354: Doctor workspace', () => {
       result: { ...data.result, version: 2, riskAvailable: false, riskLevel: null, decisionSupport: positiveDecisionSupport },
       latestReview: { reviewId: analysisId, analysisId, version: 1, isApproved: false, clinicalReview } })
     start(); await openDetail()
-    expect(screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' }).textContent).toContain('Sàng lọc DR dương tính')
+    expect(screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' }).textContent).toContain('Có tín hiệu DR cần đối chiếu')
     expect(screen.getByRole('region', { name: 'Kết luận bác sĩ đã lưu' }).textContent).toContain('Cần đánh giá thêm.')
   })
 
@@ -206,7 +206,7 @@ it('audit: a late conflict for case A must not lock newly selected case B', asyn
   mocks.save.mockImplementation(() => new Promise((_resolve, no) => { reject = no }))
   start(); await screen.findAllByRole('button', { name: 'Mở chi tiết' })
   fireEvent.click(screen.getAllByRole('button', { name: 'Mở chi tiết' })[0])
-  await screen.findByRole('heading', { name: 'Kết luận của bác sĩ' })
+  await screen.findByRole('region', { name: 'Kết luận của bác sĩ' })
   fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và lưu đánh giá' }))
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce())
   fireEvent.click(screen.getAllByRole('button', { name: 'Mở chi tiết' })[1])

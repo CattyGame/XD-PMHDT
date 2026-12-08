@@ -295,13 +295,33 @@ public sealed class AnalysisReportService(
     private static UploadFailure ReportTooLarge() => new(413,"ERR_REPORT_TOO_LARGE","Báo cáo vượt giới hạn dung lượng; hãy tải PDF từng ca riêng lẻ.");
     public async Task<Stream> ReadDownloadAsync(Guid requesterId,Guid? clinicId,Guid reportId,string? correlation,CancellationToken ct)
     {
-        await using var command=dataSource.CreateCommand("SELECT tenant_id,batch_id,analysis_id,requester_id,clinic_id,object_key,expires_at FROM analysis.report_snapshots WHERE id=$1");
+        await using var command=dataSource.CreateCommand("SELECT tenant_id,batch_id,analysis_id,requester_id,clinic_id,object_key,expires_at,snapshot::text,snapshot_sha256 FROM analysis.report_snapshots WHERE id=$1");
         command.Parameters.AddWithValue(reportId);await using var reader=await command.ExecuteReaderAsync(ct);
         if(!await reader.ReadAsync(ct) || reader.GetGuid(3)!=requesterId || (reader.IsDBNull(4)?(Guid?)null:reader.GetGuid(4))!=clinicId
             || reader.GetDateTime(6)<=clock.GetUtcNow().UtcDateTime)throw new UploadFailure(404,"ERR_NOT_FOUND","Không tìm thấy báo cáo hoặc đã hết hạn.");
-        var batch=reader.GetGuid(1);var analysis=reader.IsDBNull(2)?(Guid?)null:reader.GetGuid(2);var key=reader.GetString(5);await reader.CloseAsync();
-        if(analysis is {} id)await analyses.GetAsync(requesterId,clinicId,id,ct,correlation);
+        var tenant=reader.GetGuid(0);var batch=reader.GetGuid(1);var analysis=reader.IsDBNull(2)?(Guid?)null:reader.GetGuid(2);var key=reader.GetString(5);
+        var snapshot=reader.GetString(7);var digest=reader.GetString(8);await reader.CloseAsync();
+        if(ReportSnapshotDigest.Compute(snapshot)!=digest)throw UploadFailure.Dependency("Report snapshot integrity");
+        if(analysis is {} id)await analyses.RequireSourceAccessAsync(requesterId,clinicId,[id],ct,correlation);
         else await batches.GetAsync(requesterId,clinicId,batch,ct,correlation);
+        using var document=JsonDocument.Parse(snapshot);
+        var sources=EncounterReview.SnapshotSourceIds(document.RootElement).ToHashSet();
+        if(document.RootElement.TryGetProperty("sources",out var sourceRows) && sourceRows.ValueKind==JsonValueKind.Array)
+            foreach(var row in sourceRows.EnumerateArray())
+            {
+                if(!row.TryGetProperty("reportId",out var childId) || !Guid.TryParse(childId.GetString(),out var child))continue;
+                await using var childCommand=dataSource.CreateCommand("SELECT snapshot::text,snapshot_sha256 FROM analysis.report_snapshots WHERE id=$1 AND tenant_id=$2");
+                childCommand.Parameters.AddWithValue(child);childCommand.Parameters.AddWithValue(tenant);
+                await using var childReader=await childCommand.ExecuteReaderAsync(ct);
+                if(!await childReader.ReadAsync(ct))throw UploadFailure.Dependency("Report archive source");
+                var childSnapshot=childReader.GetString(0);var childDigest=childReader.GetString(1);
+                if(ReportSnapshotDigest.Compute(childSnapshot)!=childDigest
+                    || !row.TryGetProperty("snapshotDigest",out var pinned) || pinned.GetString()!=childDigest)
+                    throw UploadFailure.Dependency("Report archive source integrity");
+                using var childDocument=JsonDocument.Parse(childSnapshot);
+                sources.UnionWith(EncounterReview.SnapshotSourceIds(childDocument.RootElement));
+            }
+        await analyses.RequireSourceAccessAsync(requesterId,clinicId,sources,ct,correlation);
         return await storage.OpenReadAsync(storageOptions.ReportContainer,key,ct);
     }
     public async Task<PrivateContent> ReadDownloadContentAsync(Guid requesterId,Guid? clinicId,Guid reportId,string? correlation,CancellationToken ct)
@@ -370,15 +390,15 @@ public sealed class AnalysisReportService(
             page.DefaultTextStyle(style => style.FontSize(8));
             page.Header().Column(header =>
             {
-                header.Item().Text("AURA - Batch Summary Report").FontSize(17).Bold();
-                header.Item().Text($"Batch: {report.BatchId:D}");
-                header.Item().Text($"Report: {reportId:D} | UTC: {generatedAt.UtcDateTime:yyyy-MM-dd HH:mm:ss}");
+                header.Item().Text("AURA | BÁO CÁO LƯỢT PHÂN TÍCH").FontSize(17).Bold();
+                header.Item().Text($"Mã lượt tải · {report.BatchId:D}");
+                header.Item().Text($"Mã báo cáo · {reportId:D} | UTC · {generatedAt.UtcDateTime:yyyy-MM-dd HH:mm:ss}");
             });
             page.Content().PaddingVertical(10).Column(content =>
             {
                 content.Spacing(8);
-                content.Item().Text($"Status: {report.BatchStatus} | Total: {report.Summary.Total} | Completed: {report.Summary.Succeeded} | Failed: {report.Summary.Failed}");
-                content.Item().Text($"AI research indicator: {Rate(suspicious,denominator)} ({suspicious}/{denominator} available; not a clinical diagnosis)");
+                content.Item().Text($"Trạng thái · {ClinicalDisplayText.ProcessingStatus(report.BatchStatus)} | Tổng số · {report.Summary.Total} | Hoàn tất · {report.Summary.Succeeded} | Thất bại · {report.Summary.Failed}");
+                content.Item().Text($"Chỉ báo nghiên cứu AI · {Rate(suspicious,denominator)} ({suspicious}/{denominator} ca có dữ liệu khả dụng). Cần bác sĩ đối chiếu lâm sàng.");
                 content.Item().Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
@@ -391,14 +411,14 @@ public sealed class AnalysisReportService(
                     });
                     table.Header(header =>
                     {
-                        foreach (var title in new[] { "Case", "Processing", "Review", "AI risk", "Doctor risk" })
+                        foreach (var title in new[] { "Ca", "Xử lý", "Đánh giá", "Nguy cơ AI", "Bác sĩ ghi nhận" })
                             header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(title).Bold();
                     });
                     for (var index = 0; index < report.Items.Count; index++)
                     {
                         var item = report.Items[index];
-                        foreach (var value in new[] { $"CASE-{index+1:D4}", item.ProcessingStatus, item.ReviewStatus,
-                            item.RiskLevel ?? "UNAVAILABLE", DoctorConclusion(item,reviews.GetValueOrDefault(item.AnalysisId)) ?? (reviews.GetValueOrDefault(item.AnalysisId) is null?"Not reviewed":"Unavailable") })
+                        foreach (var value in new[] { $"CASE-{index+1:D4}", ClinicalDisplayText.ProcessingStatus(item.ProcessingStatus), ClinicalDisplayText.ReviewStatus(item.ReviewStatus),
+                            ClinicalDisplayText.Risk(item.RiskLevel), ClinicalDisplayText.Risk(DoctorConclusion(item,reviews.GetValueOrDefault(item.AnalysisId))) })
                             table.Cell().BorderBottom(.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(value);
                     }
                 });
@@ -407,22 +427,31 @@ public sealed class AnalysisReportService(
                     var item=report.Items[index];var support=decisionSupports?.GetValueOrDefault(item.AnalysisId);
                     var clinical=reviews.GetValueOrDefault(item.AnalysisId)?.ClinicalReview;
                     if(support is null && clinical is null)continue;
-                    content.Item().Text($"CASE-{index+1:D4} - DR screening: {support?.ScreeningStatus??"UNAVAILABLE"}; CDS: {support?.Version??"N/A"}. Clinical disease risk is not inferred.").Bold();
+                    content.Item().Text($"CASE-{index+1:D4} · {ClinicalDisplayText.DrScreening(support?.ScreeningStatus)}").Bold();
                     if(support?.Systemic is { } systemic)
                     {
-                        content.Item().Text($"Systemic V1: {(systemic.Available ? systemic.ModelVersion : "UNAVAILABLE")}; source-label research, not personal disease probability.");
+                        content.Item().Text("Nhận định bệnh hệ thống · V1. Bác sĩ đối chiếu cùng thông tin khám.");
                         foreach(var row in systemic.Findings)
-                            content.Item().Text($"{row.Target}: {row.Status}; score: {row.Score?.ToString("0.000", CultureInfo.InvariantCulture) ?? "WITHHELD"}.");
+                            content.Item().Text($"{ClinicalDisplayText.SystemicLabel(row.Label)} · {ClinicalDisplayText.SystemicStatus(row.Status)}");
                     }
                     if(clinical is not null)
                     {
-                        content.Item().Text($"Physician finding: {clinical.DrFinding}. {clinical.Conclusion}");
-                        content.Item().Text("Physician recommendation: "+clinical.Recommendation);
+                        content.Item().Text($"Bác sĩ · {ClinicalDisplayText.DrFinding(clinical.DrFinding)}. {clinical.Conclusion}");
+                        content.Item().Text("Khuyến nghị của bác sĩ · "+clinical.Recommendation);
+                        if(clinical.ClinicalContext is { } context)
+                        {
+                            if(context.History is {Length:>0})content.Item().Text("Tiền sử do bác sĩ ghi nhận · "+context.History);
+                            if(context.ExamFindings is {Length:>0})content.Item().Text("Khám lâm sàng do bác sĩ ghi nhận · "+context.ExamFindings);
+                            if(context.AdditionalInformation is {Length:>0})content.Item().Text("Thông tin bổ sung của bác sĩ · "+context.AdditionalInformation);
+                        }
+                        if(clinical.EncounterReview is {Source:var encounter})
+                            foreach(var view in encounter.Views)
+                                content.Item().Text($"Nguồn cùng lượt khám: {view.FileName} · mắt {view.EyeSide} · {view.ProcessingStatus} · AI v{view.Result?.Version}");
                         if (clinical.CadV2Review is { Source: { } cad } cadReview)
-                            content.Item().Text($"CAD V2 research review suggestion: {cad.Status}; rule {cad.Version}; physician: {cadReview.Decision}. {cadReview.Conclusion}");
+                            content.Item().Text($"CAD V2 bổ sung · {ClinicalDisplayText.CadStatus(cad.Status)}. Bác sĩ · {ClinicalDisplayText.PhysicianDecision(cadReview.Decision)}. {cadReview.Conclusion}");
                         if(clinical.SystemicReview is { } review)
                             foreach(var row in review.Findings)
-                                content.Item().Text($"Physician systemic review - {row.Label}: {row.Decision}; AI: {row.AiStatus}. {row.Conclusion}");
+                                content.Item().Text($"{ClinicalDisplayText.SystemicLabel(row.Label)} · AI {ClinicalDisplayText.SystemicStatus(row.AiStatus)}. Bác sĩ {ClinicalDisplayText.PhysicianDecision(row.Decision)}. {row.Conclusion}");
                     }
                 }
             });

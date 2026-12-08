@@ -8,6 +8,29 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/v1/doctor/analyses/{analysisId}/encounter-summary:
+    post:
+      summary: Read per-image evidence for a physician-confirmed encounter
+      description: Assigned doctor only. Up to 10 sources from the same finalized manifest, patient, owner, clinic and tenant. Failed/pending images stay partial; no score fusion. Each source is authorized. Saved encounterReview is re-read transactionally; changed or forged evidence returns 409.
+      parameters:
+        - {name: analysisId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: clinicContextId, in: query, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {sameEncounter: {type: boolean, default: false}}
+      responses:
+        '200':
+          description: Source snapshot or explicit unavailable state; Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: './clinical-decision-support.schema.json#/$defs/EncounterSupport'}
+        '403': {description: Doctor lacks access to one or more source images}
+        '404': {description: Anchor case not found in scope}
   /api/v1/doctor/analyses/{analysisId}/cad-v2:
     post:
       summary: Read pinned research CAD V2 review suggestion

@@ -35,6 +35,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('SCRUM-354: Doctor Review API', () => {
+  it('preserves measured and missing vessel metrics and rejects invalid numeric input', () => {
+    const metrics = { vesselDensity: 0.037194, tortuosityIndex: 1.0866, avr: null }
+    expect(parseDoctorAnalysis({ ...item, result: { ...item.result, metrics } }).result?.metrics).toEqual(metrics)
+    for (const tortuosityIndex of [NaN, Infinity, '1.0866']) {
+      expect(() => parseDoctorAnalysis({ ...item, result: { ...item.result,
+        metrics: { ...metrics, tortuosityIndex } } })).toThrow(DoctorApiError)
+    }
+  })
+
   it('parses doctor decision support and a saved conclusion bound to current versions', () => {
     const latestReview = { reviewId: fileId, analysisId, version: 2, isApproved: false, aiResultVersion: 2, clinicalReview }
     const value = { ...item, latestReview, result: { ...item.result,

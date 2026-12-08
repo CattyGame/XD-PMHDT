@@ -111,11 +111,30 @@ public sealed class AnalysisQueryService(IAnalysisQueryRepository repository, IP
 
             var result = await repository.ReadAsync(identity, correlationId, ct);
             if (result is null) throw NotFound();
+            await RequireSourceAccessAsync(requesterId,clinicId,EncounterReview.SourceIds(result.LatestReview?.ClinicalReview)
+                .Where(id=>id!=analysisId),ct,correlationId,action);
             return result;
         }
         catch (UploadFailure) { throw; }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception) { throw UploadFailure.Dependency("analysis read dependencies"); }
+    }
+
+    public async Task RequireSourceAccessAsync(Guid requesterId,Guid? clinicId,IEnumerable<Guid> ids,
+        CancellationToken ct,string? correlationId=null,string action="ANALYSIS_READ")
+    {
+        foreach(var id in ids.Distinct())
+        {
+            var identity=await repository.FindIdentityAsync(id,ct);
+            if(identity is null)throw NotFound();
+            var decision=await access.ResolveAsync(new PatientAccessRequest(requesterId,clinicId,identity.PatientId,action,id)
+                {CorrelationId=correlationId},ct);
+            if(!decision.Allowed || decision.TenantId!=identity.TenantId || decision.OwnerPrincipalId!=identity.OwnerId)
+            {
+                if(action=="DOCTOR_REVIEW")throw new UploadFailure(403,"ERR_FORBIDDEN","Không còn quyền xem đủ các ảnh nguồn đã lưu.");
+                throw NotFound();
+            }
+        }
     }
 
     public async Task<IReadOnlyList<AnalysisDetailResponse>> GetManyAsync(IReadOnlyList<AnalysisIdentity> identities,

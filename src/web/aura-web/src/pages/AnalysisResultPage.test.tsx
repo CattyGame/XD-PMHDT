@@ -47,13 +47,31 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function settle() { await act(async () => { await Promise.resolve(); await Promise.resolve() }) }
 
 describe('Kết quả AVR chưa khả dụng', () => {
+  it('shows measured geometry independently of clinical risk and preserves missing tortuosity', async () => {
+    mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!,
+      decisionSupport: positiveDecisionSupport, metrics: { ...completed.result!.metrics,
+        vesselDensity: 0.037194, tortuosityIndex: 1.0866 } } })
+    const view = show(); await settle()
+    const geometry = screen.getByRole('region', { name: 'Chỉ số hình thái mạch máu' })
+    expect(geometry.textContent).toContain('1.0866')
+    expect(geometry.textContent).toContain('0.037194')
+    view.unmount()
+    mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!,
+      decisionSupport: positiveDecisionSupport, metrics: { ...completed.result!.metrics, tortuosityIndex: null } } })
+    show(); await settle()
+    const missing = screen.getByRole('region', { name: 'Chỉ số hình thái mạch máu' })
+    expect(missing.textContent).toContain('Chưa đo được')
+    expect(missing.textContent).not.toContain('1.0000')
+  })
+
   it('shows server screening and the physician conclusion in separate accessible regions', async () => {
     mocks.get.mockResolvedValue({ ...completed, reviewVersion: 1, result: { ...completed.result!, version: 2, decisionSupport: positiveDecisionSupport },
       latestReview: { reviewId: analysisId, analysisId, version: 1, isApproved: false, clinicalReview } })
     show(); await settle()
     const support = screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' })
-    expect(support.textContent).toContain('Sàng lọc DR dương tính')
-    expect(support.textContent).toContain('61.0%')
+    expect(support.textContent).toContain('Có tín hiệu DR cần đối chiếu')
+    expect(support.textContent).toContain('0.610')
+    expect(screen.getByText('Điểm nghiên cứu, phiên bản và giới hạn').closest('details')?.open).toBe(false)
     expect(support.textContent).toContain('chưa được hiệu chỉnh')
     expect(support.textContent).toContain('Ưu tiên bác sĩ xem xét')
     expect(support.textContent).toContain('aura-cds-dr-v1')
@@ -74,7 +92,7 @@ describe('Kết quả AVR chưa khả dụng', () => {
     } } })
     show(); await settle()
     const support = screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' })
-    expect(support.textContent).toContain('Chưa có kết quả sàng lọc DR khả dụng')
+    expect(support.textContent).toContain('Chưa có kết quả DR khả dụng')
     expect(support.textContent).not.toContain('âm tính')
     expect(support.textContent).not.toContain('0.0%')
   })
@@ -87,9 +105,9 @@ describe('Kết quả AVR chưa khả dụng', () => {
     } } })
     show(); await settle()
     const support = screen.getByRole('region', { name: 'Hỗ trợ quyết định lâm sàng' })
-    expect(support.textContent).toContain('Sàng lọc DR âm tính')
-    expect(support.textContent).toContain('20.0%')
-    expect(support.textContent).toContain('Chưa có đánh giá')
+    expect(support.textContent).toContain('Chưa có tín hiệu DR vượt ngưỡng')
+    expect(support.textContent).toContain('0.200')
+    expect(support.textContent).toContain('Nguy cơ lâm sàng chưa được đánh giá')
     expect(screen.queryByRole('region', { name: 'Đánh giá nguy cơ từ API' })).toBeNull()
   })
 
@@ -127,7 +145,7 @@ describe('Kết quả AVR chưa khả dụng', () => {
     } } })
     show(); await settle()
     const research = screen.getByRole('region', { name: 'Kết quả AI nghiên cứu' })
-    expect(research.textContent).toContain('61.0%')
+    expect(research.textContent).toContain('0.610')
     expect(research.textContent).toContain('resnet34')
     expect(research.textContent).toContain(geometry === 'FUNDUS_FOV_PAD_384_V1' ? '384×384' : '224×224')
     if (geometry === 'FUNDUS_FOV_PAD_384_V1') expect(research.textContent).not.toContain('224×224')

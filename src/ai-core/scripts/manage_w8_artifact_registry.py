@@ -582,6 +582,10 @@ def build_reproducibility_pack(
             receipt_path = reg_data["scientificGateScrum373"]["evidence"]["path"]
             bundle_paths.append(receipt_path)
             verified_public_metadata.add(receipt_path)
+            revalidation = reg_data['scientificGateScrum373'].get('sourceRevalidation')
+            if revalidation is not None:
+                bundle_paths.append(revalidation['path'])
+                verified_public_metadata.add(revalidation['path'])
         for item in reg_data.get("artifacts", []):
             if item.get("trackedInGit") is True:
                 bundle_paths.append(item["path"])

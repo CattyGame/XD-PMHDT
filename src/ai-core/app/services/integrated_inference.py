@@ -56,7 +56,7 @@ def process_integrated_analysis(request, config):
     started = time.perf_counter()
     avr_path, avr_sha, dr_path, dr_sha = configured_artifacts()
     # Finish Frangi first so its large temporary arrays do not coexist with neural inference.
-    research_config = replace(config, risk_available=False,
+    research_config = replace(config, risk_available=False, measure_tortuosity=True,
         config_version=config.config_version + integrated_config_suffix())
     response = process_frangi_analysis(request, config=research_config)
     rgb, _, _ = decode_and_validate_fundus_image(request.image_base64, config)
@@ -97,6 +97,9 @@ def process_integrated_analysis(request, config):
         geometry = 'khung đệm 384×384 giữ toàn trường ảnh'
         payload["warnings"].append({"code": "RESEARCH_RESULTS", "message":
             f"AVR và DR là kết quả nghiên cứu. Grad-CAM dùng {geometry}, không phải mask tổn thương trên toàn ảnh."})
+        if payload['metrics']['tortuosity_index'] is None:
+            payload['warnings'].append({'code': 'TORTUOSITY_UNAVAILABLE',
+                'message': 'Chưa có đoạn mạch với hai đầu và chiều dài hợp lệ để tính độ ngoằn ngoèo.'})
         payload["status"] = "WARNING"
         payload["limitations"] += (
             ' Native-pixel AVR and binary APTOS DR/Grad-CAM pad384 research; NO_DR is not healthy or low risk; no clinical validation or ICDR grading.')

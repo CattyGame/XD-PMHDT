@@ -6,6 +6,15 @@ public sealed class CadV2ReviewTests
     private static CadV2View View(string name, double score) => new(Guid.NewGuid(), name, Guid.NewGuid(), 1, name.PadRight(64, '0'), score);
 
     [Fact]
+    public void Unavailable_sources_only_allow_explicit_not_assessed_acknowledgement()
+    {
+        var source=CadV2Review.Evaluate([],true);
+        CadV2Review.Validate(new(true,"","NOT_ASSESSED"){Source=source});
+        Assert.Throws<UploadFailure>(()=>CadV2Review.Validate(new(true,"","EDITED","invented"){Source=source}));
+        Assert.Throws<UploadFailure>(()=>CadV2Review.Validate(new(false,"","NOT_ASSESSED"){Source=source}));
+    }
+
+    [Fact]
     public void Band_keeps_211_but_suppresses_123_and_single_52()
     {
         var first = View("211_1.jpg", .380592); var second = View("211_2.jpg", .414232);

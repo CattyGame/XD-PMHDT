@@ -992,6 +992,61 @@ paths:
                 $ref: '#/components/schemas/Analysis'
         '404':
           description: Không tìm thấy hoặc ngoài phạm vi được phép
+  /api/v1/doctor/analyses/{analysisId}/cad-v2:
+    post:
+      tags: [Reviews]
+      operationId: getDoctorCadV2Support
+      summary: Đối chiếu CAD V2 và khuyến nghị FR-5 từ nguồn đã xác minh; không phải mức nguy cơ
+      parameters:
+      - name: analysisId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - $ref: '#/components/parameters/ClinicContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EncounterSourceRequest'
+      responses:
+        '200':
+          description: Nguồn CAD V2 và khuyến nghị; thiếu nguồn giữ UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CadV2Support'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403': {description: Không có vai trò hoặc phân công phù hợp}
+        '404': {description: Không tìm thấy hoặc ngoài phạm vi được phép}
+  /api/v1/doctor/analyses/{analysisId}/encounter-summary:
+    post:
+      tags: [Reviews]
+      operationId: getDoctorEncounterSummary
+      summary: Đọc nguồn từng ảnh cùng lượt khám; không gộp số đo hoặc suy ra mức nguy cơ
+      parameters:
+      - name: analysisId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - $ref: '#/components/parameters/ClinicContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EncounterSourceRequest'
+      responses:
+        '200':
+          description: EncounterSupport gồm nguồn từng ảnh và decisionSupport FR-5, không có chẩn đoán tổng hợp
+          content:
+            application/json:
+              schema: {type: object}
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403': {description: Không có vai trò hoặc phân công phù hợp}
+        '404': {description: Không tìm thấy hoặc ngoài phạm vi được phép}
   /api/v1/doctor/analyses/{analysisId}/reviews:
     post:
       tags:
@@ -1716,6 +1771,35 @@ components:
       - aiResultVersion
       - cdsVersion
       properties:
+        clinicalContext:
+          type: object
+          nullable: true
+          additionalProperties: false
+          properties:
+            history: {type: string, nullable: true, maxLength: 2000}
+            examFindings: {type: string, nullable: true, maxLength: 2000}
+            additionalInformation: {type: string, nullable: true, maxLength: 2000}
+        encounterReview:
+          type: object
+          nullable: true
+          required: [snapshotDigest, source]
+          properties:
+            snapshotDigest: {type: string, pattern: '^[a-f0-9]{64}$'}
+            source:
+              type: object
+              description: Server-verified EncounterSupport; full source invariants in clinical-decision-support.schema.json.
+        cadV2Review:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [sameEncounter, snapshotDigest, decision]
+          properties:
+            sameEncounter: {type: boolean}
+            snapshotDigest: {type: string, pattern: '^([a-f0-9]{64})?$'}
+            decision: {enum: [ACKNOWLEDGED, EDITED, NOT_ASSESSED]}
+            conclusion: {type: string, nullable: true, maxLength: 2000}
+            source:
+              $ref: '#/components/schemas/CadV2Support'
         systemicReview:
           $ref: "#/components/schemas/SystemicReview"
         drFinding:
@@ -1739,6 +1823,42 @@ components:
         cdsVersion:
           enum:
           - aura-cds-dr-v1
+    EncounterSourceRequest:
+      type: object
+      properties:
+        sameEncounter: {type: boolean, default: false}
+    CadV2Support:
+      type: object
+      required: [version, status, sameEncounter, views, summary, snapshotDigest]
+      properties:
+        version: {enum: [ret-cad-v2-band003-v1]}
+        status: {enum: [REVIEW_SUGGESTED, NO_REVIEW_SIGNAL, UNAVAILABLE, DISABLED]}
+        sameEncounter: {type: boolean}
+        views:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [analysisId, fileName, fileId, resultVersion, sha256, score]
+            properties:
+              analysisId: {type: string, format: uuid}
+              fileId: {type: string, format: uuid}
+              fileName: {type: string}
+              resultVersion: {type: integer, minimum: 1}
+              sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+              score: {type: number, minimum: 0, maximum: 1}
+        triggerAnalysisId: {type: string, format: uuid, nullable: true}
+        summary: {type: string}
+        snapshotDigest: {type: string, pattern: '^([a-f0-9]{64})?$'}
+        guidanceVersion: {enum: [aura-fr5-guidance-v1]}
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalSupportMessage'
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalSupportMessage'
     AiDecisionSupport:
       type: object
       additionalProperties: false
@@ -1759,6 +1879,10 @@ components:
       - recommendations
       - unsupportedConditions
       properties:
+        guidanceVersion:
+          description: Version of deterministic FR-5 advice; independent of model and diagnostic rule versions.
+          enum:
+          - aura-fr5-guidance-v1
         systemic:
           $ref: "#/components/schemas/SystemicSupport"
         version:
