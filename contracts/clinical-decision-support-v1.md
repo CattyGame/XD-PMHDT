@@ -23,7 +23,26 @@ Fields (camelCase JSON):
 
 Available screening requires nonmock result, integrated APTOS-A config suffix, current selected checkpoint SHA `25e2fb41f73539e9796716e9980f0c908bae7845efb78e7f06fc3cdff2ec7494`, matching model version `resnet34-aptos-25e2fb41f73539e9`, `FUNDUS_FOV_PAD_384_V1`, `GRAD_CAM`, finite probability [0,1]. Missing/unverified/legacy/malformed output yields UNAVAILABLE, not NEGATIVE. No AI weight change.
 
-## Structured doctor review
+## FR-5 contextual guidance (`aura-fr5-guidance-v1`)
+
+`guidanceVersion` is an additive field on decision support and CAD V2 support. `warnings` and `recommendations` are server-generated `{code,message}` arrays. Web displays these messages directly; newly generated PDFs include them separately from physician conclusions. Historical PDFs remain immutable. Model weights, thresholds, `aura-cds-dr-v1`, CAD V2 source digests, and risk fields are unchanged. A saved doctor CAD source is required for CAD guidance in a PDF; a live unsaved selection is not report evidence.
+
+| Verified output | Automated action / warning |
+|---|---|
+| DR positive | Compare original and Grad-CAM, diabetes history and eye examination; no ICDR grade or treatment inferred. |
+| DR negative | Compare symptoms/history and previous eye examinations; no disease exclusion or automatic end to follow-up. |
+| DR unavailable | Check input quality/model verification and obtain suitable analysis; never convert to negative. |
+| AVR available | Compare disc, measurement region and calipers; morphology alone does not diagnose systemic disease. |
+| AVR unavailable | Ask for visible disc, full region or stable vessel sets according to the recorded failure; never force six vessels or fill missing values. |
+| ODIR H signal | Review retinal image against the source H label; do not equate this label with systemic hypertension. |
+| Hypertension signal / no signal | Verify blood pressure measurements and history / retain clinical evaluation despite a negative image signal. |
+| V1 CAD or stroke insufficient evidence | Obtain clinical history/examination or documented stroke history; do not interpret as negative or future-event prediction. |
+| CAD V2 review / no review / unavailable | Compare verified trigger and encounter sources / continue clinical context / complete valid source analysis. |
+| Systemic unverified | Obtain history and measurements, check unavailable source; do not emit a disease-specific positive suggestion. |
+
+No branch generates a personal disease probability, LOW/MODERATE/HIGH clinical risk, drug instruction, or fixed treatment/urgency schedule. All conclusions remain with the physician. General clinical context: [NEI diabetic retinopathy](https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/diabetic-retinopathy), [WHO hypertension](https://www.who.int/news-room/fact-sheets/detail/hypertension). These references are not validation of the models or thresholds.
+
+## Structured doctor review payload
 
 Existing POST `/api/v1/doctor/analyses/{id}/reviews` gains optional `clinicalReview` object:
 

@@ -23,6 +23,8 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
   support: DecisionSupport; resultVersion?: number; research?: ResearchResults; cadSupport?: CadV2Support | null; metrics?: Readonly<Record<string, number | null>>
 }) {
   const avr = research?.avr
+  const recommendations = [...support.recommendations, ...(cadSupport?.guidanceVersion ? cadSupport.recommendations ?? [] : [])]
+  const warnings = [...support.warnings, ...(cadSupport?.guidanceVersion ? cadSupport.warnings ?? [] : [])]
   const cadFinding = cadSupport && cadSupport.status !== 'DISABLED'  && <section className={styles.cadNotice}
       data-state={cadSupport.status} aria-label="Tóm tắt gợi ý CAD V2">
       <h3>Bệnh mạch vành · gợi ý CAD V2 bổ sung</h3>
@@ -61,6 +63,17 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
         tính trên các đoạn đủ điều kiện của mask phân vùng.</p>
     </section>}
     <SystemicFindingsCard support={support.systemic} cadFinding={cadFinding} />
+    <section className={styles.guidance} aria-label="Khuyến nghị và cảnh báo tự động">
+      <h3>Khuyến nghị và cảnh báo tự động</h3>
+      <p>Cho ảnh đang xem; bác sĩ đối chiếu trước khi quyết định bước tiếp theo.</p>
+      <div className={styles.columns}>
+        <Messages title="Việc cần đối chiếu tiếp theo" entries={recommendations} />
+        <Messages title="Cảnh báo theo kết quả" entries={warnings} />
+      </div>
+      {cadSupport?.status !== 'DISABLED' && cadSupport && <p className={styles.scope}>
+        Gợi ý CAD V2 trong PDF dùng nguồn đối chiếu bác sĩ đã lưu; hãy lưu đánh giá để báo cáo giữ đúng ảnh nguồn.
+      </p>}
+    </section>
     <div className={styles.nextStep}>
       <strong>{support.reviewPriority === 'PRIORITY_REVIEW' ? 'Ưu tiên bác sĩ xem xét ca này' : 'Bước tiếp theo của bác sĩ'}</strong>
       <p>Đối chiếu ảnh gốc và lớp giải thích, sau đó xác nhận đã xem hoặc ghi nhận định riêng trong phần kết luận.</p>
@@ -74,6 +87,7 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
         <div><dt>Ngưỡng DR</dt><dd>{support.decisionThreshold ?? 'Chưa có'}</dd></div>
         <div><dt>Phiên bản kết quả AI</dt><dd>{resultVersion ?? 'Chưa có'}</dd></div>
         <div><dt>Quy tắc hỗ trợ</dt><dd>{support.version}</dd></div>
+        {support.guidanceVersion && <div><dt>Phiên bản khuyến nghị</dt><dd>{support.guidanceVersion}</dd></div>}
         <div><dt>Mô hình DR</dt><dd>{support.drModelVersion ?? 'Chưa xác minh'}</dd></div>
         <div><dt>SHA-256 mô hình DR</dt><dd><code>{support.drCheckpointSha256 ?? 'Chưa xác minh'}</code></dd></div>
       </dl>
@@ -81,8 +95,6 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
         Thứ tự ưu tiên xem xét phục vụ luồng công việc.</p>
       <div className={styles.columns}>
         <Messages title="Chi tiết nhận định AI" entries={support.findings} />
-        <Messages title="Cảnh báo và giới hạn" entries={support.warnings} />
-        <Messages title="Đề nghị đối chiếu" entries={support.recommendations} />
       </div>
     </details>
   </section>

@@ -2,8 +2,8 @@ import { getFirebaseAuth } from '../firebase/config'
 import { isMockEnabled } from './client'
 import type { BackendContext } from './backendContext'
 import { AnalysisResultError, getPrivateFileAccess, parseResearch, type ResearchResults } from './analysisResult'
-import { parseDecisionSupport, parseLatestReview, parseSavedReview, validClinicalReview,
-  type ClinicalReview, type DecisionSupport, type SavedDoctorReview } from './clinicalDecisionSupport'
+import { parseDecisionSupport, parseLatestReview, parseSavedReview, validClinicalReview, validAutomatedGuidance,
+  type ClinicalMessage, type ClinicalReview, type DecisionSupport, type SavedDoctorReview } from './clinicalDecisionSupport'
 
 // Contract: contracts/doctor-review-openapi.yaml (M2). Không tự sinh dữ liệu y khoa.
 export type RiskLevel = 'LOW' | 'MODERATE' | 'HIGH'
@@ -213,6 +213,8 @@ export async function getDoctorAnalysis(context: BackendContext, clinicId: strin
 }
 export type CadV2Support = Readonly<{
   version: string; status: 'DISABLED' | 'UNAVAILABLE' | 'NO_REVIEW_SIGNAL' | 'REVIEW_SUGGESTED'
+  guidanceVersion?: 'aura-fr5-guidance-v1'
+  warnings?: readonly ClinicalMessage[]; recommendations?: readonly ClinicalMessage[]
   sameEncounter: boolean; snapshotDigest: string; summary: string; triggerAnalysisId: string | null
   views: readonly { analysisId: string; fileId: string; fileName: string; resultVersion: number; sha256: string; score: number }[]
 }>
@@ -224,6 +226,7 @@ export function validCadV2Review(value: unknown): value is CadV2Review {
     && value.source.sameEncounter===value.sameEncounter && value.source.snapshotDigest===''
     && ['UNAVAILABLE','DISABLED'].includes(String(value.source.status)) && Array.isArray(value.source.views) && value.source.views.length===0
   return record(value) && typeof value.sameEncounter === 'boolean' && typeof value.snapshotDigest === 'string' &&
+    (value.source == null || record(value.source) && validAutomatedGuidance(value.source)) &&
     (unavailable || /^[a-f0-9]{64}$/.test(value.snapshotDigest)) && ['ACKNOWLEDGED', 'EDITED', 'NOT_ASSESSED'].includes(String(value.decision)) &&
     (value.conclusion == null || typeof value.conclusion === 'string' && value.conclusion.length <= 2000) &&
     (value.decision !== 'EDITED' || text(value.conclusion))
@@ -234,7 +237,7 @@ export async function getCadV2Support(context: BackendContext, clinicId: string,
   const response = await request('/api/v1/doctor/analyses/' + analysisId + '/cad-v2' + clinicPath(clinicId),
     'POST', context, { sameEncounter }, signal)
   const value = response.data
-  if (response.status !== 200 || !record(value) || value.version !== 'ret-cad-v2-band003-v1' ||
+  if (response.status !== 200 || !record(value) || !validAutomatedGuidance(value) || value.version !== 'ret-cad-v2-band003-v1' ||
     !['DISABLED', 'UNAVAILABLE', 'NO_REVIEW_SIGNAL', 'REVIEW_SUGGESTED'].includes(String(value.status)) ||
     value.sameEncounter !== sameEncounter || typeof value.summary !== 'string' || typeof value.snapshotDigest !== 'string' ||
     !Array.isArray(value.views) || value.views.length > 10 || value.views.some(row => !record(row) ||

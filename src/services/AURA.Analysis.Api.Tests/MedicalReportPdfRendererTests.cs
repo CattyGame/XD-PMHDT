@@ -10,6 +10,30 @@ public sealed class MedicalReportPdfRendererTests
 {
     public MedicalReportPdfRendererTests() => QuestPDF.Settings.License = LicenseType.Community;
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FR5_guidance_renders_separately_from_the_saved_physician_decision(bool positive)
+    {
+        var id = Guid.NewGuid();
+        var support = ClinicalDecisionSupport.Create(ContextualGuidanceTests.Evidence(positive ? .8 : .1,
+            positive, positive ? null : "INSUFFICIENT_SIX_VESSEL_SETS"), false,
+            "s45-frangi-1.3.0-integrated-research-aptos-a-v1");
+        var cad = CadV2Review.Evaluate([new(id, "Synthetic.jpg", Guid.NewGuid(), 1, new string('a',64), positive ? .5 : .1)], false);
+        var data = new MedicalReportPdfData(Guid.NewGuid(), id, Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(),
+            DateTime.UtcNow, "CORRECTION_REQUIRED", "frangi-v0.2", null, false, null, null, "Synthetic",
+            .03, 1.1, positive ? .7 : null, "Synthetic software test, not clinical approval.",
+            $"https://aura.example/api/v1/analyses/{id}", TestImages.Png(128,128), TestImages.Png(128,128))
+        {
+            DecisionSupport = support,
+            ClinicalReview = new("UNDETERMINED", "Kết luận riêng của bác sĩ kiểm thử.", "Khuyến nghị riêng đã lưu.", 1, ClinicalDecisionSupport.Version)
+            { CadV2Review = new(false, cad.SnapshotDigest, "EDITED", "Nhận định CAD do bác sĩ nhập.") { Source = cad } }
+        };
+        var pdf = MedicalReportPdfRenderer.Render(data);
+        Assert.True(pdf.Length < MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact(positive ? "fr5-positive.pdf" : "fr5-negative-missing-avr.pdf", pdf);
+    }
+
     [Fact]
     public void CDS_and_structured_physician_text_render_as_separate_versioned_sections()
     {

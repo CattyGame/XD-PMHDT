@@ -243,6 +243,7 @@
       "required": ["version", "scope", "screeningStatus", "reviewPriority", "summary", "probabilityDr", "decisionThreshold", "drModelVersion", "drCheckpointSha256", "clinicalRiskAvailable", "clinicalRiskLevel", "findings", "warnings", "recommendations", "unsupportedConditions"],
       "properties": {
         "version": {"const": "aura-cds-dr-v1"}, "scope": {"const": "DR_SCREENING_RESEARCH"},
+        "guidanceVersion": {"const": "aura-fr5-guidance-v1"},
         "screeningStatus": {"enum": ["POSITIVE", "NEGATIVE", "UNAVAILABLE"]},
         "reviewPriority": {"enum": ["PRIORITY_REVIEW", "REVIEW_REQUIRED"]},
         "summary": {"type": "string", "minLength": 1},

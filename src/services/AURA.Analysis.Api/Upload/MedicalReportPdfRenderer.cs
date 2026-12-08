@@ -203,6 +203,25 @@ public static class MedicalReportPdfRenderer
                     content.Item().Text("Phân độ ICDR do bác sĩ ghi nhận · " + data.IcdrLevel);
                 if (!string.IsNullOrWhiteSpace(data.DoctorReason)) content.Item().Text("Lý do điều chỉnh · " + data.DoctorReason);
 
+                if (data.DecisionSupport is { } guidance)
+                {
+                    content.Item().PageBreak();
+                    content.Item().Text("KHUYẾN NGHỊ VÀ CẢNH BÁO TỰ ĐỘNG").FontSize(12).Bold().FontColor("#0C5875");
+                    content.Item().Text("Cho ảnh đang báo cáo; bác sĩ đối chiếu trước khi quyết định. Chính sách: " + guidance.GuidanceVersion).FontSize(8);
+                    content.Item().Text("Việc cần đối chiếu tiếp theo").SemiBold();
+                    foreach (var message in guidance.Recommendations)
+                        content.Item().Text("• " + message.Message).FontSize(9);
+                    if (data.ClinicalReview?.CadV2Review?.Source is { } cadGuidance)
+                        foreach (var message in cadGuidance.Recommendations)
+                            content.Item().Text("• " + message.Message).FontSize(9);
+                    content.Item().PaddingTop(8).Text("Cảnh báo theo kết quả").SemiBold();
+                    foreach (var message in guidance.Warnings)
+                        content.Item().Text("• " + message.Message).FontSize(9);
+                    if (data.ClinicalReview?.CadV2Review?.Source is { } cadWarnings)
+                        foreach (var message in cadWarnings.Warnings)
+                            content.Item().Text("• " + message.Message).FontSize(9);
+                }
+
                 content.Item().PageBreak();
                 content.Item().Text("ẢNH VÀ SỐ ĐO ĐỐI CHIẾU").FontSize(12).Bold().FontColor("#0C5875");
                 content.Item().Row(row =>
@@ -340,9 +359,6 @@ public static class MedicalReportPdfRenderer
                 });
                 if (!string.IsNullOrWhiteSpace(data.DoctorNotes) && data.ClinicalReview is not null)
                     content.Item().Text("Ghi chú bác sĩ · " + data.DoctorNotes).FontSize(8);
-                if (data.DecisionSupport is { } support)
-                    foreach (var warning in support.Warnings)
-                        content.Item().Text(warning.Message).FontSize(7).FontColor(Colors.Grey.Darken2);
                 content.Item().Text("Điểm mô hình phục vụ nghiên cứu; bác sĩ đối chiếu ảnh và khám trước khi kết luận.").FontSize(7).FontColor(Colors.Grey.Darken2);
                 content.Item().Text(data.Disclaimer).FontSize(7).FontColor(Colors.Grey.Darken2);
             });

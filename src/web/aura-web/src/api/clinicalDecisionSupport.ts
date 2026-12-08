@@ -6,6 +6,7 @@ import { parseSystemicSupport, validSystemicReview, type SystemicResearch, type 
 export type ClinicalMessage = Readonly<{ code: string; message: string }>
 export type DecisionSupport = Readonly<{
   version: 'aura-cds-dr-v1'
+  guidanceVersion?: 'aura-fr5-guidance-v1'
   scope: 'DR_SCREENING_RESEARCH'
   screeningStatus: 'POSITIVE' | 'NEGATIVE' | 'UNAVAILABLE'
   reviewPriority: 'PRIORITY_REVIEW' | 'REVIEW_REQUIRED'
@@ -57,11 +58,17 @@ function score(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
 }
 
+export function validAutomatedGuidance(value: Record<string, unknown>): boolean {
+  if (value.guidanceVersion === undefined) return true
+  return value.guidanceVersion === 'aura-fr5-guidance-v1' && ['warnings', 'recommendations'].every(field =>
+    Array.isArray(value[field]) && value[field].every(entry => record(entry) && text(entry.code) && text(entry.message)))
+}
+
 export function parseDecisionSupport(value: unknown, invalid: () => never,
   dr?: Readonly<{ probability_dr: number; model_version: string; checkpoint_sha256: string }>,
   systemic?: SystemicResearch): DecisionSupport | undefined {
   if (value == null) { if (systemic) invalid(); return undefined }
-  if (!record(value) || value.version !== 'aura-cds-dr-v1' || value.scope !== 'DR_SCREENING_RESEARCH' ||
+  if (!record(value) || !validAutomatedGuidance(value) || value.version !== 'aura-cds-dr-v1' || value.scope !== 'DR_SCREENING_RESEARCH' ||
     !['POSITIVE', 'NEGATIVE', 'UNAVAILABLE'].includes(String(value.screeningStatus)) || !text(value.summary) ||
     value.clinicalRiskAvailable !== false || value.clinicalRiskLevel !== null ||
     (value.probabilityDr !== null && !score(value.probabilityDr)) ||
