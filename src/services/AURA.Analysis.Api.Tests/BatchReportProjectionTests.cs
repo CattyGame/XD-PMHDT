@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using AURA.Analysis.Api.Upload;
 using Xunit;
 
@@ -21,7 +22,10 @@ public sealed class BatchReportProjectionTests
         using var parser = new Microsoft.VisualBasic.FileIO.TextFieldParser(new StringReader(csv));
         parser.SetDelimiters(","); parser.HasFieldsEnclosedInQuotes=true;
         var header = parser.ReadFields()!; var summary = parser.ReadFields()!; var row = parser.ReadFields()!;
-        Assert.Equal(26, header.Length); Assert.Equal(header.Length, summary.Length); Assert.Equal(header.Length, row.Length);
+        Assert.Equal(28, header.Length); Assert.Equal(header.Length, summary.Length); Assert.Equal(header.Length, row.Length);
+        Assert.Equal("NOT_VALIDATED",row[26]);
+        Assert.Contains("CAD_RISK_NOT_VALIDATED",row[27]);
+        Assert.Equal(4,JsonDocument.Parse(row[27]).RootElement.GetArrayLength());
         Assert.Contains("systemicAiFindings",header);
         Assert.Contains("INSUFFICIENT_EVIDENCE",row[24]); Assert.Contains("\"score\":null",row[24]);
         Assert.Contains("NOT_ASSESSED",row[25]); Assert.DoesNotContain("\"LOW\"",row[24]);

@@ -17,6 +17,8 @@ export type DecisionSupport = Readonly<{
   drCheckpointSha256: string | null
   clinicalRiskAvailable: false
   clinicalRiskLevel: null
+  clinicalRiskStatus?: 'NOT_VALIDATED'
+  clinicalRiskReasons?: readonly ClinicalMessage[]
   findings: readonly ClinicalMessage[]
   warnings: readonly ClinicalMessage[]
   recommendations: readonly ClinicalMessage[]
@@ -76,6 +78,9 @@ export function parseDecisionSupport(value: unknown, invalid: () => never,
     (value.drModelVersion !== null && !text(value.drModelVersion)) ||
     (value.drCheckpointSha256 !== null && (typeof value.drCheckpointSha256 !== 'string' ||
       !/^[a-f0-9]{64}$/i.test(value.drCheckpointSha256)))) invalid()
+  if ((value.clinicalRiskStatus !== undefined || value.clinicalRiskReasons !== undefined) &&
+    (value.clinicalRiskStatus !== 'NOT_VALIDATED' || !Array.isArray(value.clinicalRiskReasons) ||
+      value.clinicalRiskReasons.length !== 4 || !value.clinicalRiskReasons.every(entry => record(entry) && text(entry.code) && text(entry.message)))) invalid()
   const available = value.screeningStatus !== 'UNAVAILABLE'
   if (!available && (value.probabilityDr !== null || value.decisionThreshold !== null ||
     value.drModelVersion !== null || value.drCheckpointSha256 !== null)) invalid()

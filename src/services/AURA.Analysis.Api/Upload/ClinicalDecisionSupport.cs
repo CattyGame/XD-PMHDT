@@ -17,6 +17,8 @@ public sealed record AiDecisionSupport(string Version, string Scope, string Scre
     IReadOnlyList<ClinicalSupportMessage> Recommendations, IReadOnlyList<string> UnsupportedConditions)
 {
     public string GuidanceVersion { get; init; } = ClinicalDecisionSupport.GuidanceVersion;
+    public string ClinicalRiskStatus => "NOT_VALIDATED";
+    public IReadOnlyList<ClinicalSupportMessage> ClinicalRiskReasons { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SystemicSupport? Systemic { get; init; }
 }
@@ -132,7 +134,19 @@ public static class ClinicalDecisionSupport
             verified ? Text(dr, "model_version") : null, verified ? SelectedDrHash : null,
             false, null, findings, warnings, recommendations,
             ["HYPERTENSION", "STROKE", "CARDIOVASCULAR_RISK", "ICDR_GRADING", "OCT"])
-            { Systemic = systemic };
+            {
+                Systemic = systemic,
+                ClinicalRiskReasons = [
+                    verified
+                        ? new("DR_BINARY_NOT_SEVERITY", "DR · Kết quả nhị phân DR/NO_DR không xác định mức độ ICDR, nguy cơ biến chứng hoặc xác suất mắc bệnh đã hiệu chuẩn.")
+                        : new("DR_OUTPUT_UNAVAILABLE", "DR · Chưa có đầu ra phân loại đã xác minh; không có cơ sở phát mức nguy cơ hoặc coi là âm tính."),
+                    systemic?.Available == true
+                        ? new("HYPERTENSION_NOT_CALIBRATED", "Tăng huyết áp · Tín hiệu theo nhãn nguồn chưa được hiệu chuẩn thành nguy cơ cá nhân; nhãn H của ODIR cũng không thay thế đo huyết áp.")
+                        : new("HYPERTENSION_OUTPUT_UNAVAILABLE", "Tăng huyết áp · Chưa có đầu ra V1 đã xác minh; cần phép đo và thông tin lâm sàng, không suy ra nguy cơ thấp."),
+                    new("CAD_RISK_NOT_VALIDATED", "Bệnh mạch vành · V1 chưa đủ bằng chứng để phát nhận định; gợi ý CAD V2 nếu có chỉ yêu cầu xem lại ca, không phải mức nguy cơ tim mạch."),
+                    new("STROKE_FUTURE_RISK_NOT_VALIDATED", "Đột quỵ · Nhánh tiền sử hiện chưa đủ bằng chứng; nhãn tiền sử không phải dữ liệu dự báo biến cố đột quỵ tương lai.")
+                ]
+            };
     }
 
     public static IReadOnlyList<ClinicalSupportMessage> CadWarnings(string status) => status switch

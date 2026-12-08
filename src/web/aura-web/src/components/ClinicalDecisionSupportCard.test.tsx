@@ -7,6 +7,21 @@ import { positiveDecisionSupport, screeningResearch } from '../testFixtures/clin
 afterEach(cleanup)
 
 describe('FR-5 server-authored guidance', () => {
+  it('shows FR-3 limits from the API without creating a risk grade or confusing review priority', () => {
+    const reasons = ['DR', 'HYPERTENSION', 'CAD', 'STROKE'].map(code => ({ code, message: `${code}: thiếu bằng chứng kiểm định.` }))
+    render(<ClinicalDecisionSupportCard support={{ ...positiveDecisionSupport,
+      clinicalRiskStatus: 'NOT_VALIDATED', clinicalRiskReasons: reasons }} />)
+    const region = screen.getByRole('region', { name: 'Phạm vi mức nguy cơ lâm sàng' })
+    for (const reason of reasons) expect(within(region).getByText(reason.message)).toBeTruthy()
+    expect(region.textContent).toContain('Chưa được kiểm định')
+    expect(region.textContent).toContain('thứ tự ưu tiên xem xét không tạo mức nguy cơ AI')
+    expect(region.closest('details')).toBeNull()
+    const invalid = () => { throw new Error('Invalid result') }
+    for (const patch of [{ clinicalRiskStatus: 'LOW', clinicalRiskReasons: reasons },
+      { clinicalRiskStatus: 'NOT_VALIDATED' }, { clinicalRiskReasons: reasons },
+      { clinicalRiskStatus: 'NOT_VALIDATED', clinicalRiskReasons: [{ code: 'X', message: ' ' }] }])
+      expect(() => parseDecisionSupport({ ...positiveDecisionSupport, ...patch }, invalid, screeningResearch.dr)).toThrow()
+  })
   it('shows the API recommendations outside collapsed technical details and keeps CAD source separate', () => {
     const support = { ...positiveDecisionSupport, guidanceVersion: 'aura-fr5-guidance-v1' as const,
       recommendations: [{ code: 'DR_EYE_EXAM', message: 'Khuyến nghị DR do API cung cấp.' }],

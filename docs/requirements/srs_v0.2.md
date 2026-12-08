@@ -32,9 +32,9 @@ Hạn cứng: trước 29/11 00:00 UTC+7. Giữ sáu giờ cuối 28/11 làm buf
 |---|---|---|
 | FR-1 | Cho phép đăng ký và đăng nhập bằng email, Google hoặc phương thức social authentication được lựa chọn. | PARTIAL: Google login/session đã có evidence M6; kiểm đầy đủ email/expiry ở bản cuối. |
 | FR-2 | Cho phép gửi một hoặc nhiều ảnh võng mạc Fundus/OCT để phân tích theo modality được hỗ trợ. | PARTIAL: Fundus/batch đã tích hợp; OCT inference DEFERRED, input không hỗ trợ bị từ chối. |
-| FR-3 | Cho phép xem kết quả AI và mức nguy cơ khi có kết quả hợp lệ; phân biệt kết quả AI với đánh giá của bác sĩ. | PARTIAL: AI nghiên cứu V2 đã tích hợp; không có xác nhận nguy cơ lâm sàng. |
+| FR-3 | Cho phép xem kết quả AI và mức nguy cơ khi có kết quả hợp lệ; phân biệt kết quả AI với đánh giá của bác sĩ. | PARTIAL về toàn yêu cầu: có DR A, số đo mạch, systemic V1 và gợi ý CAD V2; công bố lý do chưa có mức nguy cơ theo từng nhánh. Các model chính chưa kiểm định mức nguy cơ lâm sàng; không chuyển tín hiệu/điểm nguồn/dữ liệu cũ thành mức thấp–trung bình–cao. Xem contracts/clinical-decision-support-v1.md, mục FR-3. |
 | FR-4 | Cho phép xem ảnh chú thích thể hiện khu vực mạch cần xem xét và các yếu tố giải thích được hỗ trợ. | PARTIAL: Protected annotation/layers đã có; hoàn thiện Doctor UI/version mapping. |
-| FR-5 | Cung cấp khuyến nghị hoặc cảnh báo sức khỏe theo chính sách nội dung và kết quả hợp lệ. | PLANNED: Đầu ra và AC được giao trong backlog; chưa ghi nhận nghiệm thu đầy đủ. |
+| FR-5 | Cung cấp khuyến nghị hoặc cảnh báo sức khỏe theo chính sách nội dung và kết quả hợp lệ. | IMPLEMENTED trong phạm vi gợi ý nghiên cứu: API/web/PDF dùng quy tắc theo kết quả; đã nghiệm thu Docker 08/12/2026. Không phải khuyến nghị điều trị hoặc chứng nhận nguy cơ lâm sàng. |
 | FR-6 | Cho phép xem lịch sử phân tích cá nhân và các báo cáo trước đó được phép truy cập. | PARTIAL: Có lookup/history nền; xác nhận mọi vai trò và pagination cuối. |
 | FR-7 | Cho phép tải hoặc xuất báo cáo dưới dạng PDF/CSV theo quyền truy cập. | PARTIAL: PDF/CSV/ZIP có bằng chứng baseline; bổ sung campaign và regression. |
 | FR-8 | Cho phép quản lý và cập nhật các trường hồ sơ cá nhân, thông tin y tế được phép. | PARTIAL: Profile API có nền; hoàn thiện UI/validation/lifecycle. |

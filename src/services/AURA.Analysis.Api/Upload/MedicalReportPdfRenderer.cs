@@ -163,8 +163,15 @@ public static class MedicalReportPdfRenderer
                     if (trigger is not null)
                         content.Item().Background("#FFF7E8").Padding(10).Text($"Ảnh kích hoạt gợi ý CAD V2 · {trigger.FileName}").SemiBold();
                 }
-                content.Item().Background("#EFF6F8").Padding(10).Text(
-                    "Đầu ra AI thuộc phạm vi nghiên cứu. Nguy cơ lâm sàng chưa được đánh giá. Kết quả chưa có tín hiệu hoặc chưa đo được vẫn cần bác sĩ xem xét.").FontSize(8);
+                content.Item().Background("#EFF6F8").Padding(10).Column(scope =>
+                {
+                    scope.Spacing(4);
+                    scope.Item().Text("NGUY CƠ LÂM SÀNG · CHƯA ĐƯỢC KIỂM ĐỊNH").FontSize(9).SemiBold();
+                    scope.Item().Text("Không phát mức thấp / trung bình / cao hoặc xác suất bệnh cá nhân. Thứ tự ưu tiên xem xét và xác nhận của bác sĩ không tạo mức nguy cơ AI.").FontSize(8);
+                    if (data.DecisionSupport is { } evidence)
+                        foreach (var reason in evidence.ClinicalRiskReasons)
+                            scope.Item().Text("• " + reason.Message).FontSize(8);
+                });
 
                 content.Item().EnsureSpace(75).PaddingTop(6).Text("KẾT LUẬN CỦA BÁC SĨ").FontSize(12).Bold().FontColor("#0C5875");
                 if (data.ClinicalReview is { } clinical)

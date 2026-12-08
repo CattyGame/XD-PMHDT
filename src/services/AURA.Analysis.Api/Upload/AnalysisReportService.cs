@@ -351,9 +351,9 @@ public sealed class AnalysisReportService(
         using var output = new MemoryStream();
         using (var writer = new StreamWriter(output, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), leaveOpen: true))
         {
-            writer.WriteLine("recordType,caseCode,processingStatus,reviewStatus,aiRiskLevel,doctorConclusion,reviewId,reviewVersion,errorCode,totalAccepted,completed,failed,aiAtypicalRate,aiAvailableCount,doctorAtypicalRate,doctorAvailableCount,generatedAtUtc,drScreeningStatus,screeningPriority,cdsVersion,doctorDrFinding,doctorClinicalConclusion,doctorRecommendation,systemicModelVersion,systemicAiFindings,doctorSystemicReview");
+            writer.WriteLine("recordType,caseCode,processingStatus,reviewStatus,aiRiskLevel,doctorConclusion,reviewId,reviewVersion,errorCode,totalAccepted,completed,failed,aiAtypicalRate,aiAvailableCount,doctorAtypicalRate,doctorAvailableCount,generatedAtUtc,drScreeningStatus,screeningPriority,cdsVersion,doctorDrFinding,doctorClinicalConclusion,doctorRecommendation,systemicModelVersion,systemicAiFindings,doctorSystemicReview,clinicalRiskStatus,clinicalRiskReasons");
             writer.WriteLine(CsvRow("summary", "", report.BatchStatus, "", "", "", "", "", "", report.Summary.Total,
-                report.Summary.Succeeded, report.Summary.Failed, rate,denominator,reviewedRate,reviewedAvailable.Length, generatedAt.ToString("O", CultureInfo.InvariantCulture),"","","","","","","","",""));
+                report.Summary.Succeeded, report.Summary.Failed, rate,denominator,reviewedRate,reviewedAvailable.Length, generatedAt.ToString("O", CultureInfo.InvariantCulture),"","","","","","","","","","",""));
             var index = 0;
             foreach (var item in report.Items)
             {
@@ -367,7 +367,9 @@ public sealed class AnalysisReportService(
                     review?.ClinicalReview?.DrFinding??"",review?.ClinicalReview?.Conclusion??"",review?.ClinicalReview?.Recommendation??"",
                     support?.Systemic?.ModelVersion??"",
                     support?.Systemic is { } systemic ? JsonSerializer.Serialize(systemic,UploadJson.Options) : "",
-                    review?.ClinicalReview?.SystemicReview is { } systemicReview ? JsonSerializer.Serialize(systemicReview,UploadJson.Options) : ""));
+                    review?.ClinicalReview?.SystemicReview is { } systemicReview ? JsonSerializer.Serialize(systemicReview,UploadJson.Options) : "",
+                    support?.ClinicalRiskStatus ?? "UNAVAILABLE",
+                    support is null ? "" : JsonSerializer.Serialize(support.ClinicalRiskReasons,UploadJson.Options)));
             }
             writer.Flush();
         }

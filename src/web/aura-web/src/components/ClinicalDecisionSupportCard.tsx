@@ -63,6 +63,12 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
         tính trên các đoạn đủ điều kiện của mask phân vùng.</p>
     </section>}
     <SystemicFindingsCard support={support.systemic} cadFinding={cadFinding} />
+    {support.clinicalRiskStatus && <section className={styles.guidance} aria-label="Phạm vi mức nguy cơ lâm sàng">
+      <h3>Mức nguy cơ lâm sàng · Chưa được kiểm định</h3>
+      <p>Hệ thống chưa phát mức thấp / trung bình / cao hoặc xác suất bệnh cá nhân.
+        Xác nhận của bác sĩ và thứ tự ưu tiên xem xét không tạo mức nguy cơ AI.</p>
+      <Messages title="Vì sao từng nhánh chưa có mức nguy cơ?" entries={support.clinicalRiskReasons ?? []} />
+    </section>}
     <section className={styles.guidance} aria-label="Khuyến nghị và cảnh báo tự động">
       <h3>Khuyến nghị và cảnh báo tự động</h3>
       <p>Cho ảnh đang xem; bác sĩ đối chiếu trước khi quyết định bước tiếp theo.</p>

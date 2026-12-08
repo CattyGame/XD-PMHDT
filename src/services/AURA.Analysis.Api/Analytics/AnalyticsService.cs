@@ -116,7 +116,7 @@ public sealed class AnalyticsService(
     {
         var patients = scope.AuthorizedPatientIds is null ? "*" : string.Join(',', scope.AuthorizedPatientIds
             .Where(id => id != Guid.Empty).Distinct().OrderBy(id => id).Select(id => id.ToString("N")));
-        var material = string.Join('|', scope.TenantId?.ToString("N") ?? "*", scope.ClinicId?.ToString("N") ?? "*",
+        var material = string.Join('|', "PHYSICIAN_EXPLICIT_RISK_V1", scope.TenantId?.ToString("N") ?? "*", scope.ClinicId?.ToString("N") ?? "*",
             scope.PatientId?.ToString("N") ?? "*", scope.DoctorId?.ToString("N") ?? "*", patients,
             permissionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
             window.From.ToString("O"), window.To.ToString("O"), revision);

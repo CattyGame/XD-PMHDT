@@ -132,14 +132,16 @@ public sealed class AnalysisResultM1Tests
     }
 
     [Fact]
-    public void Mapper_RiskObject_SetsRiskAvailable_AndAcceptsSnakeCaseMetrics()
+    public void Mapper_DoesNotPromoteUnvalidatedLegacyRisk_AndAcceptsSnakeCaseMetrics()
     {
         var r = AnalysisResultMapper.Map(2, """{"riskLevel":"MODERATE","riskScore":0.57,"confidenceScore":0.88}""",
             """{"vessel_density":0.2,"branching_points":10}""", "[]", true, "m", "c", "t", 1, "l",
             Array.Empty<AnalysisResultMapper.AnnotationRow>());
-        Assert.True(r.RiskAvailable);
-        Assert.Equal("MODERATE", r.RiskLevel);
-        Assert.Equal(0.57, r.RiskScore);
+        Assert.False(r.RiskAvailable);
+        Assert.Null(r.RiskLevel);
+        Assert.Null(r.RiskScore);
+        Assert.Null(r.ConfidenceScore);
+        Assert.Contains(r.Warnings, w => w.Code == "UNVALIDATED_STORED_RISK_WITHHELD");
         Assert.Equal(0.2, r.Metrics.VesselDensity);
         Assert.Equal(10, r.Metrics.BranchingPoints);
         Assert.Empty(r.Annotations);

@@ -18,23 +18,13 @@ public static class AnalysisResultMapper
         bool isMock, string modelVersion, string configVersion, string thresholdVersion,
         double processingTimeMs, string limitations, IEnumerable<AnnotationRow> annotations)
     {
-        string? riskLevel = null; double? riskScore = null; double? confidence = null;
+        bool storedRisk;
         using (var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(riskAssessmentJson) ? "null" : riskAssessmentJson))
         {
-            if (doc.RootElement.ValueKind == JsonValueKind.Object)
-            {
-                riskLevel = Str(doc.RootElement, "riskLevel", "risk_level");
-                riskScore = Num(doc.RootElement, "riskScore", "risk_score");
-                confidence = Num(doc.RootElement, "confidenceScore", "confidence_score");
-            }
-        }
-        var riskAvailable = riskLevel is "LOW" or "MODERATE" or "HIGH"
-            && riskScore is >= 0 and <= 1 && confidence is >= 0 and <= 1;
-        if (!riskAvailable)
-        {
-            riskLevel = null;
-            riskScore = null;
-            confidence = null;
+            storedRisk = doc.RootElement.ValueKind == JsonValueKind.Object
+                && Str(doc.RootElement, "riskLevel", "risk_level") is "LOW" or "MODERATE" or "HIGH"
+                && Num(doc.RootElement, "riskScore", "risk_score") is not null
+                && Num(doc.RootElement, "confidenceScore", "confidence_score") is not null;
         }
 
         AnalysisMetricsDetail metrics;
@@ -64,14 +54,6 @@ public static class AnalysisResultMapper
                 Num(m, "branchingPoints", "branching_points") is { } b ? (int)b : null);
         }
 
-        if (research is not null)
-        {
-            riskAvailable = false;
-            riskLevel = null;
-            riskScore = null;
-            confidence = null;
-        }
-
         var warnings = new List<AnalysisWarningDetail>();
         using (var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(warningsJson) ? "[]" : warningsJson))
         {
@@ -80,6 +62,9 @@ public static class AnalysisResultMapper
                     if (w.ValueKind == JsonValueKind.Object)
                         warnings.Add(new(Str(w, "code") ?? "UNKNOWN", Str(w, "message") ?? ""));
         }
+        if (storedRisk)
+            warnings.Add(new("UNVALIDATED_STORED_RISK_WITHHELD",
+                "Mức nguy cơ trong dữ liệu cũ chưa có bằng chứng kiểm định của mô hình; không dùng làm mức nguy cơ AI hiện hành. Dữ liệu nguồn vẫn được giữ nguyên."));
 
         // Runtime chỉ sinh mask/overlay; kind trả về dạng chữ thường theo OpenAPI 0.7.
         var refs = annotations
@@ -87,8 +72,9 @@ public static class AnalysisResultMapper
             .Select(a => new AnalysisAnnotationRef(a.FileId, a.Type.ToLowerInvariant()))
             .ToList();
 
+        // No selected model has validated clinical-risk grades; numeric legacy fields are not validation evidence.
         return new AnalysisResultDetail(
-            riskAvailable, riskLevel, riskScore, confidence, isMock,
+            false, null, null, null, isMock,
             modelVersion, configVersion, thresholdVersion, ResearchDisclaimer, version,
             metrics, Array.Empty<string>(), refs, warnings, processingTimeMs, limitations) { Research = research };
     }
@@ -103,7 +89,8 @@ public static class AnalysisResultMapper
     private static double? Num(JsonElement e, params string[] names)
     {
         foreach (var n in names)
-            if (e.TryGetProperty(n, out var p) && p.ValueKind == JsonValueKind.Number) return p.GetDouble();
+            if (e.TryGetProperty(n, out var p) && p.ValueKind == JsonValueKind.Number
+                && p.TryGetDouble(out var value) && double.IsFinite(value)) return value;
         return null;
     }
 }

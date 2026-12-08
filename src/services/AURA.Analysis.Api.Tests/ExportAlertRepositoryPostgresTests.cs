@@ -69,6 +69,7 @@ public sealed class ExportAlertRepositoryPostgresTests
             var group = await fixture.SeedGroupAsync(parentFirst);
             var rows = await new PostgresExportRepository(fixture.Db).ReadResearchRowsAsync(fixture.Tenant, fixture.Clinic, group.Campaign, group.Patients, default);
             Assert.Equal(group.Patients.Order(), rows.Select(x => x.PatientId).Order());
+            Assert.All(rows,row=>Assert.Null(row.RiskLevel));
         }
     }
 
@@ -98,6 +99,7 @@ public sealed class ExportAlertRepositoryPostgresTests
         var group = await fixture.SeedGroupAsync(false);
         var alerts = new PostgresAlertRepository(fixture.Db);
         var unreviewed = await alerts.ReadCandidatesAsync(fixture.Tenant, fixture.Clinic, null, 100, default);
+        Assert.All(unreviewed,row=>Assert.Null(row.ResultRiskLevel));
         Assert.Equal(2, unreviewed.Count);
         Assert.All(unreviewed, x => { Assert.False(x.HasCurrentReview); Assert.Null(x.ReviewVersion); });
         var second = Assert.Single(await alerts.ReadCandidatesAsync(fixture.Tenant, fixture.Clinic, [group.Patients[1]], 100, default));

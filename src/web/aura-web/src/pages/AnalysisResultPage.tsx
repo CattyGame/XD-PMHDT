@@ -494,7 +494,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                   )}
                 </div>
               </section>
-            ) : (
+            ) : result.decisionSupport?.clinicalRiskStatus ? null : (
               <div className="aura-card">
                 <h2>Phạm vi đánh giá nguy cơ</h2>
                 <p className="aura-callout aura-callout-warning" role="note">
@@ -611,7 +611,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                 <summary>Giải thích thuật ngữ dễ hiểu</summary>
                 <ul className="analysis-glossary">
                   <li><strong>AVR (Arteriolar-to-Venular Ratio):</strong> Tỷ lệ đường kính tương đối giữa động mạch (CRAE) và tĩnh mạch (CRVE) võng mạc.</li>
-                  <li><strong>DR nhị phân:</strong> Ước lượng hỗ trợ sàng lọc nguy cơ bệnh võng mạc đái tháo đường ở mức nhị phân, không phân độ chi tiết ICDR.</li>
+                  <li><strong>DR nhị phân:</strong> Phân loại ảnh vào nhóm DR hoặc NO_DR để bác sĩ đối chiếu; không phân độ ICDR hoặc đánh giá nguy cơ biến chứng.</li>
                   <li><strong>Grad-CAM:</strong> Bản đồ nhiệt cho biết vùng ảnh nào ảnh hưởng nhiều đến đầu ra mô hình; không phải khoanh vùng tổn thương lâm sàng.</li>
                 </ul>
               </details>
