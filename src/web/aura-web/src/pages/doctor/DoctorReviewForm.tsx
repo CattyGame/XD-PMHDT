@@ -1,6 +1,6 @@
 import CadV2Panel from './CadV2Panel'
 import type { BackendContext } from '../../api/backendContext'
-import type { CadV2Review } from '../../api/doctorReview'
+import type { CadV2Review, CadV2Support } from '../../api/doctorReview'
 import { useState, type FormEvent } from 'react'
 import type { ReviewRequest, RiskLevel } from '../../api/doctorReview'
 import type { ClinicalReview, DecisionSupport, DrFinding } from '../../api/clinicalDecisionSupport'
@@ -10,6 +10,7 @@ import { drFindingLabels } from '../../components/ClinicalDecisionSupportCard'
 import styles from './doctor.module.css'
 
 type Props = {
+  onCadPreview?: (support: CadV2Support | null) => void
   cadContext?: { context: BackendContext; clinicId: string; analysisId: string }
   baseVersion: number
   aiRisk: RiskLevel | null
@@ -28,7 +29,7 @@ export default function DoctorReviewForm(props: Props) {
     : <LegacyDoctorReviewForm {...props} />
 }
 
-function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, decisionSupport: support, disabled, reviewed, onSubmit }:
+function StructuredDoctorReviewForm({ onCadPreview, cadContext, baseVersion, aiResultVersion, decisionSupport: support, disabled, reviewed, onSubmit }:
   Props & { decisionSupport: DecisionSupport }) {
   const modelFinding = support.screeningStatus === 'POSITIVE' ? 'DR' : support.screeningStatus === 'NEGATIVE' ? 'NO_DR' : null
   const [decision, setDecision] = useState<'approve' | 'correct'>(modelFinding ? 'approve' : 'correct')
@@ -93,13 +94,13 @@ function StructuredDoctorReviewForm({ cadContext, baseVersion, aiResultVersion, 
 
   return <section className={styles.formPanel} aria-labelledby="doctor-review-heading">
     <div className={styles.sectionTitle}><h2 id="doctor-review-heading">Kết luận của bác sĩ</h2>
-      <small>Phiên bản đánh giá: {baseVersion} · kết quả AI: {aiResultVersion ?? 'Chưa có'} · {support.version}</small></div>
+      <small>Phiên bản đánh giá: {baseVersion} · kết quả AI: {aiResultVersion ?? 'Chưa có'}</small></div>
     {reviewed ? <p role="status" className={styles.success}>Ca chụp đã được đánh giá. Không gửi ghi đè kết luận cũ.</p> : <>
       {missingVersion && <p className={styles.error}>Chưa có phiên bản kết quả AI hợp lệ. Hãy tải lại chi tiết trước khi đánh giá.</p>}
       <form onSubmit={(event) => void submit(event)} noValidate>
         <fieldset disabled={Boolean(disabled || sending || missingVersion)}>
           <legend>Đối chiếu nhận định và lưu kết luận</legend>
-          {cadContext && <CadV2Panel {...cadContext} onRequired={setCadRequired} onChange={setCadReview} />}
+          {cadContext && <CadV2Panel {...cadContext} onSupport={onCadPreview} onRequired={setCadRequired} onChange={setCadReview} />}
           <h3>Sàng lọc võng mạc đái tháo đường (DR)</h3>
           <label className={styles.option}><input type="radio" name="doctor-decision" checked={decision === 'approve'}
             disabled={!modelFinding} onChange={() => setDecision('approve')} /> Đồng ý với nhận định DR của AI</label>

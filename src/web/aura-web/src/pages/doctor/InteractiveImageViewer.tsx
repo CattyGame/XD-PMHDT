@@ -74,7 +74,7 @@ export default function InteractiveImageViewer({ originalUrl, layers, gradcamGeo
   return <section className={styles.viewer} aria-label="Khung xem ảnh tương tác">
     <div className={styles.sectionTitle}>
       <h2>Khung xem ảnh võng mạc</h2>
-      <small>Ảnh riêng tư được cấp URL tạm thời từ API</small>
+      <small>Chọn lớp mạch máu hoặc Grad-CAM để đối chiếu với ảnh gốc</small>
     </div>
     {kinds.length > 0 && <label className={styles.notesLabel}>Lớp ảnh
       <select value={kind} onChange={event => setSelectedLayer(event.target.value as LayerKind)}>

@@ -370,15 +370,15 @@ public sealed class AnalysisReportService(
             page.DefaultTextStyle(style => style.FontSize(8));
             page.Header().Column(header =>
             {
-                header.Item().Text("AURA - Batch Summary Report").FontSize(17).Bold();
-                header.Item().Text($"Batch: {report.BatchId:D}");
-                header.Item().Text($"Report: {reportId:D} | UTC: {generatedAt.UtcDateTime:yyyy-MM-dd HH:mm:ss}");
+                header.Item().Text("AURA | BÁO CÁO LƯỢT PHÂN TÍCH").FontSize(17).Bold();
+                header.Item().Text($"Mã lượt tải · {report.BatchId:D}");
+                header.Item().Text($"Mã báo cáo · {reportId:D} | UTC · {generatedAt.UtcDateTime:yyyy-MM-dd HH:mm:ss}");
             });
             page.Content().PaddingVertical(10).Column(content =>
             {
                 content.Spacing(8);
-                content.Item().Text($"Status: {report.BatchStatus} | Total: {report.Summary.Total} | Completed: {report.Summary.Succeeded} | Failed: {report.Summary.Failed}");
-                content.Item().Text($"AI research indicator: {Rate(suspicious,denominator)} ({suspicious}/{denominator} available; not a clinical diagnosis)");
+                content.Item().Text($"Trạng thái · {ClinicalDisplayText.ProcessingStatus(report.BatchStatus)} | Tổng số · {report.Summary.Total} | Hoàn tất · {report.Summary.Succeeded} | Thất bại · {report.Summary.Failed}");
+                content.Item().Text($"Chỉ báo nghiên cứu AI · {Rate(suspicious,denominator)} ({suspicious}/{denominator} ca có dữ liệu khả dụng). Cần bác sĩ đối chiếu lâm sàng.");
                 content.Item().Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
@@ -391,14 +391,14 @@ public sealed class AnalysisReportService(
                     });
                     table.Header(header =>
                     {
-                        foreach (var title in new[] { "Case", "Processing", "Review", "AI risk", "Doctor risk" })
+                        foreach (var title in new[] { "Ca", "Xử lý", "Đánh giá", "Nguy cơ AI", "Bác sĩ ghi nhận" })
                             header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(title).Bold();
                     });
                     for (var index = 0; index < report.Items.Count; index++)
                     {
                         var item = report.Items[index];
-                        foreach (var value in new[] { $"CASE-{index+1:D4}", item.ProcessingStatus, item.ReviewStatus,
-                            item.RiskLevel ?? "UNAVAILABLE", DoctorConclusion(item,reviews.GetValueOrDefault(item.AnalysisId)) ?? (reviews.GetValueOrDefault(item.AnalysisId) is null?"Not reviewed":"Unavailable") })
+                        foreach (var value in new[] { $"CASE-{index+1:D4}", ClinicalDisplayText.ProcessingStatus(item.ProcessingStatus), ClinicalDisplayText.ReviewStatus(item.ReviewStatus),
+                            ClinicalDisplayText.Risk(item.RiskLevel), ClinicalDisplayText.Risk(DoctorConclusion(item,reviews.GetValueOrDefault(item.AnalysisId))) })
                             table.Cell().BorderBottom(.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(value);
                     }
                 });

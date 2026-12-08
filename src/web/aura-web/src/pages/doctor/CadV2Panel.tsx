@@ -4,8 +4,9 @@ import type { BackendContext } from '../../api/backendContext'
 import { getCadV2Support, getDoctorFileAccess, type CadV2Support, type CadV2Review } from '../../api/doctorReview'
 import { getProtectedContent } from '../../api/analysisResult'
 
-export default function CadV2Panel({ context, clinicId, analysisId, onChange, onRequired }: {
+export default function CadV2Panel({ context, clinicId, analysisId, onChange, onRequired, onSupport }: {
   context: BackendContext; clinicId: string; analysisId: string
+  onSupport?: (support: CadV2Support | null) => void
   onRequired: (required: boolean) => void
   onChange: (review: CadV2Review | null) => void
 }) {
@@ -18,9 +19,9 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   useEffect(() => {
     const abort = new AbortController()
-    setSupport(null); setDecision(''); setConclusion(''); onChange(null); setError('')
+    setSupport(null); setDecision(''); setConclusion(''); onChange(null); onSupport?.(null); setError('')
     void getCadV2Support(context, clinicId, analysisId, sameEncounter, abort.signal)
-      .then(value => { if (!abort.signal.aborted) { setSupport(value); onRequired(Boolean(value.snapshotDigest)) } })
+      .then(value => { if (!abort.signal.aborted) { setSupport(value); onSupport?.(value); onRequired(Boolean(value.snapshotDigest)) } })
       .catch(() => { if (!abort.signal.aborted) setError('Chưa tải được gợi ý CAD V2. Hãy tải lại ca trước khi đánh giá.') })
     return () => abort.abort()
   }, [analysisId, clinicId, sameEncounter]) // The parent remounts this form when the account or case changes.

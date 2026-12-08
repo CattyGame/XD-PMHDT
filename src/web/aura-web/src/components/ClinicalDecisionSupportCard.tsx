@@ -1,4 +1,5 @@
 import type { ClinicalMessage, DecisionSupport, DrFinding, SavedDoctorReview } from '../api/clinicalDecisionSupport'
+import type { CadV2Support } from '../api/doctorReview'
 import type { ResearchResults } from '../api/analysisResult'
 import styles from './clinicalDecisionSupport.module.css'
 import SystemicFindingsCard from './SystemicFindingsCard'
@@ -17,8 +18,8 @@ function Messages({ title, entries }: { title: string; entries: readonly Clinica
     <li key={`${entry.code}:${index}`}>{entry.message}</li>)}</ul></div>
 }
 
-export default function ClinicalDecisionSupportCard({ support, resultVersion, research }: {
-  support: DecisionSupport; resultVersion?: number; research?: ResearchResults
+export default function ClinicalDecisionSupportCard({ support, resultVersion, research, cadSupport }: {
+  support: DecisionSupport; resultVersion?: number; research?: ResearchResults; cadSupport?: CadV2Support | null
 }) {
   const avr = research?.avr
   return <section className={`aura-card ${styles.card}`} aria-label="Hỗ trợ quyết định lâm sàng">
@@ -41,6 +42,15 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
           : 'Chưa có phép đo hợp lệ. Bác sĩ kiểm tra chất lượng ảnh và vị trí đo mạch.'}</p>
       </section>
     </div>
+    {cadSupport && cadSupport.status !== 'DISABLED' && <section className={styles.cadNotice}
+      data-state={cadSupport.status} aria-label="Tóm tắt gợi ý CAD V2">
+      <h3>Bệnh mạch vành · gợi ý CAD V2 bổ sung</h3>
+      <strong>{cadSupport.status === 'REVIEW_SUGGESTED' ? 'Có tín hiệu cần xem lại'
+        : cadSupport.status === 'NO_REVIEW_SIGNAL' ? 'Chưa kích hoạt gợi ý xem lại' : 'Chưa đủ dữ liệu để đưa gợi ý'}</strong>
+      <p>{cadSupport.sameEncounter ? `Đang đối chiếu ${cadSupport.views.length} ảnh cùng lượt khám.` : 'Đang xét riêng ảnh hiện tại.'}</p>
+      {cadSupport.views.filter(view => view.analysisId === cadSupport.triggerAnalysisId).map(view =>
+        <p key={view.analysisId}>Ảnh kích hoạt gợi ý · <code>{view.fileName}</code></p>)}
+    </section>}
     <SystemicFindingsCard support={support.systemic} />
     <div className={styles.nextStep}>
       <strong>{support.reviewPriority === 'PRIORITY_REVIEW' ? 'Ưu tiên bác sĩ xem xét ca này' : 'Bước tiếp theo của bác sĩ'}</strong>

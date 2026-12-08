@@ -15,6 +15,7 @@ import {
   isGuid,
   submitDoctorFeedback,
   submitDoctorReview,
+  type CadV2Support,
   type DoctorAnalysis,
   type FeedbackType,
   type ReviewRequest,
@@ -74,6 +75,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
   const [dateFilter, setDateFilter] = useState('')
   const [riskFilter, setRiskFilter] = useState('ALL')
   const [statusFilter, setStatusFilter] = useState('ALL')
+  const [cadPreview, setCadPreview] = useState<{ analysisId: string; resultVersion?: number; support: CadV2Support | null } | null>(null)
   const [detail, setDetail] = useState<DoctorAnalysis | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
@@ -682,8 +684,8 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
                   Chi tiết ca chụp
                 </h2>
                 <div className={styles.detailMetaRow}>
-                  <span>Analysis ID: <code>{detail.analysisId}</code></span>
-                  <span>Patient ID: <code>{detail.patientId}</code></span>
+                  <span>Mã ca · <code>{detail.analysisId}</code></span>
+                  <span>Mã người bệnh · <code>{detail.patientId}</code></span>
                   <span>
                     Trạng thái: <strong>{reviewLabels[detail.reviewStatus]}</strong>
                   </span>
@@ -718,7 +720,9 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
 
             <div className={styles.caseOverview}>
               <div>{detail.result?.decisionSupport && <ClinicalDecisionSupportCard support={detail.result.decisionSupport}
-                resultVersion={detail.result.version} research={detail.result.research} />}</div>
+                resultVersion={detail.result.version} research={detail.result.research}
+                cadSupport={cadPreview?.analysisId === detail.analysisId && cadPreview.resultVersion === detail.result.version
+                  ? cadPreview.support : detail.latestReview?.clinicalReview?.cadV2Review?.source} />}</div>
               <div className={styles.evidenceColumn}>
             <InteractiveImageViewer
               key={detail.analysisId}
@@ -803,6 +807,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
               <DoctorReviewForm
                 key={detail.analysisId + ':' + detail.reviewVersion}
                 cadContext={{ context, clinicId, analysisId: detail.analysisId }}
+                onCadPreview={support => setCadPreview({ analysisId: detail.analysisId, resultVersion: detail.result?.version, support })}
                 baseVersion={detail.reviewVersion}
                 aiRisk={detail.result?.riskAvailable ? detail.result.riskLevel : null}
                 aiResultVersion={detail.result?.version}
