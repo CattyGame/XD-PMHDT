@@ -44,7 +44,7 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
   function update(nextDecision: typeof decision, nextConclusion: string) {
     setDecision(nextDecision); setConclusion(nextConclusion)
     onChange(support?.snapshotDigest && nextDecision ? {
-      sameEncounter, snapshotDigest: support.snapshotDigest, decision: nextDecision,
+      sameEncounter, snapshotDigest: support.snapshotDigest, decision: nextDecision, source: support,
       ...(nextConclusion.trim() ? { conclusion: nextConclusion.trim() } : {}),
     } : null)
   }

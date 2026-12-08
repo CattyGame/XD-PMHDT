@@ -61,7 +61,8 @@ public sealed class PostgresDoctorReviewRepository(NpgsqlDataSource dataSource) 
             CadV2Review.Validate(cadReview);
             var source = await CadV2Review.ReadAsync(connection, transaction, request.AnalysisId,
                 request.TenantId, request.PatientId, cadReview.SameEncounter, ct);
-            if (source.Status is "UNAVAILABLE" or "DISABLED" || source.SnapshotDigest != cadReview.SnapshotDigest)
+            if (source.Status is "UNAVAILABLE" or "DISABLED" || source.SnapshotDigest != cadReview.SnapshotDigest
+                || JsonSerializer.Serialize(source, UploadJson.Options) != JsonSerializer.Serialize(cadReview.Source, UploadJson.Options))
                 throw new UploadFailure(409, "ERR_STALE_CLINICAL_REVIEW", "Gợi ý CAD V2 đã thay đổi; hãy đọc lại các ảnh.");
             request = request with { ClinicalReview = request.ClinicalReview with {
                 CadV2Review = cadReview with { Source = source, Conclusion = cadReview.Conclusion?.Trim() } } };

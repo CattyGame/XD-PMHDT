@@ -106,7 +106,9 @@ public static class CadV2Review
 
     public static void Validate(CadV2ReviewData review)
     {
-        if (review.SnapshotDigest is not { Length: 64 } || review.SnapshotDigest.Any(c => !char.IsAsciiHexDigit(c))
+        if (review.Source?.Views is null || review.Source.Views.Count is < 1 or > 10
+            || review.Source.SnapshotDigest != review.SnapshotDigest
+            || review.SnapshotDigest is not { Length: 64 } || review.SnapshotDigest.Any(c => !char.IsAsciiHexDigit(c))
             || review.Decision is not ("ACKNOWLEDGED" or "EDITED" or "NOT_ASSESSED")
             || review.Conclusion?.Length > 2000 || review.Decision == "EDITED" && string.IsNullOrWhiteSpace(review.Conclusion))
             throw UploadFailure.Validation(new ErrorDetail("clinicalReview.cadV2Review", "invalid_review"));

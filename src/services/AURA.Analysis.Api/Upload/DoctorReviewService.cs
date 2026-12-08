@@ -85,6 +85,15 @@ public sealed class DoctorReviewService(
         if (!decision.Allowed || decision.TenantId != identity.TenantId || decision.OwnerPrincipalId != identity.OwnerId)
             throw new UploadFailure(403, "ERR_FORBIDDEN", "Bác sĩ chưa được phân công cho ca bệnh này.");
 
+        if (request.ClinicalReview?.CadV2Review?.Source is { } source)
+            foreach (var view in source.Views)
+            {
+                var sourceAccess = await access.ResolveAsync(new PatientAccessRequest(doctorId, clinicId,
+                    identity.PatientId, "DOCTOR_REVIEW", view.AnalysisId) { CorrelationId = correlationId }, ct);
+                if (!sourceAccess.Allowed || sourceAccess.TenantId != identity.TenantId
+                    || sourceAccess.OwnerPrincipalId != identity.OwnerId)
+                    throw new UploadFailure(403, "ERR_FORBIDDEN", "Chưa được phân công xem đủ các ảnh trong lượt khám.");
+            }
         return await reviews.SubmitAsync(new DoctorReviewCommand(
             analysisId, identity.TenantId, identity.PatientId, doctorId, request.BaseVersion,
             request.IsApproved, request.CorrectedRiskLevel?.Trim().ToUpperInvariant(),
