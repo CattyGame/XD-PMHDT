@@ -1,0 +1,15 @@
+# Apply after compose.research-integrated.yaml. V1 remains the primary systemic model.
+services:
+  ai-core:
+    environment:
+      AURA_CAD_V2_ENABLED: "true"
+      AURA_CAD_V2_MODEL: /run/aura-cad-v2/model.pt
+    volumes:
+      - type: bind
+        source: "${AURA_CAD_V2_CHECKPOINT_FILE:?Set the pinned CAD V2 checkpoint file}"
+        target: /run/aura-cad-v2/model.pt
+        read_only: true
+        bind: {create_host_path: false}
+  analysis-api:
+    environment:
+      AURA_CAD_V2_ENABLED: "true"
