@@ -391,7 +391,7 @@ public static class MedicalReportPdfRenderer
     }
 
     private static IContainer InfoCell(IContainer container) =>
-        container.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(6).PaddingHorizontal(6);
+        container.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(4).PaddingHorizontal(6);
 
     private static void HeaderCell(IContainer cell, string text) =>
         cell.Background("#0C5875").Padding(5).Text(text).FontColor(Colors.White).Bold();
