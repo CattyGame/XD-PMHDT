@@ -46,7 +46,13 @@ def inputs(tmp_path):
         target = tmp_path / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, target)
-    return tmp_path, receipt, policy(receipt, hashlib.sha256(raw).hexdigest())
+    decision = policy(receipt, hashlib.sha256(raw).hexdigest())
+    current = json.loads(registry.DEFAULT_CURRENT_SERVING_REGISTRY_PATH.read_text(encoding='utf-8'))
+    binding = current['scientificGateScrum373'].get('sourceRevalidation')
+    if binding is not None:
+        shutil.copyfile(ROOT / binding['path'], tmp_path / binding['path'])
+        decision['sourceRevalidation'] = copy.deepcopy(binding)
+    return tmp_path, receipt, decision
 
 
 def verify(inputs, **kwargs):
@@ -198,6 +204,7 @@ def test_repro_pack_contains_only_verified_public_iowa_metadata(tmp_path):
         names = archive.namelist()
         assert 'docs/benchmarks/w8_current_serving_registry_v1.2.json' in names
         assert 'docs/benchmarks/iowa40_baseline_20261207.json' in names
+        assert 'docs/benchmarks/iowa40_source_revalidation_20261208.json' in names
         assert not any(name.endswith(('GT.txt', '.jpg', '.npz', '.safetensors')) for name in names)
     raw = tmp_path / 'raw'
     raw.mkdir()
@@ -214,3 +221,75 @@ def test_current_registry_rejects_unapproved_gate_or_predecessor(monkeypatch):
     data = json.loads(registry.DEFAULT_CURRENT_SERVING_REGISTRY_PATH.read_text(encoding='utf-8'))
     data['previousServingRegistry']['path'] = '../outside.json'
     assert registry.verify_current_serving_registry(virtual_registry(monkeypatch, data))['ok'] is False
+
+
+def add_source_revalidation(inputs):
+    root, receipt, decision = inputs
+    proof = {
+        'schema': 'AURA_IOWA40_SOURCE_REVALIDATION_V1',
+        'status': 'IDENTICAL_CASE_OUTPUTS',
+        'baseline_receipt_sha256': decision['evidence']['sha256Raw'],
+        'baseline_report_sha256': receipt['private_full_report_sha256'],
+        'revalidated_report_sha256': '2' * 64,
+        'artifacts_sha256': receipt['artifacts_sha256'],
+        'reference_file_sha256': receipt['reference_file_sha256'],
+        'agreement': receipt['agreement'],
+        'clinical_validation': False,
+        'calibration_on_iowa': False,
+        'outlier_removed': False,
+        'reference_or_images_redistributed': False,
+        'serving_core_source_files_verified': {
+            name: gate.digest(root / 'src/ai-core/app/services' / name)
+            for name in receipt['serving_core_source_files_verified']
+        },
+        'case_fingerprints': [
+            {'case_id': f'image{i}', 'baseline_sha256': '1' * 64, 'revalidated_sha256': '1' * 64}
+            for i in range(1, 41)
+        ],
+    }
+    binding = {'path': 'docs/benchmarks/iowa40_source_revalidation_20261208.json'}
+    decision['sourceRevalidation'] = binding
+    save_source_revalidation(inputs, proof)
+    return proof
+
+
+def save_source_revalidation(inputs, proof):
+    root, _, decision = inputs
+    binding = decision['sourceRevalidation']
+    raw = (json.dumps(proof, indent=2) + '\n').encode()
+    (root / binding['path']).write_bytes(raw)
+    binding['sha256Raw'] = hashlib.sha256(raw).hexdigest()
+
+
+def test_source_refresh_needs_identical_case_outputs_and_keeps_accepted_receipt(inputs):
+    original_receipt = inputs[1].copy()
+    proof = add_source_revalidation(inputs)
+    result = verify(inputs)
+    assert result['ok'], result
+    assert result['sourceRevalidated'] is True
+    assert result['freshBenchmarkExecuted'] is False
+    assert inputs[1] == original_receipt
+
+
+@pytest.mark.parametrize('change', [
+    lambda p: p.update(status='PARTIAL'),
+    lambda p: p.update(baseline_receipt_sha256='0' * 64),
+    lambda p: p.update(baseline_report_sha256='0' * 64),
+    lambda p: p.update(reference_file_sha256='0' * 64),
+    lambda p: p.update(clinical_validation=True),
+    lambda p: p.update(calibration_on_iowa=True),
+    lambda p: p.update(outlier_removed=True),
+    lambda p: p.update(reference_or_images_redistributed=True),
+    lambda p: p['artifacts_sha256'].update(**{'runtime.json': '0' * 64}),
+    lambda p: p['case_fingerprints'].pop(),
+    lambda p: p['case_fingerprints'][0].update(case_id='image2'),
+    lambda p: p['case_fingerprints'][0].update(revalidated_sha256='3' * 64),
+    lambda p: p['serving_core_source_files_verified'].update(**{'frangi_service.py': '0' * 64}),
+    lambda p: p.update(records=[{'raw_reference': .7}]),
+    lambda p: p.update(unrelated_payload={'token': 'synthetic-only'}),
+])
+def test_source_refresh_cannot_rewrite_outcomes_or_weaken_provenance(inputs, change):
+    proof = add_source_revalidation(inputs)
+    change(proof)
+    save_source_revalidation(inputs, proof)
+    assert verify(inputs)['ok'] is False

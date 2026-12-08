@@ -89,6 +89,10 @@
       "bias": -0.2136,
       "mae": 0.2335,
       "iowaReference": false
+    },
+    "sourceRevalidation": {
+      "path": "docs/benchmarks/iowa40_source_revalidation_20261208.json",
+      "sha256Raw": "c81e1c04c62d5c9b0b82582945bb3e88fee6f629d53e5a6a500a5df4db7e813c"
     }
   },
   "runtimeManifestCatalog": {

@@ -60,7 +60,49 @@ def agreement(predictions, references):
                 limits_of_agreement_95=[bias - 1.96 * sd, bias + 1.96 * sd])
 
 
-def verify_private(receipt, root, evidence_root, artifact_root, archive_path):
+def measurement_fingerprint(record):
+    fields = ('case_id', 'image_sha256', 'native_size', 'quality_accepted', 'quality',
+              'measurement_available', 'predicted_avr', 'crae_px', 'crve_px', 'reason',
+              'optic_disc', 'measurement', 'reference')
+    raw = json.dumps({key: record.get(key) for key in fields}, sort_keys=True,
+                     separators=(',', ':'), allow_nan=False).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def verify_source_revalidation(binding, receipt, receipt_sha256, root):
+    require(binding['path'] == 'docs/benchmarks/iowa40_source_revalidation_20261208.json',
+            'Unexpected source revalidation metadata path.')
+    path = local_file(root, binding['path'])
+    require(digest(path) == binding['sha256Raw'], 'Source revalidation SHA mismatch.')
+    proof = read_json(path)
+    require(proof['schema'] == 'AURA_IOWA40_SOURCE_REVALIDATION_V1' and
+            proof['status'] == 'IDENTICAL_CASE_OUTPUTS', 'Incomplete source revalidation.')
+    allowed = {'schema', 'date', 'status', 'scope', 'baseline_receipt_sha256', 'baseline_report_sha256',
+               'revalidated_report_sha256', 'artifacts_sha256', 'reference_file_sha256', 'agreement',
+               'clinical_validation', 'calibration_on_iowa', 'outlier_removed', 'reference_or_images_redistributed',
+               'serving_core_source_files_verified', 'case_fingerprints'}
+    require(set(proof) <= allowed, 'Only derived metadata may enter public source revalidation.')
+    require(proof['baseline_receipt_sha256'] == receipt_sha256 and
+            proof['baseline_report_sha256'] == receipt['private_full_report_sha256'] and
+            proof['reference_file_sha256'] == receipt['reference_file_sha256'] and
+            proof['artifacts_sha256'] == receipt['artifacts_sha256'], 'Revalidation changed accepted provenance.')
+    require(re.fullmatch(r'[0-9a-f]{64}', proof['revalidated_report_sha256']) is not None and
+            proof['agreement'] == receipt['agreement'], 'Revalidation changed accepted metrics.')
+    require(all(proof[key] is False for key in ('clinical_validation', 'calibration_on_iowa',
+                'outlier_removed', 'reference_or_images_redistributed')), 'Revalidation weakened research limits.')
+    pairs = proof['case_fingerprints']
+    require(len(pairs) == 40 and {row['case_id'] for row in pairs} == CASE_IDS,
+            'Source revalidation must cover all 40 original cases.')
+    require(all(set(row) == {'case_id', 'baseline_sha256', 'revalidated_sha256'} and
+                re.fullmatch(r'[0-9a-f]{64}', row['baseline_sha256']) is not None and
+                row['baseline_sha256'] == row['revalidated_sha256'] for row in pairs),
+            'Source revalidation changed a case output.')
+    require(set(proof['serving_core_source_files_verified']) == set(receipt['serving_core_source_files_verified']),
+            'Source revalidation omitted a measurement dependency.')
+    return proof
+
+
+def verify_private(receipt, root, evidence_root, artifact_root, archive_path, source_revalidation=None):
     require(artifact_root is not None and archive_path is not None,
             'Private verification requires artifact root and original archive.')
     report_path = evidence_root / 'baseline/report.json'
@@ -143,7 +185,28 @@ def verify_private(receipt, root, evidence_root, artifact_root, archive_path):
     require(report['summary'] == receipt['agreement'], 'Private/public summary mismatch.')
     require(close(max(abs(x['predicted_avr'] - x['reference']['mean_avr']) for x in measured),
                   receipt['largest_absolute_error']), 'Largest error was hidden.')
-    for relative, sha in report['runtime_source_sha256'].items():
+    bound_report = report
+    if source_revalidation is not None:
+        fresh_path = local_file(evidence_root, 'source-revalidation-20261208/report.json')
+        require(digest(fresh_path) == source_revalidation['revalidated_report_sha256'],
+                'Private revalidation report SHA mismatch.')
+        fresh = read_json(fresh_path)
+        require(fresh['status'] == report['status'] and fresh['changed_source_files'] == [] and
+                fresh['clinical_validation'] is False and fresh['summary'] == report['summary'] and
+                fresh['model_sha256'] == report['model_sha256'] and
+                fresh['segmentation_weights_sha256'] == report['segmentation_weights_sha256'] and
+                fresh['od_weights_sha256'] == report['od_weights_sha256'] and
+                fresh['reference_file_sha256'] == report['reference_file_sha256'], 'Private revalidation changed scope.')
+        current = {row['case_id']: row for row in fresh['records']}
+        require(len(fresh['records']) == 40 and set(current) == CASE_IDS, 'Incomplete private revalidation.')
+        fingerprints = {row['case_id']: row for row in source_revalidation['case_fingerprints']}
+        for old in records:
+            before, after = measurement_fingerprint(old), measurement_fingerprint(current[old['case_id']])
+            pair = fingerprints[old['case_id']]
+            require(before == pair['baseline_sha256'] == after == pair['revalidated_sha256'],
+                    'Private revalidation changed a case: ' + old['case_id'])
+        bound_report = fresh
+    for relative, sha in bound_report['runtime_source_sha256'].items():
         require(digest(local_file(root, relative)) == sha, 'Frozen source changed: ' + relative)
     for name, sha in receipt['artifacts_sha256'].items():
         require(digest(artifact_root / name) == sha, 'Model binary SHA mismatch: ' + name)
@@ -194,7 +257,10 @@ def verify_iowa_gate(gate, *, root=ROOT, artifact_hashes, evidence_root=None, ar
                 'Calibration, removed outlier or clinical claim is forbidden.')
         require(set(artifact_hashes) == set(MODEL_FILES) and receipt['artifacts_sha256'] == artifact_hashes,
                 'Benchmark does not match active model artifacts.')
-        sources = receipt['serving_core_source_files_verified']
+        source_revalidation = None
+        if gate.get('sourceRevalidation') is not None:
+            source_revalidation = verify_source_revalidation(gate['sourceRevalidation'], receipt, binding['sha256Raw'], root)
+        sources = (source_revalidation or receipt)['serving_core_source_files_verified']
         require(isinstance(sources, dict) and len(sources) == 7, 'Missing measurement source binding.')
         for name, sha in sources.items():
             require(Path(name).name == name and digest(root / 'src/ai-core/app/services' / name) == sha,
@@ -214,9 +280,9 @@ def verify_iowa_gate(gate, *, root=ROOT, artifact_hashes, evidence_root=None, ar
                 all(x['case_id'] in CASE_IDS and x['reason'] for x in unavailable), 'Invalid unavailable inventory.')
         if evidence_root is not None:
             verify_private(receipt, root, Path(evidence_root), Path(artifact_root) if artifact_root else None,
-                           Path(archive_path) if archive_path else None)
+                           Path(archive_path) if archive_path else None, source_revalidation)
             result['evidenceVerification'] = 'PRIVATE_EVIDENCE_VERIFIED'
-        result.update(ok=True, status=STATUS, numericBiasGatePassed=True, measured=n,
+        result.update(ok=True, sourceRevalidated=source_revalidation is not None, status=STATUS, numericBiasGatePassed=True, measured=n,
                       unavailable=40 - n, coverage=n / 40, bias=bias, mae=mae,
                       totalCases=40, comparator='mean_observers',
                       acceptedResearchScope=decision['scope'], retrospectiveAcceptance=True,
