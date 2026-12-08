@@ -459,7 +459,12 @@
             "object",
             "null"
           ],
-          "description": "Server-stamped immutable CAD V2 source snapshot, never trusted from client."
+          "description": "Server-stamped immutable CAD V2 source snapshot, never trusted from client.",
+          "properties": {
+            "guidanceVersion": {"const": "aura-fr5-guidance-v1"},
+            "warnings": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
+            "recommendations": {"type": "array", "items": {"$ref": "#/$defs/Message"}}
+          }
         }
       },
       "allOf": [

@@ -42,6 +42,21 @@ Available screening requires nonmock result, integrated APTOS-A config suffix, c
 
 No branch generates a personal disease probability, LOW/MODERATE/HIGH clinical risk, drug instruction, or fixed treatment/urgency schedule. All conclusions remain with the physician. General clinical context: [NEI diabetic retinopathy](https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/diabetic-retinopathy), [WHO hypertension](https://www.who.int/news-room/fact-sheets/detail/hypertension). These references are not validation of the models or thresholds.
 
+### Local Docker acceptance — 2026-12-08
+
+Implementation commit `f4f30f2f7639c851c75dc40fdc932678efbc09fc`, branch `fix/fr5-contextual-recommendations`. Enabled on `https://localhost:5320` after isolated HTTPS candidate checks on port 5324. Only Analysis API and web images changed; the AI image, worker, model mounts, environment, thresholds and all other service configurations remain unchanged. The prior images and deployment configuration remain available through `C:\Users\nguye\.aura\ops\fr5-guidance-20261208\Rollback-AuraDemo.ps1`. No merge to develop is implied by deploying this local candidate.
+
+- Analysis suite: 562 passed, 46 integration tests skipped without their dedicated fixture; focused guidance/PDF/trust-boundary suite: 49 passed. Web: 52 tests passed across guidance, result page, review API and doctor workspace. TypeScript/build passed; lint had existing warnings and no errors.
+- Three OpenAPI specifications, CDS schemas, route coverage and 13 serialized .NET response samples passed validation. New optional fields retain compatibility with old responses.
+- Two fresh real-image uploads ran through gateway, storage, queue, worker and unchanged AI. `HRF 01_dr` returned positive DR and no hypertension signal; `HRF 03_h` returned negative DR and a hypertension model signal. The software emitted the correct distinct recommendations for these outputs. These examples do not establish systemic ground truth, model accuracy or personal clinical risk.
+- Synthetic TEST physician confirmations and subsequent corrections persisted without changing AI results. Browser reload showed the saved conclusion separately. The older RET211 two-image CAD source retained its digest and physician review; missing AVR still requested measurement review, not forced values.
+- Desktop and 390px mobile result views passed. The real doctor workspace showed server-authored CAD advice after selecting the encounter sources; the unsaved draft did not persist. An unauthorized user and a non-doctor remained denied CAD access.
+- Three PDFs downloaded through the web (DR positive, DR negative, RET211) each contained all corresponding API recommendation/warning messages. All 12 pages were rendered and visually inspected; each PDF was about 226–228 KB, below the existing limit. Guidance occupies a separate page from the physician conclusion. Old stored PDFs were not rewritten.
+
+Local evidence (ignored, no credentials in the public receipts): `.review-evidence/fr5/tests/analysis-all.trx`, `candidate-live-verification.json`, `live-verification.json`, `doctor-live-verification.json`, `pdf-check.json`, `build.json`, `deployment.json` under `.review-evidence/fr5/`. The private TEST session and source files must not be shared.
+
+Two initial operational failures were observed: temporary Identity/DB connectivity during the first test and a connection closure immediately after container replacement. Rechecks on the main port passed without retries or browser errors. This is functional acceptance, not a sustained-load, clean-machine or clinical validation. FR-3 clinical-risk evidence remains partial; CAD/stroke V1 remain withheld as before.
+
 ## Structured doctor review payload
 
 Existing POST `/api/v1/doctor/analyses/{id}/reviews` gains optional `clinicalReview` object:

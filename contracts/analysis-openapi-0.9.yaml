@@ -1771,6 +1771,35 @@ components:
       - aiResultVersion
       - cdsVersion
       properties:
+        clinicalContext:
+          type: object
+          nullable: true
+          additionalProperties: false
+          properties:
+            history: {type: string, nullable: true, maxLength: 2000}
+            examFindings: {type: string, nullable: true, maxLength: 2000}
+            additionalInformation: {type: string, nullable: true, maxLength: 2000}
+        encounterReview:
+          type: object
+          nullable: true
+          required: [snapshotDigest, source]
+          properties:
+            snapshotDigest: {type: string, pattern: '^[a-f0-9]{64}$'}
+            source:
+              type: object
+              description: Server-verified EncounterSupport; full source invariants in clinical-decision-support.schema.json.
+        cadV2Review:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [sameEncounter, snapshotDigest, decision]
+          properties:
+            sameEncounter: {type: boolean}
+            snapshotDigest: {type: string, pattern: '^([a-f0-9]{64})?$'}
+            decision: {enum: [ACKNOWLEDGED, EDITED, NOT_ASSESSED]}
+            conclusion: {type: string, nullable: true, maxLength: 2000}
+            source:
+              $ref: '#/components/schemas/CadV2Support'
         systemicReview:
           $ref: "#/components/schemas/SystemicReview"
         drFinding:
