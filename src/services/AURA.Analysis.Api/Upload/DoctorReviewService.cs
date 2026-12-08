@@ -13,6 +13,8 @@ namespace AURA.Analysis.Api.Upload;
 public sealed record ClinicalReviewData(string DrFinding, string Conclusion, string Recommendation,
     int AiResultVersion, string CdsVersion)
 {
+    public EncounterReviewData? EncounterReview { get; init; }
+    public ClinicalContextData? ClinicalContext { get; init; }
     public CadV2ReviewData? CadV2Review { get; init; }
     public SystemicReviewData? SystemicReview { get; init; }
 }
@@ -85,11 +87,12 @@ public sealed class DoctorReviewService(
         if (!decision.Allowed || decision.TenantId != identity.TenantId || decision.OwnerPrincipalId != identity.OwnerId)
             throw new UploadFailure(403, "ERR_FORBIDDEN", "Bác sĩ chưa được phân công cho ca bệnh này.");
 
-        if (request.ClinicalReview?.CadV2Review?.Source is { } source)
-            foreach (var view in source.Views)
+        var sourceIds=(request.ClinicalReview?.CadV2Review?.Source?.Views.Select(v=>v.AnalysisId) ?? [])
+            .Concat(request.ClinicalReview?.EncounterReview?.Source.Views.Select(v=>v.AnalysisId) ?? []).Distinct();
+        foreach (var sourceId in sourceIds)
             {
                 var sourceAccess = await access.ResolveAsync(new PatientAccessRequest(doctorId, clinicId,
-                    identity.PatientId, "DOCTOR_REVIEW", view.AnalysisId) { CorrelationId = correlationId }, ct);
+                    identity.PatientId, "DOCTOR_REVIEW", sourceId) { CorrelationId = correlationId }, ct);
                 if (!sourceAccess.Allowed || sourceAccess.TenantId != identity.TenantId
                     || sourceAccess.OwnerPrincipalId != identity.OwnerId)
                     throw new UploadFailure(403, "ERR_FORBIDDEN", "Chưa được phân công xem đủ các ảnh trong lượt khám.");
@@ -104,6 +107,7 @@ public sealed class DoctorReviewService(
                 DrFinding = clinical.DrFinding.Trim().ToUpperInvariant(),
                 Conclusion = clinical.Conclusion.Trim(),
                 Recommendation = clinical.Recommendation.Trim(),
+                ClinicalContext = EncounterReview.NormalizeContext(clinical.ClinicalContext),
                 SystemicReview = clinical.SystemicReview is { } systemic ? systemic with
                 {
                     Findings = systemic.Findings.Select(row => row with { Conclusion = row.Conclusion?.Trim() }).ToArray()
@@ -120,6 +124,10 @@ public sealed class DoctorReviewService(
             throw UploadFailure.Validation(new ErrorDetail("doctorNotes", "max_length_2000"));
         if (request.ClinicalReview is { } clinical)
         {
+            if (clinical.EncounterReview is { } encounter) EncounterReview.Validate(encounter);
+            EncounterReview.NormalizeContext(clinical.ClinicalContext);
+            if (clinical.EncounterReview is not null && clinical.CadV2Review is {SameEncounter:false})
+                throw UploadFailure.Validation(new ErrorDetail("clinicalReview.cadV2Review","encounter_scope_mismatch"));
             if (clinical.CadV2Review is { } cad) CadV2Review.Validate(cad);
             if (clinical.SystemicReview is { } systemic)
                 SystemicDecisionSupport.ValidateReview(systemic, request.IsApproved);
@@ -262,7 +270,7 @@ public sealed class DoctorWorklistService(
         var details = await analyses.GetManyAsync(page.Select(x => x.Identity).ToArray(), correlationId, ct);
         var detailsById = details.ToDictionary(x => x.AnalysisId);
         var items = page.Where(x => detailsById.ContainsKey(x.Identity.AnalysisId))
-            .Select(x => detailsById[x.Identity.AnalysisId]).ToArray();
+            .Select(x => detailsById[x.Identity.AnalysisId] with {LatestReview=null}).ToArray();
         var next = hasMore && page.Length > 0
             ? EncodeCursor(new(doctorId, clinicId, page[^1].CreatedAt.Ticks, page[^1].Identity.AnalysisId, SearchBinding(search))) : null;
         return new(items, next);

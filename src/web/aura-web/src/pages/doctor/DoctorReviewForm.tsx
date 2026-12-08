@@ -1,4 +1,6 @@
 import CadV2Panel from './CadV2Panel'
+import EncounterReviewPanel from './EncounterReviewPanel'
+import {validClinicalContext,type EncounterReview} from '../../api/encounterReview'
 import type { BackendContext } from '../../api/backendContext'
 import type { CadV2Review, CadV2Support } from '../../api/doctorReview'
 import { useState, type FormEvent } from 'react'
@@ -39,6 +41,11 @@ function StructuredDoctorReviewForm({ onCadPreview, cadContext, baseVersion, aiR
   const [reason, setReason] = useState('')
   const [sending, setSending] = useState(false)
   const [validation, setValidation] = useState('')
+  const [encounterRequired,setEncounterRequired]=useState(false)
+  const [encounterScope,setEncounterScope]=useState(false)
+  const [encounterReview,setEncounterReview]=useState<EncounterReview|null>(null)
+  const [cadSupport,setCadSupport]=useState<CadV2Support|null>(null)
+  const [clinicalContext,setClinicalContext]=useState({history:'',examFindings:'',additionalInformation:''})
   const [cadRequired, setCadRequired] = useState(false)
   const [cadReview, setCadReview] = useState<CadV2Review | null>(null)
   const [systemicDraft, setSystemicDraft] = useState<Partial<Record<SystemicLabel, {
@@ -71,12 +78,17 @@ function StructuredDoctorReviewForm({ onCadPreview, cadContext, baseVersion, aiR
       setValidation('Vui lòng nhập lý do điều chỉnh nhận định AI.')
       return
     }
+    if(!validClinicalContext(clinicalContext)){setValidation('Thông tin bác sĩ tối đa 2000 ký tự mỗi mục, không có ký tự điều khiển.');return}
+    if(encounterRequired && !encounterReview){setValidation('Chưa có snapshot nguồn ảnh hợp lệ; tải lại tổng hợp lượt khám trước khi lưu.');return}
     if (cadRequired && !cadReview) { setValidation('Chọn cách xử lý gợi ý CAD V2 trước khi lưu.'); return }
     if (cadReview?.decision === 'EDITED' && !cadReview.conclusion?.trim()) {
       setValidation('Nhập nhận định CAD riêng của bác sĩ trước khi lưu.'); return
     }
     const clinicalReview: ClinicalReview = { drFinding, conclusion: conclusion.trim(), recommendation: recommendation.trim(),
       aiResultVersion: aiResultVersion!, cdsVersion: support.version,
+      ...(encounterReview ? {encounterReview} : {}),
+      ...(Object.values(clinicalContext).some(value=>value.trim()) ? {clinicalContext:Object.fromEntries(
+        Object.entries(clinicalContext).filter(([,value])=>value.trim()).map(([key,value])=>[key,value.trim()]))} : {}),
       ...(cadReview ? { cadV2Review: cadReview } : {}),
       ...(systemicFindings.length ? { systemicReview: {
         version: SYSTEMIC_SUPPORT_VERSION, modelVersion: SYSTEMIC_MODEL_VERSION, modelSha256: SYSTEMIC_MODEL_SHA256,
@@ -100,7 +112,19 @@ function StructuredDoctorReviewForm({ onCadPreview, cadContext, baseVersion, aiR
       <form onSubmit={(event) => void submit(event)} noValidate>
         <fieldset disabled={Boolean(disabled || sending || missingVersion)}>
           <legend>Đối chiếu nhận định và lưu kết luận</legend>
-          {cadContext && <CadV2Panel {...cadContext} onSupport={onCadPreview} onRequired={setCadRequired} onChange={setCadReview} />}
+          {cadContext && <EncounterReviewPanel {...cadContext} cadSupport={cadSupport} onChange={setEncounterReview}
+            onRequired={setEncounterRequired} onScope={setEncounterScope}/>}
+          {cadContext && <CadV2Panel {...cadContext} encounterConfirmed={encounterScope}
+            onSupport={value=>{setCadSupport(value);onCadPreview?.(value)}} onRequired={setCadRequired} onChange={setCadReview} />}
+          <fieldset><legend>Thông tin do bác sĩ bổ sung</legend>
+            <p>Thông tin nhập từ hồ sơ hoặc khám lâm sàng; được lưu riêng với đầu ra AI. Bỏ trống nếu chưa có thông tin.</p>
+            <label>Tiền sử do bác sĩ ghi nhận<textarea rows={2} maxLength={2000} value={clinicalContext.history}
+              onChange={e=>setClinicalContext({...clinicalContext,history:e.target.value})}/></label>
+            <label>Khám lâm sàng do bác sĩ ghi nhận<textarea rows={2} maxLength={2000} value={clinicalContext.examFindings}
+              onChange={e=>setClinicalContext({...clinicalContext,examFindings:e.target.value})}/></label>
+            <label>Thông tin bổ sung của bác sĩ<textarea rows={2} maxLength={2000} value={clinicalContext.additionalInformation}
+              onChange={e=>setClinicalContext({...clinicalContext,additionalInformation:e.target.value})}/></label>
+          </fieldset>
           <h3>Sàng lọc võng mạc đái tháo đường (DR)</h3>
           <label className={styles.option}><input type="radio" name="doctor-decision" checked={decision === 'approve'}
             disabled={!modelFinding} onChange={() => setDecision('approve')} /> Đồng ý với nhận định DR của AI</label>

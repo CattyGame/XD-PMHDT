@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react'
 import { systemicLabels, systemicDisplayLabels, systemicStatusLabels, type SystemicSupport } from '../api/systemicFindings'
 import styles from './clinicalDecisionSupport.module.css'
 
-export default function SystemicFindingsCard({ support }: { support?: SystemicSupport }) {
+export default function SystemicFindingsCard({ support, cadFinding }: { support?: SystemicSupport; cadFinding?: ReactNode }) {
   return <section className={styles.systemic} aria-label="Nhận định gợi ý bệnh hệ thống">
     <h3>Nhận định bệnh hệ thống · V1</h3>
     {!support ? <p>Ca này chưa có kết quả systemic V1. Bác sĩ cần đánh giá riêng.</p>
@@ -11,7 +12,9 @@ export default function SystemicFindingsCard({ support }: { support?: SystemicSu
           {support.findings.map(row => <section key={row.label} className={styles.systemicFinding}
             data-state={row.status} aria-label={systemicLabels[row.label]}>
             <h4>{systemicDisplayLabels[row.label]}</h4>
+            {row.label==='coronary_artery_disease' && <small>Nguồn chính V1</small>}
             <p className={styles.verdict}>{systemicStatusLabels[row.status]}</p>
+            {row.label==='coronary_artery_disease' && cadFinding}
             <p>{row.status === 'INSUFFICIENT_EVIDENCE' ? 'Bác sĩ đánh giá riêng bằng tiền sử và thông tin khám.'
               : row.status === 'REVIEW_SIGNAL' ? 'Đề nghị bác sĩ đối chiếu ảnh và thông tin khám.'
               : 'Tiếp tục xem xét lâm sàng theo hồ sơ người bệnh.'}</p>
@@ -34,5 +37,6 @@ export default function SystemicFindingsCard({ support }: { support?: SystemicSu
           <p>SHA-256 <code>{support.modelSha256}</code></p>
         </details>
       </>}
+    {!support?.available && cadFinding}
   </section>
 }

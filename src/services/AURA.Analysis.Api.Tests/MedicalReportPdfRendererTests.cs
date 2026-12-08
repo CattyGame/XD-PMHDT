@@ -188,6 +188,29 @@ public sealed class MedicalReportPdfRendererTests
         SaveArtifact("batch-partial-vietnamese.pdf",pdf);
     }
 
+    [Fact]
+    public void Encounter_sources_and_physician_context_keep_partial_measurements()
+    {
+        var id=Guid.NewGuid();
+        var result=AnalysisResultMapper.Map(1,"null","{\"vesselDensity\":0.037194,\"tortuosityIndex\":1.0866}","[]",false,
+            "frangi-v0.2","s45-frangi-1.3.0-integrated-research-aptos-a-v1","threshold",20,"Research",[]);
+        var source=EncounterReview.Create([
+            new(id,"left-source.jpg","left",Guid.NewGuid(),new string('a',64),"COMPLETED",result),
+            new(Guid.NewGuid(),"right-source.jpg","right",Guid.NewGuid(),new string('b',64),"LOW_QUALITY",null),
+            new(Guid.NewGuid(),"third-source.jpg","right",Guid.NewGuid(),new string('c',64),"COMPLETED",
+                AnalysisResultMapper.Map(1,"null","{\"research\":"+SystemicDecisionSupportTests.Evidence().GetRawText()+"}","[]",false,
+                    "frangi-v0.2","s45-frangi-1.3.0-integrated-research-aptos-a-v1","threshold",20,"research",[]))
+        ],true);
+        var data=new MedicalReportPdfData(Guid.NewGuid(),id,Guid.NewGuid(),Guid.NewGuid(),null,Guid.NewGuid(),
+            DateTime.UtcNow,"REVIEWED","frangi-v0.2",null,true,null,null,null,.037194,1.0866,null,
+            "Synthetic software test only.",$"https://aura.example/analyses/{id}",TestImages.Png(128,128),TestImages.Png(128,128))
+        {ClinicalReview=new("UNDETERMINED","Synthetic physician conclusion.","Synthetic follow-up.",1,ClinicalDecisionSupport.Version)
+            {EncounterReview=new(source.SnapshotDigest,source),ClinicalContext=new("SYNTHETIC HISTORY CONTEXT","SYNTHETIC EXAM CONTEXT","SYNTHETIC ADDITIONAL CONTEXT")}};
+        var pdf=MedicalReportPdfRenderer.Render(data);
+        Assert.True(pdf.Length<MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact("encounter-context.pdf",pdf);
+    }
+
     private static void SaveArtifact(string name, byte[] bytes)
     {
         if (Environment.GetEnvironmentVariable("AURA_M2_ARTIFACTS") is not {Length:>0} root) return;

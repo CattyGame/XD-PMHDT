@@ -2,6 +2,7 @@ import type { ClinicalMessage, DecisionSupport, DrFinding, SavedDoctorReview } f
 import type { CadV2Support } from '../api/doctorReview'
 import type { ResearchResults } from '../api/analysisResult'
 import styles from './clinicalDecisionSupport.module.css'
+import EncounterEvidence from './EncounterEvidence'
 import SystemicFindingsCard from './SystemicFindingsCard'
 import { systemicLabels, systemicDisplayLabels, systemicStatusLabels } from '../api/systemicFindings'
 
@@ -22,6 +23,15 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
   support: DecisionSupport; resultVersion?: number; research?: ResearchResults; cadSupport?: CadV2Support | null; metrics?: Readonly<Record<string, number | null>>
 }) {
   const avr = research?.avr
+  const cadFinding = cadSupport && cadSupport.status !== 'DISABLED'  && <section className={styles.cadNotice}
+      data-state={cadSupport.status} aria-label="Tóm tắt gợi ý CAD V2">
+      <h3>Bệnh mạch vành · gợi ý CAD V2 bổ sung</h3>
+      <strong>{cadSupport.status === 'REVIEW_SUGGESTED' ? 'Có tín hiệu cần xem lại'
+        : cadSupport.status === 'NO_REVIEW_SIGNAL' ? 'Chưa kích hoạt gợi ý xem lại' : 'Chưa đủ dữ liệu để đưa gợi ý'}</strong>
+      <p>{cadSupport.sameEncounter ? `Đang đối chiếu ${cadSupport.views.length} ảnh cùng lượt khám.` : 'Đang xét riêng ảnh hiện tại.'}</p>
+      {cadSupport.views.filter(view => view.analysisId === cadSupport.triggerAnalysisId).map(view =>
+        <p key={view.analysisId}>Ảnh kích hoạt gợi ý · <code>{view.fileName}</code></p>)}
+    </section>
   return <section className={`aura-card ${styles.card}`} aria-label="Hỗ trợ quyết định lâm sàng">
     <header className={styles.heading}>
       <h2>AI ghi nhận gì trên ảnh?</h2>
@@ -50,16 +60,7 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
       <p>Độ ngoằn ngoèo là tỷ lệ độ dài đường đi của mạch so với khoảng cách hai đầu,
         tính trên các đoạn đủ điều kiện của mask phân vùng.</p>
     </section>}
-    {cadSupport && cadSupport.status !== 'DISABLED'  && <section className={styles.cadNotice}
-      data-state={cadSupport.status} aria-label="Tóm tắt gợi ý CAD V2">
-      <h3>Bệnh mạch vành · gợi ý CAD V2 bổ sung</h3>
-      <strong>{cadSupport.status === 'REVIEW_SUGGESTED' ? 'Có tín hiệu cần xem lại'
-        : cadSupport.status === 'NO_REVIEW_SIGNAL' ? 'Chưa kích hoạt gợi ý xem lại' : 'Chưa đủ dữ liệu để đưa gợi ý'}</strong>
-      <p>{cadSupport.sameEncounter ? `Đang đối chiếu ${cadSupport.views.length} ảnh cùng lượt khám.` : 'Đang xét riêng ảnh hiện tại.'}</p>
-      {cadSupport.views.filter(view => view.analysisId === cadSupport.triggerAnalysisId).map(view =>
-        <p key={view.analysisId}>Ảnh kích hoạt gợi ý · <code>{view.fileName}</code></p>)}
-    </section>}
-    <SystemicFindingsCard support={support.systemic} />
+    <SystemicFindingsCard support={support.systemic} cadFinding={cadFinding} />
     <div className={styles.nextStep}>
       <strong>{support.reviewPriority === 'PRIORITY_REVIEW' ? 'Ưu tiên bác sĩ xem xét ca này' : 'Bước tiếp theo của bác sĩ'}</strong>
       <p>Đối chiếu ảnh gốc và lớp giải thích, sau đó xác nhận đã xem hoặc ghi nhận định riêng trong phần kết luận.</p>
@@ -98,6 +99,13 @@ export function SavedDoctorConclusion({ review }: { review?: SavedDoctorReview |
         <div className={styles.finding}><h3>Kết luận lâm sàng</h3><p className={styles.prose}>{clinical.conclusion}</p></div>
         <div className={styles.finding}><h3>Khuyến nghị của bác sĩ</h3><p className={styles.prose}>{clinical.recommendation}</p></div>
       </div>
+      {clinical.clinicalContext && <section aria-label="Thông tin bác sĩ đã bổ sung"><h3>Thông tin do bác sĩ ghi nhận</h3>
+        {clinical.clinicalContext.history && <p className={styles.prose}><strong>Tiền sử · </strong>{clinical.clinicalContext.history}</p>}
+        {clinical.clinicalContext.examFindings && <p className={styles.prose}><strong>Khám lâm sàng · </strong>{clinical.clinicalContext.examFindings}</p>}
+        {clinical.clinicalContext.additionalInformation && <p className={styles.prose}><strong>Thông tin bổ sung · </strong>{clinical.clinicalContext.additionalInformation}</p>}
+      </section>}
+      {clinical.encounterReview && <details className={styles.technical}><summary>Nguồn ảnh cùng lượt khám đã lưu</summary>
+        <EncounterEvidence source={clinical.encounterReview.source} cadSupport={clinical.cadV2Review?.source}/></details>}
       {clinical.cadV2Review && <section className={styles.cadSaved} aria-label="Đánh giá CAD V2 đã lưu">
         <h3>Bệnh mạch vành · gợi ý bổ sung CAD V2</h3>
         <p>{clinical.cadV2Review.source?.summary}</p>

@@ -35,6 +35,10 @@ def main():
     assert not review.is_valid(invalid)
     strict = json.loads((ROOT / 'contracts/clinical-decision-support.schema.json').read_text(encoding='utf-8'))
     Draft202012Validator.check_schema(strict)
+    context = Draft202012Validator({'$ref':'#/$defs/ClinicalContext','$defs':strict['$defs']})
+    context.validate({'history':'Synthetic physician history','examFindings':'Synthetic examination'})
+    assert not context.is_valid({'history':'x'*2001})
+    assert not context.is_valid({'history':'bad\0text'})
     support = Draft202012Validator({'$ref': '#/$defs/DecisionSupport', '$defs': strict['$defs']})
     systemic_review = Draft202012Validator({'$ref': '#/$defs/SystemicReview', '$defs': strict['$defs']})
     systemic = dict(version='aura-cds-systemic-v1', modelVersion='aura-systemic-findings-linear-v1',

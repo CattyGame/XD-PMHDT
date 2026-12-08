@@ -214,6 +214,7 @@ function ClinicUploadForm({ context }: { context: BackendContext }) {
   const choose = useCallback(
     (files: File[]) => {
       if (locked || checkingLinkedPatient) return
+      if(preselected && 'name' in preselected && files.length>10){setError('Một lượt khám của bệnh nhân chỉ đối chiếu tối đa 10 ảnh. Hãy chọn 1–10 ảnh.');return}
       const result = validateBulkFiles(files)
       setInvalidFiles([...result.rejected])
       if (!result.accepted.length) {
@@ -453,7 +454,9 @@ function ClinicUploadForm({ context }: { context: BackendContext }) {
             <p className="aura-callout aura-callout-success" style={{ marginTop: 12 }}>
               <AuraIcon name="check" size={16} />
               <span>
-                Bệnh nhân đã chọn: <strong>{preselected.name}</strong>
+                Bệnh nhân đã chọn: <strong>{preselected.name}</strong><br/>
+                Có thể gửi 1–10 ảnh hai mắt hoặc nhiều góc chụp của cùng lượt khám. Ghi đúng mắt cho từng ảnh;
+                mỗi ảnh được kiểm tra chất lượng và phân tích riêng. Bác sĩ xác nhận nhóm ảnh khi đối chiếu kết quả.
               </span>
             </p>
           )}

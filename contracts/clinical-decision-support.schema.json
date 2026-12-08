@@ -5,10 +5,230 @@
       "type": "object", "required": ["code", "message"], "additionalProperties": false,
       "properties": {"code": {"type": "string", "minLength": 1}, "message": {"type": "string", "minLength": 1}}
     },
+    "ClinicalContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "history": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\u009f]*$"
+        },
+        "examFindings": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\u009f]*$"
+        },
+        "additionalInformation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\u009f]*$"
+        }
+      }
+    },
+    "EncounterView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "analysisId",
+        "fileName",
+        "eyeSide",
+        "fileId",
+        "sha256",
+        "processingStatus",
+        "result"
+      ],
+      "properties": {
+        "analysisId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eyeSide": {
+          "enum": [
+            "left",
+            "right",
+            "unknown"
+          ]
+        },
+        "fileId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "processingStatus": {
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "version",
+                "isMock",
+                "metrics",
+                "annotations",
+                "disclaimer"
+              ],
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "isMock": {
+                  "const": false
+                },
+                "metrics": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "annotations": {
+                  "type": "array"
+                },
+                "disclaimer": {
+                  "type": "string"
+                },
+                "decisionSupport": {
+                  "$ref": "#/$defs/DecisionSupport"
+                }
+              },
+              "additionalProperties": true
+            }
+          ]
+        }
+      }
+    },
+    "EncounterSupport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sameEncounter",
+        "status",
+        "views",
+        "snapshotDigest"
+      ],
+      "properties": {
+        "version": {
+          "const": "aura-encounter-sources-v1"
+        },
+        "sameEncounter": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "READY",
+            "PARTIAL",
+            "UNAVAILABLE"
+          ]
+        },
+        "views": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/EncounterView"
+          }
+        },
+        "snapshotDigest": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "views": {
+                "maxItems": 0
+              },
+              "snapshotDigest": {
+                "const": ""
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "views": {
+                "minItems": 1
+              },
+              "snapshotDigest": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{64}$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "EncounterReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshotDigest",
+        "source"
+      ],
+      "properties": {
+        "snapshotDigest": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "source": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/EncounterSupport"
+            },
+            {
+              "properties": {
+                "sameEncounter": {
+                  "const": true
+                },
+                "status": {
+                  "enum": [
+                    "READY",
+                    "PARTIAL"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
     "ClinicalReview": {
       "type": "object", "additionalProperties": false,
       "required": ["drFinding", "conclusion", "recommendation", "aiResultVersion", "cdsVersion"],
       "properties": {
+        "clinicalContext": {"anyOf":[{"$ref":"#/$defs/ClinicalContext"},{"type":"null"}]},
+        "encounterReview": {"anyOf":[{"$ref":"#/$defs/EncounterReview"},{"type":"null"}]},
         "cadV2Review": {"anyOf": [{"$ref": "#/$defs/CadV2Review"}, {"type": "null"}]},
         "drFinding": {"enum": ["DR", "NO_DR", "UNDETERMINED"]},
         "conclusion": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S"},
@@ -203,6 +423,120 @@
       },
       "required": ["version", "modelVersion", "modelSha256", "findings"]
     },
-    "CadV2Review": {"type": "object", "additionalProperties": false, "required": ["sameEncounter", "snapshotDigest", "decision"], "properties": {"sameEncounter": {"type": "boolean"}, "snapshotDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "decision": {"enum": ["ACKNOWLEDGED", "EDITED", "NOT_ASSESSED"]}, "conclusion": {"type": ["string", "null"], "maxLength": 2000}, "source": {"type": ["object", "null"], "description": "Server-stamped immutable CAD V2 source snapshot, never trusted from client."}}, "allOf": [{"if": {"properties": {"decision": {"const": "EDITED"}}}, "then": {"required": ["conclusion"], "properties": {"conclusion": {"type": "string", "minLength": 1, "pattern": "\\S"}}}}]}
+    "CadV2Review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sameEncounter",
+        "snapshotDigest",
+        "decision"
+      ],
+      "properties": {
+        "sameEncounter": {
+          "type": "boolean"
+        },
+        "snapshotDigest": {
+          "type": "string",
+          "pattern": "^([a-f0-9]{64})?$"
+        },
+        "decision": {
+          "enum": [
+            "ACKNOWLEDGED",
+            "EDITED",
+            "NOT_ASSESSED"
+          ]
+        },
+        "conclusion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "source": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Server-stamped immutable CAD V2 source snapshot, never trusted from client."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "EDITED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "conclusion"
+            ],
+            "properties": {
+              "conclusion": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "snapshotDigest": {
+                "const": ""
+              }
+            },
+            "required": [
+              "snapshotDigest"
+            ]
+          },
+          "then": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "decision": {
+                "const": "NOT_ASSESSED"
+              },
+              "conclusion": {
+                "type": "null"
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "status",
+                  "sameEncounter",
+                  "views",
+                  "snapshotDigest"
+                ],
+                "properties": {
+                  "version": {
+                    "const": "ret-cad-v2-band003-v1"
+                  },
+                  "status": {
+                    "enum": [
+                      "UNAVAILABLE",
+                      "DISABLED"
+                    ]
+                  },
+                  "views": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "snapshotDigest": {
+                    "const": ""
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

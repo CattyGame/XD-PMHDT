@@ -1,4 +1,5 @@
 import { validCadV2Review, type CadV2Review } from './doctorReview'
+import { validClinicalContext, validEncounterReview, type ClinicalContext, type EncounterReview } from './encounterReview'
 import { validBatchId } from './batchProgress'
 import { parseSystemicSupport, validSystemicReview, type SystemicResearch, type SystemicSupport, type SystemicReview } from './systemicFindings'
 
@@ -28,6 +29,8 @@ export type ClinicalReview = Readonly<{
   recommendation: string
   aiResultVersion: number
   cdsVersion: 'aura-cds-dr-v1'
+  encounterReview?: EncounterReview | null
+  clinicalContext?: ClinicalContext | null
   cadV2Review?: CadV2Review | null
   systemicReview?: SystemicReview | null
 }>
@@ -91,6 +94,8 @@ export function validClinicalReview(value: unknown): value is ClinicalReview {
     text(value.conclusion) && value.conclusion.trim().length <= 2000 &&
     text(value.recommendation) && value.recommendation.trim().length <= 2000 &&
     positiveVersion(value.aiResultVersion) && value.cdsVersion === 'aura-cds-dr-v1' &&
+    (value.encounterReview == null || validEncounterReview(value.encounterReview)) &&
+    (value.clinicalContext == null || validClinicalContext(value.clinicalContext)) &&
     (value.cadV2Review == null || validCadV2Review(value.cadV2Review)) &&
     (value.systemicReview == null || validSystemicReview(value.systemicReview))
 }

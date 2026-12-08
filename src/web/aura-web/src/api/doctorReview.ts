@@ -219,8 +219,12 @@ export type CadV2Support = Readonly<{
 export type CadV2Review = Readonly<{ sameEncounter: boolean; snapshotDigest: string
   decision: 'ACKNOWLEDGED' | 'EDITED' | 'NOT_ASSESSED'; conclusion?: string; source?: CadV2Support }>
 export function validCadV2Review(value: unknown): value is CadV2Review {
+  const unavailable=record(value) && value.decision==='NOT_ASSESSED' && value.snapshotDigest===''
+    && value.conclusion==null && record(value.source) && value.source.version==='ret-cad-v2-band003-v1'
+    && value.source.sameEncounter===value.sameEncounter && value.source.snapshotDigest===''
+    && ['UNAVAILABLE','DISABLED'].includes(String(value.source.status)) && Array.isArray(value.source.views) && value.source.views.length===0
   return record(value) && typeof value.sameEncounter === 'boolean' && typeof value.snapshotDigest === 'string' &&
-    /^[a-f0-9]{64}$/.test(value.snapshotDigest) && ['ACKNOWLEDGED', 'EDITED', 'NOT_ASSESSED'].includes(String(value.decision)) &&
+    (unavailable || /^[a-f0-9]{64}$/.test(value.snapshotDigest)) && ['ACKNOWLEDGED', 'EDITED', 'NOT_ASSESSED'].includes(String(value.decision)) &&
     (value.conclusion == null || typeof value.conclusion === 'string' && value.conclusion.length <= 2000) &&
     (value.decision !== 'EDITED' || text(value.conclusion))
 }
@@ -312,3 +316,5 @@ export function doctorErrorMessage(error: unknown): string {
   if (error.code === 'ERR_TIMEOUT') return 'API phản hồi quá thời gian; hãy thử lại.'
   return 'Không thực hiện được yêu cầu Doctor Review API. Vui lòng thử lại.'
 }
+
+export { parseResult as parseDoctorResult, request as requestDoctor }

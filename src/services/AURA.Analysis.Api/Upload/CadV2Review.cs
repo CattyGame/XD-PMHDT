@@ -106,7 +106,12 @@ public static class CadV2Review
 
     public static void Validate(CadV2ReviewData review)
     {
-        if (review.Source?.Views is null || review.Source.Views.Count is < 1 or > 10
+        var unavailable=review.Source is {Status:"UNAVAILABLE" or "DISABLED",Views.Count:0,SnapshotDigest:""}
+            && review.Decision=="NOT_ASSESSED" && review.SnapshotDigest=="";
+        if(unavailable && review.Source!.Version==Version && review.Source.SameEncounter==review.SameEncounter
+            && review.Conclusion is null)return;
+        if (review.Source?.Version!=Version || review.Source.SameEncounter!=review.SameEncounter
+            || review.Source?.Views is null || review.Source.Views.Count is < 1 or > 10
             || review.Source.SnapshotDigest != review.SnapshotDigest
             || review.SnapshotDigest is not { Length: 64 } || review.SnapshotDigest.Any(c => !char.IsAsciiHexDigit(c))
             || review.Decision is not ("ACKNOWLEDGED" or "EDITED" or "NOT_ASSESSED")

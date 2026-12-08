@@ -51,3 +51,11 @@
 
 .geometry { margin-top: 16px; padding: 14px 16px; background: var(--color-surface-alt, #f5f9fa); border-radius: 10px; }
 .geometry p { font-size: .82rem; color: var(--color-muted); margin-bottom: 0; }
+
+.encounterEvidence { min-width:0; overflow-wrap:anywhere; }
+.sourceTable { max-width:100%; overflow-x:auto; margin:12px 0; }
+.sourceTable table { border-collapse:collapse; width:100%; font-size:.85rem; }
+.sourceTable caption { text-align:left; font-weight:700; padding:8px 0; }
+.sourceTable th,.sourceTable td { padding:9px; text-align:left; border-bottom:1px solid #d6e3e6; vertical-align:top; }
+.sourceTable code { white-space:normal; overflow-wrap:anywhere; }
+.sourceTable button { margin-top:6px; }

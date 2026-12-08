@@ -4,13 +4,15 @@ import type { BackendContext } from '../../api/backendContext'
 import { getCadV2Support, getDoctorFileAccess, type CadV2Support, type CadV2Review } from '../../api/doctorReview'
 import { getProtectedContent } from '../../api/analysisResult'
 
-export default function CadV2Panel({ context, clinicId, analysisId, onChange, onRequired, onSupport }: {
+export default function CadV2Panel({ context, clinicId, analysisId, onChange, onRequired, onSupport, encounterConfirmed = false }: {
+  encounterConfirmed?: boolean
   context: BackendContext; clinicId: string; analysisId: string
   onSupport?: (support: CadV2Support | null) => void
   onRequired: (required: boolean) => void
   onChange: (review: CadV2Review | null) => void
 }) {
   const [sameEncounter, setSameEncounter] = useState(false)
+  const effectiveEncounter = encounterConfirmed || sameEncounter
   const [support, setSupport] = useState<CadV2Support | null>(null)
   const [decision, setDecision] = useState<CadV2Review['decision'] | ''>('')
   const [conclusion, setConclusion] = useState('')
@@ -19,12 +21,12 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   useEffect(() => {
     const abort = new AbortController()
-    setSupport(null); setDecision(''); setConclusion(''); onChange(null); onSupport?.(null); setError('')
-    void getCadV2Support(context, clinicId, analysisId, sameEncounter, abort.signal)
-      .then(value => { if (!abort.signal.aborted) { setSupport(value); onSupport?.(value); onRequired(Boolean(value.snapshotDigest)) } })
+    setSupport(null); setDecision(''); setConclusion(''); onChange(null); onSupport?.(null); setError(''); onRequired(true)
+    void getCadV2Support(context, clinicId, analysisId, effectiveEncounter, abort.signal)
+      .then(value => { if (!abort.signal.aborted) { setSupport(value); onSupport?.(value); onRequired(value.status!=='DISABLED') } })
       .catch(() => { if (!abort.signal.aborted) setError('Chưa tải được gợi ý CAD V2. Hãy tải lại ca trước khi đánh giá.') })
     return () => abort.abort()
-  }, [analysisId, clinicId, sameEncounter]) // The parent remounts this form when the account or case changes.
+  }, [analysisId, clinicId, effectiveEncounter]) // The parent remounts this form when the account or case changes.
   useEffect(() => {
     const abort = new AbortController()
     let url: string | undefined
@@ -45,8 +47,8 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
   }, [selectedImage, support, analysisId, clinicId])
   function update(nextDecision: typeof decision, nextConclusion: string) {
     setDecision(nextDecision); setConclusion(nextConclusion)
-    onChange(support?.snapshotDigest && nextDecision ? {
-      sameEncounter, snapshotDigest: support.snapshotDigest, decision: nextDecision, source: support,
+    onChange(support && nextDecision && (support.snapshotDigest || support.status==='UNAVAILABLE' && nextDecision==='NOT_ASSESSED') ? {
+      sameEncounter: effectiveEncounter, snapshotDigest: support.snapshotDigest, decision: nextDecision, source: support,
       ...(nextConclusion.trim() ? { conclusion: nextConclusion.trim() } : {}),
     } : null)
   }
@@ -54,10 +56,10 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
   return <fieldset className={styles.cadPanel} aria-label="Gợi ý xem lại CAD V2">
     <legend>Bệnh mạch vành · gợi ý bổ sung CAD V2</legend>
     <p>AI tìm tín hiệu cần bác sĩ xem lại bệnh mạch vành từ các ảnh trong cùng lượt khám.</p>
-    <label className={styles.encounter}><input type="checkbox" checked={sameEncounter}
+    {encounterConfirmed ? <p>Đang đối chiếu nhóm ảnh cùng lượt khám đã xác nhận phía trên.</p> : <label className={styles.encounter}><input type="checkbox" checked={sameEncounter}
       onChange={event => { setSelectedImage(null); setSameEncounter(event.target.checked) }} />
-      Tôi xác nhận toàn bộ ảnh trong lượt tải này thuộc cùng bệnh nhân và cùng lượt khám</label>
-    {!sameEncounter && <p>Đang xét riêng ảnh hiện tại. Xác nhận phía trên để đối chiếu thêm các ảnh cùng lượt khám.</p>}
+      Tôi xác nhận toàn bộ ảnh trong lượt tải này thuộc cùng bệnh nhân và cùng lượt khám</label>}
+    {!effectiveEncounter && <p>Đang xét riêng ảnh hiện tại. Xác nhận phía trên để đối chiếu thêm các ảnh cùng lượt khám.</p>}
     {error && <p role="alert">{error}</p>}
     {!support && !error && <p role="status">Đang đọc gợi ý CAD V2…</p>}
     {support && <>
@@ -78,12 +80,12 @@ export default function CadV2Panel({ context, clinicId, analysisId, onChange, on
         <img src={image} alt="Ảnh đáy mắt nguồn dùng cho gợi ý CAD V2" />
         <figcaption>{support.views.find(view => view.analysisId === selectedImage)?.fileName}</figcaption>
       </figure>}
-      {support.snapshotDigest && <>
+      {<>
         <label>Xử lý gợi ý CAD V2<select aria-label="Xử lý gợi ý CAD V2" value={decision}
           onChange={event => update(event.target.value as typeof decision, conclusion)}>
           <option value="">Chọn cách xử lý</option>
-          <option value="ACKNOWLEDGED">Đã xem gợi ý</option>
-          <option value="EDITED">Ghi nhận định riêng</option>
+          {support.snapshotDigest && <><option value="ACKNOWLEDGED">Đã xem gợi ý</option>
+          <option value="EDITED">Ghi nhận định riêng</option></>}
           <option value="NOT_ASSESSED">Chưa đánh giá CAD</option>
         </select></label>
         {decision === 'EDITED' && <label>Nhận định CAD của bác sĩ<textarea aria-label="Nhận định CAD của bác sĩ"

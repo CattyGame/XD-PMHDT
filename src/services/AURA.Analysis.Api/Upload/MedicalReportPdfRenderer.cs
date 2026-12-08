@@ -120,6 +120,9 @@ public static class MedicalReportPdfRenderer
                     AddInfo(table, "Trạng thái", ClinicalDisplayText.ReviewStatus(data.ReviewStatus));
                 });
 
+                var encounter=data.ClinicalReview?.EncounterReview?.Source;
+                if(encounter is not null)
+                    content.Item().Text($"Đối chiếu {encounter.Views.Count} ảnh cùng lượt khám; kết luận lưu cho ca hiện tại. Nguồn từng mắt ở phần tổng hợp lượt khám.").FontSize(9);
                 content.Item().PaddingTop(4).Text("AI GHI NHẬN GÌ?").FontSize(12).Bold().FontColor("#0C5875");
                 content.Item().Text("Các đầu ra sàng lọc sau đây giúp bác sĩ xác định phần cần đối chiếu trên ảnh và hồ sơ.")
                     .FontSize(9).FontColor(Colors.Grey.Darken2);
@@ -132,23 +135,27 @@ public static class MedicalReportPdfRenderer
                         HeaderCell(header.Cell(), "Nhận định / kết quả AI");
                         HeaderCell(header.Cell(), "Bác sĩ đối chiếu");
                     });
-                    FindingRow(table, "Võng mạc đái tháo đường (DR)", ClinicalDisplayText.DrScreening(data.DecisionSupport?.ScreeningStatus),
+                    FindingRow(table, "Võng mạc đái tháo đường (DR)", encounter is null ? ClinicalDisplayText.DrScreening(data.DecisionSupport?.ScreeningStatus)
+                        : Summarize(encounter.Views.Select(view=>view.Result?.DecisionSupport?.ScreeningStatus)),
                         "Ảnh gốc, lớp giải thích và thông tin khám", data.DecisionSupport?.ScreeningStatus == "POSITIVE");
                     FindingRow(table, "Đo mạch võng mạc (AVR)", data.AvRatio is { } avr
                         ? avr.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) : "Chưa đo được",
                         data.AvRatio is null ? "Chất lượng ảnh và vị trí đo mạch" : "Chỉ số hình thái mạch máu");
-                    if (data.DecisionSupport?.Systemic is { Available: true } systemic)
-                        foreach (var finding in systemic.Findings)
-                            FindingRow(table, ClinicalDisplayText.SystemicLabel(finding.Label), ClinicalDisplayText.SystemicStatus(finding.Status),
-                                finding.Status == "INSUFFICIENT_EVIDENCE" ? "Đánh giá lâm sàng riêng" : "Ảnh, tiền sử và thông tin khám", finding.Status == "REVIEW_SIGNAL");
+                    if(encounter is not null || data.DecisionSupport?.Systemic?.Available==true)
+                        foreach(var label in SystemicDecisionSupport.Labels.Keys)
+                        {
+                            var finding=data.DecisionSupport?.Systemic?.Findings.FirstOrDefault(row=>row.Label==label);
+                            var statuses=encounter?.Views.Select(view=>view.Result?.DecisionSupport?.Systemic?.Findings.FirstOrDefault(row=>row.Label==label)?.Status).ToArray();
+                            var summary=statuses is null?ClinicalDisplayText.SystemicStatus(finding?.Status):Summarize(statuses);
+                            if(label=="coronary_artery_disease")summary="V1: "+summary+"\n"+CadSummary(data);
+                            FindingRow(table,ClinicalDisplayText.SystemicLabel(label),summary,
+                                "Ảnh nguồn, tiền sử và thông tin khám",statuses?.Contains("REVIEW_SIGNAL") ?? finding?.Status=="REVIEW_SIGNAL");
+                        }
                     else
-                        FindingRow(table, "Bệnh hệ thống (V1)", "Chưa có đầu ra đã xác minh", "Đánh giá lâm sàng riêng");
-                    if (data.ClinicalReview?.CadV2Review?.Source is { } cad)
-                        FindingRow(table, "Bệnh mạch vành · CAD V2 bổ sung", ClinicalDisplayText.CadStatus(cad.Status),
-                            $"Đối chiếu {cad.Views.Count} ảnh cùng thông tin khám", cad.Status == "REVIEW_SUGGESTED");
-                    else if (ResearchField(data.Research, "cad_v2", "status").ToString() == "AVAILABLE"
-                        && ResearchField(data.Research, "cad_v2", "model_sha256").ToString() == CadV2Review.ModelSha256)
-                        FindingRow(table, "Bệnh mạch vành · CAD V2 bổ sung", "Chờ bác sĩ đối chiếu đầu ra ảnh đơn", "Xem ảnh nguồn và xác nhận lượt khám");
+                    {
+                        FindingRow(table,"Bệnh hệ thống (V1)","Chưa có đầu ra đã xác minh","Đánh giá lâm sàng riêng");
+                        FindingRow(table,"Bệnh mạch vành",CadSummary(data),"Ảnh nguồn và thông tin khám");
+                    }
                 });
                 if (data.ClinicalReview?.CadV2Review?.Source is { } source)
                 {
@@ -162,6 +169,14 @@ public static class MedicalReportPdfRenderer
                 content.Item().EnsureSpace(75).PaddingTop(6).Text("KẾT LUẬN CỦA BÁC SĨ").FontSize(12).Bold().FontColor("#0C5875");
                 if (data.ClinicalReview is { } clinical)
                 {
+                    if(clinical.ClinicalContext is { } context)
+                    {
+                        content.Item().Text("THÔNG TIN DO BÁC SĨ GHI NHẬN").Bold().FontColor("#0C5875");
+                        if(context.History is {Length:>0})content.Item().Text("Tiền sử · "+context.History);
+                        if(context.ExamFindings is {Length:>0})content.Item().Text("Khám lâm sàng · "+context.ExamFindings);
+                        if(context.AdditionalInformation is {Length:>0})content.Item().Text("Thông tin bổ sung · "+context.AdditionalInformation);
+                        content.Item().Text("Nguồn: bác sĩ nhập; nội dung này không do AI suy ra.").FontSize(8);
+                    }
                     content.Item().Text("Nhận định DR · " + ClinicalDisplayText.DrFinding(clinical.DrFinding)).SemiBold();
                     content.Item().BorderLeft(3).BorderColor("#0C5875").PaddingLeft(12).Column(doctor =>
                     {
@@ -240,6 +255,47 @@ public static class MedicalReportPdfRenderer
                     content.Item().Text(cadSource.SameEncounter ? "Bác sĩ đã xác nhận các ảnh cùng lượt khám." : "Gợi ý được xét riêng cho ảnh hiện tại.").FontSize(8);
                 }
 
+                if(encounter is not null)
+                {
+                    content.Item().PageBreak();
+                    content.Item().Text("TỔNG HỢP ẢNH CÙNG LƯỢT KHÁM").Bold().FontColor("#0C5875");
+                    content.Item().Text("Mỗi dòng là một ảnh/mắt riêng. Không cộng hoặc lấy trung bình số đo giữa hai mắt. Ảnh thiếu giữ nguyên trạng thái.").FontSize(8);
+                    foreach(var view in encounter.Views)
+                    {
+                        content.Item().EnsureSpace(85).PaddingTop(8).Text(view.FileName+" · "+Eye(view.EyeSide)).SemiBold();
+                        content.Item().Text("Trạng thái: "+ClinicalDisplayText.ProcessingStatus(view.ProcessingStatus)+" · AI v"+(view.Result?.Version.ToString()??"chưa có")).FontSize(8);
+                        if(view.Result is { } viewResult)
+                            foreach(var warning in viewResult.Warnings.Where(w=>w.Code.Contains("QUALITY") || w.Code.Contains("BLUR") || w.Code.Contains("DARK")))
+                                content.Item().Text("Chất lượng ảnh · "+warning.Message).FontSize(8);
+                        content.Item().Text("SHA-256 ảnh · "+view.Sha256).FontSize(7);
+                        if(view.Result is { } provenance)
+                        {
+                            content.Item().Text("Cấu hình · "+provenance.ConfigVersion).FontSize(7);
+                            content.Item().Text("Mô hình AVR · "+ResearchField(provenance.Research,"avr","model_sha256")).FontSize(7);
+                            content.Item().Text("Mô hình DR · "+ResearchField(provenance.Research,"dr","checkpoint_sha256")).FontSize(7);
+                            content.Item().Text("Systemic V1 · "+provenance.DecisionSupport?.Systemic?.ModelSha256).FontSize(7);
+                        }
+                        content.Item().Table(table=>
+                        {
+                            table.ColumnsDefinition(columns=>{columns.RelativeColumn(2);columns.RelativeColumn();columns.RelativeColumn();});
+                            table.Header(header=>{HeaderCell(header.Cell(),"Số đo của ảnh này");HeaderCell(header.Cell(),"Giá trị");HeaderCell(header.Cell(),"Nguồn");});
+                            MetricRow(table,"Mật độ mạch",view.Result?.Metrics.VesselDensity,"Phân vùng");
+                            MetricRow(table,"Độ ngoằn ngoèo",view.Result?.Metrics.TortuosityIndex,"Frangi");
+                            MetricRow(table,"AVR",view.Result?.Metrics.AvRatio,"RRWNet");
+                            foreach(var (key,label) in new[]{("crae_px","CRAE (px)"),("crve_px","CRVE (px)")})
+                            {
+                                var value=ResearchField(view.Result?.Research,"avr",key);
+                                MetricRow(table,label,value.ValueKind==JsonValueKind.Number?value.GetDouble():null,"RRWNet");
+                            }
+                        });
+                        content.Item().Text("DR · "+ClinicalDisplayText.DrScreening(view.Result?.DecisionSupport?.ScreeningStatus)).FontSize(8);
+                        if(view.Result?.DecisionSupport?.Systemic is {Available:true} sourceSystemic)
+                            foreach(var row in sourceSystemic.Findings)
+                                content.Item().Text(ClinicalDisplayText.SystemicLabel(row.Label)+" · V1: "+ClinicalDisplayText.SystemicStatus(row.Status)).FontSize(8);
+                        else content.Item().Text("Systemic V1 · Chưa có đầu ra khả dụng; bác sĩ đánh giá riêng.").FontSize(8);
+                    }
+                    content.Item().Text("Snapshot nguồn lượt khám · "+encounter.SnapshotDigest).FontSize(7);
+                }
                 content.Item().PageBreak();
                 content.Item().Text("THÔNG TIN KỸ THUẬT VÀ TRUY XUẤT").Bold().FontColor("#0C5875");
                 content.Item().DefaultTextStyle(style => style.FontSize(7)).Table(table =>
@@ -288,6 +344,22 @@ public static class MedicalReportPdfRenderer
                 text.TotalPages().FontSize(7);
             });
         })).GeneratePdf();
+
+    private static string Eye(string eye)=>eye=="left"?"Mắt trái":eye=="right"?"Mắt phải":"Chưa xác định mắt";
+    private static string Summarize(IEnumerable<string?> statuses)
+    {
+        var rows=statuses.ToArray();var positive=rows.Count(x=>x is "POSITIVE" or "REVIEW_SIGNAL");
+        var negative=rows.Count(x=>x is "NEGATIVE" or "NO_MODEL_SIGNAL");
+        return $"Theo từng ảnh: {positive} có tín hiệu; {negative} chưa có tín hiệu; {rows.Length-positive-negative} chưa đủ bằng chứng/khả dụng.";
+    }
+    private static string CadSummary(MedicalReportPdfData data)
+    {
+        if(data.ClinicalReview?.CadV2Review?.Source is { } source)
+            return "CAD V2 bổ sung: "+ClinicalDisplayText.CadStatus(source.Status);
+        return ResearchField(data.Research,"cad_v2","status").ToString()=="AVAILABLE"
+            && ResearchField(data.Research,"cad_v2","model_sha256").ToString()==CadV2Review.ModelSha256
+            ?"CAD V2 bổ sung: Chờ bác sĩ đối chiếu đầu ra ảnh đơn":"CAD V2 bổ sung: Chưa có đầu ra khả dụng";
+    }
 
     private static JsonElement ResearchField(JsonElement? research, string section, string field) =>
         research is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty(section, out var group)

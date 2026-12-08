@@ -295,13 +295,33 @@ public sealed class AnalysisReportService(
     private static UploadFailure ReportTooLarge() => new(413,"ERR_REPORT_TOO_LARGE","Báo cáo vượt giới hạn dung lượng; hãy tải PDF từng ca riêng lẻ.");
     public async Task<Stream> ReadDownloadAsync(Guid requesterId,Guid? clinicId,Guid reportId,string? correlation,CancellationToken ct)
     {
-        await using var command=dataSource.CreateCommand("SELECT tenant_id,batch_id,analysis_id,requester_id,clinic_id,object_key,expires_at FROM analysis.report_snapshots WHERE id=$1");
+        await using var command=dataSource.CreateCommand("SELECT tenant_id,batch_id,analysis_id,requester_id,clinic_id,object_key,expires_at,snapshot::text,snapshot_sha256 FROM analysis.report_snapshots WHERE id=$1");
         command.Parameters.AddWithValue(reportId);await using var reader=await command.ExecuteReaderAsync(ct);
         if(!await reader.ReadAsync(ct) || reader.GetGuid(3)!=requesterId || (reader.IsDBNull(4)?(Guid?)null:reader.GetGuid(4))!=clinicId
             || reader.GetDateTime(6)<=clock.GetUtcNow().UtcDateTime)throw new UploadFailure(404,"ERR_NOT_FOUND","Không tìm thấy báo cáo hoặc đã hết hạn.");
-        var batch=reader.GetGuid(1);var analysis=reader.IsDBNull(2)?(Guid?)null:reader.GetGuid(2);var key=reader.GetString(5);await reader.CloseAsync();
-        if(analysis is {} id)await analyses.GetAsync(requesterId,clinicId,id,ct,correlation);
+        var tenant=reader.GetGuid(0);var batch=reader.GetGuid(1);var analysis=reader.IsDBNull(2)?(Guid?)null:reader.GetGuid(2);var key=reader.GetString(5);
+        var snapshot=reader.GetString(7);var digest=reader.GetString(8);await reader.CloseAsync();
+        if(ReportSnapshotDigest.Compute(snapshot)!=digest)throw UploadFailure.Dependency("Report snapshot integrity");
+        if(analysis is {} id)await analyses.RequireSourceAccessAsync(requesterId,clinicId,[id],ct,correlation);
         else await batches.GetAsync(requesterId,clinicId,batch,ct,correlation);
+        using var document=JsonDocument.Parse(snapshot);
+        var sources=EncounterReview.SnapshotSourceIds(document.RootElement).ToHashSet();
+        if(document.RootElement.TryGetProperty("sources",out var sourceRows) && sourceRows.ValueKind==JsonValueKind.Array)
+            foreach(var row in sourceRows.EnumerateArray())
+            {
+                if(!row.TryGetProperty("reportId",out var childId) || !Guid.TryParse(childId.GetString(),out var child))continue;
+                await using var childCommand=dataSource.CreateCommand("SELECT snapshot::text,snapshot_sha256 FROM analysis.report_snapshots WHERE id=$1 AND tenant_id=$2");
+                childCommand.Parameters.AddWithValue(child);childCommand.Parameters.AddWithValue(tenant);
+                await using var childReader=await childCommand.ExecuteReaderAsync(ct);
+                if(!await childReader.ReadAsync(ct))throw UploadFailure.Dependency("Report archive source");
+                var childSnapshot=childReader.GetString(0);var childDigest=childReader.GetString(1);
+                if(ReportSnapshotDigest.Compute(childSnapshot)!=childDigest
+                    || !row.TryGetProperty("snapshotDigest",out var pinned) || pinned.GetString()!=childDigest)
+                    throw UploadFailure.Dependency("Report archive source integrity");
+                using var childDocument=JsonDocument.Parse(childSnapshot);
+                sources.UnionWith(EncounterReview.SnapshotSourceIds(childDocument.RootElement));
+            }
+        await analyses.RequireSourceAccessAsync(requesterId,clinicId,sources,ct,correlation);
         return await storage.OpenReadAsync(storageOptions.ReportContainer,key,ct);
     }
     public async Task<PrivateContent> ReadDownloadContentAsync(Guid requesterId,Guid? clinicId,Guid reportId,string? correlation,CancellationToken ct)
@@ -418,6 +438,15 @@ public sealed class AnalysisReportService(
                     {
                         content.Item().Text($"Bác sĩ · {ClinicalDisplayText.DrFinding(clinical.DrFinding)}. {clinical.Conclusion}");
                         content.Item().Text("Khuyến nghị của bác sĩ · "+clinical.Recommendation);
+                        if(clinical.ClinicalContext is { } context)
+                        {
+                            if(context.History is {Length:>0})content.Item().Text("Tiền sử do bác sĩ ghi nhận · "+context.History);
+                            if(context.ExamFindings is {Length:>0})content.Item().Text("Khám lâm sàng do bác sĩ ghi nhận · "+context.ExamFindings);
+                            if(context.AdditionalInformation is {Length:>0})content.Item().Text("Thông tin bổ sung của bác sĩ · "+context.AdditionalInformation);
+                        }
+                        if(clinical.EncounterReview is {Source:var encounter})
+                            foreach(var view in encounter.Views)
+                                content.Item().Text($"Nguồn cùng lượt khám: {view.FileName} · mắt {view.EyeSide} · {view.ProcessingStatus} · AI v{view.Result?.Version}");
                         if (clinical.CadV2Review is { Source: { } cad } cadReview)
                             content.Item().Text($"CAD V2 bổ sung · {ClinicalDisplayText.CadStatus(cad.Status)}. Bác sĩ · {ClinicalDisplayText.PhysicianDecision(cadReview.Decision)}. {cadReview.Conclusion}");
                         if(clinical.SystemicReview is { } review)
