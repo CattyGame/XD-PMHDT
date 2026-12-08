@@ -517,8 +517,8 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                     <code>{result.research.avr.model_sha256}</code>)
                   </p>
                   <p>
-                    CRAE: <strong>{result.research.avr.crae_px ?? 'Chưa đo được'} px</strong> · CRVE:{' '}
-                    <strong>{result.research.avr.crve_px ?? 'Chưa đo được'} px</strong>
+                    CRAE: <strong>{result.research.avr.crae_px !== null ? result.research.avr.crae_px.toFixed(2) + ' px' : 'Chưa đo được'}</strong> · CRVE:{' '}
+                    <strong>{result.research.avr.crve_px !== null ? result.research.avr.crve_px.toFixed(2) + ' px' : 'Chưa đo được'}</strong>
                   </p>
                   {!result.research.avr.measurement_available && (
                     <p className="analysis-muted">Lý do chưa có AVR: {result.research.avr.unavailable_reason}</p>
@@ -532,8 +532,8 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
                     <code>{result.research.dr.checkpoint_sha256}</code>)
                   </p>
                   <p>
-                    Điểm DR của mô hình nghiên cứu (chưa hiệu chỉnh):{' '}
-                    <strong>{(result.research.dr.probability_dr * 100).toFixed(1)}%</strong>
+                    Điểm DR nghiên cứu (thang 0–1, chưa hiệu chuẩn) ·{' '}
+                    <strong>{result.research.dr.probability_dr.toFixed(3)}</strong>
                   </p>
                   <p className="analysis-muted">
                     Phương pháp giải thích: {result.research.dr.gradcam_method} ({result.research.dr.gradcam_geometry}) —{' '}
