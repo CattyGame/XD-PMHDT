@@ -18,8 +18,8 @@ function Messages({ title, entries }: { title: string; entries: readonly Clinica
     <li key={`${entry.code}:${index}`}>{entry.message}</li>)}</ul></div>
 }
 
-export default function ClinicalDecisionSupportCard({ support, resultVersion, research, cadSupport }: {
-  support: DecisionSupport; resultVersion?: number; research?: ResearchResults; cadSupport?: CadV2Support | null
+export default function ClinicalDecisionSupportCard({ support, resultVersion, research, cadSupport, metrics }: {
+  support: DecisionSupport; resultVersion?: number; research?: ResearchResults; cadSupport?: CadV2Support | null; metrics?: Readonly<Record<string, number | null>>
 }) {
   const avr = research?.avr
   return <section className={`aura-card ${styles.card}`} aria-label="Hỗ trợ quyết định lâm sàng">
@@ -42,7 +42,15 @@ export default function ClinicalDecisionSupportCard({ support, resultVersion, re
           : 'Chưa có phép đo hợp lệ. Bác sĩ kiểm tra chất lượng ảnh và vị trí đo mạch.'}</p>
       </section>
     </div>
-    {cadSupport && cadSupport.status !== 'DISABLED' && <section className={styles.cadNotice}
+    {metrics && <section className={styles.geometry} aria-label="Chỉ số hình thái mạch máu">
+      <dl className={styles.details}>
+        <div><dt>Mật độ mạch máu</dt><dd>{metrics.vesselDensity?.toFixed(6) ?? 'Chưa đo được'}</dd></div>
+        <div><dt>Độ ngoằn ngoèo mạch</dt><dd>{metrics.tortuosityIndex?.toFixed(4) ?? 'Chưa đo được'}</dd></div>
+      </dl>
+      <p>Độ ngoằn ngoèo là tỷ lệ độ dài đường đi của mạch so với khoảng cách hai đầu,
+        tính trên các đoạn đủ điều kiện của mask phân vùng.</p>
+    </section>}
+    {cadSupport && cadSupport.status !== 'DISABLED'  && <section className={styles.cadNotice}
       data-state={cadSupport.status} aria-label="Tóm tắt gợi ý CAD V2">
       <h3>Bệnh mạch vành · gợi ý CAD V2 bổ sung</h3>
       <strong>{cadSupport.status === 'REVIEW_SUGGESTED' ? 'Có tín hiệu cần xem lại'

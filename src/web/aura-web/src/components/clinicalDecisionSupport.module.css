@@ -48,3 +48,6 @@
 .sourceImage img { display: block; max-width: 100%; max-height: 440px; margin: auto; }
 .sourceImage figcaption { color: #e7eff1; margin-top: 10px; font-size: .82rem; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .summaryGrid, .systemicGrid { grid-template-columns: 1fr; } .sourceList li { align-items: flex-start; flex-direction: column; } .cadPanel { padding: 14px !important; } }
+
+.geometry { margin-top: 16px; padding: 14px 16px; background: var(--color-surface-alt, #f5f9fa); border-radius: 10px; }
+.geometry p { font-size: .82rem; color: var(--color-muted); margin-bottom: 0; }

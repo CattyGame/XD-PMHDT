@@ -47,6 +47,23 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function settle() { await act(async () => { await Promise.resolve(); await Promise.resolve() }) }
 
 describe('Kết quả AVR chưa khả dụng', () => {
+  it('shows measured geometry independently of clinical risk and preserves missing tortuosity', async () => {
+    mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!,
+      decisionSupport: positiveDecisionSupport, metrics: { ...completed.result!.metrics,
+        vesselDensity: 0.037194, tortuosityIndex: 1.0866 } } })
+    const view = show(); await settle()
+    const geometry = screen.getByRole('region', { name: 'Chỉ số hình thái mạch máu' })
+    expect(geometry.textContent).toContain('1.0866')
+    expect(geometry.textContent).toContain('0.037194')
+    view.unmount()
+    mocks.get.mockResolvedValue({ ...completed, result: { ...completed.result!,
+      decisionSupport: positiveDecisionSupport, metrics: { ...completed.result!.metrics, tortuosityIndex: null } } })
+    show(); await settle()
+    const missing = screen.getByRole('region', { name: 'Chỉ số hình thái mạch máu' })
+    expect(missing.textContent).toContain('Chưa đo được')
+    expect(missing.textContent).not.toContain('1.0000')
+  })
+
   it('shows server screening and the physician conclusion in separate accessible regions', async () => {
     mocks.get.mockResolvedValue({ ...completed, reviewVersion: 1, result: { ...completed.result!, version: 2, decisionSupport: positiveDecisionSupport },
       latestReview: { reviewId: analysisId, analysisId, version: 1, isApproved: false, clinicalReview } })

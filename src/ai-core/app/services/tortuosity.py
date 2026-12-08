@@ -44,7 +44,9 @@ def compute_vessel_tortuosity_and_branches(
     mask: np.ndarray,
     min_segment_length: int = 10,
     min_chord_length: float = 3.0,
-) -> Tuple[float, int]:
+    *,
+    require_valid_segments: bool = False,
+) -> Tuple[Optional[float], int]:
     """
     Compute Vessel Tortuosity Index and count branching points from a binary vessel mask
     using O(N) single-pass vectorized component grouping.
@@ -55,16 +57,19 @@ def compute_vessel_tortuosity_and_branches(
       8-connected Euclidean polygonal arc length (1.0 orthogonal, sqrt(2) diagonal)
       against Euclidean chord distance between topological degree-<=1 endpoints.
     - Returns:
-        tortuosity_index: float >= 1.0 (length-weighted mean arc/chord ratio).
+        tortuosity_index: total accepted arc length / total chord length, >= 1.0.
+        With require_valid_segments, missing valid two-endpoint segments returns None.
+        The default preserves the legacy heuristic API fallback.
         branching_points: int >= 0 (total detected vessel bifurcations/crossings).
     """
+    unavailable = None if require_valid_segments else 1.0
     if mask.size == 0 or not np.any(mask):
-        return 1.0, 0
+        return unavailable, 0
 
     bool_mask = np.asarray(mask, dtype=bool)
     skeleton = skeletonize(bool_mask)
     if not np.any(skeleton):
-        return 1.0, 0
+        return unavailable, 0
 
     skel_u8 = skeleton.astype(np.uint8)
     neighbors = ndi.convolve(skel_u8, NEIGHBOR_KERNEL, mode="constant", cval=0)
@@ -74,14 +79,14 @@ def compute_vessel_tortuosity_and_branches(
 
     non_junction = skeleton & (neighbors < 3)
     if not np.any(non_junction):
-        return 1.0, branching_points
+        return unavailable, branching_points
 
     labeled_segments, num_segments = ndi.label(
         non_junction,
         structure=np.ones((3, 3), dtype=np.uint8),
     )
     if num_segments == 0:
-        return 1.0, branching_points
+        return unavailable, branching_points
 
     # Compute 8-connected Euclidean polygonal arc length per segment via vectorized edge bincount
     bins = num_segments + 1
@@ -140,7 +145,7 @@ def compute_vessel_tortuosity_and_branches(
 
     valid_groups = np.flatnonzero(pixel_counts >= min_segment_length)
     if valid_groups.size == 0:
-        return 1.0, branching_points
+        return unavailable, branching_points
 
     total_arc = 0.0
     total_chord = 0.0
@@ -155,6 +160,8 @@ def compute_vessel_tortuosity_and_branches(
         ds = nz_deg[s_i:e_i]
 
         endpoints = np.flatnonzero(ds <= 1)
+        if require_valid_segments and endpoints.size != 2:
+            continue
         if endpoints.size >= 2:
             r0, c0 = int(rs[endpoints[0]]), int(cs[endpoints[0]])
             r1, c1 = int(rs[endpoints[-1]]), int(cs[endpoints[-1]])
@@ -172,7 +179,7 @@ def compute_vessel_tortuosity_and_branches(
     if total_chord > 0.0:
         tortuosity_index = round(max(1.0, total_arc / total_chord), 4)
     else:
-        tortuosity_index = 1.0
+        tortuosity_index = unavailable
 
     return tortuosity_index, branching_points
 

@@ -16,6 +16,7 @@ export type DoctorResult = Readonly<{
   configVersion?: string
   thresholdVersion?: string
   research?: ResearchResults
+  metrics?: Readonly<Record<string, number | null>>
   decisionSupport?: DecisionSupport
   riskAvailable: boolean
   riskLevel: RiskLevel | null
@@ -85,6 +86,8 @@ function parseResult(value: unknown): DoctorResult | null {
   const level = value.riskLevel
   const riskLevel = level === 'LOW' || level === 'MODERATE' || level === 'HIGH' ? level : null
   if (!Array.isArray(value.annotations)) invalid()
+  if (value.metrics !== undefined && (!record(value.metrics) || Object.values(value.metrics).some(metric =>
+    metric !== null && (typeof metric !== 'number' || !Number.isFinite(metric))))) invalid()
   const research = parseResearch(value.research)
   const decisionSupport = parseDecisionSupport(value.decisionSupport, invalid, research?.dr, research?.systemic)
   if (decisionSupport && (value.riskAvailable === true || (value.isMock === true && decisionSupport.screeningStatus !== 'UNAVAILABLE'))) invalid()
@@ -96,6 +99,7 @@ function parseResult(value: unknown): DoctorResult | null {
     ...(text(value.configVersion) ? { configVersion: value.configVersion } : {}),
     ...(text(value.thresholdVersion) ? { thresholdVersion: value.thresholdVersion } : {}),
     ...(research ? { research } : {}),
+    ...(value.metrics !== undefined ? { metrics: value.metrics as Record<string, number | null> } : {}),
     ...(decisionSupport ? { decisionSupport } : {}),
     riskAvailable: value.riskAvailable === true && riskLevel !== null,
     riskLevel,

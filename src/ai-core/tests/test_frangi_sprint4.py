@@ -308,6 +308,8 @@ def test_tortuosity_empty_straight_wavy_and_branched_topologies():
     tort_wavy, _ = compute_vessel_tortuosity_and_branches(wavy)
     assert tort_wavy > 1.25
     assert tort_wavy > tort_straight + 0.20
+    strict_tort, _ = compute_vessel_tortuosity_and_branches(wavy, require_valid_segments=True)
+    assert strict_tort is not None and strict_tort > 1.25
 
     # 4. Branched Y-junction vessel tree -> detects bifurcation
     branched = np.zeros((160, 160), dtype=bool)

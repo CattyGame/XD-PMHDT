@@ -392,7 +392,7 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
         ))}
 
       {result?.decisionSupport && <ClinicalDecisionSupportCard support={result.decisionSupport}
-        resultVersion={result.version} research={result.research} cadSupport={analysis.latestReview?.clinicalReview?.cadV2Review?.source} />}
+        resultVersion={result.version} research={result.research} metrics={result.metrics} cadSupport={analysis.latestReview?.clinicalReview?.cadV2Review?.source} />}
       <SavedDoctorConclusion review={analysis.latestReview} />
 
       {/* Private Retinal Image Workspace */}

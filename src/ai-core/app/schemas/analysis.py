@@ -46,7 +46,7 @@ class VesselMetrics(BaseModel):
     )
     tortuosity_index: Optional[float] = Field(
         None,
-        description="Chỉ số xoắn mạch máu (null với Frangi baseline v0.2)",
+        description="Tỷ số tổng độ dài đường trung tâm / tổng dây cung trên các đoạn hợp lệ; null khi chưa đo được",
     )
     av_ratio: Optional[float] = Field(
         None,

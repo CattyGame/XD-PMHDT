@@ -205,7 +205,7 @@ public static class MedicalReportPdfRenderer
                         HeaderCell(header.Cell(), "Số đo"); HeaderCell(header.Cell(), "Giá trị"); HeaderCell(header.Cell(), "Nguồn");
                     });
                     MetricRow(table, "Mật độ mạch máu", data.VesselDensity, "Phân vùng mạch");
-                    MetricRow(table, "Độ ngoằn ngoèo mạch", data.TortuosityIndex, "Phân vùng mạch");
+                    MetricRow(table, "Độ ngoằn ngoèo mạch", data.TortuosityIndex, "Frangi · cung/dây");
                     MetricRow(table, "Tỷ số động / tĩnh mạch (AVR)", data.AvRatio, "RRWNet");
                     if (data.Research is not null)
                     {
@@ -215,6 +215,7 @@ public static class MedicalReportPdfRenderer
                         MetricRow(table, "Đường kính tĩnh mạch CRVE (px)", crve.ValueKind == JsonValueKind.Number ? crve.GetDouble() : null, "RRWNet");
                     }
                 });
+                content.Item().Text("Độ ngoằn ngoèo dùng đường trung tâm mạch trên mask phân vùng; chỉ tính các đoạn đủ chiều dài và có hai đầu hợp lệ.").FontSize(8).FontColor(Colors.Grey.Darken2);
                 if (data.ClinicalReview?.SystemicReview is { } reviewed)
                 {
                     content.Item().EnsureSpace(60).PaddingTop(5).Text("BÁC SĨ ĐỐI CHIẾU TỪNG NHẬN ĐỊNH").Bold().FontColor("#0C5875");

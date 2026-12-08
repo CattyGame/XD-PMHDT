@@ -720,7 +720,7 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
 
             <div className={styles.caseOverview}>
               <div>{detail.result?.decisionSupport && <ClinicalDecisionSupportCard support={detail.result.decisionSupport}
-                resultVersion={detail.result.version} research={detail.result.research}
+                resultVersion={detail.result.version} research={detail.result.research} metrics={detail.result.metrics}
                 cadSupport={cadPreview?.analysisId === detail.analysisId && cadPreview.resultVersion === detail.result.version
                   ? cadPreview.support : detail.latestReview?.clinicalReview?.cadV2Review?.source} />}</div>
               <div className={styles.evidenceColumn}>
