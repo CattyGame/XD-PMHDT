@@ -60,6 +60,7 @@ $migrations = @(
     "infra/postgres/migrations/analysis/017_upload_recovery_hold.sql",
     "infra/postgres/migrations/analysis/018_upload_recovery_hold_provenance.sql",
     "infra/postgres/migrations/analysis/019_clinical_review.sql",
+    "infra/postgres/migrations/analysis/020_simulated_conclusion_reviews.sql",
     "infra/postgres/migrations/019_shared_audit.sql",
     "infra/postgres/migrations/020_camera_clinic_binding.sql",
     "infra/postgres/migrations/021_versioned_catalog_and_push_templates.sql",

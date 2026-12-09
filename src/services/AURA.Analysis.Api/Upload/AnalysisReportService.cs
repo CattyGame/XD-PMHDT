@@ -62,12 +62,13 @@ public sealed class AnalysisReportService(
     };
 
     public async Task<ReportDownloadResponse> CreateAnalysisPdfAsync(Guid requesterId, Guid? clinicId, Guid analysisId,
-        string? correlationId, CancellationToken ct)
+        string? correlationId, CancellationToken ct, SimulatedConclusionView? simulatedConclusion = null)
     {
         var detail = await analyses.GetAsync(requesterId, clinicId, analysisId, ct, correlationId);
         if (detail.ProcessingStatus != "COMPLETED" || detail.Result is null)
             throw new UploadFailure(409, "ERR_INVALID_STATE", "Chỉ có thể xuất báo cáo khi phân tích đã hoàn tất.");
 
+        if(simulatedConclusion is not null)SimulatedConclusions.RequireSource(simulatedConclusion,detail);
         var original = await files.FindAsync(detail.AnalysisId, detail.Image.FileId, ct)
             ?? throw UploadFailure.Dependency("Analysis image metadata");
         var overlayRef = detail.Result.Annotations.FirstOrDefault(x => x.Kind == "overlay")
@@ -85,8 +86,9 @@ public sealed class AnalysisReportService(
             throw new UploadFailure(409,"ERR_REPORT_SOURCE_MISSING","Nguồn ảnh báo cáo không khớp metadata đã lưu.");
 
         var reportId = Guid.NewGuid();
-        var snapshot=new{reportId,detail.AnalysisId,detail.PatientId,detail.BatchId,detail.Image,detail.Result,review,
-            originalSha256=Hash(originalBytes),overlaySha256=Hash(overlayBytes)};
+        object snapshot=simulatedConclusion is null ? new{reportId,detail.AnalysisId,detail.PatientId,detail.BatchId,detail.Image,detail.Result,review,
+            originalSha256=Hash(originalBytes),overlaySha256=Hash(overlayBytes)} : new{reportId,detail.AnalysisId,detail.PatientId,detail.BatchId,detail.Image,detail.Result,review,
+            originalSha256=Hash(originalBytes),overlaySha256=Hash(overlayBytes),simulatedConclusion};
         var snapshotJson=JsonSerializer.Serialize(snapshot,UploadJson.Options);
         var digest=ReportSnapshotDigest.Compute(snapshotJson);
         var metrics = detail.Result.Metrics;
@@ -101,7 +103,7 @@ public sealed class AnalysisReportService(
             {ResultId=detail.Result.ResultId,ResultVersion=detail.Result.Version,ReviewId=review?.ReviewId,
                 ReviewVersion=review?.ReviewVersion,ConfigVersion=detail.Result.ConfigVersion,ThresholdVersion=detail.Result.ThresholdVersion,
                 CorrectedRiskLevel=review?.CorrectedRiskLevel,SnapshotDigest=digest,Research=detail.Result.Research,
-                DecisionSupport=detail.Result.DecisionSupport,ClinicalReview=review?.ClinicalReview});
+                DecisionSupport=detail.Result.DecisionSupport,ClinicalReview=review?.ClinicalReview,SimulatedConclusion=simulatedConclusion});
         await using var pdf = new MemoryStream(pdfBytes, writable: false);
         return await StoreAndSignAsync(reportId, "pdf", original.TenantId, detail.BatchId, detail.AnalysisId,
             "application/pdf", pdf,requesterId,clinicId,snapshotJson,ct);

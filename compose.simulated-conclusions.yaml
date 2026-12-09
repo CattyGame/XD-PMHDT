@@ -1,0 +1,15 @@
+# Opt-in overlay; use --project-directory at this checkout. AI and worker settings stay unchanged.
+services:
+  analysis-api:
+    image: aura-simulated-conclusions/analysis-api:local
+    build:
+      context: .
+      dockerfile: src/services/AURA.Analysis.Api/Dockerfile
+    environment:
+      Analysis__EnableSimulatedConclusions: "true"
+  aura-web:
+    image: aura-simulated-conclusions/aura-web:local
+    build:
+      context: src/web/aura-web
+      args:
+        VITE_ENABLE_SIMULATED_CONCLUSIONS: "true"

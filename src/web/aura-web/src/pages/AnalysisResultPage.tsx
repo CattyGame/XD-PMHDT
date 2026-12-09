@@ -15,6 +15,7 @@ import {
 import { useBackendSession } from '../auth/backendSession'
 import BackendSessionNotice from '../auth/BackendSessionNotice'
 import ReportDownloadButton from '../components/ReportDownloadButton'
+import SimulatedConclusionPanel from '../components/SimulatedConclusionPanel'
 import WorkspaceShell from '../components/layout/WorkspaceShell'
 import AuraIcon from '../components/common/AuraIcons'
 import ClinicalDecisionSupportCard, { SavedDoctorConclusion } from '../components/ClinicalDecisionSupportCard'
@@ -312,6 +313,8 @@ function AnalysisViewer({ analysisId, context }: { analysisId: string; context: 
 
   return (
     <section className="analysis-result-stack" aria-label="Chi tiết phân tích">
+      {analysis.processingStatus === 'COMPLETED' && result && !result.isMock &&
+        <SimulatedConclusionPanel analysisId={analysisId} resultVersion={result.version} context={context} />}
       {/* Status & Actions Header Strip */}
       <div className="aura-card analysis-summary-bar">
         <div className="analysis-summary-badges">

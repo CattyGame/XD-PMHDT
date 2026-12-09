@@ -49,7 +49,9 @@ public sealed class ReportSnapshotPostgresTests
     {public DateTimeOffset Now=DateTimeOffset.UtcNow;public override DateTimeOffset GetUtcNow()=>Now;}
     private sealed class Query(AnalysisDetailResponse detail,AnalysisIdentity identity):IAnalysisQueryRepository
     {
-        public Task<AnalysisIdentity?> FindIdentityAsync(Guid id,CancellationToken ct)=>Task.FromResult<AnalysisIdentity?>(id==identity.AnalysisId?identity:null);
+        public readonly HashSet<Guid> AdditionalIds=[];
+        public Task<AnalysisIdentity?> FindIdentityAsync(Guid id,CancellationToken ct)=>Task.FromResult<AnalysisIdentity?>(
+            id==identity.AnalysisId?identity:AdditionalIds.Contains(id)?identity with {AnalysisId=id}:null);
         public Task<AnalysisDetailResponse?> ReadAsync(AnalysisIdentity id,string? correlation,CancellationToken ct)=>Task.FromResult<AnalysisDetailResponse?>(detail);
     }
     private sealed class FixedBatchRepository(BatchIdentity identity,BatchStatusSnapshot snapshot):IBatchStatusRepository
@@ -103,7 +105,8 @@ public sealed class ReportSnapshotPostgresTests
                 dr=new {probability_dr=.61,model_version="resnet34-test"}
             })};
         var detail=new AnalysisDetailResponse(image,batch,patient,"COMPLETED","REVIEWED",DateTime.UtcNow,DateTime.UtcNow,actor,actor,new(file),null,resultDetail,null,ReviewVersion:2);
-        var analyses=new AnalysisQueryService(new Query(detail,new(image,batch,tenant,patient,actor)),access);
+        var query=new Query(detail,new(image,batch,tenant,patient,actor));
+        var analyses=new AnalysisQueryService(query,access);
         var clock=new Clock();var reports=new AnalysisReportService(analyses,new(new PostgresBatchStatusRepository(db),access),files,storage,new(),new(),db,clock);
         var exported=await reports.CreateAnalysisPdfAsync(actor,null,image,"report-regression",default);
         Assert.StartsWith("/api/v1/reports/",exported.DownloadUrl);Assert.Null(storage.LastReadAccess);
@@ -121,6 +124,19 @@ public sealed class ReportSnapshotPostgresTests
             Assert.Equal(review1,root.GetProperty("review").GetProperty("reviewId").GetGuid());
             Assert.Equal("LOW",root.GetProperty("review").GetProperty("correctedRiskLevel").GetString());
             Assert.Equal(64,root.GetProperty("originalSha256").GetString()!.Length);Assert.Equal(64,reader.GetString(1).Length);
+        }
+        var simulated=SimulatedConclusions.Create(detail,null);
+        var simulatedExport=await reports.CreateAnalysisPdfAsync(actor,null,image,"simulation-snapshot",default,simulated);
+        await using(var checkSimulation=db.CreateCommand("SELECT snapshot::text,snapshot_sha256 FROM analysis.report_snapshots WHERE id=$1"))
+        {
+            checkSimulation.Parameters.AddWithValue(simulatedExport.ReportId);
+            await using var reader=await checkSimulation.ExecuteReaderAsync();Assert.True(await reader.ReadAsync());
+            using var json=JsonDocument.Parse(reader.GetString(0));var root=json.RootElement;
+            Assert.Equal(ReportSnapshotDigest.Compute(reader.GetString(0)),reader.GetString(1));
+            Assert.True(root.GetProperty("simulatedConclusion").GetProperty("isSimulated").GetBoolean());
+            Assert.Equal("Kết quả giả lập",root.GetProperty("simulatedConclusion").GetProperty("label").GetString());
+            Assert.Equal(.61,root.GetProperty("result").GetProperty("research").GetProperty("dr").GetProperty("probability_dr").GetDouble());
+            Assert.Equal(review1,root.GetProperty("review").GetProperty("reviewId").GetGuid());
         }
         var secondVersionDetail=detail with
         {
@@ -185,10 +201,11 @@ public sealed class ReportSnapshotPostgresTests
         var otherClinic=await Assert.ThrowsAsync<UploadFailure>(()=>reports.ReadDownloadAsync(actor,Guid.NewGuid(),exported.ReportId,null,default));
         Assert.Equal(404,otherClinic.Status);
 
+        var failedImage=Guid.NewGuid();query.AdditionalIds.Add(failedImage);
         var batchIdentity=new BatchIdentity(batch,tenant,patient,actor);
         var batchSnapshot=new BatchStatusSnapshot(batch,DateTime.SpecifyKind(DateTime.UtcNow,DateTimeKind.Utc),
             [new(image,"case.png","COMPLETED","REVIEWED",new(job2,"SUCCEEDED",1,2),false,null,"MODERATE"),
-             new(Guid.NewGuid(),"failed.png","FAILED","NOT_REQUIRED",new(Guid.NewGuid(),"DEAD_LETTER",0,1),false,"ERR_AI_FAILED",null)]);
+             new(failedImage,"failed.png","FAILED","NOT_REQUIRED",new(Guid.NewGuid(),"DEAD_LETTER",0,1),false,"ERR_AI_FAILED",null)]);
         var batchStatus=new BatchStatusService(new FixedBatchRepository(batchIdentity,batchSnapshot),access);
         var batchReports=new AnalysisReportService(analyses,batchStatus,files,storage,new(),new(),db,clock);
         var zipExport=await batchReports.CreateBatchReportAsync(actor,null,batch,"zip","zip-manifest-regression",default);

@@ -30,6 +30,7 @@ public sealed record MedicalReportPdfData(
     byte[] OriginalImage,
     byte[] VesselMaskImage)
 {
+    public SimulatedConclusionView? SimulatedConclusion { get; init; }
     public string SnapshotDigest { get; init; } = "";
     public Guid ResultId { get; init; }
     public int ResultVersion { get; init; }
@@ -55,6 +56,12 @@ public static class MedicalReportPdfRenderer
             || string.IsNullOrWhiteSpace(data.ModelVersion) || string.IsNullOrWhiteSpace(data.SecureAnalysisUrl)
             || data.OriginalImage is not { Length: > 0 } || data.VesselMaskImage is not { Length: > 0 })
             throw new ArgumentException("Invalid medical report data.", nameof(data));
+
+        if(data.SimulatedConclusion is { } simulated &&
+            (!simulated.IsSimulated || simulated.Label!=SimulatedConclusions.Label ||
+             simulated.AnalysisId!=data.AnalysisId || simulated.SourceResultId!=data.ResultId ||
+             simulated.SourceResultVersion!=data.ResultVersion))
+            throw new ArgumentException("Simulation must be bound to the real report source.",nameof(data));
 
         using var qrGenerator = new QRCodeGenerator();
         using var qrData = qrGenerator.CreateQrCode(data.SecureAnalysisUrl, QRCodeGenerator.ECCLevel.M);
@@ -97,6 +104,9 @@ public static class MedicalReportPdfRenderer
             page.DefaultTextStyle(style => style.FontSize(9).FontColor("#18323B"));
             page.Header().Column(header =>
             {
+                if(data.SimulatedConclusion is not null)
+                    header.Item().PaddingBottom(5).Text("Kết quả giả lập · Chỉ kết luận bệnh theo kịch bản; số đo và đầu ra mô hình là AI thật.")
+                        .FontSize(8).SemiBold().FontColor("#885B12");
                 header.Item().Row(row =>
                 {
                     row.RelativeItem().Column(title =>
@@ -120,6 +130,25 @@ public static class MedicalReportPdfRenderer
                     AddInfo(table, "Trạng thái", ClinicalDisplayText.ReviewStatus(data.ReviewStatus));
                 });
 
+                if(data.SimulatedConclusion is { } simulation)
+                    content.Item().Background("#FFF7E8").Padding(12).Column(section=>
+                    {
+                        section.Spacing(6);
+                        section.Item().Text("KẾT LUẬN BỆNH · KẾT QUẢ GIẢ LẬP").Bold().FontSize(12);
+                        section.Item().Text("Kịch bản "+simulation.ScenarioCode+" · Không phải kết luận suy ra từ ảnh hoặc bằng chứng lâm sàng.").FontSize(8);
+                        foreach(var finding in simulation.Findings)
+                        {
+                            section.Item().Text(finding.Name+": "+finding.Conclusion).SemiBold();
+                            section.Item().Text("Đối chiếu: "+finding.Recommendation).FontSize(8);
+                        }
+                        if(simulation.Review is { } simulatedReview)
+                        {
+                            section.Item().Text("Bác sĩ "+(simulatedReview.Decision=="AMENDED"?"chỉnh sửa":"xác nhận")+" kết luận giả lập · v"+simulatedReview.Version).Bold();
+                            section.Item().Text(simulatedReview.Conclusion);
+                            section.Item().Text(simulatedReview.Recommendation);
+                        }
+                        else section.Item().Text("Chưa có xác nhận/chỉnh sửa cho kết luận giả lập.").Italic();
+                    });
                 var encounter=data.ClinicalReview?.EncounterReview?.Source;
                 if(encounter is not null)
                     content.Item().Text($"Đối chiếu {encounter.Views.Count} ảnh cùng lượt khám; kết luận lưu cho ca hiện tại. Nguồn từng mắt ở phần tổng hợp lượt khám.").FontSize(9);

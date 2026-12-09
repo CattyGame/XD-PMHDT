@@ -80,6 +80,8 @@ public static class AnalysisRuntime
         services.AddHostedService<ItemUploadCleanupWorker>();
         services.AddTransient<IAnalysisReadinessChecks,AnalysisReadinessChecks>();
         services.AddTransient<BatchStatusService>();services.AddTransient<FileAccessService>();
+        services.AddTransient<ISimulatedConclusionReviewRepository,PostgresSimulatedConclusionReviewRepository>();
+        services.AddTransient<SimulatedConclusionService>();
         services.AddTransient<AnalysisReportService>();
         services.AddTransient<AnalysisQueryService>();services.AddTransient<InternalResolversService>();
         services.AddTransient<DoctorReviewService>();services.AddTransient<DoctorWorklistService>();

@@ -21,7 +21,7 @@ it('starts one request for the selected case after rapid clicks and cancels on u
   const button = screen.getByRole('button', { name: 'Tải PDF' })
   act(() => { button.click(); button.click() })
   expect(mocks.download).toHaveBeenCalledTimes(1)
-  expect(mocks.download).toHaveBeenCalledWith('analyses', caseId, 'pdf', context, expect.any(AbortSignal))
+  expect(mocks.download).toHaveBeenCalledWith('analyses', caseId, 'pdf', context, expect.any(AbortSignal), false)
   const signal = mocks.download.mock.calls[0][4] as AbortSignal
   expect(signal.aborted).toBe(false)
   page.unmount()

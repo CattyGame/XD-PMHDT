@@ -235,6 +235,24 @@ public sealed class MedicalReportPdfRendererTests
         SaveArtifact("encounter-context.pdf",pdf);
     }
 
+    [Fact]
+    public void Simulated_conclusions_are_labeled_and_bound_to_the_actual_AI_source()
+    {
+        var source=SimulatedConclusionsTests.Source();
+        var simulated=SimulatedConclusions.Create(source,new(Guid.NewGuid(),source.Result!.ResultId,1,Guid.NewGuid(),
+            "AMENDED","Kết luận giả lập đã được chỉnh sửa trong kiểm thử.","Đối chiếu bệnh án, không sử dụng để chẩn đoán.",DateTimeOffset.UtcNow));
+        var data=new MedicalReportPdfData(Guid.NewGuid(),source.AnalysisId,source.BatchId,source.PatientId,null,null,
+            DateTime.UtcNow,"PENDING","actual-model-version",null,false,null,null,null,.12,1.25,.65,
+            "Research software test","https://aura.example/analyses/"+source.AnalysisId,TestImages.Png(128,128),TestImages.Png(128,128))
+        {ResultId=source.Result.ResultId,ResultVersion=source.Result.Version,SimulatedConclusion=simulated};
+        var pdf=MedicalReportPdfRenderer.Render(data);
+        Assert.StartsWith("%PDF-",Encoding.ASCII.GetString(pdf,0,8));
+        Assert.True(pdf.Length<MedicalReportPdfRenderer.MaximumPdfBytes);
+        SaveArtifact("simulated-conclusions.pdf",pdf);
+        SaveArtifact("real-model-report.pdf",MedicalReportPdfRenderer.Render(data with {SimulatedConclusion=null}));
+        Assert.Throws<ArgumentException>(()=>MedicalReportPdfRenderer.Render(data with {ResultId=Guid.NewGuid()}));
+    }
+
     private static void SaveArtifact(string name, byte[] bytes)
     {
         if (Environment.GetEnvironmentVariable("AURA_M2_ARTIFACTS") is not {Length:>0} root) return;

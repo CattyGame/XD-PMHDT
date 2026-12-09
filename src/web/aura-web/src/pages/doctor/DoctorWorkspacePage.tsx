@@ -1,3 +1,4 @@
+import SimulatedConclusionPanel from '../../components/SimulatedConclusionPanel'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useBackendSession } from '../../auth/backendSession'
@@ -678,6 +679,8 @@ function ClinicWorkspace({ context }: { context: BackendContext }) {
         {/* Case Review Workspace */}
         {detail && (
           <section className={styles.detail} aria-label="Chi tiết ca chụp">
+            {detail.processingStatus === 'COMPLETED' && detail.result?.version && !detail.result.isMock &&
+              <SimulatedConclusionPanel analysisId={detail.analysisId} resultVersion={detail.result.version} context={context} clinicId={clinicId} />}
             <div className={styles.detailHeading}>
               <div>
                 <h2 tabIndex={-1} ref={focusDetailHeading}>
