@@ -8,9 +8,10 @@ const REPORT_TIMEOUT_MS = 120_000
 export type ReportFormat = keyof typeof reportContentTypes
 
 export async function downloadReport(resource: 'analyses' | 'batches', resourceId: string, format: ReportFormat,
-  context: BackendContext, signal?: AbortSignal): Promise<{ blob: Blob; fileName: string }> {
+  context: BackendContext, signal?: AbortSignal, simulatedConclusion = false): Promise<{ blob: Blob; fileName: string }> {
   if (!validBatchId(resourceId) || (resource === 'analyses' && format !== 'pdf')) throw new AnalysisResultError(400, 'ERR_INVALID_REPORT')
-  const response = await authorizedApiResponse(`/api/v1/${resource}/${resourceId}/reports${clinicSelector(context)}`,
+  if (simulatedConclusion && (resource !== 'analyses' || format !== 'pdf')) throw new AnalysisResultError(400, 'ERR_INVALID_REPORT')
+  const response = await authorizedApiResponse(`/api/v1/${resource}/${resourceId}/${simulatedConclusion ? 'simulated-conclusion/reports' : 'reports'}${clinicSelector(context)}`,
     context, signal, 'POST', JSON.stringify({ format }), REPORT_TIMEOUT_MS)
   const value: unknown = await response.json().catch(() => null)
   if (!value || typeof value !== 'object') throw new AnalysisResultError(0, 'ERR_INVALID_RESPONSE')

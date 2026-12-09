@@ -1,0 +1,414 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "AURA opt-in simulated disease conclusions",
+    "version": "1.0.0",
+    "description": "Supplement to Analysis REST 0.9. Feature Analysis:EnableSimulatedConclusions defaults OFF. Requires completed non-mock AI; only final HTN/CAD/stroke-history conclusions are simulated. No probabilities, risk grades or fake measurements."
+  },
+  "security": [
+    {
+      "FirebaseBearer": []
+    }
+  ],
+  "paths": {
+    "/api/v1/analyses/{analysisId}/simulated-conclusion": {
+      "parameters": [
+        {
+          "name": "analysisId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "clinicContextId",
+          "in": "query",
+          "description": "Required for physician review.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSimulatedConclusion",
+        "responses": {
+          "200": {
+            "description": "Labeled scenario conclusions and independent scenario review; actual AI is unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatedConclusion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Doctor or assignment required"
+          },
+          "404": {
+            "description": "Disabled, missing or no resource access"
+          },
+          "409": {
+            "description": "AI incomplete, source changed, or concurrent review"
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysisId}/simulated-conclusion/review": {
+      "parameters": [
+        {
+          "name": "analysisId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "clinicContextId",
+          "in": "query",
+          "description": "Required for physician review.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "reviewSimulatedConclusion",
+        "description": "DOCTOR role and current DOCTOR_REVIEW assignment required. Writes only analysis.simulated_conclusion_reviews. Does not change clinical review, results or feedback.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatedReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Labeled scenario conclusions and independent scenario review; actual AI is unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatedConclusion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Doctor or assignment required"
+          },
+          "404": {
+            "description": "Disabled, missing or no resource access"
+          },
+          "409": {
+            "description": "AI incomplete, source changed, or concurrent review"
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysisId}/simulated-conclusion/reports": {
+      "parameters": [
+        {
+          "name": "analysisId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "clinicContextId",
+          "in": "query",
+          "description": "Required for physician review.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "exportSimulatedConclusionPdf",
+        "description": "Reuses actual authorized images, metrics and clinical evidence. Adds a separate scenario section and the label Kết quả giả lập on every page. Immutable report snapshot includes the scenario.",
+        "responses": {
+          "200": {
+            "description": "Authenticated private PDF receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDownload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Doctor or assignment required"
+          },
+          "404": {
+            "description": "Disabled, missing or no resource access"
+          },
+          "409": {
+            "description": "AI incomplete, source changed, or concurrent review"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "FirebaseBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "SimulatedFinding": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "status",
+          "conclusion",
+          "warning",
+          "recommendation"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "HYPERTENSION",
+              "CORONARY_ARTERY_DISEASE",
+              "STROKE_HISTORY"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_FLAGGED",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "conclusion": {
+            "type": "string"
+          },
+          "warning": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string"
+          }
+        }
+      },
+      "SimulatedReview": {
+        "type": "object",
+        "required": [
+          "reviewId",
+          "sourceResultId",
+          "version",
+          "doctorId",
+          "decision",
+          "conclusion",
+          "recommendation",
+          "createdAt"
+        ],
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceResultId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "doctorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "AMENDED"
+            ]
+          },
+          "conclusion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "recommendation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SimulatedReviewRequest": {
+        "type": "object",
+        "required": [
+          "baseVersion",
+          "sourceResultId",
+          "decision",
+          "conclusion",
+          "recommendation"
+        ],
+        "properties": {
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sourceResultId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "AMENDED"
+            ]
+          },
+          "conclusion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "recommendation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "SimulatedConclusion": {
+        "type": "object",
+        "required": [
+          "isSimulated",
+          "label",
+          "scenarioCode",
+          "analysisId",
+          "sourceResultId",
+          "sourceResultVersion",
+          "findings"
+        ],
+        "properties": {
+          "isSimulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "Kết quả giả lập"
+            ]
+          },
+          "scenarioCode": {
+            "type": "string",
+            "enum": [
+              "SIM-01",
+              "SIM-02",
+              "SIM-03",
+              "SIM-04"
+            ]
+          },
+          "analysisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceResultId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceResultVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "findings": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/SimulatedFinding"
+            }
+          },
+          "review": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SimulatedReview"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "ReportDownload": {
+        "type": "object",
+        "required": [
+          "reportId",
+          "format",
+          "downloadUrl",
+          "expiresAt"
+        ],
+        "properties": {
+          "reportId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "pdf"
+            ]
+          },
+          "downloadUrl": {
+            "type": "string",
+            "description": "Authenticated /api/v1/reports/{reportId}/content, same clinic context."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

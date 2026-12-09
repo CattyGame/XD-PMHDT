@@ -18,10 +18,11 @@ public sealed class AnalysisUploadGate(int capacity) : IDisposable
     public void Dispose()=>Slots.Dispose();
 }
 
-public static class AnalysisEndpoints
+public static partial class AnalysisEndpoints
 {
     public static void MapAnalysisEndpoints(this WebApplication app)
     {
+        MapSimulatedConclusions(app);
         app.MapPost("/api/v1/analyses/camera", (Func<HttpContext, Task<IResult>>)(c => Handle(c, () => Upload(c, camera: true))));
         app.MapGet("/api/v1/analyses/patients/{patientId}/history", (HttpContext c, string patientId, int? limit, Guid? beforeId) => Handle(c, async () =>
         {

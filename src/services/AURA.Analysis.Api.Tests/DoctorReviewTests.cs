@@ -387,7 +387,7 @@ public sealed class DoctorReviewTests
         Assert.Equal("MILD_NPDR", await command.ExecuteScalarAsync());
     }
 
-    private static async Task SeedCompletedAnalysis(NpgsqlDataSource dataSource, Guid tenant, Guid patient,
+    internal static async Task SeedCompletedAnalysis(NpgsqlDataSource dataSource, Guid tenant, Guid patient,
         Guid owner, Guid requestId, Guid analysisId, Guid jobId, Guid resultId, string? metrics = null, bool isMock = true,
         string riskLevel = "LOW")
     {

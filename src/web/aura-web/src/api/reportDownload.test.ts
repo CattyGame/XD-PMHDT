@@ -100,3 +100,11 @@ it.each([200, 404, 500])('uses the case-specific POST and protected GET over MSW
     server.close()
   }
 })
+
+it('keeps simulated PDF creation separate and reuses authenticated PDF download validation', async () => {
+  fetchMock.mockResolvedValueOnce(json(metadata, 201)).mockResolvedValueOnce(new Response('%PDF-probe', { headers: { 'Content-Type': 'application/pdf' } }))
+  await downloadReport('analyses', id, 'pdf', context, undefined, true)
+  expect(String(fetchMock.mock.calls[0][0])).toContain('/simulated-conclusion/reports')
+  expect(fetchMock.mock.calls[1][0]).toBe(metadata.downloadUrl)
+  await expect(downloadReport('batches', id, 'pdf', context, undefined, true)).rejects.toMatchObject({ code: 'ERR_INVALID_REPORT' })
+})
