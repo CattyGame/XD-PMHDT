@@ -1,5 +1,7 @@
 # Vận hành bản sửa toàn dự án — 06/12/2026
 
+> Cập nhật09/12: tác vụ cần PowerShell7.3+ cài độc lập hoặc portable ở đường dẫn ổn định, không dùng WindowsApps của Codex. Thêm `-PowerShellPath` nếu khác vị trí mặc định; lịch cũ được cập nhật cùng TaskName. Xem [biên bản sửa hiện hành](project_readiness_fixes_20261209.md).
+
 Áp dụng cho nhánh `fix/project-completion-20261205`, FUNDUS nghiên cứu V2, Billing TEST. [Báo cáo và giới hạn kiểm chứng](../testing/project-completion-20261205/README.md). Không dùng bằng chứng image cũ để ký release source mới.
 
 ## 1. Triển khai API và web cùng phiên bản
@@ -80,8 +82,8 @@ Settings JSON không chứa mật khẩu, ví dụ thay toàn bộ placeholder:
 ```powershell
 pwsh -File scripts/backup/Invoke-AuraScheduledBackup.ps1 -SettingsFile '<settings.json>' -ValidateOnly
 pwsh -File scripts/backup/Invoke-AuraScheduledBackup.ps1 -SettingsFile '<settings.json>'
-pwsh -File scripts/backup/Install-AuraDailyBackup.ps1 -SettingsFile '<settings.json>' -At '02:00' -WhatIf
-pwsh -File scripts/backup/Install-AuraDailyBackup.ps1 -SettingsFile '<settings.json>' -At '02:00'
+pwsh -File scripts/backup/Install-AuraDailyBackup.ps1 -PowerShellPath 'C:\Program Files\PowerShell\7\pwsh.exe' -SettingsFile '<settings.json>' -At '02:00' -WhatIf
+pwsh -File scripts/backup/Install-AuraDailyBackup.ps1 -PowerShellPath 'C:\Program Files\PowerShell\7\pwsh.exe' -SettingsFile '<settings.json>' -At '02:00'
 ```
 
 Chỉ cài lịch sau khi backup thủ công và restore vào tài nguyên mới đã đạt. Task chạy limited/current-user, không lưu password trong argv, không chồng lượt; `StartWhenAvailable` chạy bù khi có thể. Máy phải bật, user phải đăng nhập và Docker phải sẵn sàng; đây không phải lịch chạy trên server luôn bật. Giữ log backup/restore cùng mã băm gói mã hóa; không coi đăng ký task thành công là đã có backup.

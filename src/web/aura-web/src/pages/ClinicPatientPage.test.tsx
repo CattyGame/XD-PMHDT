@@ -83,6 +83,23 @@ describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
   )
   const renderPage = (context: BackendContext = doctorContext) => render(page(context))
 
+  it.each(['CLINIC_ADMIN', 'DOCTOR', 'STAFF'])('limits assignment administration to clinic admins (%s)', async (role) => {
+    const patient = { patientId: patientAlphaId, clinicId: clinicAlphaId, tenantId: clinicAlphaId,
+      patientType: 'CLINIC_MANAGED', fullName: 'Bệnh nhân kiểm thử phân công', status: 'ACTIVE' }
+    fetchMock.mockImplementation(async (url) => {
+      const path = new URL(String(url), 'http://localhost').pathname
+      if (path === '/api/v1/clinics') return json({ items: [{ clinicId: clinicAlphaId, clinicName: 'Alpha', role, status: 'ACTIVE' }] })
+      if (path.endsWith('/patients')) return json({ clinicId: clinicAlphaId, totalCount: 1, items: [patient] })
+      if (path.endsWith('/memberships') || path.endsWith('/assignments')) return json({ clinicId: clinicAlphaId, items: [] })
+      return json(patient)
+    })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Chi tiết' }))
+    await screen.findByRole('heading', { name: 'Hồ Sơ Bệnh Án: Bệnh nhân kiểm thử phân công' })
+    if (role === 'CLINIC_ADMIN') await screen.findByRole('region', { name: 'Phân công bác sĩ' })
+    else expect(screen.queryByRole('region', { name: 'Phân công bác sĩ' })).toBeNull()
+  })
+
   it('pages beyond 100 patients and resets the offset when search or clinic changes', async () => {
     const queries: URL[] = []
     fetchMock.mockImplementation(async (url) => {

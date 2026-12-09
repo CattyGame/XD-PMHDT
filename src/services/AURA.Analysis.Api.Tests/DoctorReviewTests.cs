@@ -93,6 +93,9 @@ public sealed class DoctorReviewTests
             ClinicalReview = new("UNDETERMINED", "Cần đánh giá thêm.", "Đối chiếu khám.", 1, "aura-cds-dr-v1")
         };
 
+        var unreviewed = await analytics.ReadSummaryAsync(scope, window, default);
+        Assert.Equal(1, unreviewed.RiskUnreviewed);
+        Assert.Equal(0, unreviewed.RiskHigh);
         await repository.SubmitAsync(correction, default);
         var summary = await analytics.ReadSummaryAsync(scope, window, default);
 
@@ -100,8 +103,9 @@ public sealed class DoctorReviewTests
         Assert.Equal(0, summary.RiskHigh);
         await repository.SubmitAsync(correction with { BaseVersion = 1, IsApproved = true, Reason = null, ClinicalReview = null }, default);
         var approved = await analytics.ReadSummaryAsync(scope, window, default);
-        Assert.Equal(1, approved.RiskHigh);
-        Assert.Equal(0, approved.RiskUnavailable);
+        // Approval alone supplies no clinical risk; never revive the legacy AI HIGH value.
+        Assert.Equal(0, approved.RiskHigh);
+        Assert.Equal(1, approved.RiskUnavailable);
         await repository.SubmitAsync(correction with { BaseVersion = 2, CorrectedRiskLevel = "LOW", ClinicalReview = null }, default);
         var explicitlyCorrected = await analytics.ReadSummaryAsync(scope, window, default);
         Assert.Equal(1, explicitlyCorrected.RiskLow);

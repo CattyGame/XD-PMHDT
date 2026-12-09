@@ -1,12 +1,16 @@
 # AURA — hệ thống nghiên cứu phân tích ảnh đáy mắt
 
+**Bản đối chiếu hiện hành09/12/2026:** [62 yêu cầu và giới hạn còn mở](docs/requirements/current_status_20261209.md), [biên bản sửa backup/phân công/analytics/tài liệu](docs/development/project_readiness_fixes_20261209.md). Docker demo tại `https://localhost:5320` đã kiểm luồng thật ngày09/12; nhánh fix mới chưa tự merge/rollout web.
+
+Kết quả AI thật giữ nguyên. Kết luận bệnh theo kịch bản là phần riêng, có nhãn **Kết quả giả lập** trên web/PDF, không được dùng làm bằng chứng FR-3 hoặc nhãn huấn luyện. [Cách dùng và giới hạn](docs/development/simulated_conclusions_20261209.md).
+
 **SP26SE025 · XD-PMHDT · Jira SCRUM.** Phạm vi phần mềm môn học: FUNDUS, tài chính Sandbox/TEST và kết quả AI nghiên cứu có thể không đo được. Chưa nghiệm thu production hoặc lâm sàng.
 
 Bản M1 Sprint 8 được đồng bộ với develop ngày **02/12/2026** trên `fix/m1-sprint8-completion`. DR hiện hành là **ResNet34 APTOS A, FOV384**; RRWNet RITE và LU-Net v2 giữ nguyên. Runtime không phục vụ mock hoặc HRF224. Xem [cấu hình AI](docs/ai/resnet34_a_only.md) và [trạng thái năm task M1](docs/development/m1_sprint8_handoff_status_20261202.md).
 
 Nhánh `feat/m4-systemic-v1-integration` bổ sung **systemic V1** cho nhận định theo nhãn ODIR/RET-Amrita, API/web bác sĩ xác nhận hoặc chỉnh sửa từng nhãn, audit và báo cáo. CAD/tiền sử đột quỵ giữ `INSUFFICIENT_EVIDENCE`; chưa phát nguy cơ bệnh hệ thống đã được kiểm định. Xem [phạm vi và cách triển khai V1](docs/ai/systemic_v1_integration.md).
 
-## Bắt đầu từ bộ bàn giao hiện tại
+## Bộ bàn giao M1 Sprint8 — snapshot02/12, xem đối chiếu09/12 trước khi sử dụng
 
 1. Đọc [release notes hiện hành và gate còn mở](docs/releases/m1_sprint8_research_candidate_20261202.md). Các [phép thử ngày30/11](docs/releases/m1_sprint8_research_candidate_20261130.md) thuộc candidate HRF224/45 migrations lịch sử.
 2. Dùng [runbook cài TEST vào môi trường mới](docs/development/m1_sprint8_fresh_install_runbook.md), kiểm candidate/image/model/config/migration hashes và chuẩn bị secrets qua kênh private. Không có tài khoản/mật khẩu mặc định để đưa vào README.
@@ -67,7 +71,7 @@ Base Compose dùng Rabbit management port15672, Blob10000; các API nội bộ80
 - Worker gọi **`POST /api/v1/analyze`** với service JWT. Integrated research là cấu hình trong cùng route; các route thử nghiệm riêng dưới `/api/v1/research/`.
 - Result, doctor review và report snapshot giữ version binding; đọc private bytes kiểm quyền hiện hành. Admin clinic không tự có quyền bác sĩ review.
 - Thiếu AVR hoặc risk giữ `null` + reason, không hiển thị `0` hoặc hiểu là nguy cơ thấp. Binary DR không là ICDR; Grad-CAM384 theo FOV pad là giải thích mô hình, không là mask tổn thương. Kết quả crop224 lịch sử giữ transform riêng. OCT chưa hỗ trợ.
-- Model Kaggle mới là candidate đánh giá riêng; không tự thay weights/model hashes trong gói M1. SCRUM-373 Iowa/scientific gate còn mở.
+- Model Kaggle mới là candidate đánh giá riêng; không tự thay weights/model hashes trong gói M1. SCRUM-373/Iowa đạt `PASS_RESEARCH_WITH_LIMITATIONS` trên35/40 theo phạm vi đã chấp nhận; vẫn `clinicalValidation=false`.
 
 ## Phát triển và kiểm thử
 
