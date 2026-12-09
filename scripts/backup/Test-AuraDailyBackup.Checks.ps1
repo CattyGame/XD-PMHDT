@@ -9,11 +9,11 @@ try {
     @{ Database='aura_test';User='postgres';Container='owned-test-fixture';StorageProvider='Local';AssetRoot=$fixture;
        BackupDir=(Join-Path $fixture 'backups');SecretFile=$secretFile } | ConvertTo-Json | Set-Content -LiteralPath $settingsFile
     $capture = [Collections.Generic.List[object]]::new()
-    function New-ScheduledTaskAction { param($Execute,$Argument) [pscustomobject]@{Execute=$Execute;Arguments=$Argument} }
+    function New-ScheduledTaskAction { param($Execute,$Argument,$WorkingDirectory) [pscustomobject]@{Execute=$Execute;Arguments=$Argument;WorkingDirectory=$WorkingDirectory} }
     function New-ScheduledTaskTrigger { param([switch]$Daily,$At) [pscustomobject]@{Daily=$Daily;At=$At} }
     function New-ScheduledTaskPrincipal { param($UserId,$LogonType,$RunLevel) [pscustomobject]@{UserId=$UserId;LogonType=$LogonType;RunLevel=$RunLevel} }
     function New-ScheduledTaskSettingsSet { param([switch]$StartWhenAvailable,$MultipleInstances,$ExecutionTimeLimit) [pscustomobject]@{StartWhenAvailable=$StartWhenAvailable;MultipleInstances=$MultipleInstances} }
-    function Register-ScheduledTask { param($TaskName,$Action,$Trigger,$Principal,$Settings,$Description) $capture.Add(@{Name=$TaskName;Action=$Action;Trigger=$Trigger;Principal=$Principal;Settings=$Settings}) }
+    function Register-ScheduledTask { param($TaskName,$Action,$Trigger,$Principal,$Settings,$Description,[switch]$Force) $capture.Add(@{Name=$TaskName;Action=$Action;Trigger=$Trigger;Principal=$Principal;Settings=$Settings}) }
     & (Join-Path $PSScriptRoot 'Install-AuraDailyBackup.ps1') -SettingsFile $settingsFile -At '02:30' -TaskName 'AURA-FixtureBackup' | Out-Null
     if ($capture.Count -ne 1 -or -not $capture[0].Trigger.Daily) { throw 'Daily task was not registered' }
     if ($capture[0].Principal.LogonType -ne 'Interactive' -or $capture[0].Principal.RunLevel -ne 'Limited') { throw 'Task must run as limited current user without storing account password' }
@@ -21,7 +21,16 @@ try {
     $command = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($encoded))
     if ($command -notlike '*settings''''fixture.json*' -or $command -match 'synthetic-only|AURA_BACKUP_KEY|Password=') { throw 'Unsafe scheduled command or secret in arguments' }
     if (-not $capture[0].Settings.StartWhenAvailable -or $capture[0].Settings.MultipleInstances -ne 'IgnoreNew') { throw 'Missed run/overlap policy missing' }
+    if ($capture[0].Action.Execute -match '[\\/]WindowsApps[\\/]' -or -not (Test-Path -LiteralPath $capture[0].Action.Execute)) { throw 'Task executable is not stable' }
+    if ($capture[0].Action.WorkingDirectory -ne $PSScriptRoot) { throw 'Task working directory was not pinned' }
     $capture.Clear()
+    foreach ($badPath in @((Join-Path $fixture 'missing/pwsh.exe'), (Join-Path $fixture 'WindowsApps/old-runtime/pwsh.exe'))) {
+        if ($badPath -like '*WindowsApps*') { New-Item -ItemType Directory -Path (Split-Path $badPath) -Force | Out-Null; New-Item -ItemType File -Path $badPath | Out-Null }
+        $rejected = $false
+        try { & (Join-Path $PSScriptRoot 'Install-AuraDailyBackup.ps1') -SettingsFile $settingsFile -PowerShellPath $badPath | Out-Null }
+        catch { $rejected=$true }
+        if (-not $rejected -or $capture.Count -ne 0) { throw 'Missing or app-version executable was registered' }
+    }
     & (Join-Path $PSScriptRoot 'Install-AuraDailyBackup.ps1') -SettingsFile $settingsFile -WhatIf | Out-Null
     if ($capture.Count -ne 0) { throw 'WhatIf unexpectedly registered a task' }
     $valid = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json -AsHashtable

@@ -1,5 +1,7 @@
 # Phủ yêu cầu chức năng FR-1–FR-39
 
+> Bảng trạng thái dưới đây là baseline của bộ sơ đồ06/12. Đối chiếu hiện hành và phần UI phân công mới xem [62 yêu cầu09/12](../../requirements/current_status_20261209.md); không đọc PLANNED lịch sử thành chức năng chưa được triển khai hiện tại.
+
 Đối chiếu SRS v0.2 với baseline source b37d390. Cột SRS giữ nguyên trạng thái gốc theo tài liệu, không phải đánh giá Done mới. Hình `00` chỉ tổng quan; bảng dưới chỉ tính các hình chi tiết.
 
 | Yêu cầu | Nội dung SRS | Sơ đồ chi tiết | Trạng thái SRS được bảo toàn |

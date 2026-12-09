@@ -1,5 +1,7 @@
 # AURA — SRS v0.2, baseline môn học trước Sprint 6
 
+> Đối chiếu hiện hành09/12: [62 yêu cầu và bằng chứng](current_status_20261209.md). Các trạng thái PLANNED/PARTIAL theo baseline16/11 bên dưới là lịch sử, không phải verdict của develop hiện tại. Yêu cầu không bị tự xóa để tạo PASS.
+
 Ngày 16/11/2026. Chủ dự án yêu cầu chốt sáu vấn đề chuẩn bị Sprint 6 và hạn hoàn tất trước 29/11. Bản này thay snapshot triển khai cũ; giữ nguyên62 ID yêu cầu gốc để truy vết. Không phải chứng nhận mọi yêu cầu đã đạt.
 
 ## Quyết định chung bắt buộc
@@ -7,7 +9,7 @@ Ngày 16/11/2026. Chủ dự án yêu cầu chốt sáu vấn đề chuẩn bị
 - Baseline source: `develop@c299af38cc3289c7934960542a8a303e032199db`, tree `a9cf024dd6a9c2cd5ec56cea55095e60acbd2779`. Đã có M1/M2/M4/M5/M6; PR100 và PR101 đã merge. Không lấy checkout D: đang có nhiều chỉnh sửa làm baseline sạch. Ghi chú cập nhật hậu kiểm (`develop@ecb8606` + `feature/W7-M6-05-rtm-verification`): AI ResNet34 sử dụng profile `A384` hiện hành (`HRF224` chỉ còn trong bằng chứng lịch sử trước rollout M4) và NFR-9 áp dụng sửa đổi `XTS-AES 128` tối thiểu (`nfr9_xts128_amendment_20261130.md`).
 - Bản bàn giao môn học: FUNDUS JPEG/PNG, phân tích nghiên cứu V2, doctor review, clinic/campaign/batch, report, Sandbox credit, notification; hoàn thiện Admin/Analytics/Alert/Chat theo backlog này. Mục tiêu là phần mềm có luồng đúng, không phải chứng nhận y khoa.
 - Giữ FR2 gốc để truy vết; phần OCT inference **DEFERRED** trong bản này, input OCT phải bị từ chối rõ. DICOM/FHIR, thanh toán production, grading ICDR nhiều mức, clinical calibration và tối ưu ONNX/FP16/INT8 bắt buộc cũng ngoài release bắt buộc. Không tự ghi các phần này PASS.
-- AI: binary DR không tự thành ICDR; Frangi/ResNet/Grad-CAM/AVR ghi đúng phương pháp và geometry. AVR/CRAE/CRVE không khả dụng phải `null` cùng reason; không đổi thành 0, LOW hoặc pending vô hạn. Không dùng GT/reference trong predict, không sinh duyệt bác sĩ giả. Gate khoa học SCRUM-373 vẫn mở, độc lập với nghiệm thu chức năng V2.
+- AI: binary DR không tự thành ICDR; Frangi/ResNet/Grad-CAM/AVR ghi đúng phương pháp và geometry. AVR/CRAE/CRVE không khả dụng phải `null` cùng reason; không đổi thành 0, LOW hoặc pending vô hạn. Không dùng GT/reference trong predict, không sinh duyệt bác sĩ giả. Gate Iowa/SCRUM-373 đã đạt PASS_RESEARCH_WITH_LIMITATIONS trên35/40 theo chấp nhận07/12; không phải clinical validation.
 - Identity global roles: PATIENT/DOCTOR/SYSTEM_ADMIN. Clinic roles: CLINIC_ADMIN/DOCTOR/STAFF. Header/clinic selector không cấp quyền. SYSTEM_ADMIN không wildcard PHI; doctor phải có assignment hiện hành. Revoke chặn lần đọc/gửi/push mới sau commit, kể cả socket đã mở; lỗi authority phải fail closed.
 - PostgreSQL là nguồn sự thật; Redis xóa và dựng lại được. Persist/outbox trước ACK/broadcast, bounded retry, dedup và payload binding. Timeout/UNKNOWN đưa vào reconciliation, không tự release; capture/release/refund theo outcome có authority, không double credit.
 - Push dùng nội dung chung; cấm patient_name, chẩn đoán, ảnh hoặc nội dung chat. Chi tiết lấy lại qua API có xác thực. Ảnh/report tải bằng endpoint kiểm quyền hiện hành; TTL không thay authorization.

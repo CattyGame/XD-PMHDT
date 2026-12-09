@@ -15,6 +15,7 @@ import {
 } from '../api/clinicManagement'
 import { AnalysisResultError } from '../api/analysisResult'
 import AppModal from '../components/common/AppModal'
+import ClinicDoctorAssignments from '../components/ClinicDoctorAssignments'
 import WorkspaceShell from '../components/layout/WorkspaceShell'
 import AuraIcon from '../components/common/AuraIcons'
 import './ClinicPatientPage.css'
@@ -459,6 +460,11 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
                 <span className="value">{selectedPatient.healthInsuranceNumber || 'Không có BHYT'}</span>
               </div>
             </div>
+
+            {currentClinic?.role === 'CLINIC_ADMIN' && currentClinic.status === 'ACTIVE' && selectedPatient.status === 'ACTIVE' && (
+              <ClinicDoctorAssignments key={`${selectedPatient.clinicId}/${selectedPatient.patientId}`}
+                context={context} clinicId={selectedPatient.clinicId} patientId={selectedPatient.patientId} />
+            )}
 
             <div className="patient-clinical-notes">
               <strong>Tiền sử bệnh án &amp; Ghi chú lâm sàng:</strong>

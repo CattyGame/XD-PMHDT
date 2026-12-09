@@ -1,5 +1,7 @@
 # AURA — Requirements Traceability Matrix v0.2 (W7-M6-05 / SCRUM-415)
 
+> **Nguồn trạng thái hiện hành09/12:** [current_status_20261209.md](current_status_20261209.md). Bảng và số liệu tổng hợp của file này giữ snapshot các commit được ghi rõ, không dùng0 VERIFIED/53 PARTIAL/8 PLANNED để kết luận hiện trạng. Iowa hiện PASS_RESEARCH_WITH_LIMITATIONS; FR-5 đã có API/web/PDF nghiên cứu. Không sửa hash/receipt lịch sử thành bằng chứng mới.
+
 - **Task**: `W7-M6-05` — Jira thật: [SCRUM-415](https://nguyentruonghau2202.atlassian.net/browse/SCRUM-415) (`SCRUM-406` cũ chỉ là placeholder)
 - **Owner**: M6 (QA Lead) — Dự toán: 4h
 - **Nguồn SRS**: [`docs/requirements/srs_v0.2.md`](srs_v0.2.md) (62 IDs: `FR-1`..`FR-39`, `NFR-1`..`NFR-23`)
@@ -17,7 +19,7 @@
 
 ---
 
-## 1. Bảng Truy vết Đầy đủ 62 Yêu cầu (`FR-1..FR-39` & `NFR-1..NFR-23`)
+## 1. Snapshot lịch sử — Bảng Truy vết Đầy đủ 62 Yêu cầu (`FR-1..FR-39` & `NFR-1..NFR-23`)
 
 > Quy ước ánh xạ: **`Requirement → Scope V2 → Trạng thái → Owner → Task / Jira → Source / Contract → Test → Run / Evidence & Candidate → Giới hạn / Phần còn mở`**.
 
@@ -88,7 +90,7 @@
 
 ---
 
-## 2. Tổng hợp Trạng thái & Quy tắc Gate (Release Gate Summary)
+## 2. Snapshot lịch sử — Tổng hợp Trạng thái & Quy tắc Gate (Release Gate Summary)
 
 - **Tổng số yêu cầu**: **62 / 62** (`FR-1..FR-39` = 39; `NFR-1..NFR-23` = 23; **0 trùng lặp**, **0 bỏ sót**).
 - **Phân bố trạng thái thực tế trên nhánh đối soát (`develop@ecb8606` + `feature/W7-M6-05-rtm-verification`)**:

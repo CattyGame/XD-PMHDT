@@ -1,5 +1,7 @@
 # Hướng dẫn Cài đặt và Vận hành Hệ thống AURA (Installation & Operations Manual)
 
+> Bản này giữ nội dung vận hành lịch sử. Bắt đầu từ [trạng thái hiện hành09/12](../requirements/current_status_20261209.md), [runbook Sprint8](m1_sprint8_release_runbook.md) và [bản sửa backup09/12](project_readiness_fixes_20261209.md). Không dùng các phiên bản React/AI, cổng và số migration cũ bên dưới để khóa candidate mới.
+
 > **Quy trình vận hành hiện hành Sprint 7:** xem [runbook v2](m1_sprint7_runbook_v2.md) để dùng đúng thứ tự Compose, pool budget, quét bảo mật và diễn tập restore. Các mô tả phiên bản cũ bên dưới không thay thế cấu hình/evidence của candidate đang nghiệm thu.
 
 > **Đồ án môn học**: Xây dựng Phần mềm Hướng đối tượng (XD-PMHDT)

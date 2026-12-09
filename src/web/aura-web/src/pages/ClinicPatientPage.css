@@ -232,3 +232,10 @@
   gap: 7px;
   font-weight: 500 !important;
 }
+
+.patient-doctor-assignments { margin-top: 18px; padding: 16px; border: 1px solid var(--color-border); border-radius: 10px; }
+.patient-assignment-actions, .patient-doctor-assignments li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.patient-assignment-actions select { max-width: 100%; min-height: 40px; padding: 8px; }
+.patient-doctor-assignments ul { padding-left: 0; list-style: none; }
+.patient-doctor-assignments li { padding: 10px 0; border-top: 1px solid var(--color-border); }
+.patient-doctor-assignments li span { overflow-wrap: anywhere; }
