@@ -1,6 +1,6 @@
 # Bàn giao: kết luận bệnh giả lập, AI phân tích ảnh thật
 
-Nhánh: `feat/m4-simulated-results`, xuất phát từ `develop@856fcfb`. Tính năng mặc định tắt.
+Nhánh: `feat/m4-simulated-results`, xuất phát từ `develop@856fcfb`. Tính năng mặc định tắt trong mã nguồn; đã bật trên demo ngày 09/12/2026 theo yêu cầu người dùng.
 
 ## Phạm vi
 
@@ -54,6 +54,6 @@ Thư mục local: `.review-evidence/simulated-conclusions-20261209/`.
 
 ## Giới hạn nghiệm thu
 
-Chưa merge vào develop hoặc bật trên cấu hình demo thật. Chưa thực hiện một lượt upload mới qua toàn bộ các service demo với tính năng này bật. Kiểm thử hiện gồm HTTP TestServer, PostgreSQL Docker, build Docker và UI fixture; không gọi chúng là nghiệm thu inference live.
+Đã merge vào develop tại `476de67`, bật trên Docker demo và kiểm thử ca mới qua Firebase, web, queue, worker, AI thật, review bác sĩ và hai PDF. Xem [biên bản rollout và bằng chứng ca thật](simulated_conclusions_demo_rollout_20261209.md). Kết quả fixture ở trên là lượt kiểm trước rollout; biên bản mới ghi riêng nghiệm thu live.
 
 Kết luận giả lập chỉ phục vụ trình diễn phần mềm, không cải thiện độ chính xác mô hình hoặc hoàn thành kiểm định lâm sàng FR-3.

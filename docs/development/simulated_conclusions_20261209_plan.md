@@ -10,7 +10,7 @@ Phạm vi đã được người dùng chốt ngày 09/12/2026: chỉ kết lu�
 - PDF giả lập tái sử dụng ảnh, chỉ số, kết quả model và báo cáo hiện có; thêm kết luận và review giả lập, nhãn ở header lặp mỗi trang và nguồn trong snapshot.
 - UI dùng component chung cho trang kết quả và workspace bác sĩ. Luồng gửi ảnh và worker không đổi; kết luận chỉ xuất hiện sau khi AI thật hoàn tất.
 - Không thay model; không làm yếu AiResultValidator mock hold; không thay billing/notifications/analytics.
-- Chưa tự merge vào develop. Giữ image Docker cũ nếu cần kiểm thử bản tích hợp.
+- Đã merge vào develop và bật Docker demo theo yêu cầu tiếp theo ngày 09/12/2026; image cũ được giữ và rollback đã thử. Xem biên bản rollout riêng.
 
 ## Kiểm tra bắt buộc
 - [x] Unit factory: ổn định, ba nhánh đủ nội dung, không sửa source thật, từ chối source chưa hoàn tất/mock.
@@ -27,4 +27,4 @@ Phạm vi đã được người dùng chốt ngày 09/12/2026: chỉ kết lu�
 - Web api/simulatedConclusions.ts, component SimulatedConclusionPanel; hai trang dùng component.
 - Hợp đồng API và compose overlay chỉ bật kết luận giả lập.
 
-Kết quả và giới hạn cụ thể: [Bàn giao triển khai](simulated_conclusions_20261209.md). Kiểm tra bằng fixture đã đạt; chưa nghiệm thu upload qua toàn bộ demo đang chạy.
+Kết quả và giới hạn cụ thể: [Bàn giao triển khai](simulated_conclusions_20261209.md). Kiểm tra fixture và một ca mới qua toàn bộ demo đã đạt; xem [biên bản rollout](simulated_conclusions_demo_rollout_20261209.md).
