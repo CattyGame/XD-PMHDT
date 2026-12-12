@@ -35,7 +35,10 @@ const json = (data: unknown, status = 200) =>
 
 const dialogPrototype = HTMLDialogElement.prototype
 const needsDialogStub = typeof dialogPrototype.showModal !== 'function'
+const scrollIntoViewDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+const scrollIntoView = vi.fn()
 beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
   if (!needsDialogStub) return
   Object.defineProperties(dialogPrototype, {
     showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true } },
@@ -43,6 +46,8 @@ beforeAll(() => {
   })
 })
 afterAll(() => {
+  if (scrollIntoViewDescriptor) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollIntoViewDescriptor)
+  else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
   if (!needsDialogStub) return
   Reflect.deleteProperty(dialogPrototype, 'showModal')
   Reflect.deleteProperty(dialogPrototype, 'close')
@@ -82,6 +87,39 @@ describe('ClinicPatientPage Component (W5-M6-01 / AC2)', () => {
       </MemoryRouter>
   )
   const renderPage = (context: BackendContext = doctorContext) => render(page(context))
+
+  it('brings the loaded patient detail into view and focuses it on each selection', async () => {
+    const patients = [
+      { patientId: patientAlphaId, clinicId: clinicAlphaId, fullName: 'Bệnh nhân Alpha', status: 'ACTIVE' },
+      { patientId: patientBetaId, clinicId: clinicAlphaId, fullName: 'Bệnh nhân Beta', status: 'ACTIVE' },
+    ]
+    let resolveDetail: ((response: Response) => void) | undefined
+    fetchMock.mockImplementation(async (url) => {
+      const path = new URL(String(url), 'http://localhost').pathname
+      if (path === '/api/v1/clinics') return json({ items: [
+        { clinicId: clinicAlphaId, clinicName: 'Alpha', role: 'DOCTOR', status: 'ACTIVE' },
+      ] })
+      if (path.endsWith('/patients')) return json({ clinicId: clinicAlphaId, totalCount: 2, items: patients })
+      return new Promise<Response>(resolve => { resolveDetail = resolve })
+    })
+    renderPage()
+    const buttons = await screen.findAllByRole('button', { name: 'Chi tiết' })
+    for (const [index, patient] of patients.entries()) {
+      resolveDetail = undefined
+      scrollIntoView.mockClear()
+      fireEvent.click(buttons[index])
+      expect(screen.queryByRole('region', { name: /Hồ Sơ Bệnh Án/ })).toBeNull()
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      await waitFor(() => expect(resolveDetail).toBeDefined())
+      await act(async () => resolveDetail!(json(patient)))
+      const heading = await screen.findByRole('heading', { name: `Hồ Sơ Bệnh Án: ${patient.fullName}` })
+      expect(document.activeElement).toBe(heading)
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'start' })
+      expect(scrollIntoView.mock.instances[0]).toBe(heading)
+      expect(screen.getByRole('link', { name: '+ Chụp / Gửi ảnh phân tích' }).getAttribute('href'))
+        .toBe(`/clinic-upload?clinicContextId=${clinicAlphaId}&patientId=${patient.patientId}`)
+    }
+  })
 
   it.each(['CLINIC_ADMIN', 'DOCTOR', 'STAFF'])('limits assignment administration to clinic admins (%s)', async (role) => {
     const patient = { patientId: patientAlphaId, clinicId: clinicAlphaId, tenantId: clinicAlphaId,

@@ -35,6 +35,7 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   const registrationFormId = useId()
   const uploadHandoff = useOutletContext<ClinicUploadHandoff | null>()
   const uploadInput = useRef<HTMLInputElement>(null)
+  const patientDetailHeading = useRef<HTMLHeadingElement>(null)
   const setUploadDraft = uploadHandoff?.setDraft
   const [clinics, setClinics] = useState<readonly ClinicInfo[]>([])
   const [selectedClinicId, setSelectedClinicId] = useState<string>('')
@@ -61,6 +62,12 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
   useEffect(() => {
     setUploadDraft?.(null)
   }, [setUploadDraft])
+
+  useEffect(() => {
+    if (!selectedPatient) return
+    patientDetailHeading.current?.focus({ preventScroll: true })
+    patientDetailHeading.current?.scrollIntoView({ block: 'start' })
+  }, [selectedPatient])
 
   const changeClinic = (nextClinicId: string) => {
     scope.current.abort()
@@ -392,7 +399,9 @@ function ClinicPatientContent({ context }: { context: BackendContext }) {
         {selectedPatient && (
           <section className="aura-card patient-detail-card" aria-labelledby="patient-detail-title">
             <div className="patient-detail-head">
-              <h3 id="patient-detail-title">Hồ Sơ Bệnh Án: {selectedPatient.fullName}</h3>
+              <h3 id="patient-detail-title" ref={patientDetailHeading} tabIndex={-1}>
+                Hồ Sơ Bệnh Án: {selectedPatient.fullName}
+              </h3>
               <div className="patient-detail-actions">
                 {uploadHandoff ? (
                   <>

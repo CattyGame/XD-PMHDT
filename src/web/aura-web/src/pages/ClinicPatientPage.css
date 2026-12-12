@@ -129,6 +129,7 @@
 .patient-detail-head h3 {
   margin: 0;
   font-size: 1.12rem;
+  scroll-margin-top: 96px;
 }
 
 .patient-detail-actions {
