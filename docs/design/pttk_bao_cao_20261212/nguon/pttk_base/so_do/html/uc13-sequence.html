@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tuần tự UC13 · Nhận và quản lý thông báo</title>
+  
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1120px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">AURA · PHÂN TÍCH HỆ THỐNG</p>
+    <h1>Tuần tự UC13 · Nhận và quản lý thông báo</h1>
+
+    <!-- Replace [diagram-slug] with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc13-sequence-title uc13-sequence-desc" viewBox="0 0 1120 1280" style="min-width:1120px">
+<title id="uc13-sequence-title">Tuần tự UC13 · Nhận và quản lý thông báo</title>
+<desc id="uc13-sequence-desc">Tuần tự UC13 · Nhận và quản lý thông báo</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1120" height="1280" fill="#f5f5f5"/>
+<line x1="90.0" y1="116" x2="90.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="325.0" y1="116" x2="325.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="560.0" y1="116" x2="560.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="795.0" y1="116" x2="795.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="1030.0" y1="116" x2="1030.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="90.0" y1="184" x2="325.0" y2="184" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="100.3" y="108.2" width="214.4" height="56.8" fill="#f5f5f5"/>
+<text x="207.5" y="129.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">1. Cấp quyền thông</text>
+<text x="207.5" y="153.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">báo</text>
+<line x1="325.0" y1="284" x2="1030.0" y2="284" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="581.1" y="231.6" width="192.8" height="33.4" fill="#f5f5f5"/>
+<text x="677.5" y="253.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">2. Xin FCM token</text>
+<line x1="1030.0" y1="384" x2="325.0" y2="384" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="575.7" y="331.6" width="203.6" height="33.4" fill="#f5f5f5"/>
+<text x="677.5" y="353.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">3. Token thiết bị</text>
+<line x1="325.0" y1="484" x2="560.0" y2="484" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="340.7" y="431.6" width="203.6" height="33.4" fill="#f5f5f5"/>
+<text x="442.5" y="453.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">4. Đăng ký device</text>
+<line x1="560.0" y1="584" x2="795.0" y2="584" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="564.9" y="508.2" width="225.2" height="56.8" fill="#f5f5f5"/>
+<text x="677.5" y="529.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">5. Lưu subscription</text>
+<text x="677.5" y="553.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">+ inbox</text>
+<line x1="560.0" y1="684" x2="1030.0" y2="684" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="671.6" y="631.6" width="246.8" height="33.4" fill="#f5f5f5"/>
+<text x="795.0" y="653.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">6. Gửi nội dung chung</text>
+<line x1="1030.0" y1="784" x2="325.0" y2="784" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<rect x="500.1" y="731.6" width="354.8" height="33.4" fill="#f5f5f5"/>
+<text x="677.5" y="753.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">7. Push foreground / background</text>
+<line x1="90.0" y1="884" x2="325.0" y2="884" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="111.1" y="831.6" width="192.8" height="33.4" fill="#f5f5f5"/>
+<text x="207.5" y="853.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">8. Bấm thông báo</text>
+<line x1="325.0" y1="984" x2="560.0" y2="984" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="335.3" y="908.2" width="214.4" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="929.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">9. GET inbox / nội</text>
+<text x="442.5" y="953.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">dung có quyền</text>
+<line x1="560.0" y1="1084" x2="325.0" y2="1084" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="340.7" y="1008.2" width="203.6" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="1029.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">10. Chi tiết hoặc</text>
+<text x="442.5" y="1053.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">yêu cầu đăng nhập</text>
+<rect x="12.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="90.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Người dùng</text>
+<rect x="247.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="325.0" y="50.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Web /</text>
+<text x="325.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Service</text>
+<text x="325.0" y="102.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Worker</text>
+<rect x="482.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="560.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Notification</text>
+<text x="560.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">API</text>
+<rect x="717.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="795.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Notification</text>
+<text x="795.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">DB</text>
+<rect x="952.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="1030.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Firebase</text>
+<text x="1030.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">FCM</text>
+<text x="560" y="1252.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Nét liền: gọi xử lý; nét đứt đầu kín: trả lời; nét đứt đầu mở: sự kiện bất đồng bộ.</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

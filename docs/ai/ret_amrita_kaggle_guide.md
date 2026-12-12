@@ -1,5 +1,7 @@
 # Chạy RET-Amrita V2 trên Kaggle
 
+**Cập nhật 07/12/2026:** đã nhận RESULTS/RECOVERY và xác minh đủ sáu lượt COMPLETE, tái tính chỉ số, chạy lại checkpoint trên CPU. Chủ dự án đã chốt [systemic V1 làm bản chính](systemic_findings_model.md#bản-chính-được-chốt); V2 giữ đối chiếu nghiên cứu, không promote vào hệ thống. [Báo cáo đối soát V2](RET_AMRITA_V2_REVIEW_20261207.md) giữ đầy đủ số đo và hạn chế.
+
 ## Tệp cần dùng
 
 Các tệp nằm trong `model-artifacts/ret-amrita-kaggle-v2/` của worktree này:

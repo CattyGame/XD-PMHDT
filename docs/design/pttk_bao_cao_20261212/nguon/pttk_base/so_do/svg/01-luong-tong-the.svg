@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="01-luong-tong-the-title 01-luong-tong-the-desc" viewBox="0 0 960 1000" style="min-width:960px">
+<title id="01-luong-tong-the-title">AURA — Từ gửi ảnh đến báo cáo</title>
+<desc id="01-luong-tong-the-desc">AURA — Từ gửi ảnh đến báo cáo</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="1000" fill="#f5f5f5"/>
+<path d="M 480,136 L 480,172" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 480,248 L 480,284" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 480,360 L 480,396" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 480,472 L 480,508" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 480,584 L 480,620" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 480,696 L 480,732" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="164" y="60" width="632" height="76" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="480.0" y="105.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="400" fill="#2d3142">Đăng nhập và chọn hồ sơ có quyền</text>
+<rect x="164" y="172" width="632" height="76" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="480.0" y="217.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="400" fill="#2d3142">Gửi FUNDUS / camera được ủy quyền</text>
+<rect x="164" y="284" width="632" height="76" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="480.0" y="314.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="400" fill="#2d3142">Admission: quyền, credit, original, job /</text>
+<text x="480.0" y="344.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="400" fill="#2d3142">outbox</text>
+<rect x="164" y="396" width="632" height="76" rx="6" fill="#f6e8e2" stroke="#bf4520" stroke-width="1.5"/>
+<text x="480.0" y="441.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="600" fill="#2d3142">Worker gọi AI thật; lưu result có phiên bản</text>
+<rect x="164" y="508" width="632" height="76" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="480.0" y="553.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="400" fill="#2d3142">Xem ảnh, số đo và gợi ý nghiên cứu</text>
+<rect x="164" y="620" width="632" height="76" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="480.0" y="665.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="400" fill="#2d3142">Bác sĩ xác nhận / chỉnh sửa riêng</text>
+<rect x="164" y="732" width="632" height="76" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="480.0" y="777.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="400" fill="#2d3142">Đóng băng snapshot; xuất PDF / CSV</text>
+<text x="480" y="907.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#4f5d75">Giả lập chỉ là kết luận kịch bản tách riêng. Model AI thật, kết quả</text>
+<text x="480" y="933.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#4f5d75">thiếu và giới hạn lâm sàng được giữ nguyên.</text>
+</svg>

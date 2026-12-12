@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURA — Sơ đồ Use Case tổng quát</title>
+  
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1040px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">AURA · PHÂN TÍCH HỆ THỐNG</p>
+    <h1>AURA — Sơ đồ Use Case tổng quát</h1>
+
+    <!-- Replace [diagram-slug] with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="00-tong-quat-title 00-tong-quat-desc" viewBox="0 0 1040 1430" style="min-width:1040px">
+<title id="00-tong-quat-title">AURA — Sơ đồ Use Case tổng quát</title>
+<desc id="00-tong-quat-desc">AURA — Sơ đồ Use Case tổng quát</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1040" height="1430" fill="#f5f5f5"/>
+<rect x="280" y="32" width="580" height="1310" fill="none" stroke="#bfc0c0"/>
+<text x="570" y="70.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="26" font-weight="600" fill="#2d3142">HỆ THỐNG AURA</text>
+<text x="570" y="110.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#4f5d75">Các phân hệ chức năng chính</text>
+<path d="M 136,212 L 340,212" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Người dùng">
+<circle cx="112" cy="178" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,188 V 224 M 88,212 H 136 M 112,224 L 92,246 M 112,224 L 132,246" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="274.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">Người dùng</text>
+</g>
+<ellipse cx="572.0" cy="212.0" rx="232.0" ry="52.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="572.0" y="219.2" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="24" font-weight="400" fill="#2d3142">Tài khoản và cơ sở</text>
+<path d="M 136,378 L 340,378" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Quản trị / nhân viên phòng khám">
+<circle cx="112" cy="344" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,354 V 390 M 88,378 H 136 M 112,390 L 92,412 M 112,390 L 132,412" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="428.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">Quản trị / nhân viên</text>
+<text x="112" y="451.7" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">phòng khám</text>
+</g>
+<ellipse cx="572.0" cy="378.0" rx="232.0" ry="52.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="572.0" y="385.2" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="24" font-weight="400" fill="#2d3142">Bệnh nhân và chiến dịch</text>
+<path d="M 136,544 L 340,544" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Người gửi ảnh">
+<circle cx="112" cy="510" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,520 V 556 M 88,544 H 136 M 112,556 L 92,578 M 112,556 L 132,578" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="606.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">Người gửi ảnh</text>
+</g>
+<ellipse cx="572.0" cy="544.0" rx="232.0" ry="52.0" fill="#f6e8e2" stroke="#bf4520" stroke-width="1.5"/>
+<text x="572.0" y="551.2" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="24" font-weight="600" fill="#2d3142">Ảnh và phân tích AI</text>
+<path d="M 136,710 L 340,710" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Bác sĩ">
+<circle cx="112" cy="676" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,686 V 722 M 88,710 H 136 M 112,722 L 92,744 M 112,722 L 132,744" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="772.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">Bác sĩ</text>
+</g>
+<ellipse cx="572.0" cy="710.0" rx="232.0" ry="52.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="572.0" y="717.2" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="24" font-weight="400" fill="#2d3142">Bác sĩ và báo cáo</text>
+<path d="M 136,876 L 340,876" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Bệnh nhân">
+<circle cx="112" cy="842" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,852 V 888 M 88,876 H 136 M 112,888 L 92,910 M 112,888 L 132,910" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="938.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">Bệnh nhân</text>
+</g>
+<ellipse cx="572.0" cy="876.0" rx="232.0" ry="52.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="572.0" y="883.2" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="24" font-weight="400" fill="#2d3142">Trao đổi và thông báo</text>
+<path d="M 136,1042 L 340,1042" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Chủ ví">
+<circle cx="112" cy="1008" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,1018 V 1054 M 88,1042 H 136 M 112,1054 L 92,1076 M 112,1054 L 132,1076" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="1104.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">Chủ ví</text>
+</g>
+<ellipse cx="572.0" cy="1042.0" rx="232.0" ry="52.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="572.0" y="1049.2" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="24" font-weight="400" fill="#2d3142">Tài chính và theo dõi</text>
+<path d="M 136,1208 L 340,1208" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="System Admin">
+<circle cx="112" cy="1174" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,1184 V 1220 M 88,1208 H 136 M 112,1220 L 92,1242 M 112,1220 L 132,1242" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="1270.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">System Admin</text>
+</g>
+<ellipse cx="572.0" cy="1208.0" rx="232.0" ry="52.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="572.0" y="1215.2" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="24" font-weight="400" fill="#2d3142">Quản trị và dữ liệu</text>
+<path d="M 912,1208 L 804,1208" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Operator">
+<circle cx="936" cy="1174" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 936,1184 V 1220 M 912,1208 H 960 M 936,1220 L 916,1242 M 936,1220 L 956,1242" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="936" y="1270.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="600" fill="#2d3142">Operator</text>
+</g>
+<text x="520" y="1376.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">Vai trò tiêu biểu ở mức tổng quát; tác nhân và quan hệ đầy đủ được trình bày ở từng Use</text>
+<text x="520" y="1399.7" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">Case chi tiết.</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

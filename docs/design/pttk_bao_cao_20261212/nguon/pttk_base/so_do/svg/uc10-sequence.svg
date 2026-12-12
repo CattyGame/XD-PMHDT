@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc10-sequence-title uc10-sequence-desc" viewBox="0 0 1120 1280" style="min-width:1120px">
+<title id="uc10-sequence-title">Tuần tự UC10 · Bác sĩ xác nhận, chỉnh sửa và phản hồi</title>
+<desc id="uc10-sequence-desc">Tuần tự UC10 · Bác sĩ xác nhận, chỉnh sửa và phản hồi</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1120" height="1280" fill="#f5f5f5"/>
+<line x1="90.0" y1="116" x2="90.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="325.0" y1="116" x2="325.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="560.0" y1="116" x2="560.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="795.0" y1="116" x2="795.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="1030.0" y1="116" x2="1030.0" y2="1200" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="90.0" y1="184" x2="325.0" y2="184" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="116.5" y="108.2" width="182.0" height="56.8" fill="#f5f5f5"/>
+<text x="207.5" y="129.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">1. Đối chiếu và</text>
+<text x="207.5" y="153.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">nhập đánh giá</text>
+<line x1="325.0" y1="284" x2="560.0" y2="284" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="340.7" y="208.2" width="203.6" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="229.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">2. POST reviews +</text>
+<text x="442.5" y="253.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">baseVersion</text>
+<line x1="560.0" y1="384" x2="795.0" y2="384" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="588.0" y="308.2" width="179.0" height="56.8" fill="#f5f5f5"/>
+<text x="677.5" y="329.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">3. Resolve</text>
+<text x="677.5" y="353.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">DOCTOR_REVIEW</text>
+<line x1="795.0" y1="484" x2="560.0" y2="484" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="575.7" y="408.2" width="203.6" height="56.8" fill="#f5f5f5"/>
+<text x="677.5" y="429.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">4. Assignment còn</text>
+<text x="677.5" y="453.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">hiệu lực</text>
+<line x1="560.0" y1="584" x2="1030.0" y2="584" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="579.8" y="531.6" width="430.4" height="33.4" fill="#f5f5f5"/>
+<text x="795.0" y="553.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">5. Kiểm result/source + review version</text>
+<line x1="560.0" y1="684" x2="1030.0" y2="684" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="650.0" y="631.6" width="290.0" height="33.4" fill="#f5f5f5"/>
+<text x="795.0" y="653.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">6. Lưu review mới + audit</text>
+<line x1="560.0" y1="784" x2="325.0" y2="784" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="340.7" y="708.2" width="203.6" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="729.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">7. Review version</text>
+<text x="442.5" y="753.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">đã lưu</text>
+<line x1="325.0" y1="884" x2="90.0" y2="884" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="94.9" y="808.2" width="225.2" height="56.8" fill="#f5f5f5"/>
+<text x="207.5" y="829.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">8. Đọc lại kết luận</text>
+<text x="207.5" y="853.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">bác sĩ</text>
+<line x1="325.0" y1="984" x2="560.0" y2="984" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="346.1" y="908.2" width="192.8" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="929.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">9. POST feedback</text>
+<text x="442.5" y="953.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">riêng khi cần</text>
+<line x1="560.0" y1="1084" x2="1030.0" y2="1084" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="612.2" y="1031.6" width="365.6" height="33.4" fill="#f5f5f5"/>
+<text x="795.0" y="1053.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">10. Lưu feedback; không tự train</text>
+<rect x="12.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="90.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Bác sĩ</text>
+<rect x="247.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="325.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Web</text>
+<rect x="482.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="560.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Review API</text>
+<rect x="717.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="795.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Profile</text>
+<text x="795.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">API</text>
+<rect x="952.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="1030.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Analysis</text>
+<text x="1030.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">DB</text>
+<text x="560" y="1252.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Nét liền: gọi xử lý; nét đứt đầu kín: trả lời; nét đứt đầu mở: sự kiện bất đồng bộ.</text>
+</svg>

@@ -1,5 +1,7 @@
 # Biên bản Nghiệm thu Phần mềm AI V2 & Báo cáo Khoa học Trung thực (`W8-M4-02` / `SCRUM-424`)
 
+**Bổ sung Iowa40 ngày 07/12/2026:** đã có dữ liệu gốc và chạy đủ inventory40. Baseline hiện hành đo được35/40 (87,5%); bias so trung bình hai observer **+0,01359013**, đạt điều kiện số học `|bias| <= 0.02` trên35 cặp. MAE0,06818635, có một sai số lớn và5 ca unavailable; không tự đổi thành chứng nhận lâm sàng hoặc tự đóng registry/Jira. Xem [báo cáo Iowa40 mới](IOWA40_BASELINE_20261207.md) và [JSON tổng hợp](../benchmarks/iowa40_baseline_20261207.json). Các JSON/ngưỡng/metric lịch sử và dòng Iowa `NOT_TESTED` bên dưới được bảo toàn theo ngày của snapshot, không phải trạng thái của lượt đo mới này.
+
 **Cập nhật:** 05/12/2026 (đối soát AUD-07/AUD-13 với runtime serving `ResNet34 APTOS A` / `REST 1.4.0` / `FairInferenceSlot`, bảo toàn nguyên vẹn snapshot lịch sử ngày 21–24/11/2026).
 **Owner:** Đào Duy Quân (Module M4 — AI Core)
 **Truy vết RTM:** `FR-3`, `FR-4`, `NFR-15`, `NFR-22`, `NFR-23` · **Test ID:** `TC-W8-M4-02`

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc18-usecase-title uc18-usecase-desc" viewBox="0 0 960 740" style="min-width:960px" id="uc18-usecase-root">
+<title id="uc18-usecase-title">Xuất dữ liệu nghiên cứu có kiểm soát</title>
+<desc id="uc18-usecase-desc">Xuất dữ liệu nghiên cứu có kiểm soát</desc>
+<defs>
+      <style>#uc18-usecase-root { --color-paper:   #f5f5f5;   
+      --color-ink:     #2d3142;   
+      --color-muted:   #4f5d75;   
+      --color-accent:  #bf4520;   
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #uc18-usecase-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #uc18-usecase-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#uc18-usecase-root .diagram-container { overflow-x: visible; }
+}</style><marker id="uc18-usecase-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="uc18-usecase-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="740" fill="#f5f5f5"/>
+<rect x="264" y="40" width="480" height="620" rx="4" fill="none" stroke="#bfc0c0"/>
+<path data-association="true" d="M 112,342.0 L 192.0,342.0 Q 200,342.0 200.0,334.0 L 200.0,176.0 Q 200,168 208.0,168.0 L 300,168" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<path data-association="true" d="M 112,354.0 L 224.0,354.0 Q 232,354.0 232.0,346.0 L 232.0,308.0 Q 232,300 240.0,300.0 L 300,300" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<path data-association="true" d="M 136,366.0 L 240.0,366.0 Q 248,366.0 248.0,374.0 L 248.0,424.0 Q 248,432 256.0,432.0 L 300,432" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<path data-association="true" d="M 112,378.0 L 208.0,378.0 Q 216,378.0 216.0,386.0 L 216.0,556.0 Q 216,564 224.0,564.0 L 300,564" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Người có RESEARCH_EXPORT">
+<circle cx="112" cy="332.0" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,342.0 V 378.0 M 88,366.0 H 136 M 112,378.0 L 92,400.0 M 112,378.0 L 132,400.0" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="416.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="600" fill="#2d3142">Người có</text>
+<text x="112" y="439.1" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="600" fill="#2d3142">RESEARCH_EXPORT</text>
+</g>
+<ellipse cx="504.0" cy="168.0" rx="204.0" ry="48.0" fill="#f6e8e2" stroke="#bf4520" stroke-width="1.5"/>
+<text x="504.0" y="174.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="600" fill="#2d3142">Khai mục đích / scope</text>
+<ellipse cx="504.0" cy="300.0" rx="204.0" ry="48.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="504.0" y="306.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="400" fill="#2d3142">Kiểm quyền xuất</text>
+<ellipse cx="504.0" cy="432.0" rx="204.0" ry="48.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="504.0" y="438.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="400" fill="#2d3142">Pseudonymize thống kê</text>
+<ellipse cx="504.0" cy="564.0" rx="204.0" ry="48.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="504.0" y="570.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="400" fill="#2d3142">Tải report bảo vệ</text>
+<text x="504" y="67.7" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="600" fill="#2d3142">AURA — Xuất dữ liệu nghiên cứu có</text>
+<text x="504" y="96.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="600" fill="#2d3142">kiểm soát</text>
+<text x="480" y="693.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Mỗi tác nhân chỉ xuất hiện một lần; đường liền nối tới các chức năng tác nhân tham</text>
+<text x="480" y="715.1" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">gia.</text>
+</svg>

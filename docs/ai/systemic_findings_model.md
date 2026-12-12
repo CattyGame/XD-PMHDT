@@ -2,6 +2,18 @@
 
 Nhánh: `feat/m4-systemic-findings-model`. Model này độc lập với ResNet34 A phân loại DR và RRWNet đang phục vụ. Không tự cập nhật registry hoặc luồng web.
 
+## Bản chính được chốt
+
+Ngày **07/12/2026**, chủ dự án xác nhận chọn **systemic V1** làm bản chính cho nhánh nhận định bệnh hệ thống sau khi đối chiếu [kết quả RET-Amrita V2](RET_AMRITA_V2_REVIEW_20261207.md).
+
+- Phiên bản: `aura-systemic-findings-linear-v1`.
+- Artifact: `model-artifacts/systemic-findings-v1/model.json`; SHA-256 `867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d`.
+- Giữ nguyên trọng số, preprocessing, ngưỡng và cơ chế chặn nhận định của V1. `odir_h_label` và `hypertension` có thể trả tín hiệu nghiên cứu; CAD và stroke history tiếp tục `INSUFFICIENT_EVIDENCE`, không phát score/nhận định bệnh như một kết quả đạt.
+- V2 giữ làm candidate đối chiếu nghiên cứu, không thay V1 và không ghép head CAD V2 vào bản chính trong quyết định này.
+- Trạng thái lựa chọn: **đã chốt V1**. Trạng thái triển khai: **công cụ offline, chưa tích hợp API/web**. Quyết định chọn bản chính không tự xác nhận đã triển khai, hiệu chuẩn hoặc kiểm định lâm sàng.
+
+ResNet34 APTOS cho DR và RRWNet RITE cho đo mạch giữ vai trò hiện hành riêng. Bác sĩ vẫn xem xét/xác nhận các nhận định được phép trả trong phạm vi nghiên cứu.
+
 ## Đầu ra
 
 | Nhãn | Đích học từ nguồn | Phạm vi |
@@ -94,4 +106,4 @@ Model SHA-256: `867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d
 
 Lượt tìm dữ liệu bổ sung CAD/stroke ngày 07/12/2026: [nguồn, quyền truy cập và hồ sơ xin dữ liệu](systemic_data_acquisition_20261207.md). Chưa nhận ca mới để train; model V1 và kết quả trên không thay đổi.
 
-Đã chuẩn bị [gói/notebook RET-Amrita V2 cho Kaggle](ret_amrita_kaggle_guide.md) để thử fine-tune cả ba nhãn RET và đối chiếu V1. Đây là gói sẵn sàng chạy, chưa phải kết quả huấn luyện V2 hoặc quyết định thay model.
+Đã hoàn tất và kiểm tra [lượt RET-Amrita V2 trên Kaggle](RET_AMRITA_V2_REVIEW_20261207.md): đủ năm fold và bản final, đối chiếu V1, chạy lại35record/64ảnh test trên CPU. CAD có tín hiệu cải thiện; hypertension chưa cho lợi ích nhất quán, stroke history còn yếu. Chủ dự án đã chốt V1 làm bản chính cho nhánh systemic; V2 chỉ giữ đối chiếu nghiên cứu. Chưa tích hợp nhánh systemic vào API/web hoặc tự xác nhận FR-3 toàn phạm vi.

@@ -1,0 +1,3001 @@
+{
+  "revision": "610462a9cc4fcf7b15d748e2bacf5f82ecfa2712",
+  "files": {
+    "src/web/aura-web/src/api/backendContext.ts": {
+      "sha256": "414d90c7f9a196594bfae483754ccd511c66ca806c940179e7d1a48cd703bb0f",
+      "lines": 149,
+      "anchors": []
+    },
+    "src/services/AURA.Identity.Api/Program.cs": {
+      "sha256": "3389e50fc4bd5a668daf54332984560828124c4a676112cfa104dfcb1903b879",
+      "lines": 581,
+      "anchors": [
+        "/api/v1/identity/bootstrap",
+        "/api/v1/identity/me",
+        "/internal/v1/identity/service-tokens",
+        "/internal/v1/identity/context",
+        "/internal/v1/identity/public-key",
+        "/internal/v1/identity/accounts/{accountId:guid}/context",
+        "/internal/v1/identity/directory/resolve",
+        "/api/v1/admin/accounts",
+        "/api/v1/admin/accounts/{accountId:guid}/status",
+        "/api/v1/admin/accounts/{accountId:guid}/roles",
+        "/api/v1/admin/accounts/{accountId:guid}/doctor-capability",
+        "FirebaseAuthProvider",
+        "DoctorCapabilityRequest",
+        "IdentityDirectoryRequest"
+      ]
+    },
+    "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs": {
+      "sha256": "723e34065a5bdad85e7106ae7f92bbca4fb212a122a39108efa384cf2caa935a",
+      "lines": 1010,
+      "anchors": [
+        "ProfileCoreEndpoints",
+        "/internal/v1/profile/provision",
+        "/api/v1/profiles/me",
+        "/api/v1/profiles/me",
+        "/internal/v1/profile/access/resolve",
+        "/internal/v1/profile/billing-owner/resolve",
+        "/internal/v1/profile/clinic-access/resolve",
+        "/internal/v1/profile/consultation-access/resolve",
+        "/internal/v1/profile/operations/resolve",
+        "/api/v1/clinics",
+        "/api/v1/admin/clinics",
+        "/api/v1/admin/clinics/{clinicId:guid}/status",
+        "/api/v1/clinics/{clinicId:guid}/memberships/invite",
+        "/api/v1/clinics/{clinicId:guid}/memberships",
+        "/api/v1/clinics/{clinicId:guid}/memberships",
+        "/api/v1/clinics/{clinicId:guid}/memberships/{accountId:guid}",
+        "/api/v1/clinics/{clinicId:guid}/assignments",
+        "/api/v1/clinics/{clinicId:guid}/assignments",
+        "/api/v1/clinics/{clinicId:guid}/assignments/{assignmentId:guid}",
+        "/api/v1/clinics/{clinicId:guid}/assignments/batch"
+      ]
+    },
+    "src/web/aura-web/src/auth/backendSessionStore.ts": {
+      "sha256": "3b18dd69271786312bd63352d95a93551616e660d7a4c8a01fa5a29db5c62d7c",
+      "lines": 167,
+      "anchors": []
+    },
+    "src/services/AURA.Profile.Api/ProfileRepository.cs": {
+      "sha256": "a196d889904edeebd5e71297d757c506ad566a17bb5381fec7c52ed9cd2186c1",
+      "lines": 1876,
+      "anchors": [
+        "PrivacyTombstonedException",
+        "ProfileRepository"
+      ]
+    },
+    "src/services/AURA.Notification.Api/AdminDecisionNotificationWorker.cs": {
+      "sha256": "c65fc55e4879957baa837b2d5cf52089e539110cd8e889eb2adc379d62aec45f",
+      "lines": 45,
+      "anchors": [
+        "AdminDecisionNotificationWorker"
+      ]
+    },
+    "src/services/AURA.Profile.Api/ProfilePublicMembershipEndpoints.cs": {
+      "sha256": "7b0ea0a823c5c74abb0f8d801cd131857f2228b719d52d77b66772124a09e51a",
+      "lines": 167,
+      "anchors": [
+        "ProfilePublicMembershipEndpoints",
+        "/api/v1/clinics",
+        "/api/v1/clinics/invitations/{membershipId:guid}/accept",
+        "/api/v1/analyses/{analysisId:guid}/consultation-doctors",
+        "/api/v1/clinics/{clinicId:guid}/analyses/{analysisId:guid}/consultation-doctors"
+      ]
+    },
+    "src/services/AURA.Profile.Api/ProfilePatientEndpoints.cs": {
+      "sha256": "139d162c2db61903d4088c3a8fd0d709603865bc11ad9f5c4673338cac75e8b4",
+      "lines": 234,
+      "anchors": [
+        "ProfilePatientEndpoints",
+        "/api/v1/clinics/{clinicId:guid}/patients",
+        "/api/v1/clinics/{clinicId:guid}/patients",
+        "/api/v1/clinics/{clinicId:guid}/patients/{patientId:guid}",
+        "/api/v1/clinics/{clinicId:guid}/patients/{patientId:guid}"
+      ]
+    },
+    "src/services/AURA.Profile.Api/ProfileRepository.Security.cs": {
+      "sha256": "84b9c665217fde683e1cd0dce05eca7fa82fbe0adbe36b142cca2d2f987cf51a",
+      "lines": 834,
+      "anchors": [
+        "ClinicAccessRequest",
+        "ClinicAccessDecision",
+        "ProfileRepository",
+        "BillingOwnerResolveRequest",
+        "ActorClinic"
+      ]
+    },
+    "src/web/aura-web/src/components/ClinicDoctorAssignments.tsx": {
+      "sha256": "98a5e54f42e22f7d987d6771cb6280b634f050bad4f34320e355311f78b6d330",
+      "lines": 97,
+      "anchors": [
+        "ClinicDoctorAssignments"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Http/CampaignEndpoints.cs": {
+      "sha256": "25d9e333a4f23cbe6bfa72980dfb597aeadc564dda8ebed7d55c5e6f79a2d0ff",
+      "lines": 200,
+      "anchors": [
+        "CampaignEndpoints",
+        "/api/v1/campaigns",
+        "/api/v1/campaigns",
+        "/api/v1/campaigns/{campaignId}",
+        "/api/v1/campaigns/{campaignId}/status",
+        "/api/v1/campaigns/{campaignId}/batches",
+        "/api/v1/campaigns/{campaignId}/summary",
+        "/api/v1/campaigns/{campaignId}/export"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Campaign/CampaignRepository.cs": {
+      "sha256": "80dabfe7a7f0e2feb7273f7cc82343a99e31d3c2b089a3ae87bcb77f5b52a994",
+      "lines": 385,
+      "anchors": [
+        "CampaignRepository"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs": {
+      "sha256": "6a6d873496b8d1d39bc45e15b9f3a796d5198ebab917c379d28e77fbd321a491",
+      "lines": 475,
+      "anchors": [
+        "IAnalysisUploadHandler",
+        "AnalysisUploadGate",
+        "AnalysisEndpoints",
+        "/api/v1/analyses/camera",
+        "/api/v1/analyses/patients/{patientId}/history",
+        "/internal/v1/analysis/bindings/{analysisId}",
+        "/api/v1/reports/{reportId}/content",
+        "/api/v1/analyses/{analysisId}/files/{fileId}/content",
+        "/api/v1/analysis-upload-batches",
+        "/api/v1/analysis-upload-batches/{batchId}",
+        "/api/v1/analysis-upload-batches/{batchId}/items/{itemId}",
+        "/api/v1/analysis-upload-batches/{batchId}/finalize",
+        "/api/v1/analyses",
+        "/api/v1/analyses/batches",
+        "/api/v1/batches",
+        "/api/v1/analyses/batches/{batchId}",
+        "/api/v1/batches/{batchId}",
+        "/api/v1/analyses/{analysisId}/reports",
+        "/api/v1/batches/{batchId}/reports",
+        "/api/v1/analyses/{analysisId}"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/ItemUploadService.cs": {
+      "sha256": "95f5488e9206b489cf2b97ef184d58b6f400fe7873b7f4f211b04442a491951c",
+      "lines": 421,
+      "anchors": [
+        "UploadManifestItem",
+        "UploadManifest",
+        "UploadInventoryItem",
+        "UploadInventory",
+        "IGroupedBatchStatusReader",
+        "ItemUploadService",
+        "ItemUploadCleanupWorker"
+      ]
+    },
+    "src/web/aura-web/src/api/itemUpload.ts": {
+      "sha256": "c63225e364706202ca51b1425b87b8f6efd620e11f0ba15ae0c455f24093117c",
+      "lines": 299,
+      "anchors": []
+    },
+    "src/services/AURA.Analysis.Api/Upload/UploadRecovery.cs": {
+      "sha256": "60e2d53e2ba59e4b9c15b68fbeb9f7c7363e515296cbc366a96da5525304c26f",
+      "lines": 180,
+      "anchors": [
+        "UploadRecoveryEffect",
+        "UploadRecoveryRecord",
+        "UploadRecoveryCandidate",
+        "UploadRecovery",
+        "IUploadRecoveryJournal"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/UploadRecoveryReconciler.cs": {
+      "sha256": "92b8153df714959151ddb3ec7d182792e4bb6ed11f588acafe00a226475f885e",
+      "lines": 106,
+      "anchors": [
+        "UploadRecoveryReconciler",
+        "UploadRecoveryWorker"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/CameraDelegationClient.cs": {
+      "sha256": "8da5119b2c6ff6b25042a8b937624d480ea1bd8af748c626a99833572beeefb6",
+      "lines": 45,
+      "anchors": [
+        "ICameraDelegation",
+        "CameraGrant",
+        "CameraBillingOwner",
+        "CameraDelegationClient"
+      ]
+    },
+    "src/services/AURA.Profile.Api/CameraDelegationEndpoints.cs": {
+      "sha256": "1e5b2ebdf60ef1bbc9d309a870edb58a36e14ee965eee4c6988c280f42fdd317",
+      "lines": 38,
+      "anchors": [
+        "CameraDelegationEndpoints",
+        "/internal/v1/profile/camera-delegation/resolve"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Outbox/OutboxSql.cs": {
+      "sha256": "90e6e125aec15af74f86cb6e790f6bc8448f3da721a5fc0fc2ff1cedbc51ca13",
+      "lines": 91,
+      "anchors": [
+        "OutboxSql"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Outbox/OutboxPublisher.cs": {
+      "sha256": "15c765f11f243132a934939c54f9e713513b833089f16794c9f3d46e3278f8fc",
+      "lines": 124,
+      "anchors": [
+        "OutboxPublisher"
+      ]
+    },
+    "src/services/Aura.Worker.Analysis/Messaging/JobRunConsumer.cs": {
+      "sha256": "419b64e7127ea5fb28a57cab8e3bd48fdaf5c31c5364fe5cd7461dd7fdd72c22",
+      "lines": 225,
+      "anchors": [
+        "JobRunConsumer"
+      ]
+    },
+    "src/services/Aura.Worker.Analysis/Processing/JobProcessor.cs": {
+      "sha256": "9aa5445f4ff77778847159234f5c0fa2a9d049d172e0b07c8e06acf0f9742eec",
+      "lines": 458,
+      "anchors": [
+        "IJobProcessor",
+        "JobProcessor"
+      ]
+    },
+    "src/services/Aura.Worker.Analysis/Data/Repositories/JobRepository.cs": {
+      "sha256": "295d2cca5fdbb97c7f583f5c11cb99e60dfdbdb4999c5b1341d2de62562ebe23",
+      "lines": 88,
+      "anchors": [
+        "IJobRepository",
+        "JobRepository"
+      ]
+    },
+    "src/services/Aura.Worker.Analysis/Data/Repositories/AnalysisRepository.cs": {
+      "sha256": "f79d9067ba556fad6bdfedc114a1c9a719fb3a4a34b4e85de1795a08457c9eaf",
+      "lines": 184,
+      "anchors": [
+        "DbBatchCompletionStatus",
+        "IAnalysisRepository",
+        "AnalysisRepository"
+      ]
+    },
+    "src/ai-core/app/main.py": {
+      "sha256": "0316d65d4b7fcfd0c1df730180a4d7a10a316029246213da9f5ceede2baac5d7",
+      "lines": 931,
+      "anchors": [
+        "reset_integrated_warm_cache",
+        "_current_warm_key",
+        "_mark_integrated_warm",
+        "_ensure_integrated_warm",
+        "acquire_inference_slot",
+        "correlation_id_middleware",
+        "resolve_active_frangi_config",
+        "_verify_service_bearer",
+        "verify_config_auth",
+        "verify_runtime_and_auth",
+        "validation_exception_handler",
+        "http_exception_handler",
+        "root",
+        "health",
+        "ready",
+        "ping",
+        "analyze_retina",
+        "metrics_endpoint",
+        "run_research_inference",
+        "research_dr_screening"
+      ]
+    },
+    "src/ai-core/app/services/integrated_inference.py": {
+      "sha256": "86c30d60dd87f33672e1896fa7b1d46cf6046b4e742ebc1bb2e2867d2b48541e",
+      "lines": 153,
+      "anchors": [
+        "integrated_dr_profile",
+        "integrated_config_suffix",
+        "configured_artifacts",
+        "process_integrated_analysis",
+        "_default_integrated_smoke_b64",
+        "verify_integrated_runtime"
+      ]
+    },
+    "src/ai-core/app/services/avr_service.py": {
+      "sha256": "86bc51ad7f9cfe39a8ef11446ba36c917d493c08941cdbcee2f7d504c83bd116",
+      "lines": 368,
+      "anchors": [
+        "detect_optic_disc_center",
+        "compute_knudtson_crae",
+        "compute_knudtson_crve",
+        "segment_arteries_veins",
+        "render_avr_visualization_b64",
+        "measure_distinct_vessel_calibers",
+        "calculate_avr",
+        "calculate_automatic_avr",
+        "analyze_avr_image",
+        "measure_avr_prediction"
+      ]
+    },
+    "src/ai-core/app/services/dr_aptos_service.py": {
+      "sha256": "26ee7b330c0504f02ee05eb58981140875db28788917f55c66dd9688647485b0",
+      "lines": 95,
+      "anchors": [
+        "gradient_cam",
+        "prepare_aptos_image",
+        "_load_verified_aptos_model",
+        "screen_dr_aptos"
+      ]
+    },
+    "src/services/Aura.Worker.Analysis/Services/AiHttpClient.cs": {
+      "sha256": "87d8e1db275eef832bb934fb429597817a2b8ca0f12096b7ee4886219fd26881",
+      "lines": 165,
+      "anchors": [
+        "IAiHttpClient",
+        "AiCallResult",
+        "AiHttpClient"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/AnalysisQueryService.cs": {
+      "sha256": "3586510290520afe90932d77f073ab20ec1b02e3b2beab1396e23b6591b3e1e6",
+      "lines": 157,
+      "anchors": [
+        "AnalysisIdentity",
+        "AnalysisJobDetail",
+        "AnalysisImageRef",
+        "AnalysisAnnotationRef",
+        "AnalysisWarningDetail",
+        "AnalysisMetricsDetail",
+        "AnalysisResultDetail",
+        "AnalysisErrorDetail",
+        "AnalysisDetailResponse",
+        "IAnalysisQueryRepository",
+        "IDoctorWorklistRepository",
+        "DoctorWorklistCandidate",
+        "IAnalysisBulkQueryRepository",
+        "AnalysisQueryService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/PatientHistoryService.cs": {
+      "sha256": "730b5a2a34e615a9b76d9ef1dada8cef449ec1eed87493834070761c24e7b0ea",
+      "lines": 83,
+      "anchors": [
+        "PatientHistoryItem",
+        "PatientHistoryResponse",
+        "IPatientHistoryRepository",
+        "PatientHistoryService",
+        "PersonalAnalysisHistoryItem",
+        "PersonalAnalysisHistoryResponse",
+        "PersonalHistoryRow",
+        "IPersonalAnalysisHistoryRepository",
+        "PersonalAnalysisHistoryService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/FileAccessService.cs": {
+      "sha256": "e8cbe5a9cae51fd27cbc53b9a874d203c3c0721f59317f50cc4514aeb4d4f60e",
+      "lines": 99,
+      "anchors": [
+        "StorageOptions",
+        "PrivateContent",
+        "StoredFileRecord",
+        "IFileAccessRepository",
+        "FileAccessResult",
+        "FileAccessService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/CadV2Review.cs": {
+      "sha256": "39ce03f19b72ffb4b403e7582559eb57555b819c994be1091ef8e53036e2c09f",
+      "lines": 128,
+      "anchors": [
+        "CadV2Request",
+        "CadV2View",
+        "CadV2Support",
+        "CadV2ReviewData",
+        "CadV2Review"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Http/SimulatedConclusionEndpoints.cs": {
+      "sha256": "a78acab0a82a2915216071f613e88c719982b9866c36e02f6bd0d8f62cdd9261",
+      "lines": 36,
+      "anchors": [
+        "AnalysisEndpoints",
+        "/api/v1/analyses/{analysisId}/simulated-conclusion",
+        "/api/v1/analyses/{analysisId}/simulated-conclusion/review",
+        "/api/v1/analyses/{analysisId}/simulated-conclusion/reports"
+      ]
+    },
+    "src/web/aura-web/src/pages/AnalysisResultPage.tsx": {
+      "sha256": "ccb5c16da439c0a8558d657c7fe1be131bb4e247e834ebeacf73488d29032af0",
+      "lines": 688,
+      "anchors": [
+        "AnalysisResultPage"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/DoctorReviewService.cs": {
+      "sha256": "d975da458d54c9af3985feb4fd1124ee866b99a05fd7cd08dc2f2ef7a269dfbb",
+      "lines": 300,
+      "anchors": [
+        "ClinicalReviewData",
+        "DoctorReviewRequest",
+        "DoctorReviewDto",
+        "DoctorReviewCommand",
+        "IDoctorReviewRepository",
+        "DoctorReviewService",
+        "ProfileDoctorAssignmentClient",
+        "IDoctorAssignmentClient",
+        "DoctorWorklistResponse",
+        "DoctorWorklistService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/PostgresDoctorReviewRepository.cs": {
+      "sha256": "e3af30d8cca2f0292e6e1c4247e4975f8857e0fc2710d7b25268bca1db7d561e",
+      "lines": 197,
+      "anchors": [
+        "PostgresDoctorReviewRepository"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs": {
+      "sha256": "90a4c73746139cc73ef74e4665f6be98f52a1992d8a3092ddaa86e392456db2f",
+      "lines": 470,
+      "anchors": [
+        "MedicalReportExportRequest",
+        "ReportDownloadResponse",
+        "DoctorReportReview",
+        "BatchArchiveManifestItem",
+        "AnalysisReportOptions",
+        "AnalysisReportService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/ClinicalDecisionSupport.cs": {
+      "sha256": "d6ff2b9671658f775c5228381b19269f328d001a356f75b3bb2049513cd164ae",
+      "lines": 177,
+      "anchors": [
+        "ClinicalSupportMessage",
+        "AiDecisionSupport",
+        "ClinicalDecisionSupport"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Http/FeedbackEndpoints.cs": {
+      "sha256": "7ced604874e28b5e42ef43bd53a5200c83a6228ab3945e39daa4b96710ae63d6",
+      "lines": 61,
+      "anchors": [
+        "FeedbackEndpoints",
+        "/api/v1/analyses/{analysisId}/feedback"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Feedback/FeedbackService.cs": {
+      "sha256": "bfe2aec58d7f5100a9cb7c2fd5b47ad4a8252755ac3a30cbabc79cf1cb0cc2ca",
+      "lines": 54,
+      "anchors": [
+        "FeedbackService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Feedback/PostgresFeedbackRepository.cs": {
+      "sha256": "e700bc3e3c81dd5d25c5f5cb3394783990206721bd1dc297044fd469e01fccf0",
+      "lines": 63,
+      "anchors": [
+        "PostgresFeedbackRepository"
+      ]
+    },
+    "src/services/AURA.Notification.Api/ConsultationEndpoints.cs": {
+      "sha256": "df5b0421138fa362b590b6368047fa3daa3ebee81e3c740848a9b7943d956b47",
+      "lines": 122,
+      "anchors": [
+        "ConsultationEndpoints",
+        "/{conversationId:guid}/messages",
+        "/{conversationId:guid}/messages",
+        "/{conversationId:guid}/read"
+      ]
+    },
+    "src/services/AURA.Notification.Api/ConsultationService.cs": {
+      "sha256": "7bcb7013020b956916ec038a9ef82f9c01462de8ecc581aed4489da76982a8ea",
+      "lines": 272,
+      "anchors": [
+        "IConsultationRealtimePublisher",
+        "ConsultationException",
+        "ConsultationSendResult",
+        "ConsultationService"
+      ]
+    },
+    "src/services/AURA.Notification.Api/ConsultationRepository.cs": {
+      "sha256": "3344e7aaaf1ca1c5888f528659ea747f945da936178a3a5e8716d557abf6d9bd",
+      "lines": 381,
+      "anchors": [
+        "ConsultationRepository"
+      ]
+    },
+    "src/web/aura-web/src/hooks/useConsultationThread.ts": {
+      "sha256": "0c4cb576816e6087275f918d280e78acbf2eef903dbddeaecd00e1f94dcfe5a8",
+      "lines": 300,
+      "anchors": [
+        "useConsultationThread"
+      ]
+    },
+    "src/services/AURA.Notification.Api/NotificationEventConsumer.cs": {
+      "sha256": "4700c139c54036b60a920fc53136a04b1eb068b7d2b72ce187eb50ef1de8149c",
+      "lines": 290,
+      "anchors": [
+        "RabbitMqConsumerOptions",
+        "NotificationEventConsumer"
+      ]
+    },
+    "src/services/AURA.Notification.Api/NotificationInboxRepository.cs": {
+      "sha256": "cd6ea4a25d55fc0ebd64d55ef7ed26783f55eb1d959e16de88165459639fabc9",
+      "lines": 260,
+      "anchors": [
+        "NotificationInboxRepository"
+      ]
+    },
+    "src/services/AURA.Notification.Api/NotificationDeliveryWorker.cs": {
+      "sha256": "d15e0858e1234b4d710781b69a85dd70265ace100f4200aa4202ed06402b2b9b",
+      "lines": 142,
+      "anchors": [
+        "NotificationDeliveryWorker"
+      ]
+    },
+    "src/web/aura-web/src/components/NotificationSettings.tsx": {
+      "sha256": "1792f292ecf15338ee43d249172f9bdd77c63af2d06bb11ca6b94c5b70449655",
+      "lines": 424,
+      "anchors": [
+        "NotificationSettings"
+      ]
+    },
+    "src/web/aura-web/src/firebase/firebaseMessagingWorker.js": {
+      "sha256": "51245847da94f0f3b9741f2323d7c0fb5424cabe75aaefda21dbbd249a1f1ad7",
+      "lines": 67,
+      "anchors": []
+    },
+    "src/web/aura-web/src/firebase/notificationNavigation.ts": {
+      "sha256": "30ccd39b593bc585d0c2f720322a44f5232ad5ce37dbb3d5f787437e354f2ec3",
+      "lines": 62,
+      "anchors": []
+    },
+    "src/services/AURA.Notification.Api/Program.cs": {
+      "sha256": "e99dc1853d545c96fd2724a9dc6b5fabe59050f778c6bcf3fac7208c85fb460b",
+      "lines": 677,
+      "anchors": [
+        "/health/ready",
+        "/api/v1/notifications/me",
+        "/internal/v1/notification/privacy/export",
+        "/internal/v1/notification/privacy/erase",
+        "DeviceRegistrationRequest"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Services/OrderService.cs": {
+      "sha256": "e8fda2305e5b82dfadf6fc9b2a105f41bdb715adff72e4aa9afeee0fe500e597",
+      "lines": 250,
+      "anchors": [
+        "OrderService",
+        "OrderOperationResult"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Data/OrderRepository.cs": {
+      "sha256": "d289a53bd2a7b957410fb97fed9bc2aefea5b324227366997f577f739d43625a",
+      "lines": 522,
+      "anchors": [
+        "PriceVersionUnavailableException",
+        "OrderRepository",
+        "PackagePriceVersionRecord"
+      ]
+    },
+    "src/web/aura-web/src/pages/billing/BillingPage.tsx": {
+      "sha256": "b67f3219e9e913cd536c6aacfb9473faa88baaa486e738b07153bdec07e34f70",
+      "lines": 336,
+      "anchors": [
+        "BillingPage"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Program.cs": {
+      "sha256": "070dba5f7926643e4566e4f733d22b24d5dee1046b5a41ba1241604bee41d714",
+      "lines": 821,
+      "anchors": [
+        "/api/v1/billing/packages/{id:int}",
+        "/api/v1/billing/orders",
+        "/api/v1/billing/orders/{orderId:guid}",
+        "/api/v1/billing/wallets/{ownerType}/{ownerId:guid}",
+        "/internal/v1/billing/notification-context/resolve",
+        "/internal/v1/billing/privacy/export",
+        "/internal/v1/billing/privacy/erase",
+        "/api/v1/billing/payments/callback",
+        "/api/v1/billing/sandbox/pay",
+        "/internal/v1/billing/reservations",
+        "/internal/v1/billing/reservations/{reservationId:guid}",
+        "/internal/v1/billing/reservations/{reservationId:guid}/capture",
+        "/internal/v1/billing/reservations/{reservationId:guid}/release",
+        "/api/v1/admin/billing/reservations/batch-refund",
+        "/internal/v1/billing/reservations/batch-refund",
+        "/internal/v1/billing/reconcile-stale"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Data/CreditReservationRepository.cs": {
+      "sha256": "cf04b96543e67f5ede8499b668280e6d86bb350c684f4ff570695e52cb708d9b",
+      "lines": 954,
+      "anchors": [
+        "CreditReservationRepository",
+        "StaleReservationRecord"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Services/AnalysisSettlementWorker.cs": {
+      "sha256": "e658f384888813d3385c290fac51dd47363905c613751775efeae8ba0e871ee9",
+      "lines": 217,
+      "anchors": [
+        "BillingSettlementOptions",
+        "AnalysisSettlementWorker"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Data/SettlementInboxRepository.cs": {
+      "sha256": "d226852a3860bc3b8cc6456bbf24dbf02cd27591fdba6ac8ddab54eeabc9cb66",
+      "lines": 654,
+      "anchors": [
+        "SettlementInboxEvent",
+        "SettlementInboxIngestResult",
+        "SettlementInboxClaim",
+        "SettlementInboxRetryResult",
+        "SettlementInboxDecision",
+        "SettlementInboxRepository"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Services/StaleReservationReconciliationService.cs": {
+      "sha256": "1c5f5850658974af5dee853598bd7a75660cb5fc17af16e6c0dad91e68f0afef",
+      "lines": 147,
+      "anchors": [
+        "ReconciliationReport",
+        "StaleReservationReconciliationService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Http/AnalyticsEndpoints.cs": {
+      "sha256": "858708e45674f16b61aa3f343065dec85862d0b63d8ff3e90afea90124839a5f",
+      "lines": 121,
+      "anchors": [
+        "AnalyticsEndpoints",
+        "/api/v1/analytics/clinics/{clinicId}/summary",
+        "/api/v1/admin/analytics/summary",
+        "/api/v1/doctors/me/summary",
+        "/api/v1/analyses/patients/{patientId}/trends"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Analytics/AnalyticsService.cs": {
+      "sha256": "16b66a6c75f338a636408b1b26dd63915a09cb13612fceb6e5d68db1abc49dcd",
+      "lines": 178,
+      "anchors": [
+        "AnalyticsService"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Analytics/AnalyticsAccessClient.cs": {
+      "sha256": "9fe8ed1740389ee3e60e6501962359b96e2ab287fd1acb9974ab3b5bdbf2b7ac",
+      "lines": 140,
+      "anchors": [
+        "AnalyticsAccessRequest",
+        "AnalyticsAccessGrant",
+        "IAnalyticsAccessResolver",
+        "ProfileAnalyticsAccessClient",
+        "AnalyticsAccessUnavailableResolver"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Http/AlertEndpoints.cs": {
+      "sha256": "924c8f62db7b1fc89ef078b6829e98e86526965c7bb65d2747603e6ef5e0c5a6",
+      "lines": 79,
+      "anchors": [
+        "AlertEndpoints",
+        "/api/v1/clinics/{clinicId}/alerts",
+        "/api/v1/clinics/{clinicId}/alerts/{alertId}"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Alerts/AlertService.cs": {
+      "sha256": "c24937cbf853090856a055acbc15b2f91bf80a6ddae41b5618d1b9e279575e91",
+      "lines": 175,
+      "anchors": [
+        "AlertService",
+        "AlertScope",
+        "IAlertScopeRepository"
+      ]
+    },
+    "src/services/AURA.Identity.Api/IdentityRepository.cs": {
+      "sha256": "ecb87b8f6b8b658a1f4e53833539e55d078ea1c4036ccdcd9a7fefc72c9ab69f",
+      "lines": 667,
+      "anchors": [
+        "IdentityRepository"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Upload/AiConfigService.cs": {
+      "sha256": "dc2ef1a53147922e19959455582090a06b8a96712a1b382816fcf2005a2c8edc",
+      "lines": 448,
+      "anchors": [
+        "AiConfigView",
+        "AiConfigChange",
+        "IAiRuntimeConfigClient",
+        "HttpAiRuntimeConfigClient",
+        "AiConfigService",
+        "AiConfigReconciliationWorker"
+      ]
+    },
+    "src/ai-core/app/services/runtime_registry.py": {
+      "sha256": "52c7dc54735627ca0527959add8d604a54aab820a7445a58f1d806799f50d1b6",
+      "lines": 644,
+      "anchors": [
+        "__init__",
+        "_utc_now_iso",
+        "_default_smoke_image_b64",
+        "default_smoke_runner",
+        "_canonical_fingerprint",
+        "__init__",
+        "_load_manifest_catalog",
+        "_resolve_verified_config",
+        "_select_bootstrap_entry",
+        "_snapshot_to_record",
+        "_record_to_snapshot",
+        "_initialize_state",
+        "_persist_state_locked",
+        "_bootstrap_initial_snapshot",
+        "_ensure_ready_locked",
+        "get_active_snapshot",
+        "snapshot_to_view",
+        "get_view",
+        "get_idempotent_receipt",
+        "list_manifests"
+      ]
+    },
+    "src/services/AURA.Billing.Api/BillingCatalogEndpoints.cs": {
+      "sha256": "ae0e94a40ab9b9efc9a390b84bd9133391d3201d0bdb247f2780537eae9c9d95",
+      "lines": 181,
+      "anchors": [
+        "BillingCatalogEndpoints",
+        "/api/v1/billing/packages",
+        "/api/v1/billing/summary",
+        "/api/v1/billing/orders",
+        "/api/v1/billing/usage"
+      ]
+    },
+    "src/services/AURA.Billing.Api/Data/PackageRepository.cs": {
+      "sha256": "3950efafeb70a7f1b2d52166da59f6407a0cd2d257e0e2028dbd2f890f6b80ad",
+      "lines": 255,
+      "anchors": [
+        "PackageRepository"
+      ]
+    },
+    "src/services/AURA.Profile.Api/AuditEndpoints.cs": {
+      "sha256": "8a6ead696041e34a3d08322b34088c395aca0ee37e0f1ae2986368cb6675a68a",
+      "lines": 88,
+      "anchors": [
+        "AuditEndpoints",
+        "/internal/v1/profile/audit-events",
+        "/api/v1/admin/audit-events"
+      ]
+    },
+    "src/services/AURA.Notification.Api/PushTemplates.cs": {
+      "sha256": "178b623fb9b03e0c420d423afd7a9e7a5518b5f6280f28de7b360cdfbc7c6e96",
+      "lines": 138,
+      "anchors": [
+        "PushTemplate",
+        "PushTemplateChange",
+        "PushTemplates",
+        "PushTemplateEndpoints"
+      ]
+    },
+    "src/common/AURA.Common.Audit/AuditPublisher.cs": {
+      "sha256": "1d6b1d14a4af99605f26548f62a28b0579cda4015ac033a831928555f323434d",
+      "lines": 63,
+      "anchors": [
+        "IAuditTransport",
+        "LocalAuditTransport",
+        "AuditPublisher"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Http/ExportEndpoints.cs": {
+      "sha256": "6b92fe8ab1008913dfdafa9e23e83fcaa736c2602e312d2e4db5af9e27e6853c",
+      "lines": 50,
+      "anchors": [
+        "ExportEndpoints",
+        "/api/v1/campaigns/{campaignId}/reports",
+        "/api/v1/research/exports",
+        "/api/v1/reports/{reportId}"
+      ]
+    },
+    "src/services/AURA.Analysis.Api/Exports/ExportService.cs": {
+      "sha256": "25f6a84c11dd79efba337a7b3546b3fa7ff1a4a54ee5384daf2589e0df0823a5",
+      "lines": 179,
+      "anchors": [
+        "ExportService"
+      ]
+    },
+    "src/services/AURA.Profile.Api/Privacy/PrivacyEndpoints.cs": {
+      "sha256": "bee33f7c3272e35538587f46d83dda7fb7854eb3eaa554e9d85967a962cc3835",
+      "lines": 183,
+      "anchors": [
+        "PrivacyEndpoints",
+        "/api/v1/privacy/requests",
+        "/api/v1/privacy/requests/{requestId:guid}",
+        "/api/v1/privacy/requests/{requestId:guid}/export"
+      ]
+    },
+    "src/services/AURA.Profile.Api/Privacy/PrivacyOrchestrator.cs": {
+      "sha256": "2588c940d1d05ada8f5b11220e055630110b3028eac6a7554fe3f22a13b857cc",
+      "lines": 289,
+      "anchors": [
+        "PrivacyOrchestrator",
+        "PrivacyRequestWorker"
+      ]
+    },
+    "scripts/backup/Backup-AuraDatabase.ps1": {
+      "sha256": "359f2f60727936c8770025ae27a220aef2be83d5212db40d92d56fe49733069a",
+      "lines": 74,
+      "anchors": []
+    }
+  },
+  "usecases": [
+    {
+      "id": "UC01",
+      "title": "Đăng ký, đăng nhập và quản lý phiên",
+      "actors": "Khách; người dùng đã có tài khoản",
+      "fr": [
+        1
+      ],
+      "flows": [
+        1,
+        2
+      ],
+      "goal": "Thiết lập danh tính và phiên làm việc gắn đúng hồ sơ AURA.",
+      "pre": "Có cấu hình Firebase; đăng ký/đăng nhập theo phương thức được hỗ trợ. Không tự chọn vai trò đặc quyền.",
+      "data": "Email, mật khẩu hoặc tài khoản Google; Firebase ID token; accountId và profile do máy chủ trả về.",
+      "main": [
+        "Người dùng chọn đăng ký email hoặc đăng nhập email/Google.",
+        "Firebase xác thực; web nhận ID token.",
+        "Web gọi Identity bootstrap; máy chủ kiểm token và tạo hoặc nhận lại account theo UID.",
+        "Identity phối hợp Profile provision để gắn hồ sơ cá nhân; web tải ngữ cảnh quyền hiện hành.",
+        "Web mở trang tài khoản thật theo quyền được cấp.",
+        "Khi đăng xuất, web kết thúc phiên backend phù hợp và đăng xuất Firebase; xóa trạng thái riêng tư trên máy khách."
+      ],
+      "alt": [
+        "A1. Token hết hạn/sai hoặc account bị vô hiệu hóa: từ chối; web yêu cầu đăng nhập lại.",
+        "A2. Provision tạm lỗi: báo chưa thiết lập xong, cho thử lại theo cùng danh tính; không tạo bệnh nhân trùng.",
+        "A3. Quên mật khẩu dùng quy trình Firebase; không đặt mật khẩu mặc định chung."
+      ],
+      "post": "Phiên hợp lệ gắn account/profile; hoặc đã đăng xuất và không còn xem dữ liệu bảo vệ qua phiên cũ.",
+      "rules": [
+        "Firebase UID không phải patientId.",
+        "Mỗi API vẫn kiểm quyền; route giao diện không cấp quyền.",
+        "Khu vực /demo và /router-demo là giao diện minh họa riêng."
+      ],
+      "parts": [
+        "Đăng ký email",
+        "Đăng nhập email/Google",
+        "Thiết lập hồ sơ",
+        "Đăng xuất"
+      ],
+      "lanes": [
+        "Người dùng",
+        "Web / Firebase",
+        "Identity / Profile"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Đăng ký / đăng nhập"
+        ],
+        [
+          1,
+          2,
+          "POST identity/bootstrap"
+        ],
+        [
+          2,
+          2,
+          "Kiểm UID, provision hồ sơ"
+        ],
+        [
+          2,
+          1,
+          "Account + quyền hiện hành",
+          "return"
+        ],
+        [
+          1,
+          0,
+          "Mở trang tài khoản thật",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Đăng xuất"
+        ],
+        [
+          1,
+          2,
+          "Kết thúc phiên AURA"
+        ],
+        [
+          1,
+          0,
+          "Về màn hình đăng nhập",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/web/aura-web/src/api/backendContext.ts",
+        "src/services/AURA.Identity.Api/Program.cs",
+        "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+        "src/web/aura-web/src/auth/backendSessionStore.ts"
+      ]
+    },
+    {
+      "id": "UC02",
+      "title": "Xem và cập nhật hồ sơ cá nhân",
+      "actors": "Bệnh nhân; bác sĩ; thành viên phòng khám",
+      "fr": [
+        8
+      ],
+      "flows": [
+        3
+      ],
+      "goal": "Duy trì thông tin cá nhân và tiền sử tự khai phục vụ đối chiếu.",
+      "pre": "Account đang hoạt động; phiên hợp lệ; chỉ sửa hồ sơ của chính mình.",
+      "data": "Tên hiển thị, điện thoại, ngày sinh, giới tính, tiền sử tự khai; profileVersion/ETag.",
+      "main": [
+        "Người dùng mở hồ sơ; web tải thông tin và phiên bản hiện hành.",
+        "Người dùng sửa các trường được phép, giữ phân biệt chưa biết với không có bệnh.",
+        "Web gửi PATCH kèm điều kiện phiên bản.",
+        "Profile kiểm danh tính, dữ liệu và xung đột cập nhật.",
+        "Máy chủ lưu phiên bản mới và audit; web đọc lại dữ liệu đã lưu."
+      ],
+      "alt": [
+        "A1. Thiếu điều kiện version: yêu cầu tải lại đúng phiên bản.",
+        "A2. Dữ liệu không hợp lệ hoặc chèn role/accountId: từ chối.",
+        "A3. Người khác đã sửa: trả xung đột; không ghi đè im lặng."
+      ],
+      "post": "Hồ sơ tự khai được lưu với phiên bản mới; tài khoản và quyền không bị thay đổi bởi form hồ sơ.",
+      "rules": [
+        "Thông tin tự khai không trở thành nhãn bệnh do bác sĩ xác nhận.",
+        "Không gán false cho tiền sử đang null.",
+        "Hồ sơ bệnh nhân clinic là tài nguyên riêng, không tự gắn với tài khoản cá nhân."
+      ],
+      "parts": [
+        "Xem hồ sơ",
+        "Sửa thông tin",
+        "Khai tiền sử",
+        "Lưu có phiên bản"
+      ],
+      "lanes": [
+        "Người dùng",
+        "Web",
+        "Profile API",
+        "Profile DB"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Mở hồ sơ"
+        ],
+        [
+          1,
+          2,
+          "GET profiles/me"
+        ],
+        [
+          2,
+          3,
+          "Đọc hồ sơ + version"
+        ],
+        [
+          3,
+          2,
+          "Hồ sơ hiện hành",
+          "return"
+        ],
+        [
+          2,
+          1,
+          "Thông tin + ETag",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Sửa và xác nhận"
+        ],
+        [
+          1,
+          2,
+          "PATCH + điều kiện phiên bản"
+        ],
+        [
+          2,
+          3,
+          "Kiểm version; lưu + audit"
+        ],
+        [
+          2,
+          1,
+          "Phiên bản mới hoặc xung đột",
+          "return"
+        ],
+        [
+          1,
+          0,
+          "Hiển thị dữ liệu đã lưu",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+        "src/services/AURA.Profile.Api/ProfileRepository.cs"
+      ]
+    },
+    {
+      "id": "UC03",
+      "title": "Đăng ký và phê duyệt phòng khám",
+      "actors": "Người đăng ký cơ sở; quản trị hệ thống",
+      "fr": [
+        22,
+        38
+      ],
+      "flows": [
+        4
+      ],
+      "goal": "Tạo cơ sở có vòng đời kiểm soát trước khi vận hành dữ liệu clinic.",
+      "pre": "Người đăng ký có account hợp lệ; thao tác duyệt chỉ dành cho SYSTEM_ADMIN.",
+      "data": "Tên/thông tin liên hệ cơ sở; clinicId; trạng thái và phiên bản; lý do duyệt hoặc đình chỉ.",
+      "main": [
+        "Người dùng gửi form đăng ký clinic.",
+        "Profile kiểm dữ liệu và tạo cơ sở PENDING gắn người đăng ký.",
+        "Quản trị viên xem danh sách chờ duyệt và thông tin đã khai.",
+        "Quản trị viên chọn duyệt, từ chối hoặc đình chỉ theo trạng thái và phiên bản hợp lệ.",
+        "Profile lưu chuyển trạng thái, phạm vi thành viên và audit theo chính sách.",
+        "Web đọc lại trạng thái; chỉ clinic ACTIVE được dùng luồng nghiệp vụ tương ứng."
+      ],
+      "alt": [
+        "A1. Account không đủ quyền duyệt: 403.",
+        "A2. Version cũ hoặc chuyển trạng thái không hợp lệ: từ chối; tải lại.",
+        "A3. Clinic bị đình chỉ: các lần truy cập nghiệp vụ tiếp theo bị kiểm lại và chặn khi không đủ authority."
+      ],
+      "post": "Clinic ở trạng thái rõ ràng PENDING/ACTIVE/REJECTED/SUSPENDED; quyết định có người thực hiện và audit.",
+      "rules": [
+        "Form đăng ký không phải xác minh tự động giấy phép hành nghề.",
+        "SYSTEM_ADMIN không được đọc toàn bộ ảnh y tế chỉ vì có quyền quản trị.",
+        "Không suy quyền clinic từ header do trình duyệt tự gửi."
+      ],
+      "parts": [
+        "Đăng ký cơ sở",
+        "Xem hồ sơ đăng ký",
+        "Duyệt / từ chối",
+        "Đình chỉ cơ sở"
+      ],
+      "lanes": [
+        "Người đăng ký / Admin",
+        "Web",
+        "Profile API",
+        "Profile DB"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Gửi đăng ký clinic"
+        ],
+        [
+          1,
+          2,
+          "POST clinics"
+        ],
+        [
+          2,
+          3,
+          "Tạo clinic PENDING"
+        ],
+        [
+          2,
+          1,
+          "ClinicId + trạng thái",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Admin xem và quyết định"
+        ],
+        [
+          1,
+          2,
+          "PATCH admin/clinics/{id}/status"
+        ],
+        [
+          2,
+          3,
+          "Kiểm version; lưu trạng thái + audit"
+        ],
+        [
+          2,
+          1,
+          "Kết quả phê duyệt",
+          "return"
+        ],
+        [
+          1,
+          0,
+          "Hiển thị trạng thái mới",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+        "src/services/AURA.Profile.Api/ProfileRepository.cs",
+        "src/services/AURA.Notification.Api/AdminDecisionNotificationWorker.cs"
+      ]
+    },
+    {
+      "id": "UC04",
+      "title": "Quản lý thành viên và vai trò phòng khám",
+      "actors": "Quản trị phòng khám; người được mời",
+      "fr": [
+        23,
+        32
+      ],
+      "flows": [
+        5
+      ],
+      "goal": "Cấp và thu hồi membership trong đúng cơ sở, tách khỏi quyền toàn hệ thống.",
+      "pre": "Clinic ACTIVE; người mời có CLINIC_ADMIN; người nhận đăng nhập bằng danh tính phù hợp.",
+      "data": "ClinicId, account/email người nhận, role clinic, membership/invitationId, trạng thái và hạn lời mời.",
+      "main": [
+        "Quản trị clinic xem danh sách thành viên và chọn mời người dùng.",
+        "Máy chủ kiểm authority, account đích và vai trò được phép.",
+        "Profile lưu lời mời hoặc membership theo loại thao tác.",
+        "Người nhận mở lời mời, đăng nhập và chấp nhận hoặc từ chối.",
+        "Profile kiểm người nhận, hạn và trạng thái trước khi kích hoạt.",
+        "Quản trị viên có thể thu hồi; các request tiếp theo đọc lại authority hiện hành."
+      ],
+      "alt": [
+        "A1. Lời mời sai người, hết hạn hoặc đã xử lý: báo lỗi/trạng thái; không cấp quyền.",
+        "A2. Vai trò bác sĩ cần capability DOCTOR phù hợp; membership không tự nâng capability toàn cục.",
+        "A3. Thu hồi membership không chỉ ẩn nút: backend phải từ chối truy cập mới."
+      ],
+      "post": "Membership đúng clinic và đúng vai trò; thao tác mời/nhận/thu hồi được ghi nhận.",
+      "rules": [
+        "Vai trò toàn cục: PATIENT, DOCTOR, SYSTEM_ADMIN; clinic: CLINIC_ADMIN, DOCTOR, STAFF.",
+        "Membership DOCTOR chưa đủ để xem mọi ca; còn cần assignment.",
+        "Không lấy clinic selector làm bằng chứng phân quyền."
+      ],
+      "parts": [
+        "Mời thành viên",
+        "Nhận / từ chối lời mời",
+        "Xem thành viên",
+        "Thu hồi membership"
+      ],
+      "lanes": [
+        "Clinic Admin / người nhận",
+        "Web",
+        "Profile API",
+        "Profile DB"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Mời hoặc nhận lời mời"
+        ],
+        [
+          1,
+          2,
+          "Gửi thao tác membership"
+        ],
+        [
+          2,
+          3,
+          "Kiểm actor, clinic, hạn, role"
+        ],
+        [
+          3,
+          2,
+          "Trạng thái hiện hành",
+          "return"
+        ],
+        [
+          2,
+          3,
+          "Lưu invitation / membership + audit"
+        ],
+        [
+          2,
+          1,
+          "Trạng thái được cập nhật",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Thu hồi thành viên"
+        ],
+        [
+          1,
+          2,
+          "DELETE membership"
+        ],
+        [
+          2,
+          3,
+          "Thu hồi và tăng ngữ cảnh quyền"
+        ],
+        [
+          2,
+          1,
+          "Đã thu hồi",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+        "src/services/AURA.Profile.Api/ProfilePublicMembershipEndpoints.cs",
+        "src/services/AURA.Profile.Api/ProfileRepository.cs"
+      ]
+    },
+    {
+      "id": "UC05",
+      "title": "Quản lý bệnh nhân và phân công bác sĩ",
+      "actors": "Quản trị clinic; nhân viên; bác sĩ được phân công",
+      "fr": [
+        13,
+        18,
+        23
+      ],
+      "flows": [
+        6,
+        7
+      ],
+      "goal": "Quản lý registry và cấp phạm vi bác sĩ theo bệnh nhân hoặc ca cụ thể.",
+      "pre": "Clinic ACTIVE; actor được quản lý registry/assignment; bác sĩ đích có capability và membership hợp lệ.",
+      "data": "Thông tin bệnh nhân clinic; patientId; doctorAccountId; analysisId tùy chọn; assignmentId.",
+      "main": [
+        "Nhân viên tạo hoặc tra cứu bệnh nhân với tìm kiếm và phân trang trên server.",
+        "Người có quyền chọn bệnh nhân và bác sĩ hợp lệ.",
+        "Profile kiểm tenant, membership, capability và binding ca nếu có.",
+        "Máy chủ tạo assignment cho toàn bệnh nhân hoặc cho riêng ca; trả trạng thái đã lưu.",
+        "Quản trị clinic có thể chuyển bác sĩ bằng thao tác transaction hoặc thu hồi assignment.",
+        "Worklist, ảnh, review, report và chat kiểm assignment hiện hành ở request tiếp theo."
+      ],
+      "alt": [
+        "A1. Assignment đang ACTIVE bị tạo trùng: trả xung đột, không mở quyền lần hai.",
+        "A2. Ca không thuộc bệnh nhân/tenant hoặc bác sĩ không hợp lệ: 403/validation error.",
+        "A3. Chuyển bác sĩ phải thu hồi và tạo mới nguyên tử; batch assignment báo kết quả từng bệnh nhân."
+      ],
+      "post": "Registry được cập nhật; chỉ bác sĩ trong phạm vi assignment mới có quyền chuyên môn tương ứng.",
+      "rules": [
+        "Assignment riêng ca không cấp lịch sử toàn bệnh nhân.",
+        "Thu hồi không xóa kết quả đã lưu và không thể thu hồi bytes đã tải trước đó.",
+        "Registry clinic chưa có luồng tự phục vụ liên kết với tài khoản bệnh nhân."
+      ],
+      "parts": [
+        "Tạo / tìm bệnh nhân",
+        "Phân công bác sĩ",
+        "Chuyển bác sĩ",
+        "Thu hồi phân công"
+      ],
+      "lanes": [
+        "Clinic Admin / Staff",
+        "Web",
+        "Profile API",
+        "Profile DB",
+        "Identity / Analysis"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Chọn bệnh nhân và bác sĩ"
+        ],
+        [
+          1,
+          2,
+          "POST assignments"
+        ],
+        [
+          2,
+          4,
+          "Kiểm capability / binding ca"
+        ],
+        [
+          4,
+          2,
+          "Danh tính và ca hợp lệ",
+          "return"
+        ],
+        [
+          2,
+          3,
+          "Kiểm tenant; tạo ACTIVE"
+        ],
+        [
+          2,
+          1,
+          "Assignment đã lưu",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Chuyển hoặc thu hồi"
+        ],
+        [
+          1,
+          2,
+          "POST transfer / DELETE"
+        ],
+        [
+          2,
+          3,
+          "Transaction revoke + create"
+        ],
+        [
+          2,
+          1,
+          "Phạm vi quyền mới",
+          "return"
+        ]
+      ],
+      "extra": [
+        "src/web/aura-web/src/components/ClinicDoctorAssignmentsPanel.tsx"
+      ],
+      "sources": [
+        "src/services/AURA.Profile.Api/ProfilePatientEndpoints.cs",
+        "src/services/AURA.Profile.Api/ProfileRepository.cs",
+        "src/services/AURA.Profile.Api/ProfileRepository.Security.cs",
+        "src/services/AURA.Profile.Api/ProfileCoreEndpoints.cs",
+        "src/web/aura-web/src/components/ClinicDoctorAssignments.tsx"
+      ]
+    },
+    {
+      "id": "UC06",
+      "title": "Quản lý chiến dịch sàng lọc",
+      "actors": "Quản trị và nhân viên clinic được cấp quyền",
+      "fr": [
+        24,
+        25,
+        26
+      ],
+      "flows": [
+        8
+      ],
+      "goal": "Nhóm các đợt phân tích theo chiến dịch để theo dõi và xuất báo cáo trong đúng phạm vi.",
+      "pre": "Clinic ACTIVE; có quyền CAMPAIGN_MANAGE; batch gắn vào thuộc cơ sở.",
+      "data": "Tên/mô tả chiến dịch; campaignId, status, batchId; bộ lọc và tham số xuất.",
+      "main": [
+        "Người quản lý tạo chiến dịch và chọn cơ sở.",
+        "Analysis kiểm quyền rồi lưu campaign.",
+        "Nhân viên gửi nhóm ảnh theo UC07 và liên kết batch với campaign.",
+        "Máy chủ kiểm binding và trạng thái trước khi chấp nhận liên kết.",
+        "Người dùng xem tiến độ, số ca hoàn thành/lỗi và summary.",
+        "Người có quyền cập nhật trạng thái và yêu cầu báo cáo chiến dịch theo UC11."
+      ],
+      "alt": [
+        "A1. Batch khác tenant hoặc không còn đủ scope: từ chối.",
+        "A2. Chiến dịch ở trạng thái không cho phép thay đổi: báo xung đột.",
+        "A3. Từng bệnh nhân trong báo cáo phải còn được phép; không bỏ kiểm scope vì đã có campaignId."
+      ],
+      "post": "Chiến dịch và liên kết batch được lưu; thống kê phản ánh dữ liệu thật có quyền truy cập.",
+      "rules": [
+        "Campaign là nhóm nghiệp vụ, không thay thế batch hay analysisId.",
+        "Nguy cơ lâm sàng chưa kiểm định phải được giữ chưa khả dụng.",
+        "Dữ liệu kịch bản không được cộng vào thống kê AI thật."
+      ],
+      "parts": [
+        "Tạo chiến dịch",
+        "Liên kết batch",
+        "Xem tiến độ",
+        "Đổi trạng thái / báo cáo"
+      ],
+      "lanes": [
+        "Clinic Admin / Staff",
+        "Web",
+        "Campaign API",
+        "Profile API",
+        "Analysis DB"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Tạo chiến dịch"
+        ],
+        [
+          1,
+          2,
+          "POST campaigns"
+        ],
+        [
+          2,
+          3,
+          "Kiểm CAMPAIGN_MANAGE"
+        ],
+        [
+          3,
+          2,
+          "Authority hiện hành",
+          "return"
+        ],
+        [
+          2,
+          4,
+          "Lưu campaign"
+        ],
+        [
+          0,
+          1,
+          "Chọn batch cần liên kết"
+        ],
+        [
+          1,
+          2,
+          "POST campaigns/{id}/batches"
+        ],
+        [
+          2,
+          4,
+          "Kiểm binding; lưu liên kết"
+        ],
+        [
+          1,
+          2,
+          "GET summary"
+        ],
+        [
+          2,
+          1,
+          "Tiến độ trong scope",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Http/CampaignEndpoints.cs",
+        "src/services/AURA.Analysis.Api/Campaign/CampaignRepository.cs"
+      ]
+    },
+    {
+      "id": "UC07",
+      "title": "Tiếp nhận ảnh đơn, hàng loạt và camera",
+      "actors": "Bệnh nhân; nhân viên clinic; thiết bị được ủy quyền",
+      "fr": [
+        2,
+        24
+      ],
+      "flows": [
+        9,
+        10,
+        35
+      ],
+      "goal": "Nhận ảnh FUNDUS hợp lệ, lưu bền vững và tạo yêu cầu xử lý có thể theo dõi.",
+      "pre": "Có authority ANALYSIS_CREATE cho bệnh nhân; billing owner/credit hợp lệ; camera có service token và delegation.",
+      "data": "JPEG/PNG, modality FUNDUS, eye side, patient/clinic/campaign binding, SHA-256, khóa idempotency.",
+      "main": [
+        "Người dùng chọn bệnh nhân, mắt và ảnh; web kiểm định dạng ban đầu.",
+        "Ảnh đơn dùng admission tương ứng; nhiều ảnh tạo upload batch, khai báo item và PUT bytes từng item.",
+        "Analysis kiểm quyền hiện hành, quota, bytes và fingerprint; duplicate được nhận diện theo phạm vi.",
+        "Hệ thống giữ chỗ credit, lưu original private và journal tiếp nhận.",
+        "Finalize kiểm các item đủ điều kiện; transaction lưu image/job/outbox cho các ảnh được nhận.",
+        "Trả batch/analysisId cùng trạng thái từng ảnh; tiến độ được truy vấn tiếp, không chờ AI trong HTTP upload."
+      ],
+      "alt": [
+        "A1. OCT/định dạng hoặc bytes không hợp lệ: từ chối rõ; không phân tích giả.",
+        "A2. Cùng key và payload: replay receipt; key đổi payload: xung đột.",
+        "A3. REQUEST_IN_PROGRESS/UNKNOWN: retry cùng key hoặc đối soát; không trừ thêm credit.",
+        "A4. Camera sai delegation/device/tenant: từ chối; NiFi là profile tùy chọn, không phải camera thương mại đã nghiệm thu."
+      ],
+      "post": "Mỗi ảnh hợp lệ có admission/receipt và job bền vững; ảnh lỗi/trùng có trạng thái riêng.",
+      "rules": [
+        "Multipart legacy nhận một ảnh; bulk dùng create → stage item → finalize.",
+        "Lưu DB/outbox trước khi coi là nhận bền vững; Redis chỉ là cache.",
+        "Không hoàn credit chỉ vì người dùng đóng trang hoặc request timeout."
+      ],
+      "parts": [
+        "Gửi một ảnh",
+        "Gửi hàng loạt",
+        "Camera được ủy quyền",
+        "Theo dõi / thử lại"
+      ],
+      "lanes": [
+        "Người gửi / thiết bị",
+        "Analysis API",
+        "Profile / Billing",
+        "Blob / Analysis DB",
+        "Outbox / RabbitMQ"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Gửi bytes + metadata + key"
+        ],
+        [
+          1,
+          2,
+          "Resolve quyền; reserve credit"
+        ],
+        [
+          2,
+          1,
+          "Quyền và reservation",
+          "return"
+        ],
+        [
+          1,
+          3,
+          "Lưu private original + journal"
+        ],
+        [
+          1,
+          3,
+          "Commit image, job, outbox"
+        ],
+        [
+          1,
+          0,
+          "Receipt + trạng thái từng ảnh",
+          "return"
+        ],
+        [
+          3,
+          4,
+          "Publisher phát job bền vững",
+          "async"
+        ],
+        [
+          0,
+          1,
+          "GET tiến độ / retry cùng key"
+        ],
+        [
+          1,
+          0,
+          "Trạng thái hiện hành",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs",
+        "src/services/AURA.Analysis.Api/Upload/ItemUploadService.cs",
+        "src/web/aura-web/src/api/itemUpload.ts",
+        "src/services/AURA.Analysis.Api/Upload/UploadRecovery.cs",
+        "src/services/AURA.Analysis.Api/Upload/UploadRecoveryReconciler.cs",
+        "src/services/AURA.Analysis.Api/Upload/CameraDelegationClient.cs",
+        "src/services/AURA.Profile.Api/CameraDelegationEndpoints.cs"
+      ]
+    },
+    {
+      "id": "UC08",
+      "title": "Điều phối và thực hiện phân tích AI",
+      "actors": "Người gửi ảnh hưởng lợi; worker thực thi nội bộ",
+      "fr": [
+        3,
+        4,
+        5
+      ],
+      "flows": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "goal": "Xử lý ảnh bất đồng bộ, lưu đầu ra thật và trạng thái lỗi có thể đối soát.",
+      "pre": "UC07 đã commit job/outbox; original truy cập được; AI có artifact/config được xác minh.",
+      "data": "Job/messageId, lease/fencing token, original, model/config/threshold versions; AI JSON và annotation hashes.",
+      "main": [
+        "Outbox publisher gửi sự kiện; RabbitMQ chuyển job cho worker.",
+        "Worker claim lease/generation nguyên tử; bản giao trùng không tạo xử lý nghiệp vụ trùng.",
+        "Worker đọc original private và gọi AI bằng service JWT.",
+        "AI chạy ResNet34 A, RRWNet RITE/LU-Net và Frangi theo cấu hình; trả số đo, tín hiệu, ảnh giải thích hoặc lý do unavailable.",
+        "Worker commit result, annotation metadata, terminal effects và outbox với fencing hợp lệ.",
+        "Worker ACK sau commit; Billing/Notification nhận sự kiện để đối soát credit và thông báo."
+      ],
+      "alt": [
+        "A1. Lỗi tạm: retry có giới hạn; không commit kết quả bằng lease đã mất.",
+        "A2. ACK/broker lặp: consumer đọc trạng thái bền vững và xử lý idempotent.",
+        "A3. AVR không đo được hoặc nhánh bệnh chưa đủ bằng chứng: result vẫn có thể hoàn thành với null/reason; không tạo giá trị giả.",
+        "A4. Lỗi/timeout có kết quả commit chưa rõ: recovery/reconciliation quyết định, không tự coi thành thất bại cuối."
+      ],
+      "post": "Có result version hoặc lỗi terminal xác định; original được giữ; tác động quyết toán có thể đối soát.",
+      "rules": [
+        "ProcessingStatus và ReviewStatus là hai trục riêng.",
+        "AI không ghi review của bác sĩ và không quyết toán ví.",
+        "CAD V2 là bổ sung; kết luận giả lập được lưu/phục vụ ở nhánh riêng."
+      ],
+      "parts": [
+        "Nhận / claim job",
+        "Suy luận AI thật",
+        "Lưu kết quả",
+        "Retry / đối soát"
+      ],
+      "lanes": [
+        "RabbitMQ",
+        "Worker",
+        "Blob / Analysis DB",
+        "AI Core",
+        "Billing / Notification"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Job được giao",
+          "async"
+        ],
+        [
+          1,
+          2,
+          "Claim lease; đọc original"
+        ],
+        [
+          1,
+          3,
+          "POST api/v1/analyze + service JWT"
+        ],
+        [
+          3,
+          1,
+          "JSON + annotation / reason",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "Fenced commit result + outbox"
+        ],
+        [
+          1,
+          0,
+          "ACK sau commit",
+          "async"
+        ],
+        [
+          2,
+          4,
+          "Terminal event qua outbox",
+          "async"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Outbox/OutboxSql.cs",
+        "src/services/AURA.Analysis.Api/Outbox/OutboxPublisher.cs",
+        "src/services/Aura.Worker.Analysis/Messaging/JobRunConsumer.cs",
+        "src/services/Aura.Worker.Analysis/Processing/JobProcessor.cs",
+        "src/services/Aura.Worker.Analysis/Data/Repositories/JobRepository.cs",
+        "src/services/Aura.Worker.Analysis/Data/Repositories/AnalysisRepository.cs",
+        "src/ai-core/app/main.py",
+        "src/ai-core/app/services/integrated_inference.py",
+        "src/ai-core/app/services/avr_service.py",
+        "src/ai-core/app/services/dr_aptos_service.py",
+        "src/services/Aura.Worker.Analysis/Services/AiHttpClient.cs"
+      ]
+    },
+    {
+      "id": "UC09",
+      "title": "Xem kết quả AI, lịch sử và tổng hợp đa ảnh",
+      "actors": "Bệnh nhân chủ hồ sơ; bác sĩ có assignment; thành viên có authority",
+      "fr": [
+        3,
+        4,
+        5,
+        6,
+        14,
+        17,
+        18
+      ],
+      "flows": [
+        15
+      ],
+      "goal": "Đọc đúng phiên bản ảnh, phép đo và gợi ý để đối chiếu; không nhầm tín hiệu với chẩn đoán.",
+      "pre": "Phiên hợp lệ và quyền đọc tài nguyên hiện hành; ca chưa xong phải hiển thị tiến độ.",
+      "data": "AnalysisId, result/version, original/overlay/Grad-CAM; DR, AVR/CRAE/CRVE, density, tortuosity; systemic V1 và CAD V2 khi có.",
+      "main": [
+        "Người dùng tìm lịch sử/worklist bằng mã hoặc tên trong phạm vi cho phép.",
+        "Analysis resolve authority rồi trả tiến độ hoặc kết quả đã lưu.",
+        "Web tải ảnh qua API bảo vệ; thể hiện AI thật, nguồn model, giá trị null và lý do.",
+        "Bác sĩ có thể chọn các ảnh cùng bệnh nhân/cùng lượt khám và xác nhận binding trước khi xem encounter summary/CAD V2.",
+        "Máy chủ kiểm đầy đủ nguồn và rule V2 0,03; trả gợi ý xem lại CAD tách khỏi systemic V1.",
+        "Nếu bật tính năng giả lập, web đọc kết luận kịch bản ở endpoint riêng và hiển thị nhãn “Kết quả giả lập”; không sửa đầu ra AI thật."
+      ],
+      "alt": [
+        "A1. Quyền bị thu hồi: chặn đọc/download ở request mới.",
+        "A2. Ảnh khác người/lượt khám hoặc chưa xác nhận nguồn: từ chối tổng hợp.",
+        "A3. Không đủ phép đo/risk: hiển thị chưa đo được/chưa kiểm định, không thay bằng 0 hoặc nguy cơ thấp.",
+        "A4. Cờ giả lập tắt: không tạo kết luận kịch bản; dữ liệu thật vẫn hoạt động."
+      ],
+      "post": "Người dùng xem được kết quả đúng scope/version; các nhận định nghiên cứu, bác sĩ và giả lập được phân biệt.",
+      "rules": [
+        "ResNet34 A chỉ DR nhị phân; không tự phân độ ICDR.",
+        "V1 CAD/stroke chưa đủ bằng chứng; V2 CAD là gợi ý xem lại, không xác suất bệnh đã hiệu chuẩn.",
+        "Không hứa một ảnh sẽ đo đủ tất cả chỉ số hoặc có kết luận mọi bệnh."
+      ],
+      "parts": [
+        "Xem ảnh / số đo",
+        "Tra cứu lịch sử",
+        "Tổng hợp đa ảnh / CAD V2",
+        "Xem kết luận giả lập"
+      ],
+      "lanes": [
+        "Người dùng / bác sĩ",
+        "Web",
+        "Analysis API",
+        "Profile API",
+        "DB / Private Blob"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Chọn ca / tìm lịch sử"
+        ],
+        [
+          1,
+          2,
+          "GET analysis / worklist"
+        ],
+        [
+          2,
+          3,
+          "Kiểm authority hiện hành"
+        ],
+        [
+          3,
+          2,
+          "Quyết định scope",
+          "return"
+        ],
+        [
+          2,
+          4,
+          "Đọc result + phiên bản"
+        ],
+        [
+          2,
+          1,
+          "Kết quả thật + reason",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Chọn ảnh cùng lượt khám"
+        ],
+        [
+          1,
+          2,
+          "POST encounter-summary / cad-v2"
+        ],
+        [
+          2,
+          4,
+          "Xác minh nguồn; chạy rule đã khóa"
+        ],
+        [
+          2,
+          1,
+          "Gợi ý CAD tách riêng V1",
+          "return"
+        ]
+      ],
+      "extra": [
+        "src/services/AURA.Analysis.Api/Upload/CadV2Service.cs",
+        "src/services/AURA.Analysis.Api/Http/SimulatedConclusionEndpoints.cs",
+        "src/web/aura-web/src/pages/AnalysisResultPage.tsx"
+      ],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Upload/AnalysisQueryService.cs",
+        "src/services/AURA.Analysis.Api/Upload/PatientHistoryService.cs",
+        "src/services/AURA.Analysis.Api/Upload/FileAccessService.cs",
+        "src/services/AURA.Analysis.Api/Upload/CadV2Review.cs",
+        "src/services/AURA.Analysis.Api/Http/SimulatedConclusionEndpoints.cs",
+        "src/web/aura-web/src/pages/AnalysisResultPage.tsx"
+      ]
+    },
+    {
+      "id": "UC10",
+      "title": "Bác sĩ xác nhận, chỉnh sửa và phản hồi",
+      "actors": "Bác sĩ được phân công",
+      "fr": [
+        15,
+        16,
+        19
+      ],
+      "flows": [
+        16,
+        31
+      ],
+      "goal": "Lưu đánh giá chuyên môn riêng, gắn đúng nguồn AI và lịch sử phiên bản.",
+      "pre": "Có DOCTOR capability, assignment hiện hành và result có thể review; biết baseVersion và aiResultVersion.",
+      "data": "Approve/correct, nhận định DR, kết luận, khuyến nghị, lý do sửa; nguồn systemic/CAD/encounter; feedback và review giả lập riêng.",
+      "main": [
+        "Bác sĩ mở ca theo UC09 và đối chiếu ảnh, tiền sử, số đo và các cảnh báo.",
+        "Bác sĩ chọn xác nhận hoặc chỉnh sửa; nhập kết luận/khuyến nghị, ghi lý do khi sửa.",
+        "Web gửi review cùng baseVersion, aiResultVersion và CDS version; chọn nguồn đa ảnh/CAD khi cần.",
+        "Analysis kiểm authority, cấu trúc nhận định và tính nhất quán với nguồn.",
+        "Repository thêm phiên bản review và audit; không ghi đè result AI.",
+        "Web đọc lại bản đã lưu; phản hồi cải tiến model gửi qua API feedback riêng; nhận định kịch bản lưu qua endpoint giả lập riêng."
+      ],
+      "alt": [
+        "A1. Review version cũ: 409; bác sĩ tải lại trước khi sửa tiếp.",
+        "A2. Không thể approve nhãn ngược nguồn DR hợp lệ hoặc approve đầu ra unavailable như chẩn đoán đã xác nhận.",
+        "A3. Thiếu lý do/kết luận/khuyến nghị hoặc sai source hash/version: từ chối.",
+        "A4. Thu hồi assignment trong lúc mở trang: lần lưu mới bị chặn."
+      ],
+      "post": "Review mới có bác sĩ, thời điểm, version và source; AI gốc giữ nguyên; feedback không tự khởi động training.",
+      "rules": [
+        "CONFIRMED cho nguồn insufficient evidence chỉ xác nhận đã xem, không xác nhận có bệnh.",
+        "Kết luận giả lập không là ground truth, không vào feedback train hoặc analytics thật.",
+        "Bác sĩ quyết định chuyên môn; AI không tự ký duyệt."
+      ],
+      "parts": [
+        "Đối chiếu bằng chứng",
+        "Xác nhận nhận định",
+        "Chỉnh sửa có lý do",
+        "Gửi feedback"
+      ],
+      "lanes": [
+        "Bác sĩ",
+        "Web",
+        "Review API",
+        "Profile API",
+        "Analysis DB"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Đối chiếu và nhập đánh giá"
+        ],
+        [
+          1,
+          2,
+          "POST reviews + baseVersion"
+        ],
+        [
+          2,
+          3,
+          "Resolve DOCTOR_REVIEW"
+        ],
+        [
+          3,
+          2,
+          "Assignment còn hiệu lực",
+          "return"
+        ],
+        [
+          2,
+          4,
+          "Kiểm result/source + review version"
+        ],
+        [
+          2,
+          4,
+          "Lưu review mới + audit"
+        ],
+        [
+          2,
+          1,
+          "Review version đã lưu",
+          "return"
+        ],
+        [
+          1,
+          0,
+          "Đọc lại kết luận bác sĩ",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "POST feedback riêng khi cần"
+        ],
+        [
+          2,
+          4,
+          "Lưu feedback; không tự train"
+        ]
+      ],
+      "extra": [
+        "src/services/AURA.Analysis.Api/Upload/DoctorReviewService.cs"
+      ],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Upload/DoctorReviewService.cs",
+        "src/services/AURA.Analysis.Api/Upload/PostgresDoctorReviewRepository.cs",
+        "src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs",
+        "src/services/AURA.Analysis.Api/Upload/ClinicalDecisionSupport.cs",
+        "src/services/AURA.Analysis.Api/Http/FeedbackEndpoints.cs",
+        "src/services/AURA.Analysis.Api/Feedback/FeedbackService.cs",
+        "src/services/AURA.Analysis.Api/Feedback/PostgresFeedbackRepository.cs"
+      ]
+    },
+    {
+      "id": "UC11",
+      "title": "Xuất và tải báo cáo PDF, CSV, ZIP",
+      "actors": "Chủ hồ sơ; bác sĩ; người quản lý có quyền",
+      "fr": [
+        7,
+        26
+      ],
+      "flows": [
+        17
+      ],
+      "goal": "Tạo bản báo cáo nhất quán giữa ảnh, AI và đánh giá bác sĩ tại một thời điểm.",
+      "pre": "Quyền export/read hiện hành; result và source hợp lệ; đủ binding review nếu đưa nhận định bác sĩ vào báo cáo.",
+      "data": "Analysis/batch/campaignId; định dạng; result/review/model/config versions; reportId, hash và thời hạn.",
+      "main": [
+        "Người dùng chọn định dạng và phạm vi báo cáo.",
+        "Analysis kiểm authority hiện hành cho từng nguồn/bệnh nhân.",
+        "Hệ thống đóng băng result, review và ảnh minh họa đúng hash; tách gợi ý AI với kết luận bác sĩ.",
+        "Renderer tạo PDF/CSV hoặc ZIP theo loại báo cáo; lưu private bytes cùng metadata snapshot.",
+        "API trả URL tải có bảo vệ và thời hạn; trình duyệt yêu cầu content.",
+        "Máy chủ kiểm quyền và hạn lần nữa rồi audit và stream; báo cáo giả lập dùng đường riêng, có nhãn trên các trang."
+      ],
+      "alt": [
+        "A1. Source/version đã thay đổi trong lúc tạo: báo conflict; không trộn dữ liệu mới/cũ.",
+        "A2. Report hết hạn hoặc quyền đã thu hồi: chặn; có thể tạo snapshot mới nếu vẫn đủ quyền.",
+        "A3. Result chưa có/không đủ điều kiện: nêu lý do, không điền số đo hoặc kết luận giả.",
+        "A4. Mất ACK DB khi lưu: không xóa blob có thể đã được tham chiếu; recovery đối soát."
+      ],
+      "post": "Báo cáo bất biến theo phiên bản đã chụp; dữ liệu nguồn không đổi; bytes chỉ tải trong scope được phép.",
+      "rules": [
+        "URL tải không là public SAS và không thay authorization.",
+        "PDF/CSV không được gọi là DICOM/FHIR.",
+        "Báo cáo nghiên cứu không chứng nhận độ đúng lâm sàng của model."
+      ],
+      "parts": [
+        "Chọn nguồn / định dạng",
+        "Tạo snapshot",
+        "Tải có bảo vệ",
+        "Xuất báo cáo giả lập riêng"
+      ],
+      "lanes": [
+        "Người dùng",
+        "Web",
+        "Report Service",
+        "Profile API",
+        "DB / Private Blob"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Yêu cầu xuất báo cáo"
+        ],
+        [
+          1,
+          2,
+          "POST analyses/{id}/reports"
+        ],
+        [
+          2,
+          3,
+          "Kiểm scope hiện hành"
+        ],
+        [
+          2,
+          4,
+          "Pin result / review / ảnh"
+        ],
+        [
+          2,
+          4,
+          "Render; lưu snapshot private"
+        ],
+        [
+          2,
+          1,
+          "ReportId + URL bảo vệ",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "GET reports/{id}/content"
+        ],
+        [
+          2,
+          3,
+          "Kiểm lại quyền và hạn"
+        ],
+        [
+          2,
+          4,
+          "Audit và đọc bytes"
+        ],
+        [
+          2,
+          1,
+          "PDF / CSV / ZIP",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Upload/AnalysisReportService.cs",
+        "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs"
+      ]
+    },
+    {
+      "id": "UC12",
+      "title": "Tư vấn giữa bệnh nhân và bác sĩ",
+      "actors": "Bệnh nhân gắn tài khoản; bác sĩ được phân công",
+      "fr": [
+        10,
+        20
+      ],
+      "flows": [
+        23
+      ],
+      "goal": "Trao đổi theo ca trong cuộc hội thoại có authority và lịch sử bền vững.",
+      "pre": "Account bệnh nhân được gắn đúng hồ sơ và bác sĩ có assignment hợp lệ; không tự coi registry clinic là tài khoản bệnh nhân.",
+      "data": "AnalysisId, clinicContextId, doctorAccountId; conversationId, clientMessageId, text và read cursor.",
+      "main": [
+        "Bệnh nhân/bác sĩ mở hoặc tạo hội thoại cho ca được phép.",
+        "Notification hỏi Profile về consultation authority hiện hành.",
+        "Máy chủ tạo/đọc conversation và lịch sử phân trang.",
+        "Người dùng gửi tin với clientMessageId; server kiểm quyền và giới hạn nội dung.",
+        "Tin được persist và audit trước khi phát qua SignalR; bên nhận đọc lại sau reconnect.",
+        "Đánh dấu đã đọc dùng cursor bền vững; push nếu có chỉ gửi nội dung chung."
+      ],
+      "alt": [
+        "A1. Mất kết nối: reconnect và lấy lịch sử; retry cùng clientMessageId không tạo tin trùng.",
+        "A2. Assignment/membership bị thu hồi: chặn gửi/đọc mới, kể cả socket đã mở.",
+        "A3. Registry chưa gắn tài khoản bệnh nhân: không suy ra có thể chat bằng patientId bất kỳ."
+      ],
+      "post": "Tin nhắn được lưu đúng conversation và người gửi; trạng thái đã đọc có thể khôi phục.",
+      "rules": [
+        "Không broadcast trước persist.",
+        "ConnectionId hoặc việc đã join room không thay kiểm quyền từng thao tác.",
+        "Không đưa nội dung tin/PHI vào toast push."
+      ],
+      "parts": [
+        "Mở hội thoại",
+        "Gửi / nhận tin",
+        "Đọc lịch sử",
+        "Reconnect / đánh dấu đọc"
+      ],
+      "lanes": [
+        "Bệnh nhân / bác sĩ",
+        "Web / SignalR",
+        "Consultation API",
+        "Profile API",
+        "Notification DB"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Mở ca và hội thoại"
+        ],
+        [
+          1,
+          2,
+          "Create / list conversation"
+        ],
+        [
+          2,
+          3,
+          "Resolve consultation access"
+        ],
+        [
+          2,
+          4,
+          "Đọc / tạo conversation"
+        ],
+        [
+          0,
+          1,
+          "Gửi tin + clientMessageId"
+        ],
+        [
+          1,
+          2,
+          "POST messages"
+        ],
+        [
+          2,
+          3,
+          "Kiểm lại assignment"
+        ],
+        [
+          2,
+          4,
+          "Persist tin; dedup"
+        ],
+        [
+          2,
+          1,
+          "Broadcast sau commit",
+          "async"
+        ],
+        [
+          1,
+          2,
+          "Lấy lịch sử / lưu read cursor"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Notification.Api/ConsultationEndpoints.cs",
+        "src/services/AURA.Notification.Api/ConsultationService.cs",
+        "src/services/AURA.Notification.Api/ConsultationRepository.cs",
+        "src/web/aura-web/src/hooks/useConsultationThread.ts"
+      ]
+    },
+    {
+      "id": "UC13",
+      "title": "Nhận và quản lý thông báo",
+      "actors": "Người dùng; dịch vụ Firebase FCM",
+      "fr": [
+        9,
+        39
+      ],
+      "flows": [
+        24,
+        25
+      ],
+      "goal": "Thông báo tiến độ/sự kiện mà không lộ dữ liệu y tế ngoài phiên bảo vệ.",
+      "pre": "Inbox cần đăng nhập; push cần HTTPS, trình duyệt hỗ trợ, người dùng cấp quyền và token thiết bị hợp lệ.",
+      "data": "NotificationId, generic payload, target allowlist, device token và trạng thái đã đọc.",
+      "main": [
+        "Người dùng chủ động bật thông báo; trình duyệt hỏi quyền.",
+        "Web lấy FCM token và đăng ký thiết bị gắn account hiện hành.",
+        "Consumer nhận event canonical, đối soát context rồi persist inbox/delivery.",
+        "Notification gửi FCM nội dung chung; foreground hiển thị toast, background dùng service worker.",
+        "Khi bấm thông báo, web chỉ mở target same-origin trong allowlist và yêu cầu đăng nhập nếu hết phiên.",
+        "Trang inbox đọc chi tiết qua API có kiểm quyền; đánh dấu đã đọc hoặc thu hồi thiết bị khi cần."
+      ],
+      "alt": [
+        "A1. Người dùng từ chối quyền hoặc token lỗi: vẫn có inbox; không báo push thành công giả.",
+        "A2. FCM chấp nhận gửi chưa chứng minh người nhận đã thấy/bấm thông báo.",
+        "A3. Quyền tài nguyên đổi: target không cấp quyền; API chặn dữ liệu."
+      ],
+      "post": "Inbox/delivery có trạng thái; thiết bị và thao tác đọc gắn đúng người dùng.",
+      "rules": [
+        "Không gửi tên bệnh nhân, chẩn đoán, ảnh hoặc nội dung chat trong push.",
+        "Mở link và mark-read là hai thao tác khác nhau.",
+        "Cấu hình hiện quản lý subscription thiết bị, không tự có tùy chọn mọi kênh."
+      ],
+      "parts": [
+        "Bật push thiết bị",
+        "Nhận foreground / background",
+        "Xem inbox",
+        "Đọc / thu hồi thiết bị"
+      ],
+      "lanes": [
+        "Người dùng",
+        "Web / Service Worker",
+        "Notification API",
+        "Notification DB",
+        "Firebase FCM"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Cấp quyền thông báo"
+        ],
+        [
+          1,
+          4,
+          "Xin FCM token"
+        ],
+        [
+          4,
+          1,
+          "Token thiết bị",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "Đăng ký device"
+        ],
+        [
+          2,
+          3,
+          "Lưu subscription + inbox"
+        ],
+        [
+          2,
+          4,
+          "Gửi nội dung chung"
+        ],
+        [
+          4,
+          1,
+          "Push foreground / background",
+          "async"
+        ],
+        [
+          0,
+          1,
+          "Bấm thông báo"
+        ],
+        [
+          1,
+          2,
+          "GET inbox / nội dung có quyền"
+        ],
+        [
+          2,
+          1,
+          "Chi tiết hoặc yêu cầu đăng nhập",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Notification.Api/NotificationEventConsumer.cs",
+        "src/services/AURA.Notification.Api/NotificationInboxRepository.cs",
+        "src/services/AURA.Notification.Api/NotificationDeliveryWorker.cs",
+        "src/web/aura-web/src/components/NotificationSettings.tsx",
+        "src/web/aura-web/src/firebase/firebaseMessagingWorker.js",
+        "src/web/aura-web/src/firebase/notificationNavigation.ts",
+        "src/services/AURA.Notification.Api/Program.cs"
+      ]
+    },
+    {
+      "id": "UC14",
+      "title": "Mua và gia hạn gói dịch vụ Sandbox",
+      "actors": "Bệnh nhân; quản trị phòng khám; cổng TEST",
+      "fr": [
+        11,
+        12,
+        28
+      ],
+      "flows": [
+        18,
+        19
+      ],
+      "goal": "Tạo đơn và cấp credit theo giá đã chụp, kiểm thử tài chính không chuyển tiền thật.",
+      "pre": "Account có quyền với billing owner; gói/price version ACTIVE; môi trường SANDBOX.",
+      "data": "Package/priceVersionId, billing owner, orderId, idempotency key; callback có chữ ký.",
+      "main": [
+        "Người dùng xem catalog và chọn gói theo chủ ví cá nhân hoặc clinic.",
+        "Billing resolve owner rồi tạo order với snapshot giá/credit và key.",
+        "Web mở thanh toán Sandbox cho order.",
+        "Luồng TEST phát kết quả/callback theo hợp đồng; Billing xác minh chữ ký, môi trường, số tiền, tiền tệ và trạng thái.",
+        "Billing lưu order/payment receipt và cộng credit nguyên tử, có dedup.",
+        "Web lấy lại trạng thái order và lịch sử; redirect thành công không tự là bằng chứng đã trả tiền."
+      ],
+      "alt": [
+        "A1. Callback lặp: trả receipt cũ, không cộng credit hai lần.",
+        "A2. Sai chữ ký/số tiền/currency hoặc giá phiên bản cũ: từ chối/đối soát.",
+        "A3. Browser đóng hoặc timeout: tra order; không tự chuyển PAID."
+      ],
+      "post": "Order có trạng thái và price snapshot; credit chỉ cấp khi thanh toán TEST đã được xác minh.",
+      "rules": [
+        "Gia hạn là mua thêm entitlement/gói theo nghiệp vụ hiện hành; không mô tả tự động trừ thẻ định kỳ.",
+        "Thanh toán LIVE chưa nghiệm thu.",
+        "Đơn cũ giữ nguyên giá khi catalog thay đổi."
+      ],
+      "parts": [
+        "Xem / chọn gói",
+        "Tạo đơn",
+        "Thanh toán Sandbox",
+        "Tra cứu lịch sử"
+      ],
+      "lanes": [
+        "Người mua",
+        "Web",
+        "Billing API",
+        "Billing DB",
+        "Cổng Sandbox"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Chọn gói"
+        ],
+        [
+          1,
+          2,
+          "POST order + key / owner"
+        ],
+        [
+          2,
+          3,
+          "Lưu price snapshot"
+        ],
+        [
+          2,
+          1,
+          "Order + payment URL",
+          "return"
+        ],
+        [
+          1,
+          4,
+          "Thực hiện thanh toán TEST"
+        ],
+        [
+          4,
+          2,
+          "Callback có chữ ký",
+          "async"
+        ],
+        [
+          2,
+          3,
+          "Xác minh; paid + credit nguyên tử"
+        ],
+        [
+          1,
+          2,
+          "GET order"
+        ],
+        [
+          2,
+          1,
+          "Trạng thái từ máy chủ",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Billing.Api/Services/OrderService.cs",
+        "src/services/AURA.Billing.Api/Data/OrderRepository.cs",
+        "src/web/aura-web/src/pages/billing/BillingPage.tsx",
+        "src/services/AURA.Billing.Api/Program.cs"
+      ]
+    },
+    {
+      "id": "UC15",
+      "title": "Quản lý credit, quyết toán và hoàn credit",
+      "actors": "Chủ ví; dịch vụ xử lý; quản trị có authority",
+      "fr": [
+        12,
+        27
+      ],
+      "flows": [
+        20,
+        21,
+        22
+      ],
+      "goal": "Giữ sổ cái nhất quán giữa tiếp nhận ảnh, kết quả xử lý và quyền hoàn credit.",
+      "pre": "Billing owner được resolve từ quyền thật; operation identity ổn định; outcome có authority.",
+      "data": "Wallet, reservationId, operationId, amount, settlement event, outcome và audit hoàn credit.",
+      "main": [
+        "Admission yêu cầu reserve trước khi nhận công việc cần credit.",
+        "Billing tạo reservation và giảm số dư khả dụng theo transaction, có chống lặp.",
+        "Terminal event vào durable inbox; consumer hỏi Analysis resolver về outcome có authority.",
+        "Billing quyết định CAPTURE hoặc RELEASE đúng một lần.",
+        "Nếu kết quả chưa rõ, ghi trạng thái chờ đối soát; job reconciliation đọc lại outcome.",
+        "Người có quyền xem ledger/usage và thực hiện refund bằng operation riêng có căn cứ; không sửa lịch sử cũ."
+      ],
+      "alt": [
+        "A1. Thiếu credit: từ chối admission trước xử lý mới.",
+        "A2. Event lặp/đảo thứ tự hoặc timeout: inbox/unique key ngăn trừ và hoàn lặp.",
+        "A3. UNKNOWN hoặc stale thiếu authority: giữ để đối soát, không release theo suy đoán.",
+        "A4. Refund batch báo từng item; không đồng nghĩa hoàn tiền qua ngân hàng."
+      ],
+      "post": "Reservation đi RESERVED → CAPTURED hoặc RESERVED → RELEASED; ledger và số dư đối soát được.",
+      "rules": [
+        "Reserve đã giảm spendable balance; capture không trừ lần thứ hai.",
+        "Worker không trực tiếp quyết toán ví.",
+        "Refund là adjustment có audit và authority, không xóa debit cũ."
+      ],
+      "parts": [
+        "Xem số dư / usage",
+        "Giữ chỗ credit",
+        "Capture / release",
+        "Hoàn / đối soát"
+      ],
+      "lanes": [
+        "Analysis / người có quyền",
+        "Billing API / consumer",
+        "Billing DB",
+        "Analysis resolver"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Reserve theo operationId"
+        ],
+        [
+          1,
+          2,
+          "Transaction reserve + ledger"
+        ],
+        [
+          1,
+          0,
+          "Reservation receipt",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Terminal event vào inbox",
+          "async"
+        ],
+        [
+          1,
+          3,
+          "Resolve authoritative outcome"
+        ],
+        [
+          3,
+          1,
+          "Outcome / UNKNOWN",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "Capture hoặc release idempotent"
+        ],
+        [
+          0,
+          1,
+          "Yêu cầu refund có căn cứ"
+        ],
+        [
+          1,
+          2,
+          "Adjustment riêng + audit"
+        ],
+        [
+          1,
+          0,
+          "Receipt quyết toán",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Billing.Api/Data/CreditReservationRepository.cs",
+        "src/services/AURA.Billing.Api/Services/AnalysisSettlementWorker.cs",
+        "src/services/AURA.Billing.Api/Data/SettlementInboxRepository.cs",
+        "src/services/AURA.Billing.Api/Services/StaleReservationReconciliationService.cs",
+        "src/services/AURA.Billing.Api/Program.cs"
+      ]
+    },
+    {
+      "id": "UC16",
+      "title": "Theo dõi thống kê, xu hướng và cảnh báo",
+      "actors": "Bác sĩ; quản trị clinic; quản trị hệ thống",
+      "fr": [
+        17,
+        21,
+        25,
+        27,
+        29,
+        35,
+        36
+      ],
+      "flows": [
+        26,
+        27
+      ],
+      "goal": "Theo dõi hoạt động và trường hợp cần xem lại trong phạm vi được cấp.",
+      "pre": "Phiên/role phù hợp; bác sĩ chỉ có dữ liệu assignment; clinic/admin dùng endpoint riêng.",
+      "data": "Clinic/doctor context, khoảng thời gian, cursor, counts/usage/error, trends và alert status.",
+      "main": [
+        "Người dùng mở dashboard hoặc lịch sử/xu hướng bệnh nhân.",
+        "API xác định actor, clinic và tập bệnh nhân được phép trước khi tổng hợp.",
+        "Repository lấy số lượng, usage và kết quả theo bộ lọc, giữ null và đơn vị.",
+        "Máy chủ áp chính sách nguồn nguy cơ; không biến workflow priority thành risk grade.",
+        "Người có quyền xem alert và cập nhật trạng thái xử lý.",
+        "Web hiển thị số liệu cùng phạm vi; báo cáo/export đi theo UC11 hoặc UC18."
+      ],
+      "alt": [
+        "A1. Không còn assignment hoặc scope thay đổi: chặn hay thu hẹp đúng quyền.",
+        "A2. Không có dữ liệu: trả empty có nghĩa, không tạo ca nguy cơ thấp.",
+        "A3. Alert update version cũ: trả conflict; không ghi đè xử lý mới."
+      ],
+      "post": "Dashboard/alert phản ánh dữ liệu có authority; trạng thái xử lý cảnh báo được lưu.",
+      "rules": [
+        "Số liệu kịch bản bị loại khỏi analytics thật.",
+        "AI score chưa hiệu chuẩn không được chia thành thấp/trung bình/cao.",
+        "Số đo khác model/config hoặc đơn vị cần đọc kèm nguồn; không so sánh mù."
+      ],
+      "parts": [
+        "Xem dashboard",
+        "Xem xu hướng",
+        "Lọc phạm vi / thời gian",
+        "Xử lý cảnh báo"
+      ],
+      "lanes": [
+        "Bác sĩ / Admin",
+        "Web",
+        "Analytics / Alert API",
+        "Profile authority",
+        "Analysis / Billing DB"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Chọn dashboard / bộ lọc"
+        ],
+        [
+          1,
+          2,
+          "GET summary / trends / alerts"
+        ],
+        [
+          2,
+          3,
+          "Resolve scope hiện hành"
+        ],
+        [
+          3,
+          2,
+          "Phạm vi được phép",
+          "return"
+        ],
+        [
+          2,
+          4,
+          "Tổng hợp trong scope"
+        ],
+        [
+          2,
+          1,
+          "Số liệu + null / reason",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Cập nhật xử lý alert"
+        ],
+        [
+          1,
+          2,
+          "PATCH alert + version"
+        ],
+        [
+          2,
+          4,
+          "Lưu trạng thái + audit"
+        ],
+        [
+          2,
+          1,
+          "Alert cập nhật",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Http/AnalyticsEndpoints.cs",
+        "src/services/AURA.Analysis.Api/Analytics/AnalyticsService.cs",
+        "src/services/AURA.Analysis.Api/Analytics/AnalyticsAccessClient.cs",
+        "src/services/AURA.Analysis.Api/Http/AlertEndpoints.cs",
+        "src/services/AURA.Analysis.Api/Alerts/AlertService.cs"
+      ]
+    },
+    {
+      "id": "UC17",
+      "title": "Quản trị tài khoản, danh mục và cấu hình",
+      "actors": "Quản trị hệ thống",
+      "fr": [
+        31,
+        32,
+        33,
+        34,
+        39
+      ],
+      "flows": [
+        28,
+        29,
+        30,
+        34
+      ],
+      "goal": "Điều hành tài khoản và cấu hình có version mà không vượt quyền dữ liệu y tế.",
+      "pre": "SYSTEM_ADMIN hợp lệ; reason, expectedVersion và key/manifest phù hợp với từng lệnh.",
+      "data": "Account status/roles/capability; package price versions; AI manifest/hash; template version.",
+      "main": [
+        "Admin chọn màn hình và đọc bản hiện hành.",
+        "Admin sửa trường được phép, nhập reason và version kỳ vọng.",
+        "API kiểm vai trò, schema, self/last-admin guard hoặc manifest/price policy theo loại lệnh.",
+        "Lệnh account/catalog/template được ghi transaction; AI config đi journal và service JWT tới runtime registry.",
+        "Máy chủ lưu receipt/audit và đối soát nếu ACK không rõ.",
+        "Web đọc lại version mới; cấu hình sai không thay active runtime."
+      ],
+      "alt": [
+        "A1. Tự vô hiệu hóa/tự hạ quyền hoặc xóa admin cuối: chặn theo guard.",
+        "A2. Stale version/key đổi payload: 409.",
+        "A3. Artifact không đăng ký/hash sai/smoke lỗi: không kích hoạt AI config.",
+        "A4. DOCTOR capability có endpoint riêng; role patch chung không tự cấp quyền bác sĩ."
+      ],
+      "post": "Đối tượng được đổi theo version và audit; hoặc giữ bản active cũ khi validation thất bại.",
+      "rules": [
+        "Không có nút public rollback AI nếu endpoint chưa được map.",
+        "Thay config không là retraining tự động hoặc promote ZIP tùy ý.",
+        "SYSTEM_ADMIN không wildcard PHI; package cũ giữ price snapshot."
+      ],
+      "parts": [
+        "Quản lý account / role",
+        "Quản lý gói / giá",
+        "Cấu hình AI có manifest",
+        "Mẫu thông báo"
+      ],
+      "lanes": [
+        "SYSTEM_ADMIN",
+        "Web",
+        "Admin API / journal",
+        "Owner DB",
+        "AI runtime registry"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Đọc rồi gửi lệnh có version"
+        ],
+        [
+          1,
+          2,
+          "Account / catalog / config command"
+        ],
+        [
+          2,
+          3,
+          "Guard, version, intent"
+        ],
+        [
+          2,
+          4,
+          "Config: manifest + service JWT"
+        ],
+        [
+          4,
+          2,
+          "Receipt hoặc validation fail",
+          "return"
+        ],
+        [
+          2,
+          3,
+          "Lưu outcome + audit"
+        ],
+        [
+          2,
+          1,
+          "Version / conflict / lỗi",
+          "return"
+        ],
+        [
+          1,
+          0,
+          "Hiển thị trạng thái đã xác minh",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Identity.Api/Program.cs",
+        "src/services/AURA.Identity.Api/IdentityRepository.cs",
+        "src/services/AURA.Analysis.Api/Upload/AiConfigService.cs",
+        "src/services/AURA.Analysis.Api/Http/AnalysisEndpoints.cs",
+        "src/ai-core/app/services/runtime_registry.py",
+        "src/services/AURA.Billing.Api/BillingCatalogEndpoints.cs",
+        "src/services/AURA.Billing.Api/Data/PackageRepository.cs",
+        "src/services/AURA.Profile.Api/AuditEndpoints.cs",
+        "src/services/AURA.Notification.Api/PushTemplates.cs",
+        "src/common/AURA.Common.Audit/AuditPublisher.cs"
+      ]
+    },
+    {
+      "id": "UC18",
+      "title": "Xuất dữ liệu nghiên cứu có kiểm soát",
+      "actors": "Người được cấp quyền xuất nghiên cứu",
+      "fr": [
+        19,
+        30
+      ],
+      "flows": [
+        31,
+        32
+      ],
+      "goal": "Xuất thống kê tối thiểu có truy vết để hỗ trợ nghiên cứu, không tự tạo tập train được phê duyệt.",
+      "pre": "Có RESEARCH_EXPORT/CAMPAIGN_MANAGE đúng phạm vi, mục đích sử dụng và tập patientId hợp lệ.",
+      "data": "Purpose, patient IDs, tiêu chí lọc, reportId; kết quả pseudonymized và source versions.",
+      "main": [
+        "Người có quyền chọn mục đích, tập bệnh nhân và trường cần xuất.",
+        "Analysis kiểm scope từng bệnh nhân và giới hạn số lượng.",
+        "Export đọc result/model/config/review đúng phiên bản; loại dữ liệu kịch bản.",
+        "Hệ thống pseudonymize, giảm trường dữ liệu và làm an toàn CSV.",
+        "Export lưu private report cùng audit và trả receipt.",
+        "Download kiểm lại toàn bộ scope trước stream; feedback dùng train còn cần tuyển nhãn và quyền sử dụng riêng."
+      ],
+      "alt": [
+        "A1. includeMasks=true hoặc xin raw ảnh ngoài policy: từ chối.",
+        "A2. Patient scope không hợp lệ không được fallback toàn tenant.",
+        "A3. Vượt giới hạn hoặc scope đổi lúc xuất/tải: trả lỗi; không xuất một phần âm thầm."
+      ],
+      "post": "Có report nghiên cứu tối thiểu trong scope; không phát sinh tự động training hay rollout.",
+      "rules": [
+        "Pseudonymization không đồng nghĩa vô danh tuyệt đối.",
+        "Export hiện không là pipeline tuyển nhãn → train → nghiệm thu khép kín.",
+        "Nhãn bác sĩ/AI/giả lập phải tách nguồn; không dùng nút confirm làm ground truth tự động."
+      ],
+      "parts": [
+        "Khai mục đích / scope",
+        "Kiểm quyền xuất",
+        "Pseudonymize thống kê",
+        "Tải report bảo vệ"
+      ],
+      "lanes": [
+        "Người được cấp quyền",
+        "Web / API client",
+        "Export Service",
+        "Profile authority",
+        "DB / Private Blob"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Chọn mục đích và bệnh nhân"
+        ],
+        [
+          1,
+          2,
+          "POST research/exports"
+        ],
+        [
+          2,
+          3,
+          "Resolve RESEARCH_EXPORT"
+        ],
+        [
+          3,
+          2,
+          "Scope từng bệnh nhân",
+          "return"
+        ],
+        [
+          2,
+          4,
+          "Đọc source; pseudonymize"
+        ],
+        [
+          2,
+          4,
+          "Lưu private report + audit"
+        ],
+        [
+          2,
+          1,
+          "Receipt / reportId",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "GET report content"
+        ],
+        [
+          2,
+          3,
+          "Kiểm lại scope toàn snapshot"
+        ],
+        [
+          2,
+          1,
+          "Dữ liệu tối thiểu",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Analysis.Api/Http/FeedbackEndpoints.cs",
+        "src/services/AURA.Analysis.Api/Feedback/FeedbackService.cs",
+        "src/services/AURA.Analysis.Api/Feedback/PostgresFeedbackRepository.cs",
+        "src/services/AURA.Analysis.Api/Http/ExportEndpoints.cs",
+        "src/services/AURA.Analysis.Api/Exports/ExportService.cs"
+      ]
+    },
+    {
+      "id": "UC19",
+      "title": "Thực hiện yêu cầu quyền riêng tư",
+      "actors": "Chủ tài khoản",
+      "fr": [
+        37
+      ],
+      "flows": [
+        33
+      ],
+      "goal": "Theo dõi yêu cầu xuất hoặc xóa dữ liệu do các dịch vụ sở hữu xử lý.",
+      "pre": "Người yêu cầu xác thực đúng account; policy retention áp dụng theo từng domain.",
+      "data": "RequestId, action EXPORT/ERASE, operation key, trạng thái từng owner và lý do lưu giữ.",
+      "main": [
+        "Chủ tài khoản tạo privacy request theo thao tác được hỗ trợ.",
+        "Profile xác minh owner và persist yêu cầu, trả requestId.",
+        "Orchestrator claim lease, gọi Analysis/Billing/Notification bằng scope nội bộ.",
+        "Từng owner xuất/xóa theo policy, trả receipt và retention reasons.",
+        "Orchestrator lưu tiến độ từng bước; retry chỉ làm phần chưa hoàn tất.",
+        "Người dùng đọc trạng thái và nội dung xuất trong đúng quyền."
+      ],
+      "alt": [
+        "A1. Sai identity hoặc loại request: từ chối trước tác động.",
+        "A2. Owner tạm lỗi: giữ tiến độ, retry có giới hạn và báo phần chưa xong.",
+        "A3. Ledger/audit có retention bắt buộc: ERASE có thể PARTIAL, nêu lý do; không hứa xóa sạch."
+      ],
+      "post": "Yêu cầu có trạng thái và bằng chứng từng owner; không truy cập dữ liệu tài khoản khác.",
+      "rules": [
+        "Mỗi service chỉ xử lý dữ liệu do mình sở hữu.",
+        "Yêu cầu xóa không đồng nghĩa xóa lịch sử tài chính bắt buộc.",
+        "Có controls không tự chứng nhận tuân thủ đầy đủ pháp luật y tế."
+      ],
+      "parts": [
+        "Tạo yêu cầu export / erase",
+        "Theo dõi trạng thái",
+        "Xử lý theo owner",
+        "Nhận kết quả / lý do giữ"
+      ],
+      "lanes": [
+        "Chủ tài khoản",
+        "Profile Privacy API",
+        "Privacy Store",
+        "Các owner service"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "POST privacy/requests"
+        ],
+        [
+          1,
+          2,
+          "Persist own request + key"
+        ],
+        [
+          1,
+          0,
+          "RequestId",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "Claim lease / tiến độ"
+        ],
+        [
+          1,
+          3,
+          "Export / erase theo scope"
+        ],
+        [
+          3,
+          1,
+          "Receipt + retention reasons",
+          "return"
+        ],
+        [
+          1,
+          2,
+          "Persist tiến độ từng owner"
+        ],
+        [
+          0,
+          1,
+          "GET request status"
+        ],
+        [
+          1,
+          0,
+          "COMPLETED / PARTIAL / lỗi",
+          "return"
+        ]
+      ],
+      "extra": [],
+      "sources": [
+        "src/services/AURA.Profile.Api/Privacy/PrivacyEndpoints.cs",
+        "src/services/AURA.Profile.Api/Privacy/PrivacyOrchestrator.cs"
+      ]
+    },
+    {
+      "id": "UC20",
+      "title": "Tra cứu audit, sao lưu và phục hồi",
+      "actors": "Quản trị hệ thống; người vận hành được ủy quyền",
+      "fr": [
+        37
+      ],
+      "flows": [
+        34
+      ],
+      "goal": "Lưu dấu vết nghiệp vụ và bảo vệ khả năng khôi phục bản demo.",
+      "pre": "Audit cần quyền tra cứu tương ứng; backup cần tài khoản vận hành, Docker/DB/storage và cấu hình khóa hợp lệ.",
+      "data": "Audit actor/action/resource/correlation; backup manifest, hashes, bản mã hóa và release/model versions.",
+      "main": [
+        "Nghiệp vụ phát audit qua transport/API/event đúng owner; projection lưu dữ liệu tra cứu.",
+        "Admin lọc nhật ký trong phạm vi được phép; không xóa sạch audit bằng nút giao diện.",
+        "Tác vụ vận hành theo lịch hoặc thủ công xuất DB và private objects với manifest.",
+        "Công cụ mã hóa, xác minh toàn vẹn và áp retention bản sao.",
+        "Khi diễn tập phục hồi, operator dùng môi trường tách biệt, xác minh source/images/model/migration và chạy reconcile.",
+        "Operator kiểm health và luồng nghiệp vụ, ghi biên bản; không dùng restore cùng máy thay cho nghiệm thu máy sạch/người nhận khác."
+      ],
+      "alt": [
+        "A1. Docker/tài khoản/máy không sẵn sàng: task báo lỗi/chờ theo cấu hình; không ghi backup thành công giả.",
+        "A2. Hash/khóa hoặc restore reconcile sai: dừng, giữ bản hoạt động.",
+        "A3. Yêu cầu xem audit vượt scope: từ chối; không đưa secrets/tokens vào log."
+      ],
+      "post": "Nhật ký truy vết được và bản backup xác minh được; diễn tập có phạm vi, không tự là gate release PASS.",
+      "rules": [
+        "Backup là script/operator workflow, không có màn hình web restore tự động.",
+        "Không xóa volumes hoặc ghi đè demo khi diễn tập tài liệu.",
+        "Uptime 99%, tải đại diện và máy sạch là các gate độc lập."
+      ],
+      "parts": [
+        "Tra cứu nhật ký",
+        "Tạo backup mã hóa",
+        "Kiểm manifest / retention",
+        "Diễn tập restore"
+      ],
+      "lanes": [
+        "Admin / operator",
+        "Audit API / backup tool",
+        "Owner DB / Blob",
+        "Kho backup / fixture"
+      ],
+      "seq": [
+        [
+          0,
+          1,
+          "Tra cứu audit / chạy backup"
+        ],
+        [
+          1,
+          2,
+          "Đọc scope hoặc xuất dữ liệu"
+        ],
+        [
+          2,
+          1,
+          "Audit / dump + private objects",
+          "return"
+        ],
+        [
+          1,
+          3,
+          "Mã hóa, lưu manifest + hash"
+        ],
+        [
+          3,
+          1,
+          "Receipt xác minh",
+          "return"
+        ],
+        [
+          0,
+          1,
+          "Diễn tập restore riêng"
+        ],
+        [
+          1,
+          3,
+          "Đọc và kiểm bản sao"
+        ],
+        [
+          1,
+          2,
+          "Khôi phục fixture + reconcile"
+        ],
+        [
+          1,
+          0,
+          "Biên bản kết quả thực tế",
+          "return"
+        ]
+      ],
+      "extra": [
+        "scripts/release/Invoke-AuraBackup.ps1"
+      ],
+      "sources": [
+        "src/services/AURA.Profile.Api/AuditEndpoints.cs",
+        "src/services/AURA.Notification.Api/PushTemplates.cs",
+        "src/common/AURA.Common.Audit/AuditPublisher.cs",
+        "scripts/backup/Backup-AuraDatabase.ps1"
+      ]
+    }
+  ]
+}

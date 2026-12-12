@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý thành viên và vai trò phòng khám</title>
+  
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">AURA · PHÂN TÍCH HỆ THỐNG</p>
+    <h1>Quản lý thành viên và vai trò phòng khám</h1>
+
+    <!-- Replace [diagram-slug] with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc04-usecase-title uc04-usecase-desc" viewBox="0 0 960 740" style="min-width:960px">
+<title id="uc04-usecase-title">Quản lý thành viên và vai trò phòng khám</title>
+<desc id="uc04-usecase-desc">Quản lý thành viên và vai trò phòng khám</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="740" fill="#f5f5f5"/>
+<rect x="264" y="40" width="480" height="620" rx="4" fill="none" stroke="#bfc0c0"/>
+<path data-association="true" d="M 112,360.0 L 192.0,360.0 Q 200,360.0 200.0,352.0 L 200.0,176.0 Q 200,168 208.0,168.0 L 300,168" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<path data-association="true" d="M 112,372.0 L 208.0,372.0 Q 216,372.0 216.0,380.0 L 216.0,556.0 Q 216,564 224.0,564.0 L 300,564" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<path data-association="true" d="M 842,300.0 L 708,300" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<path data-association="true" d="M 842,432.0 L 708,432" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<g data-actor="Clinic Admin">
+<circle cx="112" cy="332.0" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 112,342.0 V 378.0 M 88,366.0 H 136 M 112,378.0 L 92,400.0 M 112,378.0 L 132,400.0" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="112" y="428.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="600" fill="#2d3142">Clinic Admin</text>
+</g>
+<g data-actor="Người được mời">
+<circle cx="866" cy="266.0" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 866,276.0 V 312.0 M 842,300.0 H 890 M 866,312.0 L 846,334.0 M 866,312.0 L 886,334.0" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="866" y="362.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="600" fill="#2d3142">Người được mời</text>
+</g>
+<g data-actor="Thành viên có quyền">
+<circle cx="866" cy="398.0" r="10" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<path d="M 866,408.0 V 444.0 M 842,432.0 H 890 M 866,444.0 L 846,466.0 M 866,444.0 L 886,466.0" fill="none" stroke="#2d3142" stroke-width="1.8"/>
+<text x="866" y="482.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="600" fill="#2d3142">Thành viên có</text>
+<text x="866" y="505.1" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="600" fill="#2d3142">quyền</text>
+</g>
+<ellipse cx="504.0" cy="168.0" rx="204.0" ry="48.0" fill="#f6e8e2" stroke="#bf4520" stroke-width="1.5"/>
+<text x="504.0" y="174.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="600" fill="#2d3142">Mời thành viên</text>
+<ellipse cx="504.0" cy="300.0" rx="204.0" ry="48.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="504.0" y="306.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="400" fill="#2d3142">Nhận / từ chối lời mời</text>
+<ellipse cx="504.0" cy="432.0" rx="204.0" ry="48.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="504.0" y="438.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="400" fill="#2d3142">Xem thành viên</text>
+<ellipse cx="504.0" cy="564.0" rx="204.0" ry="48.0" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="504.0" y="570.6" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="400" fill="#2d3142">Thu hồi membership</text>
+<text x="504" y="67.7" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="600" fill="#2d3142">AURA — Quản lý thành viên và vai</text>
+<text x="504" y="96.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="22" font-weight="600" fill="#2d3142">trò phòng khám</text>
+<text x="480" y="693.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Mỗi tác nhân chỉ xuất hiện một lần; đường liền nối tới các chức năng tác nhân tham</text>
+<text x="480" y="715.1" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">gia.</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

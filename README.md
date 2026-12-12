@@ -1,5 +1,7 @@
 # AURA — hệ thống nghiên cứu phân tích ảnh đáy mắt
 
+Bộ tài liệu chính dùng học và báo cáo ngày **12/12/2026**: [mục lục báo cáo, sơ đồ, kịch bản demo và ôn tập](TAI_LIEU_CHINH.md).
+
 **SP26SE025 · XD-PMHDT · Jira SCRUM.** Phạm vi phần mềm môn học: FUNDUS, tài chính Sandbox/TEST và kết quả AI nghiên cứu có thể không đo được. Chưa nghiệm thu production hoặc lâm sàng.
 
 Bản M1 Sprint 8 được đồng bộ với develop ngày **02/12/2026** trên `fix/m1-sprint8-completion`. DR hiện hành là **ResNet34 APTOS A, FOV384**; RRWNet RITE và LU-Net v2 giữ nguyên. Runtime không phục vụ mock hoặc HRF224. Xem [cấu hình AI](docs/ai/resnet34_a_only.md) và [trạng thái năm task M1](docs/development/m1_sprint8_handoff_status_20261202.md).
@@ -17,6 +19,8 @@ Sau cài có thể chạy [smoke nghiệp vụ SCRUM-428](docs/testing/m1_sprint
 Lượt cài ngày 30/11 trên host có sẵn Docker/images, với volumes mới và một worker: **136,547 giây**, native sample non-mock và protected PDF. Chưa có bằng chứng máy/VM sạch, người nhận khác hoặc cold download/load. Xem [giới hạn phép thử SCRUM-427](docs/development/m1_sprint8_scrum427_rehearsal_20261130.md). Candidate vẫn `releaseReady=false`.
 
 ## Kiến trúc và công nghệ
+
+[Tài liệu ôn vấn đáp về luồng hệ thống](docs/design/VAN_DAP_LUONG_HE_THONG_AURA.md) gồm bài trình bày hai phút, đường đi của ảnh, vai trò dịch vụ, xử lý lỗi, AI, credit, quyền bác sĩ và câu hỏi OOP thường gặp.
 
 Bộ [Activity và Sequence hiện hành](docs/design/diagrams/README.md) gồm 36 luồng / 72 sơ đồ theo implementation ngày 06/12/2026, có HTML/SVG/PlantUML, thuyết minh và [bảng phủ FR-1–FR-39](docs/design/diagrams/COVERAGE.md). Có thể đọc [bản ghép để đưa vào báo cáo](docs/design/diagrams/AURA_ACTIVITY_SEQUENCE.md) hoặc mở [thư viện HTML](docs/design/diagrams/index.html).
 

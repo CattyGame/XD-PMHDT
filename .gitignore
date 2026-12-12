@@ -62,3 +62,6 @@ README_PROJECT_MASTER.md
 *.onnx
 /model-artifacts/
 /.review-evidence/
+
+# Private operator handoffs, credentials and evidence
+*.private.*
