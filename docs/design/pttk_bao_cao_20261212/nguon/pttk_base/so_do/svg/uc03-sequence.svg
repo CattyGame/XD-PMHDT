@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc03-sequence-title uc03-sequence-desc" viewBox="0 0 1120 1180" style="min-width:1120px">
+<title id="uc03-sequence-title">Tuần tự UC03 · Đăng ký và phê duyệt phòng khám</title>
+<desc id="uc03-sequence-desc">Tuần tự UC03 · Đăng ký và phê duyệt phòng khám</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1120" height="1180" fill="#f5f5f5"/>
+<line x1="90.0" y1="116" x2="90.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="403.3333333333333" y1="116" x2="403.3333333333333" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="716.6666666666666" y1="116" x2="716.6666666666666" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="1030.0" y1="116" x2="1030.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="90.0" y1="184" x2="403.3333333333333" y2="184" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="123.3" y="131.6" width="246.8" height="33.4" fill="#f5f5f5"/>
+<text x="246.66666666666666" y="153.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">1. Gửi đăng ký clinic</text>
+<line x1="403.3333333333333" y1="284" x2="716.6666666666666" y2="284" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="469.0" y="231.6" width="182.0" height="33.4" fill="#f5f5f5"/>
+<text x="560.0" y="253.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">2. POST clinics</text>
+<line x1="716.6666666666666" y1="384" x2="1030.0" y2="384" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="749.9" y="331.6" width="246.8" height="33.4" fill="#f5f5f5"/>
+<text x="873.3333333333333" y="353.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">3. Tạo clinic PENDING</text>
+<line x1="716.6666666666666" y1="484" x2="403.3333333333333" y2="484" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="420.4" y="431.6" width="279.2" height="33.4" fill="#f5f5f5"/>
+<text x="560.0" y="453.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">4. ClinicId + trạng thái</text>
+<line x1="90.0" y1="584" x2="403.3333333333333" y2="584" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="96.3" y="531.6" width="300.8" height="33.4" fill="#f5f5f5"/>
+<text x="246.66666666666666" y="553.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">5. Admin xem và quyết định</text>
+<line x1="403.3333333333333" y1="684" x2="716.6666666666666" y2="684" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="415.0" y="608.2" width="290.0" height="56.8" fill="#f5f5f5"/>
+<text x="560.0" y="629.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">6. PATCH</text>
+<text x="560.0" y="653.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">admin/clinics/{id}/status</text>
+<line x1="716.6666666666666" y1="784" x2="1030.0" y2="784" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="722.9" y="708.2" width="300.8" height="56.8" fill="#f5f5f5"/>
+<text x="873.3333333333333" y="729.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">7. Kiểm version; lưu trạng</text>
+<text x="873.3333333333333" y="753.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">thái + audit</text>
+<line x1="716.6666666666666" y1="884" x2="403.3333333333333" y2="884" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="442.0" y="831.6" width="236.0" height="33.4" fill="#f5f5f5"/>
+<text x="560.0" y="853.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">8. Kết quả phê duyệt</text>
+<line x1="403.3333333333333" y1="984" x2="90.0" y2="984" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="96.3" y="931.6" width="300.8" height="33.4" fill="#f5f5f5"/>
+<text x="246.66666666666666" y="953.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">9. Hiển thị trạng thái mới</text>
+<rect x="12.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="90.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Người đăng</text>
+<text x="90.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">ký / Admin</text>
+<rect x="325.3333333333333" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="403.3333333333333" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Web</text>
+<rect x="638.6666666666666" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="716.6666666666666" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Profile</text>
+<text x="716.6666666666666" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">API</text>
+<rect x="952.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="1030.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Profile DB</text>
+<text x="560" y="1152.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Nét liền: gọi xử lý; nét đứt đầu kín: trả lời; nét đứt đầu mở: sự kiện bất đồng bộ.</text>
+</svg>

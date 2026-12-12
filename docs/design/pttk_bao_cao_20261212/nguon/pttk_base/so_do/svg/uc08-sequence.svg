@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc08-sequence-title uc08-sequence-desc" viewBox="0 0 1120 980" style="min-width:1120px">
+<title id="uc08-sequence-title">Tuần tự UC08 · Điều phối và thực hiện phân tích AI</title>
+<desc id="uc08-sequence-desc">Tuần tự UC08 · Điều phối và thực hiện phân tích AI</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1120" height="980" fill="#f5f5f5"/>
+<line x1="90.0" y1="116" x2="90.0" y2="900" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="325.0" y1="116" x2="325.0" y2="900" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="560.0" y1="116" x2="560.0" y2="900" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="795.0" y1="116" x2="795.0" y2="900" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="1030.0" y1="116" x2="1030.0" y2="900" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="90.0" y1="184" x2="325.0" y2="184" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<rect x="111.1" y="131.6" width="192.8" height="33.4" fill="#f5f5f5"/>
+<text x="207.5" y="153.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">1. Job được giao</text>
+<line x1="325.0" y1="284" x2="560.0" y2="284" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="329.9" y="208.2" width="225.2" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="229.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">2. Claim lease; đọc</text>
+<text x="442.5" y="253.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">original</text>
+<line x1="325.0" y1="384" x2="795.0" y2="384" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="355.6" y="331.6" width="408.8" height="33.4" fill="#f5f5f5"/>
+<text x="560.0" y="353.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">3. POST api/v1/analyze + service JWT</text>
+<line x1="795.0" y1="484" x2="325.0" y2="484" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="393.4" y="431.6" width="333.2" height="33.4" fill="#f5f5f5"/>
+<text x="560.0" y="453.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">4. JSON + annotation / reason</text>
+<line x1="325.0" y1="584" x2="560.0" y2="584" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="346.1" y="508.2" width="192.8" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="529.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">5. Fenced commit</text>
+<text x="442.5" y="553.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">result + outbox</text>
+<line x1="325.0" y1="684" x2="90.0" y2="684" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<rect x="105.7" y="631.6" width="203.6" height="33.4" fill="#f5f5f5"/>
+<text x="207.5" y="653.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">6. ACK sau commit</text>
+<line x1="560.0" y1="784" x2="1030.0" y2="784" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<rect x="633.8" y="731.6" width="322.4" height="33.4" fill="#f5f5f5"/>
+<text x="795.0" y="753.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">7. Terminal event qua outbox</text>
+<rect x="12.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="90.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">RabbitMQ</text>
+<rect x="247.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="325.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Worker</text>
+<rect x="482.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="560.0" y="50.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Blob /</text>
+<text x="560.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Analysis</text>
+<text x="560.0" y="102.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">DB</text>
+<rect x="717.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="795.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">AI Core</text>
+<rect x="952.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="1030.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Billing /</text>
+<text x="1030.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Notification</text>
+<text x="560" y="952.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Nét liền: gọi xử lý; nét đứt đầu kín: trả lời; nét đứt đầu mở: sự kiện bất đồng bộ.</text>
+</svg>

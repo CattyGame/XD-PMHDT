@@ -1,0 +1,546 @@
+[
+  {
+    "slug": "00-tong-quat",
+    "title": "AURA — Sơ đồ Use Case tổng quát",
+    "kind": "overview",
+    "uc": null,
+    "width": 1040,
+    "height": 1430
+  },
+  {
+    "slug": "01-luong-tong-the",
+    "title": "AURA — Từ gửi ảnh đến báo cáo",
+    "kind": "system-flow",
+    "uc": null,
+    "width": 960,
+    "height": 1000
+  },
+  {
+    "slug": "uc01-usecase",
+    "title": "Đăng ký, đăng nhập và quản lý phiên",
+    "kind": "usecase",
+    "uc": "UC01",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc01-activity",
+    "title": "Hoạt động UC01 · Đăng ký, đăng nhập và quản lý phiên",
+    "kind": "activity",
+    "uc": "UC01",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc01-sequence",
+    "title": "Tuần tự UC01 · Đăng ký, đăng nhập và quản lý phiên",
+    "kind": "sequence",
+    "uc": "UC01",
+    "width": 1120,
+    "height": 1080
+  },
+  {
+    "slug": "uc02-usecase",
+    "title": "Xem và cập nhật hồ sơ cá nhân",
+    "kind": "usecase",
+    "uc": "UC02",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc02-activity",
+    "title": "Hoạt động UC02 · Xem và cập nhật hồ sơ cá nhân",
+    "kind": "activity",
+    "uc": "UC02",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc02-sequence",
+    "title": "Tuần tự UC02 · Xem và cập nhật hồ sơ cá nhân",
+    "kind": "sequence",
+    "uc": "UC02",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc03-usecase",
+    "title": "Đăng ký và phê duyệt phòng khám",
+    "kind": "usecase",
+    "uc": "UC03",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc03-activity",
+    "title": "Hoạt động UC03 · Đăng ký và phê duyệt phòng khám",
+    "kind": "activity",
+    "uc": "UC03",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc03-sequence",
+    "title": "Tuần tự UC03 · Đăng ký và phê duyệt phòng khám",
+    "kind": "sequence",
+    "uc": "UC03",
+    "width": 1120,
+    "height": 1180
+  },
+  {
+    "slug": "uc04-usecase",
+    "title": "Quản lý thành viên và vai trò phòng khám",
+    "kind": "usecase",
+    "uc": "UC04",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc04-activity",
+    "title": "Hoạt động UC04 · Quản lý thành viên và vai trò phòng khám",
+    "kind": "activity",
+    "uc": "UC04",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc04-sequence",
+    "title": "Tuần tự UC04 · Quản lý thành viên và vai trò phòng khám",
+    "kind": "sequence",
+    "uc": "UC04",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc05-usecase",
+    "title": "Quản lý bệnh nhân và phân công bác sĩ",
+    "kind": "usecase",
+    "uc": "UC05",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc05-activity",
+    "title": "Hoạt động UC05 · Quản lý bệnh nhân và phân công bác sĩ",
+    "kind": "activity",
+    "uc": "UC05",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc05-sequence",
+    "title": "Tuần tự UC05 · Quản lý bệnh nhân và phân công bác sĩ",
+    "kind": "sequence",
+    "uc": "UC05",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc06-usecase",
+    "title": "Quản lý chiến dịch sàng lọc",
+    "kind": "usecase",
+    "uc": "UC06",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc06-activity",
+    "title": "Hoạt động UC06 · Quản lý chiến dịch sàng lọc",
+    "kind": "activity",
+    "uc": "UC06",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc06-sequence",
+    "title": "Tuần tự UC06 · Quản lý chiến dịch sàng lọc",
+    "kind": "sequence",
+    "uc": "UC06",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc07-usecase",
+    "title": "Tiếp nhận ảnh đơn, hàng loạt và camera",
+    "kind": "usecase",
+    "uc": "UC07",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc07-activity",
+    "title": "Hoạt động UC07 · Tiếp nhận ảnh đơn, hàng loạt và camera",
+    "kind": "activity",
+    "uc": "UC07",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc07-sequence",
+    "title": "Tuần tự UC07 · Tiếp nhận ảnh đơn, hàng loạt và camera",
+    "kind": "sequence",
+    "uc": "UC07",
+    "width": 1120,
+    "height": 1180
+  },
+  {
+    "slug": "uc08-usecase",
+    "title": "Điều phối và thực hiện phân tích AI",
+    "kind": "usecase",
+    "uc": "UC08",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc08-activity",
+    "title": "Hoạt động UC08 · Điều phối và thực hiện phân tích AI",
+    "kind": "activity",
+    "uc": "UC08",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc08-sequence",
+    "title": "Tuần tự UC08 · Điều phối và thực hiện phân tích AI",
+    "kind": "sequence",
+    "uc": "UC08",
+    "width": 1120,
+    "height": 980
+  },
+  {
+    "slug": "uc09-usecase",
+    "title": "Xem kết quả AI, lịch sử và tổng hợp đa ảnh",
+    "kind": "usecase",
+    "uc": "UC09",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc09-activity",
+    "title": "Hoạt động UC09 · Xem kết quả AI, lịch sử và tổng hợp đa ảnh",
+    "kind": "activity",
+    "uc": "UC09",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc09-sequence",
+    "title": "Tuần tự UC09 · Xem kết quả AI, lịch sử và tổng hợp đa ảnh",
+    "kind": "sequence",
+    "uc": "UC09",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc10-usecase",
+    "title": "Bác sĩ xác nhận, chỉnh sửa và phản hồi",
+    "kind": "usecase",
+    "uc": "UC10",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc10-activity",
+    "title": "Hoạt động UC10 · Bác sĩ xác nhận, chỉnh sửa và phản hồi",
+    "kind": "activity",
+    "uc": "UC10",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc10-sequence",
+    "title": "Tuần tự UC10 · Bác sĩ xác nhận, chỉnh sửa và phản hồi",
+    "kind": "sequence",
+    "uc": "UC10",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc11-usecase",
+    "title": "Xuất và tải báo cáo PDF, CSV, ZIP",
+    "kind": "usecase",
+    "uc": "UC11",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc11-activity",
+    "title": "Hoạt động UC11 · Xuất và tải báo cáo PDF, CSV, ZIP",
+    "kind": "activity",
+    "uc": "UC11",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc11-sequence",
+    "title": "Tuần tự UC11 · Xuất và tải báo cáo PDF, CSV, ZIP",
+    "kind": "sequence",
+    "uc": "UC11",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc12-usecase",
+    "title": "Tư vấn giữa bệnh nhân và bác sĩ",
+    "kind": "usecase",
+    "uc": "UC12",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc12-activity",
+    "title": "Hoạt động UC12 · Tư vấn giữa bệnh nhân và bác sĩ",
+    "kind": "activity",
+    "uc": "UC12",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc12-sequence",
+    "title": "Tuần tự UC12 · Tư vấn giữa bệnh nhân và bác sĩ",
+    "kind": "sequence",
+    "uc": "UC12",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc13-usecase",
+    "title": "Nhận và quản lý thông báo",
+    "kind": "usecase",
+    "uc": "UC13",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc13-activity",
+    "title": "Hoạt động UC13 · Nhận và quản lý thông báo",
+    "kind": "activity",
+    "uc": "UC13",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc13-sequence",
+    "title": "Tuần tự UC13 · Nhận và quản lý thông báo",
+    "kind": "sequence",
+    "uc": "UC13",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc14-usecase",
+    "title": "Mua và gia hạn gói dịch vụ Sandbox",
+    "kind": "usecase",
+    "uc": "UC14",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc14-activity",
+    "title": "Hoạt động UC14 · Mua và gia hạn gói dịch vụ Sandbox",
+    "kind": "activity",
+    "uc": "UC14",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc14-sequence",
+    "title": "Tuần tự UC14 · Mua và gia hạn gói dịch vụ Sandbox",
+    "kind": "sequence",
+    "uc": "UC14",
+    "width": 1120,
+    "height": 1180
+  },
+  {
+    "slug": "uc15-usecase",
+    "title": "Quản lý credit, quyết toán và hoàn credit",
+    "kind": "usecase",
+    "uc": "UC15",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc15-activity",
+    "title": "Hoạt động UC15 · Quản lý credit, quyết toán và hoàn credit",
+    "kind": "activity",
+    "uc": "UC15",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc15-sequence",
+    "title": "Tuần tự UC15 · Quản lý credit, quyết toán và hoàn credit",
+    "kind": "sequence",
+    "uc": "UC15",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc16-usecase",
+    "title": "Theo dõi thống kê, xu hướng và cảnh báo",
+    "kind": "usecase",
+    "uc": "UC16",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc16-activity",
+    "title": "Hoạt động UC16 · Theo dõi thống kê, xu hướng và cảnh báo",
+    "kind": "activity",
+    "uc": "UC16",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc16-sequence",
+    "title": "Tuần tự UC16 · Theo dõi thống kê, xu hướng và cảnh báo",
+    "kind": "sequence",
+    "uc": "UC16",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc17-usecase",
+    "title": "Quản trị tài khoản, danh mục và cấu hình",
+    "kind": "usecase",
+    "uc": "UC17",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc17-activity",
+    "title": "Hoạt động UC17 · Quản trị tài khoản, danh mục và cấu hình",
+    "kind": "activity",
+    "uc": "UC17",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc17-sequence",
+    "title": "Tuần tự UC17 · Quản trị tài khoản, danh mục và cấu hình",
+    "kind": "sequence",
+    "uc": "UC17",
+    "width": 1120,
+    "height": 1080
+  },
+  {
+    "slug": "uc18-usecase",
+    "title": "Xuất dữ liệu nghiên cứu có kiểm soát",
+    "kind": "usecase",
+    "uc": "UC18",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc18-activity",
+    "title": "Hoạt động UC18 · Xuất dữ liệu nghiên cứu có kiểm soát",
+    "kind": "activity",
+    "uc": "UC18",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc18-sequence",
+    "title": "Tuần tự UC18 · Xuất dữ liệu nghiên cứu có kiểm soát",
+    "kind": "sequence",
+    "uc": "UC18",
+    "width": 1120,
+    "height": 1280
+  },
+  {
+    "slug": "uc19-usecase",
+    "title": "Thực hiện yêu cầu quyền riêng tư",
+    "kind": "usecase",
+    "uc": "UC19",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc19-activity",
+    "title": "Hoạt động UC19 · Thực hiện yêu cầu quyền riêng tư",
+    "kind": "activity",
+    "uc": "UC19",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc19-sequence",
+    "title": "Tuần tự UC19 · Thực hiện yêu cầu quyền riêng tư",
+    "kind": "sequence",
+    "uc": "UC19",
+    "width": 1120,
+    "height": 1180
+  },
+  {
+    "slug": "uc20-usecase",
+    "title": "Tra cứu audit, sao lưu và phục hồi",
+    "kind": "usecase",
+    "uc": "UC20",
+    "width": 960,
+    "height": 740
+  },
+  {
+    "slug": "uc20-activity",
+    "title": "Hoạt động UC20 · Tra cứu audit, sao lưu và phục hồi",
+    "kind": "activity",
+    "uc": "UC20",
+    "width": 960,
+    "height": 1040
+  },
+  {
+    "slug": "uc20-sequence",
+    "title": "Tuần tự UC20 · Tra cứu audit, sao lưu và phục hồi",
+    "kind": "sequence",
+    "uc": "UC20",
+    "width": 1120,
+    "height": 1180
+  },
+  {
+    "slug": "class-01",
+    "title": "Lớp danh tính và hồ sơ",
+    "kind": "class",
+    "uc": null,
+    "width": 1040,
+    "height": 920
+  },
+  {
+    "slug": "class-02",
+    "title": "Lớp phòng khám và phân công",
+    "kind": "class",
+    "uc": null,
+    "width": 1040,
+    "height": 920
+  },
+  {
+    "slug": "class-03",
+    "title": "Lớp yêu cầu và kết quả phân tích",
+    "kind": "class",
+    "uc": null,
+    "width": 1040,
+    "height": 920
+  },
+  {
+    "slug": "class-04",
+    "title": "Lớp đánh giá và báo cáo",
+    "kind": "class",
+    "uc": null,
+    "width": 1040,
+    "height": 920
+  },
+  {
+    "slug": "class-05",
+    "title": "Lớp tài chính và quyết toán",
+    "kind": "class",
+    "uc": null,
+    "width": 1040,
+    "height": 1040
+  },
+  {
+    "slug": "class-06",
+    "title": "Lớp tư vấn và thông báo",
+    "kind": "class",
+    "uc": null,
+    "width": 1040,
+    "height": 920
+  }
+]

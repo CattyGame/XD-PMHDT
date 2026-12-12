@@ -98,4 +98,4 @@ Model SHA-256: `867e2221828f1813da849d84ccf5c9c18b4ed7e6ee4c7d9af6934ae73419f23d
 
 Lượt tìm dữ liệu bổ sung CAD/stroke ngày 07/12/2026: [nguồn, quyền truy cập và hồ sơ xin dữ liệu](systemic_data_acquisition_20261207.md). Chưa nhận ca mới để train; model V1 và kết quả trên không thay đổi.
 
-Đã chuẩn bị [gói/notebook RET-Amrita V2 cho Kaggle](ret_amrita_kaggle_guide.md) để thử fine-tune cả ba nhãn RET và đối chiếu V1. Đây là gói sẵn sàng chạy, chưa phải kết quả huấn luyện V2 hoặc quyết định thay model.
+Đã hoàn tất và đối soát [lượt RET-Amrita V2 trên Kaggle](RET_AMRITA_V2_REVIEW_20261207.md), gồm năm fold và bản final; systemic V1 vẫn là bản chính. Gợi ý [CAD V2 bổ sung](CAD_V2_BAC_SI_20261208.md) có quy tắc xem lại và thao tác bác sĩ riêng, không ghép head/trọng số vào V1 hoặc biến score nghiên cứu thành mức nguy cơ lâm sàng đã kiểm định.

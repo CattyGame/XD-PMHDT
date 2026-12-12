@@ -1,6 +1,8 @@
 # AURA — hệ thống nghiên cứu phân tích ảnh đáy mắt
 
-**Bản đối chiếu hiện hành09/12/2026:** [62 yêu cầu và giới hạn còn mở](docs/requirements/current_status_20261209.md), [biên bản sửa backup/phân công/analytics/tài liệu](docs/development/project_readiness_fixes_20261209.md). Docker demo tại `https://localhost:5320` đã kiểm luồng thật ngày09/12; phần sửa readiness đã merge develop; web Docker chưa rollout bản sửa này.
+**Tài liệu chính ngày 12/12/2026:** [báo cáo PTTK, sơ đồ, kịch bản demo và ôn tập](TAI_LIEU_CHINH.md). [Biên bản đồng bộ local](docs/development/local_github_sync_20261212.md) ghi phạm vi tài liệu và bản sửa nút Chi tiết `c6cf7e7`.
+
+**Đối chiếu yêu cầu ngày 09/12/2026:** [62 yêu cầu và giới hạn còn mở](docs/requirements/current_status_20261209.md), [biên bản sửa backup/phân công/analytics/tài liệu](docs/development/project_readiness_fixes_20261209.md). Các dòng chưa push/chưa rollout trong hai biên bản này là snapshot ngày lập. Đến 12/12, web Docker demo tại `https://localhost:5320` đã dùng bản sửa readiness từ develop@610462a và bổ sung fix Chi tiết; bộ model giữ nguyên.
 
 Kết quả AI thật giữ nguyên. Kết luận bệnh theo kịch bản là phần riêng, có nhãn **Kết quả giả lập** trên web/PDF, không được dùng làm bằng chứng FR-3 hoặc nhãn huấn luyện. [Cách dùng và giới hạn](docs/development/simulated_conclusions_20261209.md).
 
@@ -23,6 +25,8 @@ Sau cài có thể chạy [smoke nghiệp vụ SCRUM-428](docs/testing/m1_sprint
 Lượt cài ngày 30/11 trên host có sẵn Docker/images, với volumes mới và một worker: **136,547 giây**, native sample non-mock và protected PDF. Chưa có bằng chứng máy/VM sạch, người nhận khác hoặc cold download/load. Xem [giới hạn phép thử SCRUM-427](docs/development/m1_sprint8_scrum427_rehearsal_20261130.md). Candidate vẫn `releaseReady=false`.
 
 ## Kiến trúc và công nghệ
+
+[Tài liệu ôn vấn đáp về luồng hệ thống](docs/design/VAN_DAP_LUONG_HE_THONG_AURA.md) gồm bài trình bày hai phút, đường đi của ảnh, vai trò dịch vụ, xử lý lỗi, AI, credit, quyền bác sĩ và câu hỏi OOP thường gặp.
 
 Bộ [Activity và Sequence hiện hành](docs/design/diagrams/README.md) gồm 36 luồng / 72 sơ đồ theo implementation ngày 06/12/2026, có HTML/SVG/PlantUML, thuyết minh và [bảng phủ FR-1–FR-39](docs/design/diagrams/COVERAGE.md). Có thể đọc [bản ghép để đưa vào báo cáo](docs/design/diagrams/AURA_ACTIVITY_SEQUENCE.md) hoặc mở [thư viện HTML](docs/design/diagrams/index.html).
 

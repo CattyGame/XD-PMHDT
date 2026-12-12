@@ -2,6 +2,8 @@
 
 Chủ dự án đã chốt systemic V1 làm bản chính sau khi train và đối soát V2 ngày 07/12/2026. V2 giữ làm candidate nghiên cứu; hướng dẫn dưới đây mô tả lượt thử nghiệm, không phải chỉ dẫn đổi model đang phục vụ. Xem [tích hợp V1](systemic_v1_integration.md).
 
+Kết quả nhận từ Kaggle và đối chiếu CPU được ghi trong [báo cáo RET-Amrita V2](RET_AMRITA_V2_REVIEW_20261207.md). Gợi ý CAD V2 bổ sung có [quy tắc và luồng bác sĩ riêng](CAD_V2_BAC_SI_20261208.md); không ghép trọng số V2 vào V1.
+
 ## Tệp cần dùng
 
 Các tệp nằm trong `model-artifacts/ret-amrita-kaggle-v2/` của worktree này:

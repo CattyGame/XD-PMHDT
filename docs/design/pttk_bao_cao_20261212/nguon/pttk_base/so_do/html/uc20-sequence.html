@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tuần tự UC20 · Tra cứu audit, sao lưu và phục hồi</title>
+  
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1120px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">AURA · PHÂN TÍCH HỆ THỐNG</p>
+    <h1>Tuần tự UC20 · Tra cứu audit, sao lưu và phục hồi</h1>
+
+    <!-- Replace [diagram-slug] with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc20-sequence-title uc20-sequence-desc" viewBox="0 0 1120 1180" style="min-width:1120px">
+<title id="uc20-sequence-title">Tuần tự UC20 · Tra cứu audit, sao lưu và phục hồi</title>
+<desc id="uc20-sequence-desc">Tuần tự UC20 · Tra cứu audit, sao lưu và phục hồi</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1120" height="1180" fill="#f5f5f5"/>
+<line x1="90.0" y1="116" x2="90.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="403.3333333333333" y1="116" x2="403.3333333333333" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="716.6666666666666" y1="116" x2="716.6666666666666" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="1030.0" y1="116" x2="1030.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="90.0" y1="184" x2="403.3333333333333" y2="184" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="112.5" y="108.2" width="268.4" height="56.8" fill="#f5f5f5"/>
+<text x="246.66666666666666" y="129.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">1. Tra cứu audit / chạy</text>
+<text x="246.66666666666666" y="153.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">backup</text>
+<line x1="403.3333333333333" y1="284" x2="716.6666666666666" y2="284" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="415.0" y="208.2" width="290.0" height="56.8" fill="#f5f5f5"/>
+<text x="560.0" y="229.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">2. Đọc scope hoặc xuất dữ</text>
+<text x="560.0" y="253.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">liệu</text>
+<line x1="716.6666666666666" y1="384" x2="403.3333333333333" y2="384" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="415.0" y="308.2" width="290.0" height="56.8" fill="#f5f5f5"/>
+<text x="560.0" y="329.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">3. Audit / dump + private</text>
+<text x="560.0" y="353.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">objects</text>
+<line x1="403.3333333333333" y1="484" x2="1030.0" y2="484" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="544.7" y="431.6" width="344.0" height="33.4" fill="#f5f5f5"/>
+<text x="716.6666666666666" y="453.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">4. Mã hóa, lưu manifest + hash</text>
+<line x1="1030.0" y1="584" x2="403.3333333333333" y2="584" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="604.1" y="531.6" width="225.2" height="33.4" fill="#f5f5f5"/>
+<text x="716.6666666666666" y="553.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">5. Receipt xác minh</text>
+<line x1="90.0" y1="684" x2="403.3333333333333" y2="684" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="101.7" y="631.6" width="290.0" height="33.4" fill="#f5f5f5"/>
+<text x="246.66666666666666" y="653.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">6. Diễn tập restore riêng</text>
+<line x1="403.3333333333333" y1="784" x2="1030.0" y2="784" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="587.9" y="731.6" width="257.6" height="33.4" fill="#f5f5f5"/>
+<text x="716.6666666666666" y="753.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">7. Đọc và kiểm bản sao</text>
+<line x1="403.3333333333333" y1="884" x2="716.6666666666666" y2="884" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="431.2" y="808.2" width="257.6" height="56.8" fill="#f5f5f5"/>
+<text x="560.0" y="829.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">8. Khôi phục fixture +</text>
+<text x="560.0" y="853.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">reconcile</text>
+<line x1="403.3333333333333" y1="984" x2="90.0" y2="984" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="107.1" y="908.2" width="279.2" height="56.8" fill="#f5f5f5"/>
+<text x="246.66666666666666" y="929.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">9. Biên bản kết quả thực</text>
+<text x="246.66666666666666" y="953.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">tế</text>
+<rect x="12.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="90.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Admin /</text>
+<text x="90.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">operator</text>
+<rect x="325.3333333333333" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="403.3333333333333" y="50.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Audit API</text>
+<text x="403.3333333333333" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">/ backup</text>
+<text x="403.3333333333333" y="102.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">tool</text>
+<rect x="638.6666666666666" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="716.6666666666666" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Owner DB /</text>
+<text x="716.6666666666666" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Blob</text>
+<rect x="952.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="1030.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Kho backup</text>
+<text x="1030.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">/ fixture</text>
+<text x="560" y="1152.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Nét liền: gọi xử lý; nét đứt đầu kín: trả lời; nét đứt đầu mở: sự kiện bất đồng bộ.</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

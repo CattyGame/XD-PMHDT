@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="class-01-title class-01-desc" viewBox="0 0 1040 920" style="min-width:1040px">
+<title id="class-01-title">Lớp danh tính và hồ sơ</title>
+<desc id="class-01-desc">Lớp danh tính và hồ sơ</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1040" height="920" fill="#f5f5f5"/>
+<path d="M 424,184 L 596,184" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<rect x="438.9" y="148.9" width="30.2" height="32.1" fill="#f5f5f5"/>
+<text x="454" y="170.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#2d3142">1</text>
+<rect x="537.6" y="148.9" width="60.8" height="32.1" fill="#f5f5f5"/>
+<text x="568" y="170.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#2d3142">0..1</text>
+<path d="M 244,312 L 244,392" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<rect x="258.9" y="316.9" width="30.2" height="32.1" fill="#f5f5f5"/>
+<text x="274" y="338.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#2d3142">1</text>
+<rect x="243.6" y="352.9" width="60.8" height="32.1" fill="#f5f5f5"/>
+<text x="274" y="374.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#2d3142">0..1</text>
+<path d="M 776,312 L 776,392" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+<rect x="790.9" y="316.9" width="30.2" height="32.1" fill="#f5f5f5"/>
+<text x="806" y="338.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#2d3142">1</text>
+<rect x="775.6" y="352.9" width="60.8" height="32.1" fill="#f5f5f5"/>
+<text x="806" y="374.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#2d3142">0..1</text>
+<rect x="64" y="72" width="360" height="240" rx="4" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<path d="M 64,124 H 424" stroke="#bfc0c0"/>
+<text x="244" y="104.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="600" fill="#2d3142">Account</text>
+<text x="80" y="160.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">accountId: Guid</text>
+<text x="80" y="188.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">firebaseUid: string</text>
+<text x="80" y="216.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">status: string</text>
+<text x="80" y="244.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">globalRoles: string[]</text>
+<rect x="596" y="72" width="360" height="240" rx="4" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<path d="M 596,124 H 956" stroke="#bfc0c0"/>
+<text x="776" y="104.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="600" fill="#2d3142">UserProfile</text>
+<text x="612" y="160.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">accountId: Guid</text>
+<text x="612" y="188.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">displayName: string</text>
+<text x="612" y="216.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">phone: string?</text>
+<text x="612" y="244.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">profileVersion: int</text>
+<rect x="64" y="392" width="360" height="240" rx="4" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<path d="M 64,444 H 424" stroke="#bfc0c0"/>
+<text x="244" y="424.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="600" fill="#2d3142">PersonalPatient</text>
+<text x="80" y="480.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">patientId: Guid</text>
+<text x="80" y="508.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">tenantId: Guid</text>
+<text x="80" y="536.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">ownerPrincipalId: Guid</text>
+<rect x="596" y="392" width="360" height="240" rx="4" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<path d="M 596,444 H 956" stroke="#bfc0c0"/>
+<text x="776" y="424.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="23" font-weight="600" fill="#2d3142">MedicalHistory</text>
+<text x="612" y="480.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">hasDiabetes: bool?</text>
+<text x="612" y="508.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">hasHypertension: bool?</text>
+<text x="612" y="536.0" text-anchor="start" font-family="'Geist',Arial,sans-serif" font-size="19" font-weight="400" fill="#2d3142">notes: string?</text>
+<text x="520" y="881.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Lớp miền ở mức phân tích; đường liền là association. Các ID xuyên dịch vụ là tham chiếu logic,</text>
+<text x="520" y="903.1" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">không mặc định là FK.</text>
+</svg>

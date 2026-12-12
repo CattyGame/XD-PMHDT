@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc07-sequence-title uc07-sequence-desc" viewBox="0 0 1120 1180" style="min-width:1120px">
+<title id="uc07-sequence-title">Tuần tự UC07 · Tiếp nhận ảnh đơn, hàng loạt và camera</title>
+<desc id="uc07-sequence-desc">Tuần tự UC07 · Tiếp nhận ảnh đơn, hàng loạt và camera</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polyline points="0 0,8 3.5,0 7" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker></defs>
+<rect width="1120" height="1180" fill="#f5f5f5"/>
+<line x1="90.0" y1="116" x2="90.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="325.0" y1="116" x2="325.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="560.0" y1="116" x2="560.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="795.0" y1="116" x2="795.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="1030.0" y1="116" x2="1030.0" y2="1100" stroke="#bfc0c0" stroke-dasharray="5,5"/>
+<line x1="90.0" y1="184" x2="325.0" y2="184" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="121.9" y="108.2" width="171.2" height="56.8" fill="#f5f5f5"/>
+<text x="207.5" y="129.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">1. Gửi bytes +</text>
+<text x="207.5" y="153.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">metadata + key</text>
+<line x1="325.0" y1="284" x2="560.0" y2="284" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="340.7" y="208.2" width="203.6" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="229.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">2. Resolve quyền;</text>
+<text x="442.5" y="253.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">reserve credit</text>
+<line x1="560.0" y1="384" x2="325.0" y2="384" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="373.1" y="308.2" width="138.8" height="56.8" fill="#f5f5f5"/>
+<text x="442.5" y="329.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">3. Quyền và</text>
+<text x="442.5" y="353.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">reservation</text>
+<line x1="325.0" y1="484" x2="795.0" y2="484" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="371.8" y="431.6" width="376.4" height="33.4" fill="#f5f5f5"/>
+<text x="560.0" y="453.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">4. Lưu private original + journal</text>
+<line x1="325.0" y1="584" x2="795.0" y2="584" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="398.8" y="531.6" width="322.4" height="33.4" fill="#f5f5f5"/>
+<text x="560.0" y="553.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">5. Commit image, job, outbox</text>
+<line x1="325.0" y1="684" x2="90.0" y2="684" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="100.3" y="608.2" width="214.4" height="56.8" fill="#f5f5f5"/>
+<text x="207.5" y="629.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">6. Receipt + trạng</text>
+<text x="207.5" y="653.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">thái từng ảnh</text>
+<line x1="795.0" y1="784" x2="1030.0" y2="784" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<rect x="810.7" y="708.2" width="203.6" height="56.8" fill="#f5f5f5"/>
+<text x="912.5" y="729.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">7. Publisher phát</text>
+<text x="912.5" y="753.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">job bền vững</text>
+<line x1="90.0" y1="884" x2="325.0" y2="884" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="111.1" y="808.2" width="192.8" height="56.8" fill="#f5f5f5"/>
+<text x="207.5" y="829.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">8. GET tiến độ /</text>
+<text x="207.5" y="853.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">retry cùng key</text>
+<line x1="325.0" y1="984" x2="90.0" y2="984" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="100.3" y="908.2" width="214.4" height="56.8" fill="#f5f5f5"/>
+<text x="207.5" y="929.9" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">9. Trạng thái hiện</text>
+<text x="207.5" y="953.3" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="18" font-weight="400" fill="#2d3142">hành</text>
+<rect x="12.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="90.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Người gửi</text>
+<text x="90.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">/ thiết bị</text>
+<rect x="247.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="325.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Analysis</text>
+<text x="325.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">API</text>
+<rect x="482.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="560.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Profile /</text>
+<text x="560.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Billing</text>
+<rect x="717.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="795.0" y="50.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Blob /</text>
+<text x="795.0" y="76.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Analysis</text>
+<text x="795.0" y="102.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">DB</text>
+<rect x="952.0" y="24" width="156" height="92" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.5"/>
+<text x="1030.0" y="63.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">Outbox /</text>
+<text x="1030.0" y="89.4" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="20" font-weight="400" fill="#2d3142">RabbitMQ</text>
+<text x="560" y="1152.0" text-anchor="middle" font-family="'Geist',Arial,sans-serif" font-size="17" font-weight="400" fill="#4f5d75">Nét liền: gọi xử lý; nét đứt đầu kín: trả lời; nét đứt đầu mở: sự kiện bất đồng bộ.</text>
+</svg>
